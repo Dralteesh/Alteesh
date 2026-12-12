@@ -8,8 +8,9 @@ import { PatientTypePanel } from "@/components/clinic/PatientTypePanel";
 import { openItems } from "@/lib/clinicLink";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { Chip } from "@/components/ui/Chip";
-import { EmptyState, SectionHeader } from "@/components/ui/EmptyState";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
 import { STATUS_META } from "@/constants/clinic";
 import { fmtDateShort, fmtTime } from "@/lib/dates";
@@ -40,8 +41,14 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
   const allPlans = useClinic((s) => s.plans);
   const updatePatient = useClinic((s) => s.updatePatient);
 
+  const age = patient.birthYear ? new Date().getFullYear() - patient.birthYear : null;
+  const gender = patient.gender === "male" ? "ذكر" : patient.gender === "female" ? "أنثى" : "—";
+  const infoSummary = [patient.phone ? `الهاتف ${patient.phone}` : null, age !== null ? `العمر ${age}` : null].filter(Boolean).join(" • ");
+  const apptSummary = appts.length === 0 ? "لا مواعيد" : `${appts.length} موعد${nextAppt ? ` • القادم ${fmtDateShort(nextAppt.date)}` : ""}`;
+
   return (
     <View className="mt-4">
+      {/* 1) الملخص: ما تحتاجه كل زيارة */}
       <PatientStatusHeader patientId={patient.id} />
       {rwAppt && openItems(allPlans, patient.id).length ? (
         <View className="mt-3">
@@ -59,26 +66,8 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
           />
         </View>
       ) : null}
-      {rwPat ? <PatientTypePanel patientId={patient.id} /> : null}
-      <View className="flex-row flex-wrap gap-2 mb-3">
-        {[
-          { l: "التقويم", i: "git-compare-outline", h: "/clinic/ortho", on: hasOrtho },
-          { l: "اللثة", i: "pulse-outline", h: "/clinic/perio", on: hasPerio },
-          { l: "المخبر والتعويضات", i: "construct-outline", h: "/clinic/lab", on: hasLab },
-        ]
-          .filter((x) => x.on)
-          .map((x) => (
-            <Chip
-              key={x.h}
-              label={x.l}
-              icon={x.i as never}
-              color={TYPE_META.private.hex}
-              onPress={() => router.push({ pathname: x.h as never, params: { patientId: patient.id } })}
-            />
-          ))}
-        {rwPat && !(hasOrtho && hasPerio && hasLab) ? <Chip label="إضافة ملف" icon="add" color={Clr.mute} onPress={onAddFile} /> : null}
-      </View>
-      <View className="flex-row gap-2.5">
+
+      <View className="flex-row gap-2.5 mt-3">
         <View className="flex-1 rounded-2xl bg-hospital-soft p-3">
           <Text className="text-xs text-hospital-ink">المستحق</Text>
           <Text w="bold" className="text-hospital-ink">
@@ -101,74 +90,110 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
         </View>
       </View>
 
-      <Card className="mt-3">
-        <View className="flex-row flex-wrap gap-x-6 gap-y-2">
-          <Text className="text-sm text-muted">الهاتف: <Text w="semi">{patient.phone || "—"}</Text></Text>
-          <Text className="text-sm text-muted">
-            العمر: <Text w="semi">{patient.birthYear ? new Date().getFullYear() - patient.birthYear : "—"}</Text>
-          </Text>
-          <Text className="text-sm text-muted">
-            الجنس: <Text w="semi">{patient.gender === "male" ? "ذكر" : patient.gender === "female" ? "أنثى" : "—"}</Text>
-          </Text>
-          <Text className="text-sm text-muted">أسنان مسجّلة: <Text w="semi">{toothCount}</Text></Text>
-        </View>
-        <View className="flex-row flex-wrap gap-2 mt-3">
-          {patient.phone ? <Button small variant="ghost" icon="copy-outline" label="نسخ الرقم" onPress={() => copyText(patient.phone!, "الرقم")} /> : null}
-          <Button
-            small
-            variant="ghost"
-            icon="copy-outline"
-            label="نسخ ملخص الرصيد"
-            onPress={() => copyText(`${patient.name}\nالمتبقي: ${fmtMoney(money.balance, currency)}`, "الملخص")}
-          />
-        </View>
-        {patient.notes ? <Text className="mt-3">{patient.notes}</Text> : null}
-        <View className="mt-3">
-          <Chip
-            label={patient.status === "active" ? "قيد المعالجة — اضغط لإنهاء العلاج" : "أنهى العلاج — اضغط لإعادة التفعيل"}
-            icon="swap-horizontal"
-            selected={patient.status === "active"}
-            color={TYPE_META.private.hex}
-            onPress={() => updatePatient(patient.id, { status: patient.status === "active" ? "finished" : "active" })}
-          />
-        </View>
-      </Card>
+      {patient.notes ? (
+        <Card className="mt-3">
+          <Text className="text-xs text-muted mb-1">ملاحظات</Text>
+          <Text>{patient.notes}</Text>
+        </Card>
+      ) : null}
 
-      <SectionHeader title="المواعيد" />
       {nextAppt ? (
-        <Card accent="private" className="mb-2">
+        <Card accent="private" className="mt-3">
           <Text className="text-xs text-private-ink">الموعد القادم</Text>
           <Text w="bold">
             {fmtDateShort(nextAppt.date)} • {fmtTime(nextAppt.startTime)} • {nextAppt.procedure}
           </Text>
         </Card>
       ) : null}
-      {appts.length === 0 ? (
-        <EmptyState icon="calendar-outline" title="لا مواعيد" />
-      ) : (
-        appts.slice(0, 8).map((a) => {
-          const st = STATUS_META[a.status];
-          return (
-            <Pressable
-              key={a.id}
-              onPress={rwAppt ? () => router.push({ pathname: "/clinic/appointment-form", params: { id: a.id } }) : undefined}
-              className="flex-row items-center justify-between bg-surface border border-line rounded-2xl px-4 py-3 mb-2"
-            >
-              <View>
-                <Text w="semi">{a.procedure}</Text>
-                <Text className="text-xs text-muted">
-                  {fmtDateShort(a.date)} • {fmtTime(a.startTime)}
-                </Text>
-              </View>
-              <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: st.soft }}>
-                <Text w="semi" className="text-xs" style={{ color: st.hex }}>
-                  {st.label}
-                </Text>
-              </View>
-            </Pressable>
-          );
-        })
-      )}
+
+      <View className="flex-row flex-wrap gap-2 mt-3">
+        {[
+          { l: "التقويم", i: "git-compare-outline", h: "/clinic/ortho", on: hasOrtho },
+          { l: "اللثة", i: "pulse-outline", h: "/clinic/perio", on: hasPerio },
+          { l: "المخبر والتعويضات", i: "construct-outline", h: "/clinic/lab", on: hasLab },
+        ]
+          .filter((x) => x.on)
+          .map((x) => (
+            <Chip
+              key={x.h}
+              label={x.l}
+              icon={x.i as never}
+              color={TYPE_META.private.hex}
+              onPress={() => router.push({ pathname: x.h as never, params: { patientId: patient.id } })}
+            />
+          ))}
+        {rwPat && !(hasOrtho && hasPerio && hasLab) ? <Chip label="إضافة ملف" icon="add" color={Clr.mute} onPress={onAddFile} /> : null}
+      </View>
+
+      {/* 2) التفاصيل: أقسام تُطوى (لا شيء محذوف) */}
+      {rwPat ? (
+        <CollapsibleSection title="نوع المريض وإجراءاته" summary="التقويم، الزرع، الأطفال وغيرها" defaultOpen>
+          <PatientTypePanel patientId={patient.id} />
+        </CollapsibleSection>
+      ) : null}
+
+      <CollapsibleSection title="المواعيد" summary={apptSummary}>
+        {appts.length === 0 ? (
+          <EmptyState icon="calendar-outline" title="لا مواعيد" />
+        ) : (
+          appts.slice(0, 8).map((a) => {
+            const st = STATUS_META[a.status];
+            return (
+              <Pressable
+                key={a.id}
+                onPress={rwAppt ? () => router.push({ pathname: "/clinic/appointment-form", params: { id: a.id } }) : undefined}
+                className="flex-row items-center justify-between bg-surface border border-line rounded-2xl px-4 py-3 mb-2"
+              >
+                <View>
+                  <Text w="semi">{a.procedure}</Text>
+                  <Text className="text-xs text-muted">
+                    {fmtDateShort(a.date)} • {fmtTime(a.startTime)}
+                  </Text>
+                </View>
+                <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: st.soft }}>
+                  <Text w="semi" className="text-xs" style={{ color: st.hex }}>
+                    {st.label}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })
+        )}
+      </CollapsibleSection>
+
+      <CollapsibleSection title="معلومات المريض" summary={infoSummary || "الهاتف والعمر والجنس والحالة"}>
+        <Card>
+          <View className="flex-row flex-wrap gap-x-6 gap-y-2">
+            <Text className="text-sm text-muted">الهاتف: <Text w="semi">{patient.phone || "—"}</Text></Text>
+            <Text className="text-sm text-muted">
+              العمر: <Text w="semi">{age ?? "—"}</Text>
+            </Text>
+            <Text className="text-sm text-muted">
+              الجنس: <Text w="semi">{gender}</Text>
+            </Text>
+            <Text className="text-sm text-muted">أسنان مسجّلة: <Text w="semi">{toothCount}</Text></Text>
+          </View>
+          <View className="flex-row flex-wrap gap-2 mt-3">
+            {patient.phone ? <Button small variant="ghost" icon="copy-outline" label="نسخ الرقم" onPress={() => copyText(patient.phone!, "الرقم")} /> : null}
+            <Button
+              small
+              variant="ghost"
+              icon="copy-outline"
+              label="نسخ ملخص الرصيد"
+              onPress={() => copyText(`${patient.name}\nالمتبقي: ${fmtMoney(money.balance, currency)}`, "الملخص")}
+            />
+          </View>
+          <View className="mt-3">
+            <Chip
+              label={patient.status === "active" ? "قيد المعالجة — اضغط لإنهاء العلاج" : "أنهى العلاج — اضغط لإعادة التفعيل"}
+              icon="swap-horizontal"
+              selected={patient.status === "active"}
+              color={TYPE_META.private.hex}
+              onPress={() => updatePatient(patient.id, { status: patient.status === "active" ? "finished" : "active" })}
+            />
+          </View>
+        </Card>
+      </CollapsibleSection>
 
       <View className="mt-4 flex-row gap-2">
         <View className="flex-1">

@@ -19,6 +19,8 @@ import { patientBalance, useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 
 const CLINIC_LOGO = require("../../../assets/clinic-logo.png");
+/** الصف الأفقي يعرض أول أدوات القائمة فقط (ترتيبها قابل للتعديل)، والباقي في «كل الأدوات» */
+const HOME_TOOLS_SHOWN = 8;
 const COL = TYPE_META.private;
 
 /** العيادة في الرئيسية: أرقام تفتح أقسام العيادة الثلاثة + صف أدوات قابل للتمرير */
@@ -107,7 +109,7 @@ export function ClinicHomeCard() {
       ) : null}
 
       <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} className="mt-4" contentContainerStyle={{ gap: 10, paddingEnd: 4 }}>
-        {tools.map((t) => (
+        {tools.slice(0, HOME_TOOLS_SHOWN).map((t) => (
           <Pressable
             key={t.id}
             onPress={() => router.push((t.params ? { pathname: t.path, params: t.params } : t.path) as never)}

@@ -149,6 +149,14 @@ export default function ClinicScreen() {
         </Pressable>
       }
       right={
+        <View className="flex-row items-center" style={{ gap: 8 }}>
+        <Pressable
+          onPress={() => setToolsOpen(true)}
+          className="w-10 h-10 rounded-full bg-surface border border-line items-center justify-center"
+          accessibilityLabel="أدوات العيادة"
+        >
+          <Ionicons name="grid-outline" size={20} color={Clr.ink} />
+        </Pressable>
         <Pressable
           onPress={() => router.push("/clinic/followups" as never)}
           className="w-10 h-10 rounded-full bg-surface border border-line items-center justify-center"
@@ -159,6 +167,7 @@ export default function ClinicScreen() {
             <View style={{ position: "absolute", top: 7, end: 8, width: 9, height: 9, borderRadius: 5, backgroundColor: "#F97316", borderWidth: 1.5, borderColor: Clr.white }} />
           ) : null}
         </Pressable>
+        </View>
       }
       overlay={
         <>

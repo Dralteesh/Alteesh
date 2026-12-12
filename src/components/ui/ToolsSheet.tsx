@@ -11,7 +11,7 @@ import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { useRecents } from "@/store/useRecents";
 
-export type Tool = { id: string; label: string; icon: string; path: string; params?: Record<string, string> };
+export type Tool = { id: string; label: string; icon: string; path: string; params?: Record<string, string>; /** عنوان القسم في عرض الدرج (اختياري؛ بلا قسم = شبكة واحدة) */ group?: string };
 
 const COL = TYPE_META.private;
 
@@ -39,6 +39,14 @@ export function ToolsSheet({ visible, onClose, title, tools, defaultIds, saved, 
   const byId = (id: string) => tools.find((t) => t.id === id)!;
   const shown = ids.map(byId);
   const available = tools.filter((t) => !ids.includes(t.id));
+  /** الأقسام بترتيب ظهورها في القائمة الأصلية؛ داخل القسم يُحترم ترتيب المستخدم */
+  const sections = useMemo(() => {
+    if (!shown.some((t) => t.group)) return null;
+    const order = [...new Set(tools.map((t) => t.group ?? ""))];
+    return order
+      .map((g) => ({ title: g, items: shown.filter((t) => (t.group ?? "") === g) }))
+      .filter((x) => x.items.length > 0);
+  }, [ids, tools]);
 
   const save = (next: string[]) => onSave(next);
   const move = (i: number, d: -1 | 1) => {
@@ -89,20 +97,31 @@ export function ToolsSheet({ visible, onClose, title, tools, defaultIds, saved, 
         shown.length === 0 ? (
           <Text className="text-muted text-center py-6">لا أدوات ظاهرة. اضغط «تعديل» لإضافتها.</Text>
         ) : (
-          <View className="flex-row flex-wrap" style={{ gap: 10 }}>
-            {shown.map((t) => (
-              <PressableScale
-                key={t.id}
-                containerClassName="w-[31%]"
-                className="rounded-2xl py-4 items-center gap-2"
-                style={{ backgroundColor: COL.soft }}
-                onPress={() => open(t)}
-              >
-                <Ionicons name={t.icon as never} size={26} color={COL.hex} />
-                <Text w="semi" className="text-xs text-center" style={{ color: COL.inkHex }}>
-                  {t.label}
-                </Text>
-              </PressableScale>
+          <View>
+            {(sections ?? [{ title: "", items: shown }]).map((sec) => (
+              <View key={sec.title || "all"} className={sec.title ? "mb-3" : ""}>
+                {sec.title ? (
+                  <Text w="semi" className="text-sm mb-2" style={{ color: Clr.soft }}>
+                    {sec.title}
+                  </Text>
+                ) : null}
+                <View className="flex-row flex-wrap" style={{ gap: 10 }}>
+                  {sec.items.map((t) => (
+                    <PressableScale
+                      key={t.id}
+                      containerClassName="w-[31%]"
+                      className="rounded-2xl py-4 items-center gap-2"
+                      style={{ backgroundColor: COL.soft }}
+                      onPress={() => open(t)}
+                    >
+                      <Ionicons name={t.icon as never} size={26} color={COL.hex} />
+                      <Text w="semi" className="text-xs text-center" style={{ color: COL.inkHex }}>
+                        {t.label}
+                      </Text>
+                    </PressableScale>
+                  ))}
+                </View>
+              </View>
             ))}
           </View>
         )

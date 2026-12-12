@@ -149,7 +149,7 @@ export default function PatientScreen() {
         </View>
       ) : null}
 
-      {patient.fileNumber || patient.phone ? (
+      {patient.fileNumber || patient.birthYear ? (
         <View className="flex-row flex-wrap gap-2 mb-3">
           {patient.fileNumber ? (
             <View className="rounded-full px-3 py-1" style={{ backgroundColor: TYPE_META.private.soft }}>

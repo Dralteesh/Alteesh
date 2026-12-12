@@ -4,28 +4,33 @@ import { useRole } from "@/hooks/useRole";
 import { PATH_TABLE } from "@/lib/permissions";
 import { useSettings } from "@/store/useSettings";
 
+const G_DAY = "كل يوم";
+const G_MONEY = "المال والحسابات";
+const G_STUFF = "المواد والمخبر";
+const G_SETUP = "الإعدادات والصيانة";
+
 export const CLINIC_TOOLS: Tool[] = [
-  { id: "today", label: "اليوم في العيادة", icon: "today", path: "/clinic/today" },
-  { id: "followups", label: "المتابعة الدورية والاستدعاء", icon: "logo-whatsapp", path: "/clinic/followups" },
-  { id: "drugs", label: "دليل الأدوية", icon: "medkit", path: "/clinic/drugs" },
-  { id: "expenses", label: "المصاريف", icon: "wallet", path: "/clinic/expenses" },
-  { id: "reports", label: "التقارير", icon: "stats-chart", path: "/clinic/reports" },
-  { id: "inventory", label: "المخزون", icon: "cube", path: "/clinic/inventory" },
-  { id: "prices", label: "قائمة الأسعار", icon: "pricetags", path: "/clinic/prices" },
-  { id: "waitlist", label: "يحتاجون موعدًا", icon: "hourglass", path: "/clinic/waitlist" },
-  { id: "sterilization", label: "سجل التعقيم", icon: "flask", path: "/clinic/sterilization" },
-  { id: "installments", label: "الأقساط", icon: "calendar", path: "/clinic/installments" },
-  { id: "invoices", label: "الفواتير", icon: "receipt", path: "/clinic/invoices" },
-  { id: "profit", label: "الربح الشهري", icon: "trending-up", path: "/clinic/profit" },
-  { id: "search", label: "بحث شامل", icon: "search", path: "/clinic/search" },
-  { id: "dailyclose", label: "الإغلاق اليومي", icon: "checkmark-done", path: "/clinic/daily-close" },
-  { id: "linkpay", label: "ربط الدفعات بالخطط", icon: "git-merge", path: "/clinic/link-payments" },
-  { id: "linkappt", label: "ربط المواعيد بالخطة", icon: "link", path: "/clinic/link-appts" },
-  { id: "templates", label: "قوالب الجلسات والوصفات", icon: "bookmark", path: "/clinic/templates" },
-  { id: "insights", label: "إحصاءات", icon: "pie-chart", path: "/clinic/insights" },
-  { id: "lab", label: "المخبر", icon: "construct-outline", path: "/clinic/lab" },
-  { id: "procedures", label: "تعديل الإجراءات", icon: "construct", path: "/clinic/procedures" },
-  { id: "clinicsettings", label: "إعدادات العيادة", icon: "settings", path: "/clinic/settings" },
+  { id: "today", label: "اليوم في العيادة", icon: "today", path: "/clinic/today", group: G_DAY },
+  { id: "followups", label: "المتابعة الدورية والاستدعاء", icon: "logo-whatsapp", path: "/clinic/followups", group: G_DAY },
+  { id: "waitlist", label: "يحتاجون موعدًا", icon: "hourglass", path: "/clinic/waitlist", group: G_DAY },
+  { id: "search", label: "بحث شامل", icon: "search", path: "/clinic/search", group: G_DAY },
+  { id: "dailyclose", label: "الإغلاق اليومي", icon: "checkmark-done", path: "/clinic/daily-close", group: G_DAY },
+  { id: "expenses", label: "المصاريف", icon: "wallet", path: "/clinic/expenses", group: G_MONEY },
+  { id: "installments", label: "الأقساط", icon: "calendar", path: "/clinic/installments", group: G_MONEY },
+  { id: "invoices", label: "الفواتير", icon: "receipt", path: "/clinic/invoices", group: G_MONEY },
+  { id: "profit", label: "الربح الشهري", icon: "trending-up", path: "/clinic/profit", group: G_MONEY },
+  { id: "reports", label: "التقارير", icon: "stats-chart", path: "/clinic/reports", group: G_MONEY },
+  { id: "insights", label: "إحصاءات", icon: "pie-chart", path: "/clinic/insights", group: G_MONEY },
+  { id: "inventory", label: "المخزون", icon: "cube", path: "/clinic/inventory", group: G_STUFF },
+  { id: "prices", label: "قائمة الأسعار", icon: "pricetags", path: "/clinic/prices", group: G_STUFF },
+  { id: "drugs", label: "دليل الأدوية", icon: "medkit", path: "/clinic/drugs", group: G_STUFF },
+  { id: "sterilization", label: "سجل التعقيم", icon: "flask", path: "/clinic/sterilization", group: G_STUFF },
+  { id: "lab", label: "المخبر", icon: "construct-outline", path: "/clinic/lab", group: G_STUFF },
+  { id: "templates", label: "قوالب الجلسات والوصفات", icon: "bookmark", path: "/clinic/templates", group: G_SETUP },
+  { id: "procedures", label: "تعديل الإجراءات", icon: "construct", path: "/clinic/procedures", group: G_SETUP },
+  { id: "linkpay", label: "ربط الدفعات بالخطط", icon: "git-merge", path: "/clinic/link-payments", group: G_SETUP },
+  { id: "linkappt", label: "ربط المواعيد بالخطة", icon: "link", path: "/clinic/link-appts", group: G_SETUP },
+  { id: "clinicsettings", label: "إعدادات العيادة", icon: "settings", path: "/clinic/settings", group: G_SETUP },
 ];
 const DEFAULT_IDS = CLINIC_TOOLS.map((t) => t.id);
 
