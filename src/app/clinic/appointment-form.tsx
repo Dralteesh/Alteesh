@@ -21,7 +21,7 @@ import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
 import { useAgendaInput } from "@/hooks/useAgenda";
 import { findClashes } from "@/lib/conflicts";
-import { minutesToTime, toMinutes } from "@/lib/dates";
+import { minutesToTime, toMinutes, fmtDateShort, fmtTime } from "@/lib/dates";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
@@ -262,6 +262,11 @@ function AppointmentFormScreen() {
       title={existing ? "تعديل الموعد" : "موعد جديد"}
       subtitle="العيادة الخاصة"
       back
+      stats={[
+        { label: "اليوم", value: date ? fmtDateShort(date) : "—" },
+        { label: "الوقت", value: startTime ? fmtTime(startTime) : "—" },
+        { label: "المدة", value: `${duration} د` },
+      ]}
       overlay={
         <SaveBar
           existing={!!existing}

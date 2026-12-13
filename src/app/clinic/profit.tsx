@@ -22,9 +22,11 @@ import { buildProfit, monthLabel, shiftMonth } from "@/lib/profit";
 import { patientBalance, useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 import { withAccess } from "@/hooks/useRole";
+import { useClinicBento } from "@/hooks/useBento";
+import { ProfitBento } from "@/components/bento/screens/ProfitBento";
 
 /** الربح الشهري: المقبوض والمصاريف وربح الخطط والإجراءات، مع تصدير PDF وExcel */
-function ProfitScreen() {
+function ProfitClassic() {
   useTheme();
   const green = TYPE_META.private.hex;
   const se = useSettings();
@@ -178,6 +180,11 @@ function ProfitScreen() {
       </Card>
     </Screen>
   );
+}
+
+/** يختار النسخة حسب «شكل شاشات العيادة» في الإعدادات */
+function ProfitScreen() {
+  return useClinicBento() ? <ProfitBento /> : <ProfitClassic />;
 }
 
 export default withAccess(ProfitScreen, "@analytics");

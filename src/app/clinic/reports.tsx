@@ -16,6 +16,8 @@ import { buildReport, periodRange, topDebtors, type Period } from "@/lib/reports
 import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 import { useRole, withAccess } from "@/hooks/useRole";
+import { useClinicBento } from "@/hooks/useBento";
+import { ReportsBento } from "@/components/bento/screens/ReportsBento";
 
 const PERIODS: { value: Period; label: string }[] = [
   { value: "today", label: "اليوم" },
@@ -38,7 +40,7 @@ function Stat({ label, value, bg, fg }: { label: string; value: string; bg: stri
 }
 
 /** تقارير العيادة: مقبوضات، مستحقات، إجراءات، حضور، وأكبر الذمم */
-function ReportsScreen() {
+function ReportsClassic() {
   useTheme();
   const router = useRouter();
   const seesProfit = useRole().can("@analytics");
@@ -195,6 +197,11 @@ function ReportsScreen() {
       </Card>
     </Screen>
   );
+}
+
+/** يختار النسخة حسب «شكل شاشات العيادة» في الإعدادات */
+function ReportsScreen() {
+  return useClinicBento() ? <ReportsBento /> : <ReportsClassic />;
 }
 
 export default withAccess(ReportsScreen, "clinic_payments");

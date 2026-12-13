@@ -1,3 +1,5 @@
+import { useClinicBento } from "@/hooks/useBento";
+import { InventoryBento } from "@/components/bento/screens/InventoryBento";
 import { toast } from "@/store/useToast";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
@@ -36,7 +38,7 @@ const state = (i: InventoryItem): { label: string; color: string; bg: string } =
       ? { label: "منخفض", color: Clr.warnInk, bg: Clr.warnBg }
       : { label: "متوفر", color: Clr.goodInk, bg: Clr.goodBg };
 
-export default function InventoryScreen() {
+function InventoryClassic() {
   useTheme();
   const rw = useRole().can("clinic_inventory", true);
   const inventory = useClinic((s) => s.inventory);
@@ -285,4 +287,9 @@ export default function InventoryScreen() {
       </Sheet>
     </Screen>
   );
+}
+
+/** يختار النسخة حسب «شكل شاشات العيادة» في الإعدادات */
+export default function InventoryScreen() {
+  return useClinicBento() ? <InventoryBento /> : <InventoryClassic />;
 }

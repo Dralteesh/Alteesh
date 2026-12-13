@@ -5,6 +5,8 @@ import { Text } from "@/components/ui/Text";
 import { PL } from "@/design/planner";
 import { inputAlign } from "@/lib/rtl";
 import { useSettings } from "@/store/useSettings";
+import { B, BS } from "@/design/bento";
+import { useBento } from "@/hooks/useBento";
 
 type Props = TextInputProps & {
   label?: string;
@@ -17,15 +19,16 @@ type Props = TextInputProps & {
 export function Field({ label, hint, error, style, onFocus, onBlur, ...rest }: Props) {
   const [focused, setFocused] = useState(false);
   const pl = useSettings((s) => s.uiMode) === "planner";
+  const bento = useBento();
   return (
     <View className="mb-3">
       {label ? (
-        <Text w="semi" className="text-sm text-slate-600 mb-1.5">
+        <Text w={bento ? "bold" : "semi"} className="text-sm text-slate-600 mb-1.5" style={bento ? { color: B.ink, fontSize: 13 } : undefined}>
           {label}
         </Text>
       ) : null}
       <TextInput
-        placeholderTextColor={pl ? PL.muted : Clr.faint}
+        placeholderTextColor={bento ? B.muted : pl ? PL.muted : Clr.faint}
         accessibilityLabel={label}
         {...rest}
         onFocus={(e) => {
@@ -39,16 +42,16 @@ export function Field({ label, hint, error, style, onFocus, onBlur, ...rest }: P
         style={[
           {
             fontFamily: "Cairo_400Regular",
-            fontSize: 16,
-            color: pl ? PL.navy : Clr.ink,
-            backgroundColor: pl ? PL.white : Clr.surface2,
+            fontSize: bento ? 14 : 16,
+            color: bento ? B.ink : pl ? PL.navy : Clr.ink,
+            backgroundColor: bento ? B.page : pl ? PL.white : Clr.surface2,
             borderWidth: focused || error ? 2 : 1,
-            borderColor: error ? Clr.bad : focused ? (pl ? PL.blue : "#6366F1") : pl ? PL.border : Clr.line,
-            borderRadius: 12,
+            borderColor: error ? Clr.bad : focused ? (bento ? B.navy : pl ? PL.blue : "#6366F1") : bento ? B.line : pl ? PL.border : Clr.line,
+            borderRadius: bento ? BS.r.field : 12,
             paddingHorizontal: 14,
-            paddingVertical: 10,
+            paddingVertical: bento ? 8 : 10,
             textAlign: inputAlign(),
-            minHeight: rest.multiline ? 90 : undefined,
+            minHeight: rest.multiline ? 90 : bento ? BS.field : undefined,
             textAlignVertical: rest.multiline ? "top" : "center",
           },
           style,
@@ -67,9 +70,10 @@ export function Field({ label, hint, error, style, onFocus, onBlur, ...rest }: P
 
 /** صف بعنوان لأي محتوى (مثل مجموعة Chips) */
 export function FieldRow({ label, children }: { label: string; children: ReactNode }) {
+  const bento = useBento();
   return (
     <View className="mb-3">
-      <Text w="semi" className="text-sm text-slate-600 mb-1.5">
+      <Text w={bento ? "bold" : "semi"} className="text-sm text-slate-600 mb-1.5" style={bento ? { color: B.ink, fontSize: 13 } : undefined}>
         {label}
       </Text>
       {children}

@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
 import { fmtDateFull, fmtTime, fromISO, pad } from "@/lib/dates";
+import { B, BS } from "@/design/bento";
+import { useBento } from "@/hooks/useBento";
 
 /** زر يعرض قيمة ويفتح منتقيًا عند الضغط */
 function PickerButton({
@@ -21,6 +23,18 @@ function PickerButton({
   placeholder?: string;
   onPress: () => void;
 }) {
+  const bento = useBento();
+  if (bento) {
+    return (
+      <Pressable
+        onPress={onPress}
+        style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: BS.field, borderRadius: BS.r.field, borderWidth: 1, borderColor: B.line, backgroundColor: B.page, paddingHorizontal: 14 }}
+      >
+        <Ionicons name={icon} size={18} color={B.muted} />
+        <Text style={{ fontSize: 14, color: text ? B.ink : B.muted }}>{text ?? placeholder}</Text>
+      </Pressable>
+    );
+  }
   return (
     <Pressable
       onPress={onPress}

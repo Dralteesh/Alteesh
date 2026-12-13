@@ -1,3 +1,5 @@
+import { useClinicBento } from "@/hooks/useBento";
+import { SearchBento } from "@/components/bento/screens/SearchBento";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useMemo, useState } from "react";
@@ -26,7 +28,7 @@ const norm = (s: string) =>
     .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 
 /** بحث شامل بشريط واحد: مرضى، دفعات، خطط علاج، مواعيد، وجلسات/ذمم */
-export default function SearchScreen() {
+function SearchClassic() {
   const router = useRouter();
   const { can } = useRole();
   const seePay = can("clinic_payments");
@@ -130,4 +132,9 @@ export default function SearchScreen() {
       <EditMoneySheet target={edit} onClose={() => setEdit(null)} />
     </Screen>
   );
+}
+
+/** يختار النسخة حسب «شكل شاشات العيادة» في الإعدادات */
+export default function SearchScreen() {
+  return useClinicBento() ? <SearchBento /> : <SearchClassic />;
 }

@@ -4,6 +4,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
+import { B } from "@/design/bento";
+import { useBento } from "@/hooks/useBento";
 
 type Props = {
   title: string;
@@ -16,6 +18,7 @@ type Props = {
 /** قسم يُطوى ويُفتح بلمسة: كل المحتوى موجود، لكنه لا يزاحم الأهم. الحالة محلية للجلسة فقط */
 export function CollapsibleSection({ title, summary, defaultOpen = false, children }: Props) {
   const [open, setOpen] = useState(defaultOpen);
+  const bento = useBento();
   return (
     <View className="mt-3">
       <Pressable
@@ -24,7 +27,7 @@ export function CollapsibleSection({ title, summary, defaultOpen = false, childr
         accessibilityState={{ expanded: open }}
         accessibilityLabel={`${title}، ${open ? "اضغط للطيّ" : "اضغط للفتح"}`}
         className="flex-row items-center justify-between bg-surface border border-line rounded-2xl px-4 py-3"
-        style={{ minHeight: 48 }}
+        style={bento ? { minHeight: 48, backgroundColor: B.light, borderColor: B.light, borderRadius: 24 } : { minHeight: 48 }}
       >
         <View className="flex-1 pe-3">
           <Text w="bold">{title}</Text>

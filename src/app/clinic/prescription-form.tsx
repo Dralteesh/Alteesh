@@ -1,3 +1,5 @@
+import { useClinicBento } from "@/hooks/useBento";
+import { RxBento } from "@/components/bento/screens/RxBento";
 import { toast } from "@/store/useToast";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
@@ -28,7 +30,7 @@ import type { PrescriptionLine } from "@/types";
 import { withAccess } from "@/hooks/useRole";
 
 /** وصفة جديدة: أدوية من الدليل أو إدخال حر، بعدة أسطر */
-function PrescriptionForm() {
+function PrescriptionFormClassic() {
   useTheme();
   const router = useRouter();
   const { patientId } = useLocalSearchParams<{ patientId: string }>();
@@ -181,6 +183,11 @@ function PrescriptionForm() {
       </View>
     </Screen>
   );
+}
+
+/** يختار النسخة حسب «شكل شاشات العيادة» في الإعدادات */
+function PrescriptionForm() {
+  return useClinicBento() ? <RxBento /> : <PrescriptionFormClassic />;
 }
 
 export default withAccess(PrescriptionForm, "clinic_prescriptions");

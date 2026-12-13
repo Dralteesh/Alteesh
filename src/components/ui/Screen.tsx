@@ -8,6 +8,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
 import { PL } from "@/design/planner";
 import { useSettings } from "@/store/useSettings";
+import { BScreen, type BScreenProps, type BStat } from "@/components/bento/kit";
+import { useBentoScope } from "@/hooks/useBento";
 
 type Props = {
   title?: string;
@@ -31,10 +33,23 @@ type Props = {
   onTitleLongPress?: () => void;
   /** شريط يبقى ثابتًا تحت الترويسة أثناء التمرير (مثل التبويبات) */
   stickyHeader?: ReactNode;
+  /** يفرض أن الشاشة من العيادة (لتبويب العيادة) ليُطبَّق شكل bento إن اختاره المستخدم */
+  clinic?: boolean;
+  /** (bento فقط، يُتجاهل في الكلاسيكي) كبسولات الأرقام داخل الترويسة */
+  stats?: BStat[];
+  /** (bento فقط) عناصر بجانب «رجوع» في الصف العلوي */
+  topStart?: ReactNode;
+  /** (bento فقط) عنصر في طرف الصف العلوي بدل subtitle */
+  topEnd?: ReactNode;
+  /** (bento فقط) محتوى إضافي داخل الترويسة تحت الأرقام */
+  headExtra?: ReactNode;
+  /** (bento فقط) زر كحلي ثابت أسفل الشاشة */
+  cta?: BScreenProps["cta"];
 };
 
-export function Screen({ title, subtitle, back, right, children, scroll = true, overlay, logo, onPull, scrollEnabled = true, onTitleLongPress, stickyHeader }: Props) {
+export function Screen({ title, subtitle, back, right, children, scroll = true, overlay, logo, onPull, scrollEnabled = true, onTitleLongPress, stickyHeader, clinic, stats, topStart, topEnd, headExtra, cta }: Props) {
   const router = useRouter();
+  const bento = useBentoScope(clinic);
   const pl = useSettings((s) => s.uiMode) === "planner";
   const [pulling, setPulling] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -48,6 +63,31 @@ export function Screen({ title, subtitle, back, right, children, scroll = true, 
       onPull();
     }, 450);
   };
+
+  if (bento) {
+    return (
+      <BScreen
+        title={title}
+        subtitle={subtitle}
+        back={back}
+        logo={logo}
+        right={right}
+        scroll={scroll}
+        overlay={overlay}
+        stickyHeader={stickyHeader}
+        onPull={onPull}
+        scrollEnabled={scrollEnabled}
+        onTitleLongPress={onTitleLongPress}
+        stats={stats}
+        topStart={topStart}
+        topEnd={topEnd}
+        headExtra={headExtra}
+        cta={cta}
+      >
+        {children}
+      </BScreen>
+    );
+  }
 
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1, backgroundColor: pl ? PL.bg : Clr.page }}>

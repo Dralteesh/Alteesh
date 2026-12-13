@@ -30,10 +30,14 @@ import { itemNet } from "@/lib/planFinance";
 import { patientBalance, useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 import { waText } from "@/lib/waText";
+import { useClinicBento } from "@/hooks/useBento";
+import { BActions, BBig, BBtn, BListCard, BListRow, BPill, BSub, BTile, BTileHead } from "@/components/bento/kit";
+import { toneAt } from "@/design/bento";
 
 /** شاشة اليوم: مرضى اليوم بالترتيب، لكلٍّ أسنانه وإجراؤه وتنبيهاته ورصيده، وأزرار وصل ← إنهاء ← دفع */
 export default function TodayScreen() {
   const router = useRouter();
+  const bento = useClinicBento();
   const { can } = useRole();
   const canAppt = can("clinic_appointments", true);
   const canPay = can("clinic_payments", true);
@@ -157,8 +161,17 @@ export default function TodayScreen() {
   const menuAppt = list.find((a) => a.id === menuFor);
 
   return (
-    <Screen title="اليوم في العيادة" subtitle={`${doneCount}/${list.length} منتهٍ • متوقع ${fmtMoney(expected, currency)}`} back>
-      {canAppt ? (
+    <Screen
+      title="اليوم في العيادة"
+      subtitle={bento ? undefined : `${doneCount}/${list.length} منتهٍ • متوقع ${fmtMoney(expected, currency)}`}
+      back
+      stats={[
+        { label: "منتهٍ", value: `${doneCount}/${list.length}` },
+        { label: "متوقع", value: fmtMoney(expected, currency) },
+      ]}
+      cta={canAppt ? { label: "موعد جديد", icon: "add", onPress: () => router.push({ pathname: "/clinic/appointment-form", params: { date: today } }) } : undefined}
+    >
+      {!bento && canAppt ? (
         <Button label="موعد جديد" icon="add" type="private" onPress={() => router.push({ pathname: "/clinic/appointment-form", params: { date: today } })} />
       ) : null}
       <View className="mt-3">
@@ -171,7 +184,7 @@ export default function TodayScreen() {
           onFile={(id) => router.push({ pathname: "/clinic/patient/[id]", params: { id } })}
         />
         {list.length === 0 ? null : (
-          list.map((a) => {
+          list.map((a, index) => {
             const p = byId.get(a.patientId);
             const st = STATUS_META[a.status];
             const bal = patientBalance(a.patientId, sessions, payments).balance;
@@ -196,6 +209,25 @@ export default function TodayScreen() {
             return (
               <View key={a.id} className="mb-3">
               <SwipeRow left={nextStep} right={callAct}>
+              {bento ? (
+                <BTile tone={toneAt(index)}>
+                  <BTileHead tone={toneAt(index)} icon={chair ? "chair" : "calendar-tooth"} label={`${a.id === nextId ? "التالي • " : ""}${fmtTime(a.startTime)} • ${a.durationMin} د`} />
+                  <BBig tone={toneAt(index)}>{p?.name ?? "مريض محذوف"}</BBig>
+                  <BSub tone={toneAt(index)}>{`${a.procedure}${teeth.length ? ` • سن ${[...new Set(teeth)].join("،")}` : ""}`}</BSub>
+                  <BPill label={chair ? "على الكرسي" : st.label} tone={chair ? "navy" : a.status === "done" ? "good" : a.status === "no_show" ? "bad" : "info"} />
+                  {mins !== null && (chair || a.status === "done") ? (
+                    <BSub tone={toneAt(index)} size={12}>{chair ? `⏱ مضى ${fmtChair(mins)} من ${a.durationMin} د` : `استغرق ${fmtChair(mins)} (المحجوز ${a.durationMin} د)`}</BSub>
+                  ) : null}
+                  {p ? <MedicalAlertBar patient={p} compact /> : null}
+                  {seesMoney ? (
+                    <BSub tone={toneAt(index)} size={12}>{`${bal > 0 ? `على المريض ${fmtMoney(bal, currency)}` : "حسابه مسدَّد"}${costOf(a.planItemIds) ? ` • تكلفة اليوم ${fmtMoney(costOf(a.planItemIds), currency)}` : ""}`}</BSub>
+                  ) : null}
+                  <BActions>
+                    {primary ? <BBtn label={primary.label} onPress={primary.run} /> : null}
+                    {rest.length ? <BBtn icon="ellipsis-horizontal" variant="soft" flex={false} accessibilityLabel={`إجراءات أخرى: ${p?.name ?? "مريض"}`} onPress={() => setMenuFor(a.id)} /> : null}
+                  </BActions>
+                </BTile>
+              ) : (
               <Card accent="private">
                 <View className="flex-row items-center justify-between">
                   <View className="flex-1">
@@ -241,6 +273,7 @@ export default function TodayScreen() {
                   {rest.length ? <IconButton icon="ellipsis-horizontal" label={`إجراءات أخرى: ${p?.name ?? "مريض"}`} onPress={() => setMenuFor(a.id)} /> : null}
                 </View>
               </Card>
+              )}
               </SwipeRow>
               </View>
             );
@@ -248,7 +281,30 @@ export default function TodayScreen() {
         )}
       </View>
 
-      {next.length > 0 ? (
+      {bento && next.length > 0 ? (
+        <BListCard title={`تأكيد مواعيد الغد (${next.length})`}>
+          {next.map((a, i) => {
+            const p = byId.get(a.patientId);
+            return (
+              <BListRow
+                key={a.id}
+                title={p?.name ?? "مريض"}
+                sub={`${fmtTime(a.startTime)} • ${a.procedure}`}
+                last={i === next.length - 1}
+                trailing={
+                  p?.phone ? (
+                    <BBtn label="واتساب" variant="good" flex={false} onPress={() => Linking.openURL(whatsappLink(p.phone!, waText("confirm", { name: p.name, date: a.date, time: a.startTime, clinic: clinicName })))} />
+                  ) : (
+                    <BPill label="لا رقم" />
+                  )
+                }
+              />
+            );
+          })}
+        </BListCard>
+      ) : null}
+
+      {!bento && next.length > 0 ? (
         <View className="mt-4">
           <Text w="semi" className="mb-2">
             تأكيد مواعيد الغد ({next.length})

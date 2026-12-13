@@ -16,6 +16,8 @@ import { GoalBar } from "@/components/clinic/GoalBar";
 import { type MoneyTarget } from "@/components/clinic/EditMoneySheet";
 import { type Patient } from "@/types";
 import { waText } from "@/lib/waText";
+import { useClinicBento } from "@/hooks/useBento";
+import { MoneyTabBento } from "@/components/bento/screens/MoneyTabBento";
 
 type Props = {
   byId: Map<string, Patient>;
@@ -26,7 +28,11 @@ type Props = {
   onEditMoney: (t: MoneyTarget) => void;
 };
 
-export function MoneyTab({ byId, balances, totalDebt, currency, onPay, onEditMoney }: Props) {
+export function MoneyTab(props: Props) {
+  return useClinicBento() ? <MoneyTabBento {...props} /> : <MoneyTabClassic {...props} />;
+}
+
+function MoneyTabClassic({ byId, balances, totalDebt, currency, onPay, onEditMoney }: Props) {
   const router = useRouter();
   const sessions = useClinic((s) => s.sessions);
   const payments = useClinic((s) => s.payments);

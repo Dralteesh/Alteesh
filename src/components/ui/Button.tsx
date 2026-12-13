@@ -6,6 +6,8 @@ import { Text } from "@/components/ui/Text";
 import { TYPE_META, type IconName } from "@/constants/shiftTypes";
 import type { ShiftType } from "@/types";
 import { useTheme } from "@/hooks/useTheme";
+import { B, BS } from "@/design/bento";
+import { useBento } from "@/hooks/useBento";
 
 type Props = {
   label: string;
@@ -33,7 +35,44 @@ export function Button({
   className = "",
 }: Props) {
   useTheme();
+  const bento = useBento();
   const meta = type ? TYPE_META[type] : null;
+
+  if (bento) {
+    const c =
+      variant === "soft" ? { bg: B.blue2, fg: B.ink, border: undefined }
+      : variant === "outline" ? { bg: "transparent", fg: B.ink, border: B.line }
+      : variant === "danger" ? { bg: B.badBg, fg: B.badInk, border: undefined }
+      : variant === "ghost" ? { bg: "transparent", fg: B.ink, border: undefined }
+      : { bg: B.navy, fg: B.onNavy, border: undefined };
+    return (
+      <PressableScale
+        onPress={onPress}
+        disabled={disabled || loading}
+        haptic
+        accessibilityLabel={label}
+        style={{
+          minHeight: small ? BS.touch : BS.field,
+          minWidth: BS.touch,
+          paddingHorizontal: 12,
+          borderRadius: BS.r.ctl,
+          backgroundColor: c.bg,
+          borderWidth: c.border ? 1 : 0,
+          borderColor: c.border,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 6,
+          opacity: disabled ? 0.4 : loading ? 0.8 : 1,
+        }}
+      >
+        {loading ? <ActivityIndicator size="small" color={c.fg} /> : icon ? <Ionicons name={icon} size={small ? 16 : 18} color={c.fg} /> : null}
+        <Text w="semi" style={{ fontSize: small ? 13 : 14, color: c.fg }}>
+          {label}
+        </Text>
+      </PressableScale>
+    );
+  }
 
   let bg = "bg-ink";
   let text = "text-white";
@@ -112,6 +151,21 @@ export function IconButton({
   /** وصف لقارئ الشاشة (مهم لأزرار الأيقونات) */
   label?: string;
 }) {
+  const bento = useBento();
+  if (bento) {
+    return (
+      <PressableScale
+        onPress={onPress}
+        haptic
+        accessibilityLabel={label ?? ICON_LABELS[icon as string]}
+        style={{ width: BS.touch, height: BS.touch, borderRadius: BS.r.ctl + 2, backgroundColor: B.light, alignItems: "center", justifyContent: "center" }}
+      >
+        <View>
+          <Ionicons name={icon} size={20} color={B.ink} />
+        </View>
+      </PressableScale>
+    );
+  }
   return (
     <PressableScale
       onPress={onPress}

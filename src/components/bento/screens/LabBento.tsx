@@ -1,0 +1,192 @@
+import { useMemo, useState } from "react";
+import { FlatList, Linking, View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
+import { DateField } from "@/components/pickers";
+import { PatientPick } from "@/components/clinic/PatientPick";
+import { BActions, BBig, BBtn, BChip, BChipRow, BEmpty, BPill, BScreen, BSub, BTile, type BPillTone } from "@/components/bento/kit";
+import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { Sheet } from "@/components/ui/Sheet";
+import { BS, toneAt } from "@/design/bento";
+import { useRole } from "@/hooks/useRole";
+import { fmtDateShort, todayISO } from "@/lib/dates";
+import { fmtMoney, parseAmount, toWesternDigits } from "@/lib/format";
+import { telLink } from "@/lib/phone";
+import { deleteWithUndo } from "@/lib/undoDelete";
+import { useClinic } from "@/store/useClinic";
+import { useExtras } from "@/store/useExtras";
+import { useSettings } from "@/store/useSettings";
+import { toast } from "@/store/useToast";
+import type { LabStatus } from "@/types/extras";
+
+const STATUS: Record<LabStatus, string> = { sent: "عند المخبر", received: "وصل من المخبر", fitted: "رُكّب للمريض" };
+const STATUS_TONE: Record<LabStatus, BPillTone> = { sent: "info", received: "good", fitted: "gray" };
+const NEXT: Record<LabStatus, LabStatus | null> = { sent: "received", received: "fitted", fitted: null };
+const NEXT_LABEL: Record<LabStatus, string> = { sent: "وصل من المخبر", received: "رُكّب للمريض", fitted: "" };
+
+/** طلبات المخبر بشكل bento: عدّاد ما عند المخبر وما وصل، شرائح التبويب والمتأخر، وبطاقة لكل طلب */
+export function LabBento() {
+  const params = useLocalSearchParams<{ patientId?: string }>();
+  const rw = useRole().can("clinic_lab_orders", true);
+  const orders = useExtras((s) => s.labOrders);
+  const addLab = useExtras((s) => s.addLab);
+  const updateLab = useExtras((s) => s.updateLab);
+  const removeLab = useExtras((s) => s.removeLab);
+  const patients = useClinic((s) => s.patients);
+  const currency = useSettings((s) => s.currency);
+  const byId = useMemo(() => new Map(patients.map((p) => [p.id, p])), [patients]);
+  const today = todayISO();
+
+  const [tab, setTab] = useState<"open" | "done">("open");
+  const [open, setOpen] = useState(false);
+  const [lateOnly, setLateOnly] = useState(false);
+  const [pid, setPid] = useState<string | undefined>(params.patientId);
+  const [work, setWork] = useState("");
+  const [tooth, setTooth] = useState("");
+  const [labName, setLabName] = useState("");
+  const [labPhone, setLabPhone] = useState("");
+  const [due, setDue] = useState<string | undefined>();
+  const [cost, setCost] = useState("");
+
+  // آخر مخبر استُعمل يُقترح تلقائيًا
+  const lastLab = orders.find((o) => o.labName);
+
+  const list = useMemo(
+    () =>
+      orders
+        .filter((o) => (!params.patientId || o.patientId === params.patientId) && (tab === "open" ? o.status !== "fitted" : o.status === "fitted") && (!lateOnly || (o.status === "sent" && !!o.dueOn && o.dueOn < today)))
+        .sort((a, b) => (a.dueOn ?? "9999").localeCompare(b.dueOn ?? "9999")),
+    [orders, tab, params.patientId, lateOnly, today],
+  );
+  const counts = useMemo(() => {
+    const scoped = orders.filter((o) => !params.patientId || o.patientId === params.patientId);
+    return { sent: scoped.filter((o) => o.status === "sent").length, received: scoped.filter((o) => o.status === "received").length };
+  }, [orders, params.patientId]);
+  const unpaid = useMemo(() => orders.filter((o) => !o.paid && o.cost).reduce((s, o) => s + (o.cost ?? 0), 0), [orders]);
+
+  const openNew = () => {
+    if (!labName && lastLab) {
+      setLabName(lastLab.labName ?? "");
+      setLabPhone(lastLab.labPhone ?? "");
+    }
+    setOpen(true);
+  };
+
+  const create = () => {
+    if (!pid) return toast("اختر المريض", "warn");
+    if (!work.trim()) return toast("اكتب العمل المطلوب", "warn");
+    const c = cost.trim() ? parseAmount(toWesternDigits(cost)) : undefined;
+    addLab({
+      patientId: pid,
+      work: work.trim(),
+      tooth: tooth.trim() || undefined,
+      labName: labName.trim() || undefined,
+      labPhone: labPhone.trim() || undefined,
+      sentOn: today,
+      dueOn: due,
+      status: "sent",
+      cost: c && c > 0 ? c : undefined,
+      paid: false,
+    });
+    setOpen(false);
+    setWork("");
+    setTooth("");
+    setDue(undefined);
+    setCost("");
+  };
+
+  const sheet = (
+    <Sheet visible={open} onClose={() => setOpen(false)} title="طلب مخبر جديد">
+      <PatientPick value={pid} onChange={setPid} />
+      <Field label="العمل المطلوب" value={work} onChangeText={setWork} placeholder="تاج زركون، طقم كامل..." />
+      <Field label="رقم السن (اختياري)" value={tooth} onChangeText={setTooth} keyboardType="number-pad" />
+      <Field label="اسم المخبر" value={labName} onChangeText={setLabName} />
+      <Field label="هاتف المخبر" value={labPhone} onChangeText={setLabPhone} keyboardType="phone-pad" />
+      <DateField label="موعد التسليم المتوقع" value={due} onChange={setDue} clearable placeholder="غير محدد" />
+      <Field label={`أجرة المخبر (${currency}) اختياري`} value={cost} onChangeText={setCost} keyboardType="numeric" />
+      <Button label="تسجيل الطلب" icon="checkmark" onPress={create} />
+    </Sheet>
+  );
+
+  const header = (
+    <View style={{ marginBottom: BS.gapLg }}>
+      <BChipRow>
+        <BChip label="قيد التنفيذ" selected={tab === "open"} onPress={() => setTab("open")} />
+        <BChip label="مكتملة" selected={tab === "done"} onPress={() => setTab("done")} />
+        {tab === "open" ? <BChip label="المتأخرة فقط" selected={lateOnly} onPress={() => setLateOnly((v) => !v)} /> : null}
+      </BChipRow>
+    </View>
+  );
+
+  return (
+    <BScreen
+      title="المخبر"
+      subtitle={unpaid > 0 ? `أجور غير مسددة: ${fmtMoney(unpaid, currency)}` : "طلبات مخبر الأسنان"}
+      back
+      scroll={false}
+      stats={[{ label: "أُرسلت", value: counts.sent }, { label: "جاهزة", value: counts.received }]}
+      cta={rw ? { label: "+ طلب مخبر", onPress: openNew } : undefined}
+      overlay={sheet}
+    >
+      <FlatList
+        data={list}
+        keyExtractor={(o) => o.id}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 16, gap: BS.gapLg }}
+        ListHeaderComponent={header}
+        ListEmptyComponent={
+          <BEmpty
+            icon="tools"
+            title={lateOnly ? "لا طلبات متأخرة" : "لا طلبات"}
+            hint={lateOnly ? "كل الطلبات ضمن موعدها" : "سجّل عملًا أُرسل للمخبر"}
+            actionLabel={lateOnly ? "عرض الكل" : rw ? "طلب جديد" : undefined}
+            onAction={lateOnly ? () => setLateOnly(false) : rw ? openNew : undefined}
+          />
+        }
+        renderItem={({ item: o, index }) => {
+          const p = byId.get(o.patientId);
+          const late = o.status === "sent" && !!o.dueOn && o.dueOn < today;
+          const next = NEXT[o.status];
+          const tone = toneAt(index);
+          return (
+            <BTile tone={tone} gap={4}>
+              <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <BBig size={16} tone={tone} numberOfLines={2}>
+                    {o.work}
+                    {o.tooth ? ` (سن ${o.tooth})` : ""}
+                  </BBig>
+                  <BSub tone={tone} numberOfLines={1}>
+                    {p?.name ?? "مريض محذوف"}
+                    {o.labName ? ` • ${o.labName}` : ""}
+                  </BSub>
+                  <BSub tone={tone} numberOfLines={1}>
+                    أُرسل {fmtDateShort(o.sentOn)}
+                    {o.dueOn ? ` • التسليم ${fmtDateShort(o.dueOn)}` : ""}
+                  </BSub>
+                </View>
+                <BPill label={late ? "متأخر" : STATUS[o.status]} tone={late ? "bad" : STATUS_TONE[o.status]} />
+              </View>
+              {o.cost ? (
+                <BSub tone={tone}>
+                  الأجرة: {fmtMoney(o.cost, currency)} • {o.paid ? "مسددة" : "غير مسددة"}
+                </BSub>
+              ) : null}
+              {(rw && next) || (rw && o.cost) || o.labPhone || rw ? (
+                <BActions style={{ flexWrap: "wrap" }}>
+                  {rw && next ? <BBtn label={NEXT_LABEL[o.status]} icon="checkmark" onPress={() => updateLab(o.id, { status: next })} /> : null}
+                  {rw && o.cost ? <BBtn label={o.paid ? "إلغاء التسديد" : "سُدّدت الأجرة"} variant="soft" onPress={() => updateLab(o.id, { paid: !o.paid })} /> : null}
+                  {o.labPhone ? <BBtn icon="call" variant="soft" flex={false} accessibilityLabel="اتصال بالمخبر" onPress={() => Linking.openURL(telLink(o.labPhone!))} /> : null}
+                  {rw ? (
+                    <BBtn icon="trash-outline" variant="bad" flex={false} accessibilityLabel="حذف الطلب" onPress={() => deleteWithUndo(useExtras, "labOrders", o.id, () => removeLab(o.id), "حُذف طلب المختبر")} />
+                  ) : null}
+                </BActions>
+              ) : null}
+            </BTile>
+          );
+        }}
+      />
+    </BScreen>
+  );
+}

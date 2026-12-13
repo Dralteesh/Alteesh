@@ -7,6 +7,8 @@ import { TYPE_META, type IconName } from "@/constants/shiftTypes";
 import { useActiveTypes } from "@/hooks/useActiveTypes";
 import type { ShiftType } from "@/types";
 import { useTheme } from "@/hooks/useTheme";
+import { B, BS } from "@/design/bento";
+import { useBento } from "@/hooks/useBento";
 
 type ChipProps = {
   label: string;
@@ -19,6 +21,21 @@ type ChipProps = {
 };
 
 export function Chip({ label, selected, onPress, icon, color = Clr.ink, textColor = Clr.white }: ChipProps) {
+  const bento = useBento();
+  if (bento) {
+    return (
+      <Pressable
+        onPress={onPress}
+        accessibilityState={{ selected: !!selected }}
+        style={{ minHeight: BS.touch - 4, paddingHorizontal: 14, paddingVertical: 8, borderRadius: BS.r.pill, backgroundColor: selected ? B.navy : B.light, flexDirection: "row", alignItems: "center", gap: 6, justifyContent: "center" }}
+      >
+        {icon ? <Ionicons name={icon} size={14} color={selected ? B.onNavy : B.ink} /> : null}
+        <Text w="semi" style={{ fontSize: 13, color: selected ? B.onNavy : B.ink }}>
+          {label}
+        </Text>
+      </Pressable>
+    );
+  }
   return (
     <Pressable
       onPress={onPress}
@@ -97,6 +114,28 @@ export function Segmented<T extends string>({
   options: { value: T; label: string }[];
   onChange: (v: T) => void;
 }) {
+  const bento = useBento();
+  if (bento) {
+    return (
+      <View style={{ flexDirection: "row", gap: 6 }}>
+        {options.map((o) => {
+          const active = o.value === value;
+          return (
+            <Pressable
+              key={o.value}
+              onPress={() => onChange(o.value)}
+              accessibilityState={{ selected: active }}
+              style={{ flex: 1, minHeight: BS.touch, alignItems: "center", justifyContent: "center", borderRadius: BS.r.pill, backgroundColor: active ? B.navy : B.light }}
+            >
+              <Text w={active ? "bold" : "semi"} style={{ fontSize: 13, color: active ? B.onNavy : B.ink }}>
+                {o.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  }
   return (
     <View className="flex-row gap-2">
       {options.map((o) => {

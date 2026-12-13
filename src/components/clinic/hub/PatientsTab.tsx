@@ -15,6 +15,8 @@ import { inputAlign } from "@/lib/rtl";
 import { telLink, whatsappLink } from "@/lib/phone";
 import { SwipeRow, type SwipeAction } from "@/components/ui/SwipeRow";
 import type { PatientList } from "./usePatientList";
+import { useClinicBento } from "@/hooks/useBento";
+import { PatientsTabBento } from "@/components/bento/screens/PatientsTabBento";
 
 type Props = {
   list: PatientList;
@@ -23,7 +25,11 @@ type Props = {
   currency: string;
 };
 
-export function PatientsTab({ list, balanceById, rwPat, currency }: Props) {
+export function PatientsTab(props: Props) {
+  return useClinicBento() ? <PatientsTabBento {...props} /> : <PatientsTabClassic {...props} />;
+}
+
+function PatientsTabClassic({ list, balanceById, rwPat, currency }: Props) {
   const router = useRouter();
   const { query, setQuery, pFilter, setPFilter, shown, setShown, filtered: filteredPatients, page } = list;
   return (

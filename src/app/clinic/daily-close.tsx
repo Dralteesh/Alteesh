@@ -1,3 +1,5 @@
+import { useClinicBento } from "@/hooks/useBento";
+import { DailyCloseBento } from "@/components/bento/screens/DailyCloseBento";
 import { IconButton } from "@/components/ui/Button";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
@@ -20,7 +22,7 @@ import { useSettings } from "@/store/useSettings";
 import { waText } from "@/lib/waText";
 
 /** الإغلاق اليومي: المقبوض، الذمم الجديدة، المواعيد، ومن زارنا اليوم وبقي عليه رصيد */
-function DailyCloseScreen() {
+function DailyCloseClassic() {
   useTheme();
   const green = TYPE_META.private.hex;
   const currency = useSettings((s) => s.currency);
@@ -138,6 +140,11 @@ function DailyCloseScreen() {
       </View>
     </Screen>
   );
+}
+
+/** يختار النسخة حسب «شكل شاشات العيادة» في الإعدادات */
+function DailyCloseScreen() {
+  return useClinicBento() ? <DailyCloseBento /> : <DailyCloseClassic />;
 }
 
 export default withAccess(DailyCloseScreen, "clinic_payments");

@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/Button";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/ui/Text";
 import type { Patient } from "@/types";
+import { BBtn } from "@/components/bento/kit";
+import { B } from "@/design/bento";
+import { useClinicBento } from "@/hooks/useBento";
 
 type Props = {
   existing: boolean;
@@ -23,6 +26,24 @@ type Props = {
 /** شريط الحفظ السفلي */
 export function SaveBar({ existing, patient, patientId, date, startTime, procedure, duration, notes, onSave, onWait, onDelete }: Props) {
   const insets = useSafeAreaInsets();
+  const bento = useClinicBento();
+  const toCalendar = () => {
+    if (patient && date && startTime) addToPhoneCalendar({ title: `${patient.name} — ${procedure}`, date, startTime, durationMin: duration, notes: notes.trim() || undefined });
+  };
+  if (bento) {
+    const missing = [!patientId ? "المريض" : null, !date || !startTime ? "اليوم والوقت" : null].filter(Boolean).join("، ");
+    return (
+      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: B.page, borderTopWidth: 1, borderTopColor: B.line2, paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 10), gap: 6 }}>
+        {!existing && missing ? <Text numberOfLines={1} style={{ fontSize: 12, color: B.muted }}>{`ينقص: ${missing}`}</Text> : null}
+        <View style={{ flexDirection: "row", gap: 6 }}>
+          <BBtn label="حفظ الموعد" icon="checkmark" big onPress={onSave} />
+          {!existing ? <BBtn label="للانتظار" variant="soft" flex={false} big onPress={onWait} /> : null}
+          {patient && date && startTime ? <BBtn label="للتقويم" variant="soft" flex={false} big onPress={toCalendar} /> : null}
+          {existing ? <BBtn label="حذف" variant="bad" flex={false} big onPress={onDelete} /> : null}
+        </View>
+      </View>
+    );
+  }
   return (
     <View
       style={{

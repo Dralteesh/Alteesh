@@ -33,12 +33,16 @@ import { useSettings } from "@/store/useSettings";
 import { waText } from "@/lib/waText";
 import { linkMessage, linkStatus } from "@/lib/patientLink";
 import { useApptLinks } from "@/store/useApptLinks";
+import { useClinicBento } from "@/hooks/useBento";
+import { BActions, BBig, BBtn, BPill, BSub, BTile, BTileHead } from "@/components/bento/kit";
+import { toneAt } from "@/design/bento";
 
 type Tab = "remind" | "recall" | "periodic";
 
 /** تذكير مواعيد يوم معيّن واستدعاء المرضى الغائبين، برسائل واتساب جاهزة */
 export default function FollowupsScreen() {
   useTheme();
+  const bento = useClinicBento();
   const { can } = useRole();
   const canRules = can("clinic_patients", true);
   const canBook = can("clinic_appointments", true);
@@ -178,7 +182,16 @@ export default function FollowupsScreen() {
   const pending = appts.filter((a) => !a.remindedAt && pat(a.patientId)?.phone).length;
 
   return (
-    <Screen title="التذكير والمتابعة" subtitle="رسائل واتساب جاهزة" back>
+    <Screen
+      title="التذكير والمتابعة"
+      subtitle="رسائل واتساب جاهزة"
+      back
+      stats={[
+        { label: "مستحقة", value: due.length, onPress: () => { setTab("periodic"); setPView("due"); } },
+        { label: "تنتظر التذكير", value: pending, onPress: () => setTab("remind") },
+        { label: "استدعاء", value: recall.length, onPress: () => setTab("recall") },
+      ]}
+    >
       <Segmented
         value={tab}
         onChange={setTab}
@@ -206,7 +219,19 @@ export default function FollowupsScreen() {
               {due.length === 0 ? (
                 <EmptyState icon="checkmark-circle-outline" title="لا متابعات مستحقة" hint={`لا شيء خلال ${pWindow} يومًا. أضف قواعد من «كل القواعد».`} />
               ) : (
-                due.map((d) => (
+                due.map((d, i) => bento ? (
+                  <BTile key={d.key} tone={toneAt(i)}>
+                    <BTileHead tone={toneAt(i)} icon="bell" label={`${d.rule.label} • ${periodLabel(d.rule.everyDays)}`} />
+                    <BBig tone={toneAt(i)}>{d.patient.name}</BBig>
+                    <BSub tone={toneAt(i)}>{`آخر مرة ${d.last}${d.hasUpcoming ? " • لديه موعد قادم" : ""}`}</BSub>
+                    <BPill tone={d.daysLeft < 0 ? "bad" : "info"} label={d.daysLeft < 0 ? `متأخر ${-d.daysLeft} يومًا` : d.daysLeft === 0 ? "مستحق اليوم" : `بعد ${d.daysLeft} أيام`} />
+                    <BActions>
+                      {canBook && !d.hasUpcoming ? <BBtn label="احجز" onPress={() => router.push({ pathname: "/clinic/appointment-form", params: { patientId: d.patient.id, procedure: d.rule.label, date: d.due > todayISO() ? d.due : todayISO() } })} /> : null}
+                      {d.patient.phone ? <BBtn label="واتساب" variant="good" onPress={() => open(whatsappLink(d.patient.phone!, `السلام عليكم ${d.patient.name}، حان موعد ${d.rule.label}. يسعدنا ترتيب موعد يناسبك.${sign}`))} /> : null}
+                      {canRules ? <BBtn label="تأجيل أسبوع" variant="soft" onPress={() => patchRule(d.patient, d.rule.id, { anchor: addDays(todayISO(), 7 - d.rule.everyDays) })} /> : null}
+                    </BActions>
+                  </BTile>
+                ) : (
                   <Card key={d.key} accent="private" className="mb-3">
                     <View className="flex-row items-center gap-3">
                       <View className="w-10 h-10 rounded-full bg-private-soft items-center justify-center">
@@ -275,7 +300,18 @@ export default function FollowupsScreen() {
                 {allRules.length === 0 ? (
                   <EmptyState icon="repeat-outline" title="لا قواعد بعد" hint="مثال: تقويم كل 5 أسابيع، تنظيف كل 6 أشهر" />
                 ) : (
-                  allRules.map(({ patient, rule }) => (
+                  allRules.map(({ patient, rule }, i) => bento ? (
+                    <BTile key={`${patient.id}:${rule.id}`} tone={toneAt(i)}>
+                      <BBig tone={toneAt(i)} size={16}>{patient.name}</BBig>
+                      <BSub tone={toneAt(i)}>{`${rule.label} • ${periodLabel(rule.everyDays)}${rule.active ? "" : " • موقوفة"}`}</BSub>
+                      {canRules ? (
+                        <BActions>
+                          <BBtn label={rule.active ? "إيقاف" : "تفعيل"} variant="soft" onPress={() => patchRule(patient, rule.id, { active: !rule.active })} />
+                          <BBtn icon="trash-outline" variant="bad" flex={false} accessibilityLabel="حذف القاعدة" onPress={() => deleteRule(patient, rule.id)} />
+                        </BActions>
+                      ) : null}
+                    </BTile>
+                  ) : (
                     <Card key={`${patient.id}:${rule.id}`} className="mb-2.5">
                       <View className="flex-row items-center justify-between">
                         <View className="flex-1">
@@ -340,8 +376,30 @@ export default function FollowupsScreen() {
           {appts.length === 0 ? (
             <EmptyState icon="calendar-outline" title="لا مواعيد مجدولة" hint="لا مواعيد بحالة «مجدول» في هذا اليوم" />
           ) : (
-            appts.map((a) => {
+            appts.map((a, i) => {
               const p = pat(a.patientId);
+              if (bento) {
+                const st = linkStatus(links[a.id]);
+                const tone = toneAt(i);
+                return (
+                  <BTile key={a.id} tone={tone}>
+                    <BTileHead tone={tone} icon="calendar-clock" label={`${fmtTime(a.startTime)} • ${a.procedure}`} />
+                    <BBig tone={tone}>{p?.name ?? "—"}</BBig>
+                    {!p?.phone ? <BPill tone="bad" label="لا رقم هاتف" /> : null}
+                    {st.kind !== "none" ? (
+                      <BPill
+                        tone={st.kind === "confirmed" ? "good" : st.kind === "change" ? "warn" : "gray"}
+                        label={st.kind === "confirmed" ? "أكّد حضوره ✓" : st.kind === "change" ? `طلب تغيير الموعد${st.detail ? `: ${st.detail}` : ""}` : st.kind === "revoked" ? "الرابط ملغى (تغيّر الموعد)" : "الرابط أُرسل، بانتظار رده"}
+                      />
+                    ) : null}
+                    {a.remindedAt ? <BSub tone={tone} size={12}>✓ فُتحت المحادثة</BSub> : null}
+                    <BActions>
+                      <BBtn label="واتساب" variant="good" disabled={!p?.phone} onPress={() => sendReminder(a.id)} />
+                      {canBook ? <BBtn label="رابط للمريض" variant="soft" disabled={!p?.phone} onPress={() => sendLink(a.id)} /> : null}
+                    </BActions>
+                  </BTile>
+                );
+              }
               return (
                 <Card key={a.id} className="mb-2.5">
                   <View className="flex-row items-center justify-between">
@@ -417,7 +475,15 @@ export default function FollowupsScreen() {
           {recall.length === 0 ? (
             <EmptyState icon="happy-outline" title="لا أحد للاستدعاء" hint="كل مرضاك زاروك مؤخرًا أو لهم موعد قادم" />
           ) : (
-            recall.map((r) => (
+            recall.map((r, i) => bento ? (
+              <BTile key={r.patient.id} tone={toneAt(i)}>
+                <BBig tone={toneAt(i)} size={16}>{r.patient.name}</BBig>
+                <BSub tone={toneAt(i)}>{`آخر زيارة ${r.last} • منذ ${r.daysSince >= 60 ? `${Math.round(r.daysSince / 30)} أشهر` : `${r.daysSince} يومًا`}`}</BSub>
+                <BActions>
+                  <BBtn label="واتساب" variant="good" onPress={() => sendRecall(r.patient.id)} />
+                </BActions>
+              </BTile>
+            ) : (
               <Card key={r.patient.id} className="mb-2.5">
                 <View className="flex-row items-center justify-between">
                   <View className="flex-1">

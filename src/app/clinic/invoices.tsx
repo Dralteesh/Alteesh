@@ -1,3 +1,5 @@
+import { useClinicBento } from "@/hooks/useBento";
+import { InvoicesBento } from "@/components/bento/screens/InvoicesBento";
 import { toast } from "@/store/useToast";
 import { Clr } from "@/design/ui";
 import { buildDocCtx } from "@/lib/docCtx";
@@ -32,7 +34,7 @@ import { withAccess } from "@/hooks/useRole";
 const sumOf = (lines: InvoiceLine[], discount: number) => Math.max(0, lines.reduce((a, l) => a + l.qty * l.price, 0) - discount);
 
 /** الفواتير: مرقّمة، تُبنى من الجلسات غير المفوتَرة أو ببنود يدوية، وتُصدَّر PDF */
-function InvoicesScreen() {
+function InvoicesClassic() {
   const params = useLocalSearchParams<{ patientId?: string; planId?: string }>();
   const invoices = useExtras((s) => s.invoices);
   const addInvoice = useExtras((s) => s.addInvoice);
@@ -257,6 +259,11 @@ function InvoicesScreen() {
       </Sheet>
     </Screen>
   );
+}
+
+/** يختار النسخة حسب «شكل شاشات العيادة» في الإعدادات */
+function InvoicesScreen() {
+  return useClinicBento() ? <InvoicesBento /> : <InvoicesClassic />;
 }
 
 export default withAccess(InvoicesScreen, "clinic_invoices");

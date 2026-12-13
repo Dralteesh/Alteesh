@@ -1,3 +1,5 @@
+import { useClinicBento } from "@/hooks/useBento";
+import { LabBento } from "@/components/bento/screens/LabBento";
 import { toast } from "@/store/useToast";
 import { deleteWithUndo } from "@/lib/undoDelete";
 import { Clr } from "@/design/ui";
@@ -32,7 +34,7 @@ const NEXT: Record<LabStatus, LabStatus | null> = { sent: "received", received: 
 const NEXT_LABEL: Record<LabStatus, string> = { sent: "وصل من المخبر", received: "رُكّب للمريض", fitted: "" };
 
 /** طلبات المخبر: ما أُرسل، موعد التسليم، الحالة، والأجرة */
-export default function LabScreen() {
+function LabClassic() {
   const params = useLocalSearchParams<{ patientId?: string }>();
   const rw = useRole().can("clinic_lab_orders", true);
   const orders = useExtras((s) => s.labOrders);
@@ -190,4 +192,9 @@ export default function LabScreen() {
       </Sheet>
     </Screen>
   );
+}
+
+/** يختار النسخة حسب «شكل شاشات العيادة» في الإعدادات */
+export default function LabScreen() {
+  return useClinicBento() ? <LabBento /> : <LabClassic />;
 }

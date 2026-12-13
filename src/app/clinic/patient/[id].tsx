@@ -11,7 +11,9 @@ import { Segmented } from "@/components/ui/Chip";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
 import { fmtMoney } from "@/lib/format";
-import { toISO } from "@/lib/dates";
+import { fmtTime, relativeDay, toISO } from "@/lib/dates";
+import { useClinicBento } from "@/hooks/useBento";
+import { BActions, BBig, BBtn, BHeadLink, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import { telLink, whatsappLink } from "@/lib/phone";
 import { EditMoneySheet, type MoneyTarget } from "@/components/clinic/EditMoneySheet";
 import { AddFileSheet } from "@/components/clinic/patient/AddFileSheet";
@@ -30,6 +32,7 @@ import { useSettings } from "@/store/useSettings";
 
 export default function PatientScreen() {
   useTheme();
+  const bento = useClinicBento();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const currency = useSettings((s) => s.currency);
@@ -124,9 +127,16 @@ export default function PatientScreen() {
       title={patient.name}
       subtitle={patient.status === "active" ? "قيد المعالجة" : "أنهى العلاج"}
       back
+      stats={[
+        ...(canPay
+          ? [{ label: "الرصيد", value: money.balance > 0 ? `عليه ${fmtMoney(money.balance, currency)}` : "لا متبقٍ", onPress: () => setSection("payments") }]
+          : []),
+        { label: "المواعيد", value: appts.length },
+      ]}
+      topStart={rwPat ? <BHeadLink label="تعديل" onPress={() => router.push({ pathname: "/clinic/patient-form", params: { id: patient.id } })} /> : undefined}
       stickyHeader={
         <View>
-          {canPay && money.balance > 0 ? (
+          {!bento && canPay && money.balance > 0 ? (
             <View className="flex-row items-center gap-2 mb-2">
               <View className="rounded-full px-3 py-1" style={{ backgroundColor: Clr.badBg }} accessibilityLabel={`على المريض ${fmtMoney(money.balance, currency)}`}>
                 <Text w="semi" className="text-sm" style={{ color: Clr.badInk }}>
@@ -139,7 +149,7 @@ export default function PatientScreen() {
         </View>
       }
       right={
-        rwPat ? <IconButton icon="create-outline" label="تعديل المريض" onPress={() => router.push({ pathname: "/clinic/patient-form", params: { id: patient.id } })} /> : undefined
+        !bento && rwPat ? <IconButton icon="create-outline" label="تعديل المريض" onPress={() => router.push({ pathname: "/clinic/patient-form", params: { id: patient.id } })} /> : undefined
       }
     >
       <MedicalAlertBar patient={patient} />
@@ -168,7 +178,24 @@ export default function PatientScreen() {
         </View>
       ) : null}
 
-      {/* إجراءات سريعة */}
+      {bento ? (
+        <BTile tone="navy">
+          <BTileHead tone="navy" icon="patient-tooth" label={nextAppt ? `الموعد القادم • ${relativeDay(nextAppt.date)} ${fmtTime(nextAppt.startTime)}` : "لا موعد قادم"} />
+          <BBig tone="navy">{nextAppt ? nextAppt.procedure : patient.phone || "بدون هاتف"}</BBig>
+          {nextAppt && patient.phone ? <BSub tone="navy">{patient.phone}</BSub> : null}
+          {patient.phone || rwAppt ? (
+            <BActions>
+              {patient.phone ? (
+                <>
+                  <BBtn label="واتساب" variant="good" onPress={() => Linking.openURL(whatsappLink(patient.phone!, `السلام عليكم ${patient.name}`))} />
+                  <BBtn label="اتصال" variant="soft" onPress={() => Linking.openURL(telLink(patient.phone!))} />
+                </>
+              ) : null}
+              {rwAppt ? <BBtn label="موعد" variant="inverse" onPress={() => router.push({ pathname: "/clinic/appointment-form", params: { patientId: patient.id } })} /> : null}
+            </BActions>
+          ) : null}
+        </BTile>
+      ) : (
       <View className="flex-row gap-2 mb-4">
         {patient.phone ? (
           <>
@@ -197,6 +224,7 @@ export default function PatientScreen() {
           </View>
         ) : null}
       </View>
+      )}
 
       {section === "overview" && (
         <OverviewSection

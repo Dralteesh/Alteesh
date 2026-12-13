@@ -19,6 +19,8 @@ import { copyText } from "@/lib/nativeExtras";
 import { useClinic } from "@/store/useClinic";
 import type { Appointment, Patient } from "@/types";
 import type { PatientMoney } from "./types";
+import { BBig, BBtn, BGrid, BSub, BTile, BTileHead } from "@/components/bento/kit";
+import { useClinicBento } from "@/hooks/useBento";
 
 type Props = {
   patient: Patient;
@@ -38,6 +40,7 @@ type Props = {
 
 export function OverviewSection({ patient, money, currency, appts, nextAppt, rwPat, rwAppt, hasOrtho, hasPerio, hasLab, toothCount, onAddFile, onDelete }: Props) {
   const router = useRouter();
+  const bento = useClinicBento();
   const allPlans = useClinic((s) => s.plans);
   const updatePatient = useClinic((s) => s.updatePatient);
 
@@ -46,23 +49,68 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
   const infoSummary = [patient.phone ? `الهاتف ${patient.phone}` : null, age !== null ? `العمر ${age}` : null].filter(Boolean).join(" • ");
   const apptSummary = appts.length === 0 ? "لا مواعيد" : `${appts.length} موعد${nextAppt ? ` • القادم ${fmtDateShort(nextAppt.date)}` : ""}`;
 
+  const bookPlan = () => {
+    const o = openItems(allPlans, patient.id);
+    router.push({
+      pathname: "/clinic/appointment-form",
+      params: { patientId: patient.id, planItemIds: o.map((x) => x.item.id).join(","), teeth: [...new Set(o.flatMap((x) => (x.item.teeth ?? (x.item.tooth ? [x.item.tooth] : []))))].join(","), procedure: o[0].item.procedure },
+    });
+  };
+  const planItems = allPlans.filter((p) => p.patientId === patient.id).flatMap((p) => p.items);
+  const canBookPlan = rwAppt && openItems(allPlans, patient.id).length > 0;
+  const files = [
+    { l: "التقويم", h: "/clinic/ortho", on: hasOrtho },
+    { l: "اللثة", h: "/clinic/perio", on: hasPerio },
+    { l: "المخبر", h: "/clinic/lab", on: hasLab },
+  ].filter((x) => x.on);
+
   return (
     <View className="mt-4">
       {/* 1) الملخص: ما تحتاجه كل زيارة */}
       <PatientStatusHeader patientId={patient.id} />
+      {bento ? (
+        <View style={{ marginTop: 8, gap: 8 }}>
+          <BGrid>
+            <BTile span={3} tone="blue">
+              <BTileHead tone="blue" icon="wallet" label="المتبقي" />
+              <BBig tone="blue">{fmtMoney(money.balance, currency)}</BBig>
+              <BSub tone="blue" size={12}>{`المستحق ${fmtMoney(money.charged, currency)}\nالمدفوع ${fmtMoney(money.paid, currency)}`}</BSub>
+            </BTile>
+            <BTile span={3} tone="beige">
+              <BTileHead tone="beige" icon="report" label="خطة العلاج" />
+              <BBig tone="beige">{planItems.length ? `${planItems.filter((i) => i.done).length} من ${planItems.length}` : "لا بنود"}</BBig>
+              <BSub tone="beige" size={12}>بنود منفّذة</BSub>
+              {canBookPlan ? <BBtn label="احجز للبنود" variant="soft" flex={false} onPress={bookPlan} accessibilityLabel="احجز موعدًا لبنود الخطة" /> : null}
+            </BTile>
+            {files.map((x) => (
+              <BTile key={x.h} span={3} tone="light" onPress={() => router.push({ pathname: x.h as never, params: { patientId: patient.id } })} accessibilityLabel={x.l}>
+                <BTileHead icon="docs" label="ملف" />
+                <BBig size={16}>{x.l}</BBig>
+              </BTile>
+            ))}
+            {rwPat && files.length < 3 ? (
+              <BTile span={3} tone="light" onPress={onAddFile} accessibilityLabel="إضافة ملف">
+                <BTileHead icon="patient-plus" label="التقويم واللثة والمخبر" />
+                <BBig size={16}>إضافة ملف</BBig>
+              </BTile>
+            ) : null}
+          </BGrid>
+          {patient.notes ? (
+            <BTile tone="beige">
+              <BSub tone="beige" size={12}>ملاحظات</BSub>
+              <BSub tone="beige" numberOfLines={20}>{patient.notes}</BSub>
+            </BTile>
+          ) : null}
+        </View>
+      ) : (
+      <>
       {rwAppt && openItems(allPlans, patient.id).length ? (
         <View className="mt-3">
           <Button
             label="احجز موعدًا لبنود الخطة"
             icon="calendar"
             type="private"
-            onPress={() => {
-              const o = openItems(allPlans, patient.id);
-              router.push({
-                pathname: "/clinic/appointment-form",
-                params: { patientId: patient.id, planItemIds: o.map((x) => x.item.id).join(","), teeth: [...new Set(o.flatMap((x) => (x.item.teeth ?? (x.item.tooth ? [x.item.tooth] : []))))].join(","), procedure: o[0].item.procedure },
-              });
-            }}
+            onPress={bookPlan}
           />
         </View>
       ) : null}
@@ -124,6 +172,9 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
           ))}
         {rwPat && !(hasOrtho && hasPerio && hasLab) ? <Chip label="إضافة ملف" icon="add" color={Clr.mute} onPress={onAddFile} /> : null}
       </View>
+
+      </>
+      )}
 
       {/* 2) التفاصيل: أقسام تُطوى (لا شيء محذوف) */}
       {rwPat ? (

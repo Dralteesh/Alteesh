@@ -512,6 +512,8 @@ export type Settings = {
   clinicTools: string[] | null;
   /** الواجهة المعتمدة عند فتح التطبيق: الجديدة (planner) أو الكلاسيكية (classic) */
   uiMode: "planner" | "classic";
+  /** شكل شاشات العيادة: الكلاسيكي (classic) أو بطاقات bento (bento) — يختاره المستخدم من إعدادات العيادة */
+  clinicUi: "classic" | "bento";
   /** مقياس حجم الخط في التطبيق: 1 عادي، 1.15 كبير، 1.3 كبير جدًا */
   fontScale: number;
   /** المظهر: فاتح (افتراضي) / ليلي (تجريبي) / حسب الجهاز */

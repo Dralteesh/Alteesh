@@ -19,8 +19,10 @@ import { ClinicToolsSheet } from "@/components/clinic/ClinicToolsSheet";
 import { VisitSheet } from "@/components/clinic/VisitSheet";
 import { useNeeds } from "@/hooks/useNeeds";
 import { doubleBookings } from "@/lib/conflicts";
-import { toISO, toMinutes } from "@/lib/dates";
-import { useHideMoney } from "@/lib/privacy";
+import { fmtDateFull, toISO, toMinutes } from "@/lib/dates";
+import { fmtMoneyP, useHideMoney } from "@/lib/privacy";
+import { useClinicBento } from "@/hooks/useBento";
+import { BAlert, BHeadLink } from "@/components/bento/kit";
 import { patientBalance, useClinic } from "@/store/useClinic";
 import { useClinicTools } from "@/store/useClinicTools";
 import { MoneyAddSheet } from "@/components/clinic/MoneyAddSheet";
@@ -138,17 +140,37 @@ export default function ClinicScreen() {
   const balanceById = useMemo(() => new Map(balances.map((b) => [b.patient.id, b.balance])), [balances]);
 
   const conflicts = useVisibleConflicts();
+  const bento = useClinicBento();
+  // في bento تنتقل بطاقة الملخّص إلى الترويسة، مع احترام إخفائها من التخصيص
+  const showSummary = cardPrefs.some((c) => c.id !== "next" && !c.hidden);
 
   return (
     <Screen
+      clinic
       title={clinicName || "العيادة الخاصة"}
-      subtitle="مرضى • مواعيد • حسابات"
+      subtitle={bento ? fmtDateFull(today) : "مرضى • مواعيد • حسابات"}
+      topStart={
+        <>
+          <BHeadLink label="الأدوات" onPress={() => setToolsOpen(true)} />
+          <BHeadLink label={needs.length > 0 ? `المتابعة ${needs.length}` : "المتابعة"} onPress={() => router.push("/clinic/followups" as never)} />
+        </>
+      }
+      stats={
+        showSummary
+          ? [
+              { label: "مواعيد اليوم", value: todayCount, onPress: () => { setDate(today); setTab("day"); } },
+              { label: "قيد المعالجة", value: activeCount, onPress: () => setTab("patients") },
+              ...(canPay ? [{ label: "الذمم", value: fmtMoneyP(totalDebt, currency), onPress: () => setTab("money") }] : []),
+            ]
+          : undefined
+      }
+      headExtra={conflicts.length > 0 ? <BAlert text={`⚠ تعارضات مزامنة (${conflicts.length})`} onPress={() => router.push("/sync-conflicts" as never)} /> : undefined}
       logo={
         <Pressable onPress={() => router.push("/clinic/settings" as never)} hitSlop={8} accessibilityLabel="إعدادات العيادة">
           <Logo uri={clinicLogo} size={46} clinic />
         </Pressable>
       }
-      right={
+      right={bento ? undefined : (
         <View className="flex-row items-center" style={{ gap: 8 }}>
         <Pressable
           onPress={() => setToolsOpen(true)}
@@ -168,14 +190,14 @@ export default function ClinicScreen() {
           ) : null}
         </Pressable>
         </View>
-      }
+      )}
       overlay={
         <>
           {(tab === "money" ? can("clinic_payments", true) : rwAppt || rwPat) ? <Fab onPress={() => (tab === "money" ? setMoneyOpen(true) : setFabOpen(true))} color={TYPE_META.private.hex} /> : null}
         </>
       }
     >
-      {conflicts.length > 0 ? (
+      {!bento && conflicts.length > 0 ? (
         <Pressable
           onPress={() => router.push("/sync-conflicts" as never)}
           className="flex-row items-center justify-between rounded-2xl px-4 py-3 mb-3"
@@ -189,7 +211,8 @@ export default function ClinicScreen() {
       {cardPrefs.map((c) => {
         if (c.hidden) return null;
         if (c.id === "next") return nextAppt ? <NextApptCard key="next" appt={nextAppt} name={byId.get(nextAppt.patientId)?.name ?? "مريض"} /> : null;
-        return <SummaryRow key="summary" todayCount={todayCount} activeCount={activeCount} totalDebt={totalDebt} currency={currency} />;
+        if (bento) return null;
+        return <SummaryRow key="summary" todayCount={todayCount} activeCount={activeCount} totalDebt={canPay ? totalDebt : undefined} currency={currency} />;
       })}
 
       <Segmented

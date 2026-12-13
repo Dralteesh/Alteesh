@@ -1,3 +1,5 @@
+import { useClinicBento } from "@/hooks/useBento";
+import { InstallmentsBento } from "@/components/bento/screens/InstallmentsBento";
 import { toast } from "@/store/useToast";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
@@ -44,7 +46,7 @@ export function buildItems(total: number, n: number, firstDue: string): Installm
 }
 
 /** الأقساط: خطط تقسيط للمريض مع متابعة المتأخر. السداد يسجّل دفعة في حساب المريض تلقائيًا. */
-function InstallmentsScreen() {
+function InstallmentsClassic() {
   const params = useLocalSearchParams<{ patientId?: string; planId?: string; amount?: string; title?: string }>();
   const plans = useExtras((s) => s.installPlans);
   const addPlan = useExtras((s) => s.addInstallPlan);
@@ -218,6 +220,11 @@ function InstallmentsScreen() {
       </Sheet>
     </Screen>
   );
+}
+
+/** يختار النسخة حسب «شكل شاشات العيادة» في الإعدادات */
+function InstallmentsScreen() {
+  return useClinicBento() ? <InstallmentsBento buildItems={buildItems} /> : <InstallmentsClassic />;
 }
 
 export default withAccess(InstallmentsScreen, "clinic_install_plans");

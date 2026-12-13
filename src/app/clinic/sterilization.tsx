@@ -1,3 +1,5 @@
+import { useClinicBento } from "@/hooks/useBento";
+import { SterilizationBento } from "@/components/bento/screens/SterilizationBento";
 import { toast } from "@/store/useToast";
 import { deleteWithUndo } from "@/lib/undoDelete";
 import { Clr } from "@/design/ui";
@@ -33,7 +35,7 @@ const stateMeta = () =>
   }) as const;
 
 /** سجل التعقيم: دورات الأوتوكلاف والاختبار البيولوجي مع صلاحية الأدوات المعقّمة */
-function SterilizationScreen() {
+function SterilizationClassic() {
   useTheme();
   const green = TYPE_META.private.hex;
   const rw = useRole().can("clinic_sterilization", true);
@@ -257,6 +259,11 @@ function SterilizationScreen() {
       </Sheet>
     </Screen>
   );
+}
+
+/** يختار النسخة حسب «شكل شاشات العيادة» في الإعدادات */
+function SterilizationScreen() {
+  return useClinicBento() ? <SterilizationBento /> : <SterilizationClassic />;
 }
 
 export default withAccess(SterilizationScreen, "clinic_sterilization");

@@ -21,6 +21,9 @@ import { type Appointment, type AppointmentStatus, type Patient } from "@/types"
 import type { DoubleBooking } from "@/lib/conflicts";
 import type { NeedRow } from "@/lib/needs";
 import { waText } from "@/lib/waText";
+import { useClinicBento } from "@/hooks/useBento";
+import { BActions, BBig, BBtn, BChip, BEmpty, BPill, BSectionTitle, BSub, BTile, BTileHead, type BPillTone } from "@/components/bento/kit";
+import { BS, toneAt } from "@/design/bento";
 
 type Props = {
   date: string;
@@ -41,10 +44,20 @@ const actions: { status: AppointmentStatus; label: string }[] = [
   { status: "no_show", label: "لم يحضر" },
 ];
 
+const PILL: Record<AppointmentStatus, BPillTone> = {
+  scheduled: "info",
+  arrived: "navy",
+  done: "good",
+  no_show: "bad",
+  cancelled: "gray",
+  postponed: "warn",
+};
+
 export function DayTab({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs, rwAppt, onVisit }: Props) {
   const router = useRouter();
   const setStatus = useClinic((s) => s.setAppointmentStatus);
   const agendaInput = useAgendaInput();
+  const bento = useClinicBento();
 
   const remind = (a: Appointment, p?: Patient) => {
     if (!p?.phone) return;
@@ -59,6 +72,77 @@ export function DayTab({ date, onDate, today, dayAppts, byId, clashes, apptDays,
       params: { patientId: a.patientId, procedure: a.procedure, date: addDays(a.date, 1) },
     });
   };
+
+  const toggle = (a: Appointment, status: AppointmentStatus) => {
+    if (status === "done" && a.status !== "done" && visitNeedsSheet(a)) return onVisit(a.id);
+    select();
+    setStatus(a.id, a.status === status ? "scheduled" : status);
+  };
+
+  if (bento) {
+    return (
+      <View style={{ marginTop: BS.gapLg, gap: BS.gap }}>
+        {clashes.length ? (
+          <BTile tone="bad">
+            <BBig tone="bad" size={15}>{`تعارض حجز (${clashes.length})`}</BBig>
+            {clashes.slice(0, 3).map((c, i) => (
+              <BBtn
+                key={i}
+                variant="text"
+                flex={false}
+                label={`${fmtDateShort(c.date)} · ${fmtTime(c.a.startTime)}: ${byId.get(c.a.patientId)?.name ?? "مريض"} و${byId.get(c.b.patientId)?.name ?? "مريض"}`}
+                onPress={() => onDate(c.date)}
+              />
+            ))}
+          </BTile>
+        ) : null}
+        <DaySchedule
+          date={date}
+          onDate={onDate}
+          today={today}
+          appts={dayAppts.filter((a) => a.status !== "cancelled" && a.status !== "postponed")}
+          patients={byId}
+          input={agendaInput}
+          dotDays={apptDays}
+          onOpenPatient={(id) => router.push({ pathname: "/clinic/patient/[id]", params: { id } })}
+        />
+        {dayAppts.length === 0 ? (
+          <BEmpty icon="calendar-clock" title="لا مواعيد في هذا اليوم" hint="اضغط + لحجز موعد" />
+        ) : (
+          dayAppts.map((a, i) => {
+            const p = byId.get(a.patientId);
+            const tone = toneAt(i);
+            const end = minutesToTime(toMinutes(a.startTime) + a.durationMin);
+            return (
+              <BTile key={a.id} tone={tone} onPress={p ? () => router.push({ pathname: "/clinic/patient/[id]", params: { id: p.id } }) : undefined}>
+                <BTileHead tone={tone} icon="calendar-tooth" label={`${fmtTime(a.startTime)} – ${fmtTime(end)}`} />
+                <BBig tone={tone}>{p?.name ?? "مريض محذوف"}</BBig>
+                <BSub tone={tone}>{a.procedure}</BSub>
+                <BPill label={STATUS_META[a.status].label} tone={PILL[a.status]} />
+                {p ? <MedicalAlertBar patient={p} compact /> : null}
+                {rwAppt || p?.phone ? (
+                  <BActions style={{ flexWrap: "wrap" }}>
+                    {rwAppt
+                      ? actions.map((x) => <BChip key={x.status} label={x.label} selected={a.status === x.status} onPress={() => toggle(a, x.status)} />)
+                      : null}
+                    {rwAppt ? <BBtn label="تأجيل" icon="time-outline" variant="soft" flex={false} onPress={() => postpone(a)} /> : null}
+                    {p?.phone ? <BBtn label="واتساب" variant="good" flex={false} onPress={() => remind(a, p)} /> : null}
+                  </BActions>
+                ) : null}
+                <FreeSlotBanner appt={a} />
+              </BTile>
+            );
+          })
+        )}
+        {needs.length > 0 ? (
+          <>
+            <BSectionTitle title={`يحتاجون موعدًا (${needs.length})`} action="عرض الكل" onAction={() => router.push("/clinic/waitlist" as never)} />
+            <NeedsList rows={needs.slice(0, 4)} />
+          </>
+        ) : null}
+      </View>
+    );
+  }
 
   return (
     <View className="mt-4">

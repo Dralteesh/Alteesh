@@ -34,6 +34,8 @@ import { NeedsList } from "@/components/clinic/NeedsList";
 import { LinkApptsHint } from "@/components/clinic/LinkApptsHint";
 import { useNeeds } from "@/hooks/useNeeds";
 import { waText } from "@/lib/waText";
+import { useClinicBento } from "@/hooks/useBento";
+import { WaitlistBento } from "@/components/bento/screens/WaitlistBento";
 
 const PARTS: PartOfDay[] = ["any", "morning", "afternoon", "evening"];
 const STATUS_LABEL: Record<WaitEntry["status"], string> = {
@@ -44,7 +46,7 @@ const STATUS_LABEL: Record<WaitEntry["status"], string> = {
 };
 
 /** قائمة الانتظار: مرضى يريدون موعدًا أبكر. عند إلغاء موعد يقترح التطبيق من يناسبه الوقت. */
-export default function WaitlistScreen() {
+function WaitlistClassic() {
   const procedures = useProcedures();
   useTheme();
   const router = useRouter();
@@ -272,4 +274,9 @@ export default function WaitlistScreen() {
       </Sheet>
     </Screen>
   );
+}
+
+/** يختار النسخة حسب «شكل شاشات العيادة» في الإعدادات */
+export default function WaitlistScreen() {
+  return useClinicBento() ? <WaitlistBento /> : <WaitlistClassic />;
 }

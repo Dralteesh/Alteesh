@@ -1,3 +1,5 @@
+import { useClinicBento } from "@/hooks/useBento";
+import { ExpensesBento } from "@/components/bento/screens/ExpensesBento";
 import { toast } from "@/store/useToast";
 import { deleteWithUndo } from "@/lib/undoDelete";
 import { Clr } from "@/design/ui";
@@ -35,7 +37,7 @@ const PERIODS: { value: Period; label: string }[] = [
 ];
 
 /** مصاريف العيادة: تُطرح من المقبوض لإظهار الربح الصافي في التقارير */
-function ExpensesScreen() {
+function ExpensesClassic() {
   useTheme();
   const currency = useSettings((s) => s.currency);
   const { can } = useRole();
@@ -143,6 +145,11 @@ function ExpensesScreen() {
       </Sheet>
     </Screen>
   );
+}
+
+/** يختار النسخة حسب «شكل شاشات العيادة» في الإعدادات */
+function ExpensesScreen() {
+  return useClinicBento() ? <ExpensesBento /> : <ExpensesClassic />;
 }
 
 export default withAccess(ExpensesScreen, "clinic_expenses");
