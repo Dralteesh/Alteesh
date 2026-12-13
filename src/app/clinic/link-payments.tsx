@@ -16,6 +16,9 @@ import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 import type { Payment, TreatmentPlan } from "@/types";
 import { withAccess } from "@/hooks/useRole";
+import { useClinicBento } from "@/hooks/useBento";
+import { toneAt } from "@/design/bento";
+import { BBig, BBtn, BChip, BChipRow, BEmpty, BSub, BTile } from "@/components/bento/kit";
 
 /** الخطة المقترحة لدفعة: أحدث خطة أُنشئت قبل تاريخ الدفعة، وإلا أقدم خطة للمريض */
 function suggestPlan(pay: Payment, plans: TreatmentPlan[]): string | undefined {
@@ -29,6 +32,7 @@ function suggestPlan(pay: Payment, plans: TreatmentPlan[]): string | undefined {
 /** الدفعات القديمة بلا خطة: اقتراح خطة لكل دفعة وتطبيقها فرديًا أو دفعة واحدة */
 function LinkPaymentsScreen() {
   useTheme();
+  const bento = useClinicBento();
   const green = TYPE_META.private.hex;
   const currency = useSettings((s) => s.currency);
   const payments = useClinic((s) => s.payments);
@@ -55,6 +59,43 @@ function LinkPaymentsScreen() {
     }
     toast(`رُبطت ${n} دفعة بخططها.`, "success");
   };
+
+  if (bento) {
+    return (
+      <Screen title="ربط الدفعات بالخطط" subtitle={`${loose.length} دفعة بلا خطة`} back stats={[{ label: "دفعات بلا خطة", value: loose.length }]}>
+        {loose.length === 0 ? (
+          <BEmpty icon="check-gold" title="كل الدفعات مربوطة" hint="لا دفعات عامة لمرضى لديهم خطط علاج" />
+        ) : (
+          <View style={{ gap: 8 }}>
+            <BSub numberOfLines={4} size={12}>لكل دفعة خطة مقترحة (أحدث خطة قبل تاريخ الدفعة). غيّرها إن لزم ثم اضغط «ربط»، أو طبّق المقترحات كلها.</BSub>
+            <BBtn label="تطبيق كل المقترحات" icon="git-merge-outline" big flex={false} onPress={applyAll} />
+            {loose.map((p, i) => {
+              const mine = plans.filter((x) => x.patientId === p.patientId);
+              const sel = pick(p);
+              const tone = toneAt(i);
+              return (
+                <BTile key={p.id} tone={tone} gap={6}>
+                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <BBig tone={tone} size={16}>{byId.get(p.patientId)?.name ?? "مريض"}</BBig>
+                      <BSub tone={tone} size={12} numberOfLines={1}>{`${fmtDateShort(p.date)}${p.note ? ` • ${p.note}` : ""}`}</BSub>
+                    </View>
+                    <BBig tone={tone} size={15}>{`+${fmtMoney(p.amount, currency)}`}</BBig>
+                  </View>
+                  <BChipRow>
+                    {mine.map((x) => (
+                      <BChip key={x.id} label={x.title} selected={sel === x.id} onPress={() => setChoice((c) => ({ ...c, [p.id]: x.id }))} />
+                    ))}
+                  </BChipRow>
+                  <BBtn label="ربط" icon="link-outline" variant="soft" flex={false} disabled={!sel} onPress={() => sel && updatePayment(p.id, { planId: sel })} style={{ alignSelf: "flex-start" }} />
+                </BTile>
+              );
+            })}
+          </View>
+        )}
+      </Screen>
+    );
+  }
 
   return (
     <Screen title="ربط الدفعات بالخطط" subtitle={`${loose.length} دفعة بلا خطة`} back>

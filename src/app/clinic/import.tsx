@@ -16,11 +16,15 @@ import { uid } from "@/lib/id";
 import { buildLegacyPlan, isLegacyExport, type LegacyPlan } from "@/lib/legacyImport";
 import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
+import { useClinicBento } from "@/hooks/useBento";
+import { BAlert, BBtn, BListCard, BListRow, BSectionTitle, BSub, BSwitchRow, BTile, BTileHead } from "@/components/bento/kit";
+import { B } from "@/design/bento";
 
 
 /** استيراد ملف JSON من البرنامج السابق: معاينة أولًا ثم دمج دون حذف بياناتك الحالية */
 function ImportScreen() {
   const router = useRouter();
+  const bento = useClinicBento();
   const currency = useSettings((s) => s.currency);
   const clinicName = useSettings((s) => s.clinicName);
   const [plan, setPlan] = useState<LegacyPlan | null>(null);
@@ -98,7 +102,52 @@ function ImportScreen() {
   ];
 
   return (
-    <Screen title="استيراد من البرنامج السابق" subtitle="ملف JSON مُصدَّر" back>
+    <Screen
+      title="استيراد من البرنامج السابق"
+      subtitle="ملف JSON مُصدَّر"
+      back
+      stats={plan ? [{ label: "مرضى جدد", value: st?.patientsNew ?? 0 }, { label: "مواعيد", value: st?.appointments ?? 0 }] : undefined}
+      cta={bento && plan ? { label: "استيراد الآن", onPress: apply, icon: "download" } : undefined}
+    >
+      {bento ? (
+        <>
+          {done ? (
+            <BTile tone="good">
+              <BTileHead label="تم الاستيراد" icon="check-gold" tone="good" />
+              <BSub tone="good" numberOfLines={3}>أُضيفت البيانات إلى العيادة دون حذف أي شيء موجود.</BSub>
+              <BBtn label="فتح العيادة" icon="medkit" flex={false} onPress={() => router.replace("/clinic" as never)} />
+            </BTile>
+          ) : null}
+          <BTile tone="light">
+            <BTileHead label="ملف JSON" icon="docs" />
+            <BSub numberOfLines={6} size={12}>
+              اختر ملف التصدير من البرنامج السابق. ستظهر معاينة بالأعداد والتنبيهات قبل أي إضافة، والاستيراد يدمج ولا يمسح بياناتك الحالية. يمكنك إعادته دون خوف من تكرار نفس المرضى والمواعيد.
+            </BSub>
+            <BBtn label={busy ? "جارٍ القراءة..." : plan ? "اختيار ملف آخر" : "اختيار ملف JSON"} icon="document-attach" variant="soft" flex={false} onPress={pick} disabled={busy} />
+          </BTile>
+          {plan ? (
+            <>
+              <BSectionTitle title={`معاينة: ${fileName}`} />
+              <BListCard>
+                {rows.map(([label, n], i) => (
+                  <BListRow key={label} title={label} value={String(n ?? 0)} last={i === rows.length - 1} />
+                ))}
+              </BListCard>
+              {plan.moneySample ? (
+                <BAlert
+                  tone="warn"
+                  text={`تأكّد من العملة: المبالغ تُستورد كما هي دون تحويل. مثال من الملف: فاتورة ${plan.moneySample.total} مدفوع منها ${plan.moneySample.paid}. عملتك في التطبيق: «${currency}». إن كانت مبالغ الملف بعملة أخرى فعدّل العملة من الإعدادات.`}
+                />
+              ) : null}
+              {plan.warnings.map((w, i) => (
+                <BAlert key={i} tone="warn" text={w} />
+              ))}
+              {plan.clinic?.name && !clinicName ? <BSwitchRow title={`استخدام اسم العيادة: ${plan.clinic.name}`} value={applyName} onChange={setApplyName} /> : null}
+            </>
+          ) : null}
+        </>
+      ) : (
+      <>
       {done ? (
         <Card className="mb-3">
           <View className="items-center py-4 gap-2">
@@ -174,6 +223,8 @@ function ImportScreen() {
           </View>
         </>
       ) : null}
+      </>
+      )}
     </Screen>
   );
 }

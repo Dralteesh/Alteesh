@@ -22,10 +22,12 @@ import { parseTags, tagColor } from "@/lib/tags";
 import type { AlertFlag } from "@/types";
 import { useClinic } from "@/store/useClinic";
 import { pickContact } from "@/lib/nativeExtras";
+import { useClinicBento } from "@/hooks/useBento";
 
 
 function PatientFormScreen() {
   useTheme();
+  const bento = useClinicBento();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const patients = useClinic((s) => s.patients);
@@ -108,7 +110,9 @@ function PatientFormScreen() {
     <Screen
       title={existing ? "تعديل المريض" : "مريض جديد"}
       back
+      cta={bento ? { label: "حفظ", onPress: save, icon: "checkmark" } : undefined}
       overlay={
+        bento ? undefined : (
         <View
           style={{
             position: "absolute",
@@ -125,6 +129,7 @@ function PatientFormScreen() {
         >
           <Button label="حفظ" icon="checkmark" type="private" onPress={save} />
         </View>
+        )
       }
     >
       <Card accent="private">

@@ -22,6 +22,9 @@ import { patientBalance, useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { useRole } from "@/hooks/useRole";
 import { useSettings } from "@/store/useSettings";
+import { useClinicBento } from "@/hooks/useBento";
+import { BListCard, BListRow, BSectionTitle } from "@/components/bento/kit";
+import { B } from "@/design/bento";
 
 type Key = "statement" | "rx" | "invoices" | "consents" | "perio";
 /** الجدول الذي يحميه كل مستند (يُخفى عمّن لا يقرؤه) */
@@ -45,6 +48,7 @@ export default function PatientDocsScreen() {
   const doctorName = useSettings((s) => s.doctorName);
   const currency = useSettings((s) => s.currency);
   const green = TYPE_META.private.hex;
+  const bento = useClinicBento();
 
   const [sel, setSel] = useState<Set<Key>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -96,7 +100,37 @@ export default function PatientDocsScreen() {
   };
 
   return (
-    <Screen title="مستندات PDF" subtitle={patient.name} back>
+    <Screen
+      title="مستندات PDF"
+      subtitle={patient.name}
+      back
+      stats={[{ label: "المحدد", value: sel.size }, { label: "الأنواع", value: items.length }]}
+      cta={bento ? { label: busy ? "جارٍ التجهيز..." : `تصدير المحدد (${sel.size})`, onPress: exportSelected, disabled: sel.size === 0 || busy, loading: busy, icon: "share-social" } : undefined}
+    >
+      {bento ? (
+        <>
+          <BSectionTitle title="تصدير مجمَّع في ملف واحد" />
+          <BListCard>
+            {items.map((it, i) => {
+              const on = sel.has(it.key);
+              const empty = it.n === 0;
+              return (
+                <BListRow
+                  key={it.key}
+                  title={it.label}
+                  sub={empty ? "لا يوجد" : it.key === "statement" ? it.hint : `${it.n} • ${it.hint}`}
+                  onPress={empty ? undefined : () => toggle(it.key)}
+                  last={i === items.length - 1}
+                  leading={<Ionicons name={on ? "checkbox" : "square-outline"} size={24} color={empty ? B.line : on ? B.navy : B.muted} />}
+                />
+              );
+            })}
+          </BListCard>
+          <BSectionTitle title="مستندات مفردة" />
+          <PatientDocs patient={patient} />
+        </>
+      ) : (
+      <>
       <SectionHeader title="تصدير مجمَّع في ملف واحد" />
       <Card>
         {items.map((it) => {
@@ -118,6 +152,8 @@ export default function PatientDocsScreen() {
       </Card>
       <SectionHeader title="مستندات مفردة" />
       <PatientDocs patient={patient} />
+      </>
+      )}
     </Screen>
   );
 }

@@ -13,6 +13,8 @@ import { foreignLabel } from "@/lib/currency";
 import { fmtDateShort } from "@/lib/dates";
 import { fmtMoney } from "@/lib/format";
 import { useSettings } from "@/store/useSettings";
+import { useClinicBento } from "@/hooks/useBento";
+import { PatientPaymentsBento } from "@/components/bento/screens/PatientPaymentsBento";
 import type { MoneyTarget } from "@/components/clinic/EditMoneySheet";
 import type { ClinicSession, Patient, Payment } from "@/types";
 import type { PatientMoney } from "./types";
@@ -29,6 +31,7 @@ type Props = {
 
 export function PaymentsSection({ patient, money, currency, sessions, payments, onPay, onEditMoney }: Props) {
   const router = useRouter();
+  const bento = useClinicBento();
   const clinicName = useSettings((s) => s.clinicName);
 
   /** كشف حساب نصي: الجلسات والدفعات والرصيد، للإرسال عبر واتساب */
@@ -50,6 +53,10 @@ export function PaymentsSection({ patient, money, currency, sessions, payments, 
     ].join("\n");
     Share.share({ message: text });
   };
+
+  if (bento) {
+    return <PatientPaymentsBento patient={patient} money={money} currency={currency} payments={payments} onPay={onPay} onShareStatement={shareStatement} onEditMoney={onEditMoney} />;
+  }
 
   return (
     <View className="mt-4">

@@ -10,6 +10,9 @@ import { Text } from "@/components/ui/Text";
 import { ACTION_LABEL, createInvite, joinClinic, listAudit, listMembers, orgError, removeMember, renameClinic, ROLE_LABEL, tableLabel, useOrg, type AuditRow, type ClinicRole, type Member } from "@/lib/clinicOrg";
 import { runSync, switchClinic } from "@/lib/syncRunner";
 import { useAuth } from "@/store/useAuth";
+import { useClinicBento } from "@/hooks/useBento";
+import { BBig, BBtn, BChip, BChipRow, BInput, BListCard, BListRow, BSectionTitle, BSub, BTile, BTileHead } from "@/components/bento/kit";
+import { B } from "@/design/bento";
 
 type InviteRole = Exclude<ClinicRole, "owner">;
 const INVITE_ROLES: { id: InviteRole; label: string; hint: string }[] = [
@@ -19,6 +22,7 @@ const INVITE_ROLES: { id: InviteRole; label: string; hint: string }[] = [
 ];
 
 export default function ClinicMembersScreen() {
+  const bento = useClinicBento();
   const userId = useAuth((s) => s.session?.user.id);
   const clinics = useOrg((s) => s.clinics);
   const activeId = useOrg((s) => s.activeId);
@@ -159,6 +163,107 @@ export default function ClinicMembersScreen() {
       { text: "إلغاء", style: "cancel" },
       { text: "انتقل", onPress: () => doSwitch(id) },
     ]);
+
+  if (bento) {
+    return (
+      <Screen
+        title="العيادة والأعضاء"
+        back
+        stats={[{ label: "الأعضاء", value: members.length }, { label: "دورك", value: ROLE_LABEL[active.role] }]}
+      >
+        <BTile tone="light">
+          <BTileHead label="العيادة الحالية" icon="gear" />
+          <BBig size={20}>{active.name}</BBig>
+          <BSub>دورك: {ROLE_LABEL[active.role]}</BSub>
+          {clinics.length > 1 ? (
+            <>
+              <BSub size={12}>عياداتك</BSub>
+              <BChipRow>
+                {clinics.map((c) => (
+                  <BChip key={c.id} label={`${c.name} · ${ROLE_LABEL[c.role]}`} selected={c.id === active.id} onPress={() => c.id !== active.id && askSwitch(c.id, c.name)} />
+                ))}
+              </BChipRow>
+            </>
+          ) : null}
+        </BTile>
+
+        <BSectionTitle title={`الأعضاء ${loading ? "…" : `(${members.length})`}`} />
+        <BListCard>
+          {members.map((m, i) => (
+            <BListRow
+              key={m.uid}
+              title={`${m.name || m.email || "عضو"}${m.uid === userId ? " (أنت)" : ""}`}
+              sub={`${ROLE_LABEL[m.role]}${m.email && m.name ? ` · ${m.email}` : ""}`}
+              last={i === members.length - 1}
+              trailing={
+                m.role !== "owner" && (isOwner || m.uid === userId) ? (
+                  <BBtn label={m.uid === userId ? "مغادرة" : "إزالة"} variant="bad" flex={false} disabled={busy} onPress={() => confirmRemove(m)} />
+                ) : undefined
+              }
+            />
+          ))}
+        </BListCard>
+
+        {isOwner ? (
+          <>
+            <BSectionTitle title="دعوة عضو" />
+            <BTile tone="beige">
+              <BChipRow>
+                {INVITE_ROLES.map((r) => (
+                  <BChip key={r.id} label={r.label} selected={inviteRole === r.id} onPress={() => setInviteRole(r.id)} />
+                ))}
+              </BChipRow>
+              <BSub tone="beige" size={12}>
+                {INVITE_ROLES.find((r) => r.id === inviteRole)?.hint}
+              </BSub>
+              <BBtn label="إنشاء رمز دعوة (صالح 7 أيام)" icon="person-add" flex={false} disabled={busy} onPress={makeInvite} />
+              {code ? (
+                <View style={{ alignItems: "center", gap: 6, marginTop: 4 }}>
+                  <Text w="bold" style={{ fontSize: 26, letterSpacing: 4, color: B.ink }} selectable>
+                    {code}
+                  </Text>
+                  <BSub tone="beige" size={12}>
+                    يُستعمل مرة واحدة. أرسله للعضو ليُدخله في «انضمام لعيادة».
+                  </BSub>
+                  <BBtn label="مشاركة الرمز" icon="share-social" variant="outline" flex={false} onPress={() => Share.share({ message: `رمز الانضمام إلى عيادة «${active.name}» (${ROLE_LABEL[inviteRole]}): ${code}` })} />
+                </View>
+              ) : null}
+            </BTile>
+
+            <BSectionTitle title="إدارة العيادة" />
+            <BTile tone="light">
+              <BInput label="اسم جديد للعيادة" value={newName} onChangeText={setNewName} />
+              <BBtn label="إعادة تسمية" variant="outline" flex={false} disabled={busy || !newName.trim()} onPress={rename} />
+              <BBtn label={audit ? "تحديث سجل النشاط" : "سجل النشاط (آخر 50)"} icon="time" variant="outline" flex={false} disabled={busy} onPress={showAudit} />
+            </BTile>
+            {audit ? (
+              <BListCard title="سجل النشاط">
+                {audit.length === 0 ? <Text style={{ fontSize: 13, color: B.muted, paddingVertical: 12 }}>لا نشاط مسجَّل بعد.</Text> : null}
+                {audit.map((a, i) => (
+                  <View key={i} style={{ paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: B.line2 }}>
+                    <Text style={{ fontSize: 13, color: B.ink }}>
+                      <Text w="semi" style={{ color: B.ink }}>{a.who}</Text> {ACTION_LABEL[a.action]} {tableLabel(a.table)}
+                      {a.label ? ` «${a.label}»` : ""}
+                    </Text>
+                    <Text style={{ fontSize: 12, color: B.muted }}>{new Date(a.at).toLocaleString("ar")}</Text>
+                  </View>
+                ))}
+              </BListCard>
+            ) : null}
+          </>
+        ) : null}
+
+        <BSectionTitle title="انضمام لعيادة" />
+        <BTile tone="blue">
+          <BInput label="رمز الدعوة" value={joinCode} onChangeText={(t: string) => setJoinCode(t.toUpperCase())} autoCapitalize="characters" autoCorrect={false} />
+          <BBtn label="انضمام" icon="enter" variant="outline" flex={false} disabled={busy} onPress={join} />
+        </BTile>
+        <Text style={{ fontSize: 12, color: B.muted, marginBottom: 16 }}>
+          بيانات العيادة مشتركة بين أعضائها وتُستبدل على هذا الجهاز عند تبديل العيادة. مخطّطك الشخصي (المناوبات والصلاة والمنبّهات) يبقى لك وحدك.
+        </Text>
+      </Screen>
+    );
+  }
 
   return (
     <Screen title="العيادة والأعضاء" back>

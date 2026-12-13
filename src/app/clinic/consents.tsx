@@ -25,6 +25,9 @@ import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
 import { withAccess } from "@/hooks/useRole";
+import { useClinicBento } from "@/hooks/useBento";
+import { BChip, BChipRow, BEmpty, BPill, BTile, BTileHead } from "@/components/bento/kit";
+import { B, toneAt } from "@/design/bento";
 
 /** نماذج الموافقة المستنيرة: اختر نموذجًا، عدّل نصه، احفظه وصدّره PDF للتوقيع */
 function ConsentsScreen() {
@@ -39,6 +42,7 @@ function ConsentsScreen() {
   const doctorName = useSettings((s) => s.doctorName);
   const currency = useSettings((s) => s.currency);
   const green = TYPE_META.private.hex;
+  const bento = useClinicBento();
 
   const [pick, setPick] = useState(false);
   const [draft, setDraft] = useState<{ templateId: string; title: string; body: string } | null>(null);
@@ -49,6 +53,15 @@ function ConsentsScreen() {
   const list = all.filter((c) => c.patientId === patient.id).sort((a, b) => b.createdAt - a.createdAt);
   const ctx = (): DocCtx => buildDocCtx();
 
+  const iconBtn = { width: 44, height: 44, alignItems: "center", justifyContent: "center" } as const;
+  const removeConsent = (c: ConsentRecord) =>
+    c.signed
+      ? Alert.alert("حذف", "النموذج موقَّع. حذفه نهائيًا؟", [
+          { text: "إلغاء", style: "cancel" },
+          { text: "حذف", style: "destructive", onPress: () => remove(c.id) },
+        ])
+      : deleteWithUndo(useExtras, "consents", c.id, () => remove(c.id), "حُذف النموذج");
+
   const print = async (title: string, body: string, signature?: ConsentRecord["signature"]) => {
     setBusy(true);
     const err = await sharePdf(consentHtml(ctx(), patient, title, body, signature), `${title}-${patient.name}`);
@@ -57,7 +70,40 @@ function ConsentsScreen() {
   };
 
   return (
-    <Screen title="نماذج الموافقة" subtitle={patient.name} back>
+    <Screen
+      title="نماذج الموافقة"
+      subtitle={patient.name}
+      back
+      stats={[{ label: "النماذج", value: list.length }, { label: "بانتظار التوقيع", value: list.filter((c) => !c.signed).length }]}
+      cta={bento ? { label: "نموذج جديد", onPress: () => setPick(true), icon: "add" } : undefined}
+    >
+      {bento ? (
+        list.length === 0 ? (
+          <BEmpty icon="docs" title="لا نماذج بعد" hint="أنشئ نموذج موافقة وصدّره PDF ليوقّعه المريض" />
+        ) : (
+          list.map((c, i) => {
+            const t = toneAt(i);
+            return (
+              <BTile key={c.id} tone={t}>
+                <BTileHead label={c.title} icon="docs" tone={t} />
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <Text style={{ fontSize: 12, color: B.muted }}>{fmtDateShort(c.date)}</Text>
+                  <BPill label={c.signed ? "موقَّع" : "بانتظار التوقيع"} tone={c.signed ? "good" : "warn"} />
+                </View>
+                <BChipRow>
+                  <BChip label="PDF" onPress={() => !busy && print(c.title, c.body, c.signature)} />
+                  <BChip label="وقّع على الشاشة" onPress={() => setSigningId(c.id)} />
+                  <BChip label={c.signed ? "إلغاء التوقيع" : "تم التوقيع"} onPress={() => update(c.id, { signed: !c.signed, ...(c.signed ? { signature: undefined } : {}) })} />
+                  <Pressable accessibilityLabel="حذف النموذج" style={iconBtn} onPress={() => removeConsent(c)}>
+                    <Ionicons name="trash-outline" size={20} color={B.badInk} />
+                  </Pressable>
+                </BChipRow>
+              </BTile>
+            );
+          })
+        )
+      ) : (
+      <>
       <Button label="نموذج جديد" icon="add" type="private" onPress={() => setPick(true)} />
       <View className="mt-3">
         {list.length === 0 ? (
@@ -99,6 +145,9 @@ function ConsentsScreen() {
           ))
         )}
       </View>
+
+      </>
+      )}
 
       <SignaturePad
         visible={!!signingId}

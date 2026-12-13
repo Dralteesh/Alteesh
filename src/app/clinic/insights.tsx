@@ -14,6 +14,8 @@ import { periodRange, type Period } from "@/lib/reports";
 import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 import { withAccess } from "@/hooks/useRole";
+import { useClinicBento } from "@/hooks/useBento";
+import { InsightsBento } from "@/components/bento/screens/InsightsBento";
 
 const DAYS = ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
 
@@ -43,7 +45,7 @@ function Bars({ rows, color }: { rows: Array<{ label: string; n: number; extra?:
 }
 
 /** إحصاءات: الإجراءات والأسنان والأيام والأعمار والجنس وعدم الحضور وتقسيم الدخل */
-function InsightsScreen() {
+function InsightsClassic() {
   const [period, setPeriod] = useState<Period | "all">("month");
   const patients = useClinic((s) => s.patients);
   const sessions = useClinic((s) => s.sessions);
@@ -134,6 +136,10 @@ function InsightsScreen() {
       </Card>
     </Screen>
   );
+}
+
+function InsightsScreen() {
+  return useClinicBento() ? <InsightsBento /> : <InsightsClassic />;
 }
 
 export default withAccess(InsightsScreen, "@analytics");

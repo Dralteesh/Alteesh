@@ -24,6 +24,9 @@ import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import type { OrthoCase } from "@/types/extras";
 import { withAccess } from "@/hooks/useRole";
+import { useClinicBento } from "@/hooks/useBento";
+import { BListCard, BListRow, BSectionTitle, BSub, BTile, BTileHead } from "@/components/bento/kit";
+import { B } from "@/design/bento";
 
 const CLASSES: Array<NonNullable<OrthoCase["angleClass"]>> = ["I", "II-1", "II-2", "III"];
 
@@ -35,6 +38,7 @@ function OrthoScreen() {
   const save = useExtras((s) => s.saveOrtho);
   const cur = cases.find((o) => o.patientId === patientId);
   const green = TYPE_META.private.hex;
+  const bento = useClinicBento();
 
   const [f, setF] = useState({
     angleClass: cur?.angleClass,
@@ -124,19 +128,32 @@ function OrthoScreen() {
       title="ملف التقويم"
       subtitle={patient.name}
       back
+      stats={[{ label: "الزيارات", value: visits.length }, { label: "الصنف", value: f.angleClass ?? "—" }]}
+      cta={bento ? { label: "حفظ الملف", onPress: saveAll, icon: "checkmark" } : undefined}
       overlay={
+        bento ? undefined : (
         <StickyBar>
           <View className="flex-1">
             <Button label="حفظ الملف" icon="checkmark" type="private" onPress={saveAll} />
           </View>
         </StickyBar>
+        )
       }
     >
       {last?.next ? (
+        bento ? (
+          <BTile tone="blue">
+            <BTileHead label={`للزيارة القادمة (${fmtDateShort(last.date)})`} icon="calendar-arrow" tone="blue" />
+            <BSub tone="blue" numberOfLines={4}>
+              {last.next}
+            </BSub>
+          </BTile>
+        ) : (
         <Card accent="private" className="mb-3">
           <Text className="text-xs text-muted">للزيارة القادمة ({fmtDateShort(last.date)})</Text>
           <Text w="semi">{last.next}</Text>
         </Card>
+        )
       ) : null}
 
       <Section
@@ -179,16 +196,38 @@ function OrthoScreen() {
         <DateField label="انتهاء العلاج" value={f.endDate} onChange={(v) => set("endDate", v)} clearable placeholder="غير محدد" />
       </Section>
 
-      <Text w="bold" className="mt-5 mb-2">
-        سجل الزيارات
-      </Text>
+      {bento ? (
+        <BSectionTitle title="سجل الزيارات" />
+      ) : (
+        <Text w="bold" className="mt-5 mb-2">
+          سجل الزيارات
+        </Text>
+      )}
       <Card>
         <DateField label="تاريخ الزيارة" value={vDate} onChange={(v) => setVDate(v ?? todayISO())} />
         <Field label="ما أُجري" value={vDone} onChangeText={setVDone} placeholder="تبديل سلك 014 نيتي، ربط مطاط..." />
         <Field label="الزيارة القادمة (اختياري)" value={vNext} onChangeText={setVNext} placeholder="سلك 016، إضافة مطاط صنف II" />
         <Button label="إضافة زيارة" icon="add" variant="soft" type="private" onPress={addVisit} />
       </Card>
-      {visits.map((v) => (
+      {bento ? (
+        visits.length > 0 ? (
+          <BListCard>
+            {visits.map((v, i) => (
+              <BListRow
+                key={v.id}
+                title={v.done}
+                sub={`${fmtDateShort(v.date)}${v.next ? ` • القادمة: ${v.next}` : ""}`}
+                last={i === visits.length - 1}
+                trailing={
+                  <Pressable accessibilityLabel="حذف الزيارة" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }} onPress={() => removeVisit(v.id)}>
+                    <Ionicons name="trash-outline" size={20} color={B.badInk} />
+                  </Pressable>
+                }
+              />
+            ))}
+          </BListCard>
+        ) : null
+      ) : visits.map((v) => (
         <Card key={v.id} className="mt-2">
           <View className="flex-row items-start justify-between">
             <View className="flex-1">

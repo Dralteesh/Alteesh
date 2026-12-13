@@ -16,6 +16,8 @@ import { PHOTO_KINDS, filterByKind, fmtBytes, groupByDate, pairBeforeAfter, phot
 import { toast } from "@/store/useToast";
 import { useDevice } from "@/store/useDevice";
 import { usePatientPhotos } from "@/store/usePatientPhotos";
+import { useClinicBento } from "@/hooks/useBento";
+import { BActions, BAlert, BBig, BBtn, BChip, BChipRow, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import type { ClinicSession, Patient } from "@/types";
 
 type Props = { patient: Patient; sessions: ClinicSession[]; canWrite: boolean };
@@ -30,6 +32,7 @@ export function PhotosSection({ patient, sessions, canWrite }: Props) {
   const pairs = useMemo(() => pairBeforeAfter(mine), [mine]);
   const stats = photoStats(all, patient.id);
   const router = useRouter();
+  const bento = useClinicBento();
   const lastBackup = useDevice((s) => s.lastPhotoBackupAt);
   const backupDue = photoBackupStale(all, lastBackup, Date.now());
 
@@ -75,6 +78,19 @@ export function PhotosSection({ patient, sessions, canWrite }: Props) {
 
   return (
     <View>
+      {bento ? (
+        <BTile tone="light">
+          <BTileHead icon="lock" label="صور المريض" />
+          <BBig size={18}>{stats.count ? `${stats.count} صورة · ${fmtBytes(stats.bytes)}` : "لا صور بعد"}</BBig>
+          <BSub numberOfLines={4} size={12}>مشفّرة على هذا الهاتف فقط، ولا تُزامَن ولا تدخل النسخة الاحتياطية العادية. للحفظ خارج الهاتف: «الأمان» ← نسخة الصور.</BSub>
+          {canWrite ? (
+            <BActions>
+              <BBtn label="التقاط" icon="camera" onPress={() => add("camera")} />
+              <BBtn label="من المعرض" icon="images" variant="soft" onPress={() => add("library")} />
+            </BActions>
+          ) : null}
+        </BTile>
+      ) : (
       <Card>
         <View className="flex-row items-center gap-2 mb-1">
           <Ionicons name="lock-closed" size={16} color={Clr.good} />
@@ -88,8 +104,14 @@ export function PhotosSection({ patient, sessions, canWrite }: Props) {
           </View>
         ) : null}
       </Card>
+      )}
 
-      {backupDue ? (
+      {backupDue && bento ? (
+        <View className="mt-3">
+          <BAlert tone="warn" onPress={() => router.push("/security" as never)} text={`الصور بحاجة لنسخة احتياطية. ${lastBackup ? "مرّ أكثر من 14 يومًا أو أُضيفت صور جديدة بعد آخر نسخة." : "لم تُحفظ نسخة للصور بعد."} اضغط للانتقال إلى «الأمان».`} />
+        </View>
+      ) : null}
+      {backupDue && !bento ? (
         <Pressable onPress={() => router.push("/security" as never)} className="mt-3 flex-row items-center gap-3 rounded-2xl p-3" style={{ backgroundColor: Clr.warnBg }}>
           <Ionicons name="alert-circle-outline" size={22} color={Clr.warnInk} />
           <View className="flex-1">
@@ -99,7 +121,12 @@ export function PhotosSection({ patient, sessions, canWrite }: Props) {
         </Pressable>
       ) : null}
 
-      {pairs.length ? (
+      {pairs.length && bento ? (
+        <View className="mt-3">
+          <BAlert tone="info" onPress={() => setPair([pairs[0].before, pairs[0].after])} text={`مقارنة قبل/بعد جاهزة. ${pairs.length > 1 ? `${pairs.length} مقارنات مطابقة بالسن أو الجلسة. اضغط لعرض أحدثها` : "مطابقة بالسن أو الجلسة. اضغط للعرض"}`} />
+        </View>
+      ) : null}
+      {pairs.length && !bento ? (
         <Pressable onPress={() => setPair([pairs[0].before, pairs[0].after])} className="mt-3 flex-row items-center gap-3 rounded-2xl p-3" style={{ backgroundColor: Clr.accentBg }}>
           <Ionicons name="git-compare-outline" size={22} color={Clr.accent} />
           <View className="flex-1">
@@ -109,7 +136,16 @@ export function PhotosSection({ patient, sessions, canWrite }: Props) {
         </Pressable>
       ) : null}
 
-      {mine.length ? (
+      {mine.length && bento ? (
+        <View className="mt-3">
+          <BChipRow>
+            {[{ value: "all" as const, label: "الكل" }, ...PHOTO_KINDS].map((k) => (
+              <BChip key={k.value} label={k.label} selected={kind === k.value} onPress={() => setKind(k.value)} />
+            ))}
+          </BChipRow>
+        </View>
+      ) : null}
+      {mine.length && !bento ? (
         <View className="flex-row flex-wrap gap-2 mt-3">
           {[{ value: "all" as const, label: "الكل" }, ...PHOTO_KINDS].map((k) => {
             const active = kind === k.value;

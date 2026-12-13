@@ -16,6 +16,9 @@ import { fmtMoney } from "@/lib/format";
 import { itemNet } from "@/lib/planFinance";
 import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
+import { useClinicBento } from "@/hooks/useBento";
+import { toneAt } from "@/design/bento";
+import { BAlert, BBig, BBtn, BEmpty, BPill, BSub, BTile } from "@/components/bento/kit";
 
 /**
  * ربط المواعيد القادمة القديمة ببنود الخطة. الاقتراحات فقط؛ لا شيء يُربط دون ضغطة.
@@ -24,6 +27,7 @@ import { useSettings } from "@/store/useSettings";
  */
 function LinkApptsScreen() {
   useTheme();
+  const bento = useClinicBento();
   const currency = useSettings((s) => s.currency);
   const appointments = useClinic((s) => s.appointments);
   const plans = useClinic((s) => s.plans);
@@ -43,6 +47,49 @@ function LinkApptsScreen() {
       () => prev.forEach((p) => updateAppointment(p.id, { planItemIds: p.ids })),
     );
   };
+
+  if (bento) {
+    return (
+      <Screen title="ربط المواعيد بالخطة" subtitle={`${list.length} موعد قادم يحتاج مراجعة`} back stats={[{ label: "تحتاج مراجعة", value: list.length }, { label: "مطابقة بالسن", value: exact.length }]}>
+        {list.length === 0 ? (
+          <BEmpty icon="check-gold" title="لا مواعيد تحتاج ربطًا" hint="المواعيد القادمة إما مربوطة ببنودها، أو لا يوجد بند مفتوح يطابقها" />
+        ) : (
+          <View style={{ gap: 8 }}>
+            <BSub numberOfLines={6} size={12}>
+              هذه مواعيد قادمة غير مربوطة ببنود الخطة، فتظهر بنودها في «يحتاجون موعدًا» رغم أن لها موعدًا. راجع كل اقتراح ثم اضغط «ربط». عند إنهاء زيارة موعد مربوط يُنجَز البند ويُضاف صافيه لرصيد المريض.
+            </BSub>
+            {exact.length > 0 ? <BBtn label={`ربط المطابقة بالسن (${exact.length})`} icon="git-merge-outline" big flex={false} onPress={() => link(exact, `رُبط ${exact.length} موعد ببنوده.`)} /> : null}
+            {list.map((x, i) => {
+              const isExact = x.confidence === "exact";
+              const tone = toneAt(i);
+              return (
+                <BTile key={x.appt.id} tone={tone} gap={6}>
+                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <BBig tone={tone} size={16}>{byId.get(x.appt.patientId)?.name ?? "مريض"}</BBig>
+                      <BSub tone={tone} size={12} numberOfLines={2}>{`${fmtDateShort(x.appt.date)} • ${x.appt.startTime} • ${x.appt.procedure}`}</BSub>
+                    </View>
+                    <BPill label={isExact ? "✓ مطابق بالسن" : "؟ محتمل"} tone={isExact ? "good" : "warn"} />
+                  </View>
+                  {x.items.map((it) => (
+                    <View key={it.id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <BSub tone={tone} size={13} numberOfLines={1}>{`${it.procedure}${itemTeeth(it).length ? ` • سن ${teethLabel(itemTeeth(it))}` : ""}`}</BSub>
+                      </View>
+                      <BSub tone={tone} size={13} numberOfLines={1}>{fmtMoney(itemNet(it), currency)}</BSub>
+                    </View>
+                  ))}
+                  {!isExact ? <BAlert tone="warn" text="الموعد بلا أسنان، وهذا البند الوحيد المفتوح بنفس الإجراء. تأكد قبل الربط." /> : null}
+                  {x.missingTeeth.length ? <BAlert tone="warn" text={`لا بند مفتوح للأسنان: ${teethLabel(x.missingTeeth)}`} /> : null}
+                  <BBtn label="ربط" icon="link-outline" variant="soft" flex={false} onPress={() => link([x], "رُبط الموعد ببنده.")} style={{ alignSelf: "flex-start" }} />
+                </BTile>
+              );
+            })}
+          </View>
+        )}
+      </Screen>
+    );
+  }
 
   return (
     <Screen title="ربط المواعيد بالخطة" subtitle={`${list.length} موعد قادم يحتاج مراجعة`} back>

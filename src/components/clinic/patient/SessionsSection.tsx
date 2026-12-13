@@ -16,6 +16,8 @@ import { fmtDateShort } from "@/lib/dates";
 import { fmtMoney } from "@/lib/format";
 import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
+import { useClinicBento } from "@/hooks/useBento";
+import { PatientSessionsBento } from "@/components/bento/screens/PatientSessionsBento";
 import type { MoneyTarget } from "@/components/clinic/EditMoneySheet";
 import type { ClinicSession, Patient, Prescription } from "@/types";
 import type { PatientMoney } from "./types";
@@ -34,6 +36,7 @@ type Props = {
 
 export function SessionsSection({ patient, money, currency, sessions, prescriptions, medical, onOpenSession, onEditMoney }: Props) {
   const router = useRouter();
+  const bento = useClinicBento();
   const clinicName = useSettings((s) => s.clinicName);
   const removePrescription = useClinic((s) => s.removePrescription);
 
@@ -53,6 +56,22 @@ export function SessionsSection({ patient, money, currency, sessions, prescripti
       .join("\n");
     Share.share({ message: text });
   };
+
+  if (bento) {
+    return (
+      <PatientSessionsBento
+        patient={patient}
+        money={money}
+        currency={currency}
+        sessions={sessions}
+        prescriptions={prescriptions}
+        medical={medical}
+        onOpenSession={onOpenSession}
+        onEditMoney={onEditMoney}
+        onShareRx={shareRx}
+      />
+    );
+  }
 
   return (
     <View className="mt-4">

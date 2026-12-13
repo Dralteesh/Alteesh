@@ -13,6 +13,9 @@ import { sanitizeRxTemplates, sanitizeSessionTemplates, uniqueName } from "@/lib
 import { deleteWithUndo } from "@/lib/undoDelete";
 import { toast } from "@/store/useToast";
 import { useSettings } from "@/store/useSettings";
+import { useClinicBento } from "@/hooks/useBento";
+import { toneAt } from "@/design/bento";
+import { BBig, BBtn, BEmpty, BSectionTitle, BSub, BTile } from "@/components/bento/kit";
 
 type Kind = "session" | "rx";
 type Editing = { kind: Kind; id: string; name: string } | null;
@@ -25,6 +28,7 @@ const clip = (s: string, n = 70) => (s.length > n ? `${s.slice(0, n).trim()}…`
  */
 function TemplatesScreen() {
   useTheme();
+  const bento = useClinicBento();
   const canRx = useRole().can("clinic_prescriptions");
   const rawS = useSettings((s) => s.sessionTemplates);
   const rawR = useSettings((s) => s.rxTemplates);
@@ -53,7 +57,48 @@ function TemplatesScreen() {
   const total = sessionTpls.length + (canRx ? rxTpls.length : 0);
 
   return (
-    <Screen title="قوالب الجلسات والوصفات" subtitle={`${total} قالب`} back>
+    <Screen title="قوالب الجلسات والوصفات" subtitle={`${total} قالب`} back stats={[{ label: "الجلسات", value: sessionTpls.length }, ...(canRx ? [{ label: "الوصفات", value: rxTpls.length }] : [])]}>
+      {bento ? (
+        <View style={{ gap: 8 }}>
+          <BSub numberOfLines={4} size={12}>قوالبك الشخصية فقط، لا يراها غيرك. أنشئ قالبًا بزر «حفظ كقالب» عند تسجيل جلسة أو كتابة وصفة، وعدّل اسمه أو احذفه من هنا.</BSub>
+          {total === 0 ? <BEmpty icon="docs" title="لا قوالب بعد" hint="اكتب ملاحظات جلسة أو وصفة متكررة ثم اضغط «حفظ كقالب»" /> : null}
+          {sessionTpls.length > 0 ? <BSectionTitle title={`قوالب الجلسات (${sessionTpls.length})`} /> : null}
+          {sessionTpls.map((t, i) => (
+            <BTile key={t.id} tone={toneAt(i)} gap={4}>
+              <BBig tone={toneAt(i)} size={15}>{t.name}</BBig>
+              <BSub tone={toneAt(i)} size={12} numberOfLines={3}>{`${t.procedure ? `${t.procedure} • ` : ""}${clip(t.notes.replace(/\s*\n\s*/g, "، "))}`}</BSub>
+              <View style={{ flexDirection: "row", gap: 8, marginTop: 4 }}>
+                <BBtn label="إعادة تسمية" icon="create-outline" variant="soft" onPress={() => setEditing({ kind: "session", id: t.id, name: t.name })} />
+                <BBtn
+                  label="حذف"
+                  icon="trash-outline"
+                  variant="soft"
+                  onPress={() => deleteWithUndo(useSettings, "sessionTemplates", t.id, () => update({ sessionTemplates: sessionTpls.filter((x) => x.id !== t.id) }), "حُذف القالب")}
+                />
+              </View>
+            </BTile>
+          ))}
+          {canRx && rxTpls.length > 0 ? <BSectionTitle title={`قوالب الوصفات (${rxTpls.length})`} /> : null}
+          {canRx
+            ? rxTpls.map((t, i) => (
+                <BTile key={t.id} tone={toneAt(i)} gap={4}>
+                  <BBig tone={toneAt(i)} size={15}>{t.name}</BBig>
+                  <BSub tone={toneAt(i)} size={12} numberOfLines={3}>{`${t.lines.length} دواء: ${clip(t.lines.map((l) => l.drug).join("، "))}${t.notes ? ` • ${clip(t.notes, 40)}` : ""}`}</BSub>
+                  <View style={{ flexDirection: "row", gap: 8, marginTop: 4 }}>
+                    <BBtn label="إعادة تسمية" icon="create-outline" variant="soft" onPress={() => setEditing({ kind: "rx", id: t.id, name: t.name })} />
+                    <BBtn
+                      label="حذف"
+                      icon="trash-outline"
+                      variant="soft"
+                      onPress={() => deleteWithUndo(useSettings, "rxTemplates", t.id, () => update({ rxTemplates: rxTpls.filter((x) => x.id !== t.id) }), "حُذف القالب")}
+                    />
+                  </View>
+                </BTile>
+              ))
+            : null}
+        </View>
+      ) : (
+        <>
       <Text className="text-xs text-muted mb-3 leading-5">
         قوالبك الشخصية فقط، لا يراها غيرك. أنشئ قالبًا بزر «حفظ كقالب» عند تسجيل جلسة أو كتابة وصفة، وعدّل اسمه أو احذفه من هنا.
       </Text>
@@ -113,6 +158,9 @@ function TemplatesScreen() {
           ))}
         </View>
       ) : null}
+
+        </>
+      )}
 
       <Sheet visible={!!editing} onClose={() => setEditing(null)} title="إعادة تسمية القالب">
         <Field label="الاسم" value={editing?.name ?? ""} onChangeText={(v) => setEditing((e) => (e ? { ...e, name: v } : e))} />

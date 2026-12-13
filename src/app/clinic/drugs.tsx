@@ -20,10 +20,14 @@ import { useTheme } from "@/hooks/useTheme";
 import { DRUG_FORMS, dosageText, parseNum } from "@/lib/dosage";
 import { useClinic } from "@/store/useClinic";
 import type { Drug, DrugForm } from "@/types";
+import { useClinicBento } from "@/hooks/useBento";
+import { BEmpty, BListCard, BListRow } from "@/components/bento/kit";
+import { B } from "@/design/bento";
 
 /** دليل الأدوية: الدواء + الجرعة + المرات + الشكل، ويولّد نص الجرعة للوصفة */
 export default function DrugsScreen() {
   useTheme();
+  const bento = useClinicBento();
   const rw = useRole().can("clinic_drugs", true);
   const drugs = useClinic((s) => s.drugs);
   const addDrug = useClinic((s) => s.addDrug);
@@ -71,8 +75,27 @@ export default function DrugsScreen() {
   };
 
   return (
-    <Screen title="دليل الأدوية" subtitle="للوصفات: اختر دواءً فتُملأ الجرعة تلقائيًا" back overlay={rw ? <Fab onPress={() => open()} color={green} bottom={20} /> : undefined}>
-      {drugs.length === 0 ? (
+    <Screen title="دليل الأدوية" subtitle="للوصفات: اختر دواءً فتُملأ الجرعة تلقائيًا" back stats={[{ label: "الأدوية", value: drugs.length }, { label: "المفعّلة", value: drugs.filter((d) => d.active).length }]} overlay={rw ? <Fab onPress={() => open()} color={green} bottom={20} /> : undefined}>
+      {bento ? (
+        drugs.length === 0 ? (
+          <BEmpty icon="pills" title="لا أدوية بعد" hint="اضغط + لإضافة أول دواء (مثلًا أموكسيسيلين 500 ملغ)" />
+        ) : (
+          <BListCard>
+            {drugs.map((d, i) => (
+              <BListRow
+                key={d.id}
+                title={d.name}
+                sub={dosageText(d)}
+                pill={d.active ? undefined : "معطّل"}
+                pillTone="gray"
+                onPress={rw ? () => open(d) : undefined}
+                last={i === drugs.length - 1}
+                trailing={rw ? <Ionicons name="chevron-back" size={18} color={B.muted} /> : undefined}
+              />
+            ))}
+          </BListCard>
+        )
+      ) : drugs.length === 0 ? (
         <EmptyState icon="medkit-outline" title="لا أدوية بعد" hint="اضغط + لإضافة أول دواء (مثلًا أموكسيسيلين 500 ملغ)" />
       ) : (
         drugs.map((d) => (
