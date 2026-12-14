@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { patientMatches } from "@/lib/patientSearch";
+import { perfTimed } from "@/lib/perf";
 import type { Patient } from "@/types";
 
 export type PFilter = "active" | "finished" | "all";
@@ -15,10 +16,15 @@ export function usePatientList(patients: Patient[]) {
   const deferredQuery = useDeferredValue(query);
   const filtered = useMemo(() => {
     const q = deferredQuery.trim();
-    return patients.filter((p) => {
-      if (pFilter !== "all" && p.status !== pFilter) return false;
-      return patientMatches(p, q);
-    });
+    return perfTimed(
+      q ? "بحث المرضى" : "تصفية المرضى",
+      () =>
+        patients.filter((p) => {
+          if (pFilter !== "all" && p.status !== pFilter) return false;
+          return patientMatches(p, q);
+        }),
+      `${patients.length} مريض`,
+    );
   }, [patients, deferredQuery, pFilter]);
   useEffect(() => setShown(PAGE), [deferredQuery, pFilter]);
   return { query, setQuery, pFilter, setPFilter, shown, setShown, filtered, page: PAGE };

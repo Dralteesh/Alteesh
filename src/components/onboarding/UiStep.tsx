@@ -8,6 +8,7 @@ import { Text } from "@/components/ui/Text";
 import { BLOCKS } from "@/store/useHomeLayout";
 import type { IconName } from "@/constants/shiftTypes";
 import { Dots } from "./Dots";
+import { LaterButton } from "./OnboardingContext";
 import type { Step } from "./constants";
 
 type Props = {
@@ -60,6 +61,7 @@ export function UiStep(p: Props) {
       ) : null}
       <View className="h-3" />
       <Button label="التالي" icon="arrow-back" onPress={p.onNext} />
+      <LaterButton step={p.step} />
       <View className="h-2" />
       <Button label="رجوع" variant="ghost" onPress={p.onBack} />
     </Screen>

@@ -17,6 +17,7 @@ import { SwipeRow, type SwipeAction } from "@/components/ui/SwipeRow";
 import type { PatientList } from "./usePatientList";
 import { useClinicBento } from "@/hooks/useBento";
 import { PatientsTabBento } from "@/components/bento/screens/PatientsTabBento";
+import { usePerfMount } from "@/lib/perf";
 
 type Props = {
   list: PatientList;
@@ -26,6 +27,7 @@ type Props = {
 };
 
 export function PatientsTab(props: Props) {
+  usePerfMount("قائمة المرضى", `${props.list.filtered.length} صف`);
   return useClinicBento() ? <PatientsTabBento {...props} /> : <PatientsTabClassic {...props} />;
 }
 

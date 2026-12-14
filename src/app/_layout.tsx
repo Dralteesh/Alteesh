@@ -2,6 +2,7 @@ import { Clr } from "@/design/ui";
 import "../../global.css";
 
 import { useEffect, useRef } from "react";
+import "@/lib/perf";
 import { View } from "react-native";
 import { Stack, usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";

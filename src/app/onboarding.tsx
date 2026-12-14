@@ -1,7 +1,7 @@
 import { toast } from "@/store/useToast";
 import { useEffect, useState } from "react";
 import { Alert, BackHandler } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { ROLE_LABEL, joinClinic, orgError, renameClinic, useOrg, type ClinicRole } from "@/lib/clinicOrg";
 import { pickLogo } from "@/lib/logo";
 import { ensureNotificationPermission } from "@/lib/notifications";
@@ -19,8 +19,15 @@ import { MeStep } from "@/components/onboarding/MeStep";
 import { PrayerStep } from "@/components/onboarding/PrayerStep";
 import { UiStep } from "@/components/onboarding/UiStep";
 import { WorkStep } from "@/components/onboarding/WorkStep";
+import { OnboardingCtx, type OnboardingActions } from "@/components/onboarding/OnboardingContext";
 import { STEPS, toNum, type Step } from "@/components/onboarding/constants";
 import { authenticate, claimDevice, confirmLocalData, enableDeviceLock, locateDevice } from "@/lib/onboardingActions";
+
+/** الخطوات التي يمكن تأجيلها بترتيبها */
+const LATER_STEPS: Step[] = ["work", "prayer", "ui", "app"];
+const pendingOf = (): Step[] => ((useDevice.getState().onboardLater ?? []) as Step[]).filter((x) => LATER_STEPS.includes(x));
+const firstPending = (): Step | null => LATER_STEPS.find((x) => pendingOf().includes(x)) ?? null;
+const setPending = (list: Step[]) => useDevice.getState().set({ onboardLater: LATER_STEPS.filter((x) => list.includes(x)) });
 
 /**
  * شاشة الإعداد الأولي (تظهر مرة واحدة عند أول فتح):
@@ -31,7 +38,10 @@ export default function OnboardingScreen() {
   const session = useAuth((s) => s.session);
   const saved = useSettings.getState();
 
-  const [step, setStep] = useState<Step>("account");
+  // ‎/onboarding?resume=1 (من بطاقة «أكمل إعدادك» في الرئيسية): يعرض الخطوات المؤجَّلة فقط
+  const { resume: resumeParam } = useLocalSearchParams<{ resume?: string }>();
+  const resume = resumeParam === "1";
+  const [step, setStep] = useState<Step>(() => (resume ? firstPending() ?? "account" : "account"));
   const [busy, setBusy] = useState(false);
 
   // الانضمام بدعوة
@@ -89,12 +99,16 @@ export default function OnboardingScreen() {
   // زر الرجوع في أندرويد: لا يخرج من الشاشة، بل يرجع خطوة
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (resume) {
+        back(step, step);
+        return true;
+      }
       const p = prevOf(step);
       if (p) setStep(p);
       return true;
     });
     return () => sub.remove();
-  }, [step, joinedRole]);
+  }, [step, joinedRole, resume]);
 
   const finish = async (extra?: Partial<Settings>) => {
     useSettings.getState().update({ ...(extra ?? {}), onboarded: true });
@@ -233,12 +247,12 @@ export default function OnboardingScreen() {
       usdRate: cur === "$" ? 0 : toNum(usd),
       docLang,
     });
-    setStep("prayer");
+    goNext("work");
   };
 
   const nextFromPrayer = () => {
     useSettings.getState().update({ prayerMethod: method, madhab });
-    setStep("ui");
+    goNext("prayer");
   };
 
   const nextFromUi = () => {
@@ -251,8 +265,80 @@ export default function OnboardingScreen() {
       useSettings.getState().update({ homeShowTasks: showTasks });
     }
     useSettings.getState().update({ uiMode });
-    setStep("app");
+    goNext("ui");
   };
+
+  // ── «أكمل لاحقًا» و«إنهاء الآن» ──
+  /** تُكمَل الخطوة فتُزال من المؤجَّلات */
+  const markDone = (s: Step) => setPending(pendingOf().filter((x) => x !== s));
+  const markLater = (s: Step) => setPending([...pendingOf().filter((x) => x !== s), s]);
+
+  /** الانتقال بعد خطوة: عاديًا للتالية؛ وفي وضع الاستكمال للتالية المؤجَّلة ثم الإنهاء */
+  const goNext = (from: Step) => {
+    markDone(from);
+    const at = STEPS.indexOf(from);
+    if (resume) {
+      const next = LATER_STEPS.find((x) => STEPS.indexOf(x) > at && pendingOf().includes(x));
+      if (next) setStep(next);
+      else void finish();
+      return;
+    }
+    setStep(STEPS[at + 1] ?? "app");
+  };
+
+  /** القيم الافتراضية للدوام (الجمعة عطلة) تُعتمد عند تأجيله، ما لم تكن قد ضُبطت */
+  const applyWorkDefaults = () => {
+    const valid = workDays.length > 0 && workFrom < workTo;
+    useSettings.getState().update({
+      workDays: valid ? [...workDays].sort((a, b) => a - b) : [6, 0, 1, 2, 3, 4],
+      workFrom: valid ? workFrom : "09:00",
+      workTo: valid ? workTo : "20:00",
+    });
+  };
+
+  const later = (s: Step) => {
+    if (s === "work") applyWorkDefaults();
+    if (s === "app") {
+      markLater(s);
+      void finish({ uiMode });
+      return;
+    }
+    markLater(s);
+    if (resume) {
+      // في وضع الاستكمال «لاحقًا» تبقى الخطوة مؤجَّلة وننتقل لما بعدها
+      const at = STEPS.indexOf(s);
+      const next = LATER_STEPS.find((x) => STEPS.indexOf(x) > at && pendingOf().includes(x));
+      if (next) setStep(next);
+      else void finish();
+      return;
+    }
+    setStep(STEPS[STEPS.indexOf(s) + 1] ?? "app");
+  };
+
+  /** ما بعد الخطوة الحالية (وهي نفسها) يُؤجَّل؛ المدعو لا تظهر له خطوة الدوام أصلًا */
+  const finishNow = () => {
+    if (step === "work") applyWorkDefaults();
+    const at = STEPS.indexOf(step);
+    const rest = LATER_STEPS.filter((x) => STEPS.indexOf(x) >= at && !(x === "work" && joinedRole) && !(x === "app" && lockOn));
+    setPending([...pendingOf().filter((x) => !rest.includes(x)), ...rest]);
+    void finish({ uiMode });
+  };
+
+  /** رجوع: عاديًا للخطوة السابقة؛ وفي وضع الاستكمال لأقرب مؤجَّلة قبلها وإلا الرئيسية */
+  const back = (from: Step, dflt: Step) => {
+    if (!resume) {
+      setStep(dflt);
+      return;
+    }
+    const at = STEPS.indexOf(from);
+    const prev = [...LATER_STEPS].reverse().find((x) => STEPS.indexOf(x) < at && pendingOf().includes(x));
+    if (prev) setStep(prev);
+    else router.replace("/" as never);
+  };
+
+  const canFinishNow = (s: Step) => !resume && (s === "work" || s === "prayer" || s === "ui");
+
+  const ctx: OnboardingActions = { later, finishNow, canFinishNow };
 
   const toggleLock = async () => {
     if (lockOn) {
@@ -264,6 +350,7 @@ export default function OnboardingScreen() {
   };
 
   const done = async () => {
+    markDone("app");
     await finish({ uiMode });
   };
 
@@ -280,131 +367,135 @@ export default function OnboardingScreen() {
   };
 
   // ───────────── الواجهة (الخطوات في components/onboarding) ─────────────
-  if (step === "account") {
-    return (
-      <AccountStep
-        step={step}
-        session={session}
-        busy={busy}
-        afterAuth={afterAuth}
-        onContinue={continueSignedIn}
-        onJoin={() => setStep("join")}
-        onSkip={() => setStep("clinic")}
-      />
-    );
-  }
+  const body = (() => {
+    if (step === "account") {
+      return (
+        <AccountStep
+          step={step}
+          session={session}
+          busy={busy}
+          afterAuth={afterAuth}
+          onContinue={continueSignedIn}
+          onJoin={() => setStep("join")}
+          onSkip={() => setStep("clinic")}
+        />
+      );
+    }
 
-  if (step === "join") {
-    return (
-      <JoinStep
-        step={step}
-        session={session}
-        busy={busy}
-        joinCode={joinCode}
-        setJoinCode={setJoinCode}
-        email={email}
-        setEmail={setEmail}
-        password={password}
-        setPassword={setPassword}
-        onRun={runJoin}
-        onBack={() => setStep("account")}
-      />
-    );
-  }
+    if (step === "join") {
+      return (
+        <JoinStep
+          step={step}
+          session={session}
+          busy={busy}
+          joinCode={joinCode}
+          setJoinCode={setJoinCode}
+          email={email}
+          setEmail={setEmail}
+          password={password}
+          setPassword={setPassword}
+          onRun={runJoin}
+          onBack={() => setStep("account")}
+        />
+      );
+    }
 
-  if (step === "me") {
-    return (
-      <MeStep
-        step={step}
-        doctorName={doctorName}
-        setDoctorName={setDoctorName}
-        onNext={() => {
-          useSettings.getState().update({ doctorName: doctorName.trim() });
-          setStep("prayer");
-        }}
-      />
-    );
-  }
+    if (step === "me") {
+      return (
+        <MeStep
+          step={step}
+          doctorName={doctorName}
+          setDoctorName={setDoctorName}
+          onNext={() => {
+            useSettings.getState().update({ doctorName: doctorName.trim() });
+            setStep("prayer");
+          }}
+        />
+      );
+    }
 
-  if (step === "clinic") {
-    return (
-      <ClinicStep
-        step={step}
-        clinicName={clinicName}
-        setClinicName={setClinicName}
-        clinicLogo={clinicLogo}
-        setClinicLogo={setClinicLogo}
-        doctorName={doctorName}
-        setDoctorName={setDoctorName}
-        specialty={specialty}
-        setSpecialty={setSpecialty}
-        phone={phone}
-        setPhone={setPhone}
-        address={address}
-        setAddress={setAddress}
-        onChoosePhoto={choosePhoto}
-        onNext={nextFromClinic}
-        onBack={() => setStep("account")}
-      />
-    );
-  }
+    if (step === "clinic") {
+      return (
+        <ClinicStep
+          step={step}
+          clinicName={clinicName}
+          setClinicName={setClinicName}
+          clinicLogo={clinicLogo}
+          setClinicLogo={setClinicLogo}
+          doctorName={doctorName}
+          setDoctorName={setDoctorName}
+          specialty={specialty}
+          setSpecialty={setSpecialty}
+          phone={phone}
+          setPhone={setPhone}
+          address={address}
+          setAddress={setAddress}
+          onChoosePhoto={choosePhoto}
+          onNext={nextFromClinic}
+          onBack={() => setStep("account")}
+        />
+      );
+    }
 
-  if (step === "work") {
-    return (
-      <WorkStep
-        step={step}
-        workDays={workDays}
-        onToggleDay={toggleDay}
-        workFrom={workFrom}
-        setWorkFrom={setWorkFrom}
-        workTo={workTo}
-        setWorkTo={setWorkTo}
-        currency={currency}
-        setCurrency={setCurrency}
-        usd={usd}
-        setUsd={setUsd}
-        docLang={docLang}
-        setDocLang={setDocLang}
-        onNext={nextFromWork}
-        onBack={() => setStep("clinic")}
-      />
-    );
-  }
+    if (step === "work") {
+      return (
+        <WorkStep
+          step={step}
+          workDays={workDays}
+          onToggleDay={toggleDay}
+          workFrom={workFrom}
+          setWorkFrom={setWorkFrom}
+          workTo={workTo}
+          setWorkTo={setWorkTo}
+          currency={currency}
+          setCurrency={setCurrency}
+          usd={usd}
+          setUsd={setUsd}
+          docLang={docLang}
+          setDocLang={setDocLang}
+          onNext={nextFromWork}
+          onBack={() => back("work", "clinic")}
+        />
+      );
+    }
 
-  if (step === "prayer") {
-    return (
-      <PrayerStep
-        step={step}
-        busy={busy}
-        placeName={placeName}
-        onLocate={locate}
-        method={method}
-        setMethod={setMethod}
-        madhab={madhab}
-        setMadhab={setMadhab}
-        notifOk={notifOk}
-        onAskNotifications={askNotifications}
-        onNext={nextFromPrayer}
-        onBack={() => setStep(prevOf("prayer") ?? "account")}
-      />
-    );
-  }
+    if (step === "prayer") {
+      return (
+        <PrayerStep
+          step={step}
+          busy={busy}
+          placeName={placeName}
+          onLocate={locate}
+          method={method}
+          setMethod={setMethod}
+          madhab={madhab}
+          setMadhab={setMadhab}
+          notifOk={notifOk}
+          onAskNotifications={askNotifications}
+          onNext={nextFromPrayer}
+          onBack={() => back("prayer", prevOf("prayer") ?? "account")}
+        />
+      );
+    }
 
-  if (step === "ui") {
-    return (
-      <UiStep
-        step={step}
-        uiMode={uiMode}
-        setUiMode={setUiMode}
-        shown={shown}
-        onToggleBlock={toggleBlock}
-        showTasks={showTasks}
-        onToggleTasks={() => setShowTasks((v) => !v)}
-        onNext={nextFromUi}
-        onBack={() => setStep("prayer")}
-      />
-    );
-  }
+    if (step === "ui") {
+      return (
+        <UiStep
+          step={step}
+          uiMode={uiMode}
+          setUiMode={setUiMode}
+          shown={shown}
+          onToggleBlock={toggleBlock}
+          showTasks={showTasks}
+          onToggleTasks={() => setShowTasks((v) => !v)}
+          onNext={nextFromUi}
+          onBack={() => back("ui", "prayer")}
+        />
+      );
+    }
 
-  return <AppStep step={step} busy={busy} lockOn={lockOn} onToggleLock={toggleLock} onDone={done} onBack={() => setStep("ui")} />;
+    return <AppStep step={step} busy={busy} lockOn={lockOn} onToggleLock={toggleLock} onDone={done} onBack={() => back("app", "ui")} />;
+  })();
+
+  return <OnboardingCtx.Provider value={ctx}>{body}</OnboardingCtx.Provider>;
 }

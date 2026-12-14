@@ -8,6 +8,7 @@ import { Text } from "@/components/ui/Text";
 import { PRAYER_METHODS } from "@/lib/prayer";
 import type { PrayerMethodKey } from "@/types";
 import { Dots } from "./Dots";
+import { LaterButton } from "./OnboardingContext";
 import type { Step } from "./constants";
 
 type Props = {
@@ -79,6 +80,7 @@ export function PrayerStep(p: Props) {
       </Card>
       <View className="h-3" />
       <Button label="التالي" icon="arrow-back" disabled={p.busy} onPress={p.onNext} />
+      <LaterButton step={p.step} />
       <View className="h-2" />
       <Button label="رجوع" variant="ghost" onPress={p.onBack} />
     </Screen>

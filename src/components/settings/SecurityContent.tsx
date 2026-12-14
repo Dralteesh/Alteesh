@@ -2,6 +2,7 @@ import { toast } from "@/store/useToast";
 import { Clr } from "@/design/ui";
 import { useState } from "react";
 import { Alert, Switch, View } from "react-native";
+import { Pressable } from "@/components/ui/Press";
 import * as LocalAuthentication from "expo-local-authentication";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -12,8 +13,9 @@ import { Text } from "@/components/ui/Text";
 import { applyBackup, decryptPicked, exportBackup, pickBackup, rotateBackupPassword } from "@/lib/backup";
 import { Field } from "@/components/ui/Field";
 import { PhotoBackupCard } from "@/components/settings/PhotoBackupCard";
+import { PerfCard } from "@/components/settings/PerfCard";
 import type { Backup } from "@/lib/backupFormat";
-import { backupCounts } from "@/lib/backupFormat";
+import { backupCounts, formatReport, inspectBackupText } from "@/lib/backupFormat";
 import { useDevice } from "@/store/useDevice";
 
 const DAY = 86_400_000;
@@ -30,12 +32,15 @@ export function SecurityContent() {
   const secureScreens = useDevice((s) => s.secureScreens !== false);
   const hideClinicOnLock = useDevice((s) => s.hideClinicOnLock !== false);
   const lastBackupAt = useDevice((s) => s.lastBackupAt);
+  const perfDev = useDevice((s) => s.perfDev === true);
   const setDevice = useDevice((s) => s.set);
   const [busy, setBusy] = useState(false);
   const [pw, setPw] = useState("");
   const [encText, setEncText] = useState<string | null>(null);
   const [restorePw, setRestorePw] = useState("");
   const [newPw, setNewPw] = useState("");
+  /** الملف المشفّر المختار للتجربة فقط (لا استعادة) */
+  const [trial, setTrial] = useState(false);
 
   const toggleLock = async (v: boolean) => {
     if (!v) return setDevice({ lockEnabled: false });
@@ -100,13 +105,25 @@ export function SecurityContent() {
     );
   };
 
-  const doRestore = async () => {
+  /** تجربة نسخة: تقرير فقط، بلا أي كتابة فوق البيانات */
+  const showTrial = (text: string) => {
+    const r = inspectBackupText(text);
+    Alert.alert("نتيجة تجربة النسخة", formatReport(r));
+  };
+
+  const doRestore = async (asTrial = false) => {
     setBusy(true);
     try {
       const res = await pickBackup();
       if (res.canceled) return;
       if (res.encryptedText) {
+        setTrial(asTrial);
         setEncText(res.encryptedText);
+        return;
+      }
+      if (asTrial) {
+        if (res.text) showTrial(res.text);
+        else Alert.alert("تعذّرت القراءة", res.error ?? "تعذّرت قراءة الملف.");
         return;
       }
       if (res.error || !res.backup) return Alert.alert("ملف غير صالح", res.error ?? "تعذّرت قراءة الملف.");
@@ -124,6 +141,16 @@ export function SecurityContent() {
     try {
       await new Promise((r) => setTimeout(r, 60));
       const res = decryptPicked(encText, restorePw);
+      if (trial) {
+        // خطأ كلمة المرور لا نص فيه؛ غير ذلك يُفحص النص كاملًا
+        if (res.text) {
+          showTrial(res.text);
+          setEncText(null);
+          setRestorePw("");
+          setTrial(false);
+        } else Alert.alert("تعذّر فك التشفير", res.error ?? "تعذّرت قراءة الملف.");
+        return;
+      }
       if (res.error || !res.backup) return Alert.alert("تعذّر فك التشفير", res.error ?? "تعذّرت قراءة الملف.");
       confirmRestore(res.backup);
     } finally {
@@ -142,6 +169,7 @@ export function SecurityContent() {
       setEncText(null);
       setRestorePw("");
       setNewPw("");
+      setTrial(false);
     } catch (e) {
       Alert.alert("تعذّر تغيير الكلمة", String((e as Error)?.message ?? e));
     } finally {
@@ -200,7 +228,16 @@ export function SecurityContent() {
         </View>
       </Card>
 
-      <SectionHeader title="النسخة الاحتياطية" />
+      <Pressable
+        onLongPress={() => {
+          setDevice({ perfDev: !perfDev });
+          toast(perfDev ? "أُخفي قياس الأداء." : "ظهر قياس الأداء (للمطوّر) أسفل الصفحة.", "success");
+        }}
+        delayLongPress={1500}
+        accessibilityLabel="النسخة الاحتياطية"
+      >
+        <SectionHeader title="النسخة الاحتياطية" />
+      </Pressable>
       <Card>
         <Text className="text-sm" style={{ color: stale ? "#B45309" : "#166534" }}>
           آخر نسخة: {ago(lastBackupAt)}
@@ -221,11 +258,14 @@ export function SecurityContent() {
         />
         <View className="gap-2">
           <Button label={busy ? "..." : "تصدير نسخة احتياطية"} icon="download" type="private" onPress={doExport} disabled={busy} />
-          <Button label="استعادة من ملف" icon="cloud-upload" variant="soft" onPress={doRestore} disabled={busy} />
+          <Button label="استعادة من ملف" icon="cloud-upload" variant="soft" onPress={() => void doRestore()} disabled={busy} />
+          <Button label="تجربة نسخة (دون استعادة)" icon="shield-checkmark" variant="soft" onPress={() => void doRestore(true)} disabled={busy} />
         </View>
       </Card>
 
       <PhotoBackupCard />
+
+      {perfDev ? <PerfCard /> : null}
 
       {encText ? (
         <>
@@ -241,7 +281,7 @@ export function SecurityContent() {
               autoCorrect={false}
             />
             <View className="gap-2">
-              <Button label={busy ? "..." : "فك التشفير"} icon="lock-open" type="private" onPress={doDecrypt} disabled={busy || !restorePw} />
+              <Button label={busy ? "..." : trial ? "فحص النسخة" : "فك التشفير"} icon="lock-open" type="private" onPress={doDecrypt} disabled={busy || !restorePw} />
             </View>
             <Text className="text-xs text-muted mt-3 mb-1">أو غيّر كلمة مرور هذه النسخة (تدوير المفتاح) بدل الاستعادة:</Text>
             <Field
@@ -261,6 +301,7 @@ export function SecurityContent() {
                   setEncText(null);
                   setRestorePw("");
                   setNewPw("");
+                  setTrial(false);
                 }}
                 disabled={busy}
               />

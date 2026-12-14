@@ -5,6 +5,7 @@ import { Chip, Segmented } from "@/components/ui/Chip";
 import { Field, FieldRow } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { Dots } from "./Dots";
+import { LaterButton } from "./OnboardingContext";
 import { CURRENCIES, DAYS, FROM_OPTS, TO_OPTS, type Step } from "./constants";
 
 type Props = {
@@ -85,6 +86,7 @@ export function WorkStep(p: Props) {
       </Card>
       <View className="h-3" />
       <Button label="التالي" icon="arrow-back" onPress={p.onNext} />
+      <LaterButton step={p.step} />
       <View className="h-2" />
       <Button label="رجوع" variant="ghost" onPress={p.onBack} />
     </Screen>

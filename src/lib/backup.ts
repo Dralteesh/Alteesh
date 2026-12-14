@@ -64,7 +64,7 @@ export async function rotateBackupPassword(fileText: string, oldPw: string, newP
   }
 }
 
-export type PickResult = { backup?: Backup; error?: string; canceled?: boolean; encryptedText?: string };
+export type PickResult = { backup?: Backup; error?: string; canceled?: boolean; encryptedText?: string; /** النص الصريح للنسخة غير المشفّرة (لتجربة النسخة) */ text?: string };
 
 /** يختار ملفًا ويتحقق منه دون تطبيقه. الملف المشفّر يعاد نصه ليُفكّ بكلمة المرور (decryptPicked) */
 export async function pickBackup(): Promise<PickResult> {
@@ -75,15 +75,15 @@ export async function pickBackup(): Promise<PickResult> {
   await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
   if (isEncryptedBackupText(text)) return { encryptedText: text };
   const parsed = parseBackup(text);
-  return parsed.ok ? { backup: parsed.backup } : { error: parsed.error };
+  return parsed.ok ? { backup: parsed.backup, text } : { error: parsed.error, text };
 }
 
 /** يفكّ تشفير نسخة مشفّرة ويتحقق من محتواها */
-export function decryptPicked(text: string, password: string): { backup?: Backup; error?: string } {
+export function decryptPicked(text: string, password: string): { backup?: Backup; error?: string; text?: string } {
   const dec = decryptBackupText(text, password);
   if (!dec.ok) return { error: dec.error };
   const parsed = parseBackup(dec.plain);
-  return parsed.ok ? { backup: parsed.backup } : { error: parsed.error };
+  return parsed.ok ? { backup: parsed.backup, text: dec.plain } : { error: parsed.error, text: dec.plain };
 }
 
 /** يستبدل بيانات الهاتف بمحتوى النسخة (المزامنة السحابية ستتبع الحالة الجديدة) */

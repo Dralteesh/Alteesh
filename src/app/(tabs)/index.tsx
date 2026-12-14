@@ -41,6 +41,8 @@ import { useQuickAdd } from "@/store/useQuickAdd";
 import { useShortcutMenu } from "@/store/useShortcutMenu";
 import { switchUi } from "@/lib/ui";
 import { useSettings } from "@/store/useSettings";
+import { SetupLaterCard } from "@/components/onboarding/SetupLaterCard";
+import { perfStartup, usePerfMount } from "@/lib/perf";
 import { useUiPrefs } from "@/store/useUiPrefs";
 import { START_ROUTE, densityGap } from "@/lib/uiPrefs";
 
@@ -78,6 +80,8 @@ function DocsTile({ count, onPress, onLongPress }: { count: number; onPress: () 
 }
 
 export default function HomeScreen() {
+  usePerfMount("الرئيسية");
+  useEffect(() => perfStartup("بدء التشغيل إلى الرئيسية (JS)"), []);
   useTheme();
   const router = useRouter();
   // كل 30 ثانية تكفي للجدول والأجندة (عدّاد الصلاة له ساعته الخاصة): إعادة رسم الرئيسية كل ثانية كانت تُثقل واجهة JS وتُضيّع الضغطات
@@ -324,6 +328,7 @@ export default function HomeScreen() {
         </>
       }
     >
+      {editing ? null : <SetupLaterCard />}
       {editing ? (
         <HomeEditor onDone={() => setEditing(false)} onLock={(l) => setScrollOn(!l)} />
       ) : (

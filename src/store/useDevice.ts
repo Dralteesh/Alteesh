@@ -16,7 +16,11 @@ type DeviceState = {
   hideClinicOnLock?: boolean;
   /** مدة الغياب بالثواني قبل أن يُطلب القفل ثانية (0 = فورًا). الافتراضي 30 */
   lockDelaySec?: number;
-  set: (patch: Partial<Pick<DeviceState, "lockEnabled" | "lockDelaySec" | "lastBackupAt" | "lastPhotoBackupAt" | "hideMoney" | "secureScreens" | "hideClinicOnLock">>) => void;
+  /** خطوات الإعداد الأولي التي اختار المستخدم «أكمل لاحقًا» فيها (work|prayer|ui|app) — تظهر بطاقة «أكمل إعدادك» في الرئيسية */
+  onboardLater?: string[];
+  /** وضع المطوّر: يُظهر بطاقة «قياس الأداء» في الأمان والنسخ (ضغط مطوّل على عنوان النسخة الاحتياطية) */
+  perfDev?: boolean;
+  set: (patch: Partial<Pick<DeviceState, "lockEnabled" | "lockDelaySec" | "lastBackupAt" | "lastPhotoBackupAt" | "hideMoney" | "secureScreens" | "hideClinicOnLock" | "onboardLater" | "perfDev">>) => void;
 };
 
 export const useDevice = create<DeviceState>()(
@@ -28,7 +32,7 @@ export const useDevice = create<DeviceState>()(
     {
       name: "dp.device.v1",
       storage,
-      partialize: (s) => ({ lockEnabled: s.lockEnabled, lockDelaySec: s.lockDelaySec, lastBackupAt: s.lastBackupAt, lastPhotoBackupAt: s.lastPhotoBackupAt, hideMoney: s.hideMoney, secureScreens: s.secureScreens, hideClinicOnLock: s.hideClinicOnLock }),
+      partialize: (s) => ({ lockEnabled: s.lockEnabled, lockDelaySec: s.lockDelaySec, lastBackupAt: s.lastBackupAt, lastPhotoBackupAt: s.lastPhotoBackupAt, hideMoney: s.hideMoney, secureScreens: s.secureScreens, hideClinicOnLock: s.hideClinicOnLock, onboardLater: s.onboardLater, perfDev: s.perfDev }),
     },
   ),
 );

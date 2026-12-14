@@ -4,7 +4,7 @@
  * أي فشل يوقف البناء.
  */
 import { mergeItems, stable } from "../src/lib/syncMerge";
-import { BACKUP_APP, BACKUP_VERSION, backupCounts, makeBackup, migrateBackup, parseBackup } from "../src/lib/backupFormat";
+import { BACKUP_APP, BACKUP_VERSION, backupCounts, formatReport, inspectBackupText, makeBackup, migrateBackup, parseBackup } from "../src/lib/backupFormat";
 import { friendlyAuthError } from "../src/lib/authErrors";
 
 let failed = 0;
@@ -120,6 +120,43 @@ eq("دخول: نص عادي", friendlyAuthError("boom"), "تعذّر إتمام 
   eq("ترحيل: خطوة ناقصة ← null", migrateBackup(raw, 3, { 1: m[1] }), null);
   eq("استعادة: إصدار 0 يُرفض", parseBackup(JSON.stringify({ app: BACKUP_APP, version: 0, data: {} })).ok, false);
   eq("استعادة: إصدار كسري يُرفض", parseBackup(JSON.stringify({ app: BACKUP_APP, version: 0.5, data: {} })).ok, false);
+}
+
+// ── تجربة نسخة (inspectBackupText) ──
+{
+  const good = makeBackup(
+    { events: [{ id: "e1" }], tasks: [], notes: [] },
+    { patients: [{ id: "p1" }], appointments: [{ id: "a1", patientId: "p1" }], sessions: [{ id: "s1", patientId: "p1" }], payments: [{ id: "y1", patientId: "p1" }] },
+    [{ id: "al1" }],
+    {},
+    {},
+    new Date("2026-12-01T10:00:00Z"),
+    [],
+  );
+  const r1 = inspectBackupText(JSON.stringify(good));
+  eq("تجربة: نسخة سليمة", r1.ok && r1.clean, true);
+  eq("تجربة: التاريخ يُقرأ", r1.ok && r1.exportedAt?.toISOString(), "2026-12-01T10:00:00.000Z");
+  eq("تجربة: ليس JSON ← خطأ", inspectBackupText("xx").ok, false);
+  eq("تجربة: ملف غريب ← خطأ", inspectBackupText(JSON.stringify({ app: "other" })).ok, false);
+  eq("تجربة: نسخة أحدث ← خطأ", inspectBackupText(JSON.stringify({ app: BACKUP_APP, version: BACKUP_VERSION + 1, data: {} })).ok, false);
+
+  // عنصر بلا id، ومجموعة غائبة، وسجل ليتيم
+  const bad = JSON.parse(JSON.stringify(good));
+  bad.data.clinic.patients.push({ name: "بلا id" });
+  bad.data.clinic.payments.push({ id: "y2", patientId: "ghost" });
+  delete bad.data.clinic.expenses;
+  delete bad.data.extras;
+  const r2 = inspectBackupText(JSON.stringify(bad));
+  eq("تجربة: فاسد يُحصى", r2.ok && r2.dropped, [{ label: "مرضى", n: 1 }]);
+  eq("تجربة: يتيم يُحصى", r2.ok && r2.orphans, [{ label: "دفعات", n: 1 }]);
+  eq("تجربة: غائب يُذكر", r2.ok && r2.missing.includes("مصاريف") && r2.missing.some((x) => x.startsWith("بيانات العيادة الإضافية")), true);
+  eq("تجربة: ليست سليمة", r2.ok && r2.clean, false);
+  eq("تجربة: التقرير يذكر عدم التغيير", formatReport(r2).includes("لم يتغيّر شيء في بياناتك"), true);
+
+  // فارغة
+  const empty = inspectBackupText(JSON.stringify(makeBackup({}, {}, [], {}, {}, new Date("2026-12-01"), [])));
+  eq("تجربة: نسخة فارغة تُنبَّه", empty.ok && empty.empty && !empty.clean, true);
+  eq("تجربة: تقرير الخطأ", formatReport({ ok: false, error: "س" }), "❌ س");
 }
 
 if (failed) {

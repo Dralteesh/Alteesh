@@ -127,3 +127,120 @@ export function backupCounts(b: Backup): { label: string; n: number }[] {
     { label: "سجلات نوم", n: b.data.sleep?.length ?? 0 },
   ];
 }
+
+// ───────────── «تجربة نسخة»: فحص دون استعادة ─────────────
+
+const KEY_LABELS: Record<string, string> = {
+  events: "أحداث",
+  tasks: "مهام",
+  notes: "ملاحظات",
+  patients: "مرضى",
+  appointments: "مواعيد العيادة",
+  sessions: "جلسات",
+  payments: "دفعات",
+  drugs: "أدوية",
+  prescriptions: "وصفات",
+  inventory: "مخزون",
+  stockMoves: "حركات المخزون",
+  plans: "خطط علاج",
+  expenses: "مصاريف",
+  priceList: "قائمة الأسعار",
+  packages: "حزم",
+  waitlist: "قائمة الانتظار",
+  sterilization: "سجلات تعقيم",
+  orthoCases: "ملفات تقويم",
+  consents: "نماذج موافقة",
+  installPlans: "خطط تقسيط",
+  labOrders: "طلبات مخبر",
+  perioCharts: "فحوصات لثة",
+  dentalExams: "فحوصات تشخيصية",
+  invoices: "فواتير",
+  alarms: "منبّهات",
+};
+
+/** مجموعات فيها `patientId`: يُفحص أن المريض موجود في النسخة */
+const PATIENT_LINKED = ["appointments", "sessions", "payments", "plans", "prescriptions"] as const;
+
+export type BackupReport =
+  | { ok: false; error: string }
+  | {
+      ok: true;
+      version: number;
+      /** null = تاريخ غير معروف */
+      exportedAt: Date | null;
+      counts: { label: string; n: number }[];
+      /** عناصر فاسدة (بلا id) سيُسقطها التطبيق عند الاستعادة */
+      dropped: { label: string; n: number }[];
+      /** مجموعات غائبة من الملف (لن تتأثر ببيانات الهاتف أو تُفرَّغ؛ انظر الملاحظات) */
+      missing: string[];
+      /** سجلات تشير إلى مريض غير موجود في النسخة */
+      orphans: { label: string; n: number }[];
+      /** هل في النسخة أي بيانات؟ */
+      empty: boolean;
+      /** سليمة تمامًا: بلا فاسد ولا غائب ولا يتيم وليست فارغة */
+      clean: boolean;
+    };
+
+/** يفحص نص نسخة (بعد فك التشفير) ويصف حالتها دون لمس أي مخزن. منطق نقي. */
+export function inspectBackupText(text: string): BackupReport {
+  const parsed = parseBackup(text);
+  if (!parsed.ok) return { ok: false, error: parsed.error };
+  const b = parsed.backup;
+  // الخام بعد الترحيل لنعدّ ما أُسقط
+  const raw = JSON.parse(text) as Record<string, unknown>;
+  const mig = migrateBackup(raw) ?? raw;
+  const d = (isObj(mig.data) ? mig.data : {}) as Record<string, unknown>;
+  const rawPlanner = isObj(d.planner) ? d.planner : {};
+  const rawClinic = isObj(d.clinic) ? d.clinic : {};
+  const rawExtras = isObj(d.extras) ? d.extras : null;
+
+  const dropped: { label: string; n: number }[] = [];
+  const missing: string[] = [];
+  const check = (group: Record<string, unknown>, keys: readonly string[]) => {
+    for (const k of keys) {
+      const v = group[k];
+      if (!Array.isArray(v)) {
+        missing.push(KEY_LABELS[k] ?? k);
+        continue;
+      }
+      const bad = v.length - items(v).length;
+      if (bad > 0) dropped.push({ label: KEY_LABELS[k] ?? k, n: bad });
+    }
+  };
+  check(rawPlanner, PLANNER_KEYS);
+  check(rawClinic, CLINIC_KEYS);
+  if (rawExtras) check(rawExtras, EXTRAS_KEYS);
+  else missing.push("بيانات العيادة الإضافية (فواتير، تقويم، مخبر...)");
+  if (Array.isArray(d.alarms)) {
+    const bad = d.alarms.length - items(d.alarms).length;
+    if (bad > 0) dropped.push({ label: KEY_LABELS.alarms, n: bad });
+  } else missing.push(KEY_LABELS.alarms);
+
+  const ids = new Set((b.data.clinic.patients as { id: string }[]).map((p) => p.id));
+  const orphans: { label: string; n: number }[] = [];
+  for (const k of PATIENT_LINKED) {
+    const n = (b.data.clinic[k] as { patientId?: unknown }[]).filter((x) => typeof x.patientId === "string" && x.patientId && !ids.has(x.patientId)).length;
+    if (n > 0) orphans.push({ label: KEY_LABELS[k], n });
+  }
+
+  const counts = backupCounts(b);
+  const empty = counts.every((c) => c.n === 0);
+  const t = new Date(b.exportedAt);
+  const at = t.getTime() > 0 ? t : null;
+  return { ok: true, version: Number(mig.version) || BACKUP_VERSION, exportedAt: at, counts, dropped, missing, orphans, empty, clean: !empty && !dropped.length && !missing.length && !orphans.length };
+}
+
+/** نص تقرير التجربة للعرض (عربي) */
+export function formatReport(r: BackupReport, locale = "ar-SY"): string {
+  if (!r.ok) return `❌ ${r.error}`;
+  const out: string[] = [];
+  out.push(r.clean ? "✅ النسخة سليمة وقابلة للاستعادة." : r.empty ? "⚠️ النسخة صالحة لكنها فارغة." : "⚠️ النسخة قابلة للاستعادة لكن فيها ملاحظات.");
+  out.push(`تاريخ النسخة: ${r.exportedAt ? r.exportedAt.toLocaleDateString(locale) : "غير معروف"}`);
+  const nz = r.counts.filter((c) => c.n > 0).map((c) => `${c.label}: ${c.n}`);
+  out.push(nz.length ? nz.join(" • ") : "لا بيانات.");
+  if (r.dropped.length) out.push(`عناصر تالفة تُسقَط عند الاستعادة: ${r.dropped.map((x) => `${x.label} (${x.n})`).join("، ")}`);
+  if (r.orphans.length) out.push(`سجلات لمريض غير موجود في النسخة: ${r.orphans.map((x) => `${x.label} (${x.n})`).join("، ")}`);
+  if (r.missing.length) out.push(`أقسام غائبة من الملف (تصير فارغة عند الاستعادة): ${r.missing.join("، ")}`);
+  out.push("لم يتغيّر شيء في بياناتك.");
+  return out.join("\n");
+}

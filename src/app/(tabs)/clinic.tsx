@@ -35,10 +35,12 @@ import { DayTab } from "@/components/clinic/hub/DayTab";
 import { PatientsTab } from "@/components/clinic/hub/PatientsTab";
 import { MoneyTab } from "@/components/clinic/hub/MoneyTab";
 import { usePatientList } from "@/components/clinic/hub/usePatientList";
+import { usePerfMount } from "@/lib/perf";
 
 type Tab = "day" | "patients" | "money";
 
 export default function ClinicScreen() {
+  usePerfMount("تبويب العيادة");
   useHideMoney();
   useTheme();
   const clinicName = useSettings((x) => x.clinicName);
