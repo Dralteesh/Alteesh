@@ -1,5 +1,7 @@
 // Planner (ويندوز) — المرحلة 0: نافذة فارغة تثبت أن خط الإنتاج يعمل. لا بيانات ولا شاشات بعد.
-const { app, BrowserWindow, Menu, shell, protocol, net } = require("electron");
+const { app, BrowserWindow, Menu, shell, protocol, net, ipcMain, safeStorage } = require("electron");
+const os = require("node:os");
+const { createStore } = require("./store");
 const fs = require("node:fs");
 const { pathToFileURL } = require("node:url");
 const path = require("node:path");
@@ -16,6 +18,31 @@ const serve = (req) => {
 // وضع اللقطات (لـCI فقط): PLANNER_SHOT=<مجلد> يلتقط صور الشاشات الرئيسية وسجل أخطاء الصفحة ثم يغلق
 const SHOT = process.env.PLANNER_SHOT;
 const SHOT_ROUTES = ["clinic", "clinic/today", "planner/patients", "planner/money", "clinic/patient/demo-p-001", "clinic/invoices", "clinic/reports", "clinic/settings"];
+// في وضع اللقطات: مجلد بيانات مؤقت جديد كل مرة
+if (SHOT) app.setPath("userData", path.join(os.tmpdir(), `planner-shot-${Date.now()}`));
+
+// التخزين على القرص (المرحلة 2). المفتاح الرئيسي مشفّر بحماية ويندوز، ولا تُقبل الطلبات إلا من صفحات التطبيق
+let store = null;
+const getStore = () =>
+  (store ??= createStore(path.join(app.getPath("userData"), "data"), {
+    encrypt: (s) => {
+      if (!safeStorage.isEncryptionAvailable()) throw new Error("حماية ويندوز غير متاحة");
+      return safeStorage.encryptString(s).toString("base64");
+    },
+    decrypt: (b) => safeStorage.decryptString(Buffer.from(b, "base64")),
+  }));
+const handle = (ch, fn) =>
+  ipcMain.handle(ch, (e, ...a) => {
+    if (!(e.senderFrame?.url ?? "").startsWith("app://planner/")) throw new Error("مصدر غير موثوق");
+    return fn(...a);
+  });
+handle("kv:get", (k) => getStore().get(k));
+handle("kv:set", (k, v) => getStore().set(k, v));
+handle("kv:remove", (k) => getStore().remove(k));
+handle("secret:get", (k) => getStore().secretGet(k));
+handle("secret:set", (k, v) => getStore().secretSet(k, v));
+handle("secret:delete", (k) => getStore().secretDelete(k));
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function shoot(win) {
   fs.mkdirSync(SHOT, { recursive: true });

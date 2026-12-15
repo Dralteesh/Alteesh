@@ -32,6 +32,41 @@ ok("workflow الأندرويد: يتجاهل desktop/** (paths-ignore)", /paths
 const main = read("desktop/main.js");
 ok("Electron: عزل السياق وبلا nodeIntegration وبوضع sandbox", main.includes("contextIsolation: true") && main.includes("nodeIntegration: false") && main.includes("sandbox: true"));
 
+
+// ===== المرحلة 2: التخزين على القرص =====
+import { createRequire } from "node:module";
+import { mkdtempSync, writeFileSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+const { createStore } = createRequire(join(process.cwd(), "x.js"))("./desktop/store.js");
+const fake = { encrypt: (s: string) => Buffer.from("E:" + s).toString("base64"), decrypt: (b: string) => Buffer.from(b, "base64").toString().slice(2) };
+const dir = mkdtempSync(join(tmpdir(), "planner-store-"));
+const st = createStore(dir, fake);
+ok("مفتاح غير موجود يعيد null", st.get("dp.clinic.v1") === null);
+st.set("dp.clinic.v1", "enc2:بيانات");
+ok("ذهاب وإياب (UTF-8)", st.get("dp.clinic.v1") === "enc2:بيانات");
+st.set("dp.clinic.v1", "v2");
+ok("الكتابة فوق قيمة قديمة", st.get("dp.clinic.v1") === "v2");
+ok("لا ملفات مؤقتة متبقية", !readdirSync(dir).some((f: string) => f.endsWith(".tmp")));
+ok("البقاء بعد إعادة الفتح (نسخة جديدة على المجلد نفسه)", createStore(dir, fake).get("dp.clinic.v1") === "v2");
+st.remove("dp.clinic.v1");
+st.remove("dp.clinic.v1");
+ok("الحذف (ومرتان بلا خطأ)", st.get("dp.clinic.v1") === null);
+const bad = (f: () => unknown) => { try { f(); return false; } catch { return true; } };
+ok("مفاتيح خطرة مرفوضة", bad(() => st.set("../x", "1")) && bad(() => st.get("a/b")) && bad(() => st.get("")) && bad(() => st.get("a b")));
+ok("قيمة غير نصية مرفوضة", bad(() => st.set("k", 5 as never)));
+st.secretSet("master", "سر-123");
+ok("سر: ذهاب وإياب", st.secretGet("master") === "سر-123");
+ok("السر لا يظهر نصًا صريحًا على القرص", !readFileSync(join(dir, "secrets.json"), "utf8").includes("123"));
+ok("سر غير موجود يعيد null", st.secretGet("nope") === null);
+st.secretDelete("master");
+ok("حذف السر", st.secretGet("master") === null);
+writeFileSync(join(dir, "secrets.json"), "{نصف ملف");
+ok("ملف أسرار تالف يرمي خطأ ولا يُعامَل كفارغ (حماية المفتاح الرئيسي)", bad(() => st.secretGet("master")) && bad(() => st.secretSet("master", "x")));
+const mainSrc = read("desktop/main.js");
+ok("main.js: IPC لا يقبل إلا app://planner وsafeStorage", mainSrc.includes('"app://planner/"') && mainSrc.includes("safeStorage.encryptString"));
+ok("store.js ضمن ملفات التغليف", (desk.build.files as string[]).includes("store.js"));
+
 if (failed) {
   console.log(`\n${failed} اختبار فشل`);
   process.exit(1);
