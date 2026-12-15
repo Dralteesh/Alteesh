@@ -107,6 +107,28 @@ const metroSrc = read("metro.config.js");
 ok("metro: البدائل الأربعة مفعّلة للويب فقط", ["expo-file-system/legacy", "expo-sharing", "expo-document-picker", "expo-print"].every((m) => metroSrc.includes(`"${m}"`)) && metroSrc.includes('platform === "web"'));
 ok("main.js: حوارات الملفات وطباعة PDF بلا شبكة", mainSrc.includes("showSaveDialog") && mainSrc.includes("showOpenDialog") && mainSrc.includes("printToPDF") && mainSrc.includes("onBeforeRequest"));
 
+
+// ===== المرحلة 4: النسخ الاحتياطي الدوري =====
+const bdir = mkdtempSync(join(tmpdir(), "planner-data-"));
+const broot = join(mkdtempSync(join(tmpdir(), "planner-bk-")), "Planner-Backups");
+const bs = createStore(bdir, fake);
+ok("نسخ احتياطي: لا شيء للنسخ يعني لا نسخة", bs.backupTo(broot).created === false);
+bs.set("dp.clinic.v1", "enc2:A");
+bs.secretSet("master", "m");
+const t0 = new Date(2026, 11, 16, 10, 0, 0);
+const r1 = bs.backupTo(broot, { now: t0 });
+ok("نسخ احتياطي: أول نسخة تُنشأ بملفاتها والبيان", r1.created === true && readdirSync(r1.dir).includes("MANIFEST.json") && readdirSync(r1.dir).includes("secrets.json") && readdirSync(r1.dir).filter((f: string) => f.endsWith(".kv")).length === 1);
+ok("نسخ احتياطي: تُتخطّى إن لم يتغيّر شيء", bs.backupTo(broot, { now: new Date(2026, 11, 16, 16, 0, 0) }).reason === "unchanged");
+bs.set("dp.clinic.v1", "enc2:B");
+ok("نسخ احتياطي: نسخة جديدة بعد التغيير", bs.backupTo(broot, { now: new Date(2026, 11, 16, 22, 0, 0) }).created === true);
+const copy = readdirSync(readdirSync(broot).length ? join(broot, readdirSync(broot).sort()[0]) : broot).find((f: string) => f.endsWith(".kv"))!;
+ok("نسخ احتياطي: القديمة تحتفظ بالقيمة القديمة", readFileSync(join(broot, readdirSync(broot).sort()[0], copy), "utf8") === "enc2:A");
+for (let i = 0; i < 20; i++) { bs.set("dp.clinic.v1", "enc2:v" + i); bs.backupTo(broot, { keep: 5, now: new Date(2026, 11, 17, 0, i, 0) }); }
+ok("نسخ احتياطي: يُحتفظ بآخر 5 فقط", readdirSync(broot).filter((d: string) => !d.endsWith(".partial")).length === 5);
+ok("نسخ احتياطي: لا مجلدات جزئية متبقية", !readdirSync(broot).some((d: string) => d.endsWith(".partial")));
+ok("main.js: النسخ الدوري خارج وضع اللقطات وفي المستندات", mainSrc.includes("Planner-Backups") && mainSrc.includes("if (!SHOT)") && mainSrc.includes('app.on("before-quit", runBackup)'));
+ok("supabase.web.ts: الجلسة عبر جسر الأسرار", read("src/lib/supabase.web.ts").includes("planner?.secret"));
+
 asyncDone.then(() => {
 if (failed) {
   console.log(`\n${failed} اختبار فشل`);

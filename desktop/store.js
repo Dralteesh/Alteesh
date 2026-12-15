@@ -57,6 +57,34 @@ function createStore(dir, { encrypt, decrypt }) {
         if (e.code !== "ENOENT") throw e;
       }
     },
+    // نسخة احتياطية دورية لمجلد البيانات (ملفات مشفّرة كما هي) داخل rootDir/<تاريخ>. تُتخطّى إن لم يتغيّر شيء، ويُحتفَظ بآخر `keep` نسخة.
+    // تُستعاد على الحساب نفسه في ويندوز فقط (المفتاح الرئيسي مرتبط بحماية الحساب)؛ تحمي من الحذف والتلف، لا من ضياع الجهاز.
+    backupTo: (rootDir, { keep = 14, now = new Date() } = {}) => {
+      const names = fs.readdirSync(dir).filter((f) => f.endsWith(".kv") || f === "secrets.json");
+      if (names.length === 0) return { created: false, reason: "empty" };
+      const h = crypto.createHash("sha256");
+      for (const n of names.sort()) h.update(n).update(fs.readFileSync(path.join(dir, n)));
+      const hash = h.digest("hex");
+      fs.mkdirSync(rootDir, { recursive: true });
+      const existing = fs.readdirSync(rootDir).filter((d) => /^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}$/.test(d)).sort();
+      const last = existing[existing.length - 1];
+      if (last) {
+        try {
+          if (JSON.parse(fs.readFileSync(path.join(rootDir, last, "MANIFEST.json"), "utf8")).hash === hash) return { created: false, reason: "unchanged" };
+        } catch {}
+      }
+      const p2 = (n) => String(n).padStart(2, "0");
+      const stamp = `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}_${p2(now.getHours())}-${p2(now.getMinutes())}-${p2(now.getSeconds())}`;
+      const tmp = path.join(rootDir, stamp + ".partial");
+      fs.rmSync(tmp, { recursive: true, force: true });
+      fs.mkdirSync(tmp);
+      for (const n of names) fs.copyFileSync(path.join(dir, n), path.join(tmp, n));
+      fs.writeFileSync(path.join(tmp, "MANIFEST.json"), JSON.stringify({ at: now.toISOString(), hash, files: names }));
+      fs.renameSync(tmp, path.join(rootDir, stamp));
+      const all = [...existing, stamp].sort();
+      for (const d of all.slice(0, Math.max(0, all.length - keep))) fs.rmSync(path.join(rootDir, d), { recursive: true, force: true });
+      return { created: true, dir: path.join(rootDir, stamp) };
+    },
     secretGet: (k) => {
       fileOf(k);
       const enc = readSecrets()[k];
@@ -64,7 +92,7 @@ function createStore(dir, { encrypt, decrypt }) {
     },
     secretSet: (k, v) => {
       fileOf(k);
-      if (typeof v !== "string" || v.length > 10000) throw new Error("سر غير صالح");
+      if (typeof v !== "string" || v.length > 100000) throw new Error("سر غير صالح");
       const all = readSecrets();
       all[k] = encrypt(v);
       writeAtomic(secretsFile, JSON.stringify(all));

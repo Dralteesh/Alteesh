@@ -31,6 +31,15 @@ const getStore = () =>
     },
     decrypt: (b) => safeStorage.decryptString(Buffer.from(b, "base64")),
   }));
+// نسخة احتياطية تلقائية إلى «المستندات/Planner-Backups» (خارج مجلد البرنامج فتنجو من إعادة التثبيت)
+const runBackup = () => {
+  try {
+    const r = getStore().backupTo(path.join(app.getPath("documents"), "Planner-Backups"));
+    if (r.created) console.log("[planner] backup:", r.dir);
+  } catch (e) {
+    console.error("[planner] backup failed:", e);
+  }
+};
 const handle = (ch, fn) =>
   ipcMain.handle(ch, (e, ...a) => {
     if (!(e.senderFrame?.url ?? "").startsWith("app://planner/")) throw new Error("مصدر غير موثوق");
@@ -151,6 +160,11 @@ if (!app.requestSingleInstanceLock()) {
   });
   app.whenReady().then(() => {
     protocol.handle("app", serve);
+    if (!SHOT) {
+      setTimeout(runBackup, 30 * 1000);
+      setInterval(runBackup, 6 * 60 * 60 * 1000);
+      app.on("before-quit", runBackup);
+    }
     create();
   });
   app.on("window-all-closed", () => app.quit());
