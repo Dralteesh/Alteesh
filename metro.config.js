@@ -22,8 +22,15 @@ const WEB_REPLACE = {
   "expo-sharing": path.join(__dirname, "src/web/sharing.js"),
   "expo-document-picker": path.join(__dirname, "src/web/documentPicker.js"),
   "expo-print": path.join(__dirname, "src/web/print.js"),
+  "expo-notifications": path.join(__dirname, "src/web/notificationsStub.js"),
 };
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  // tslib: حزمة ESM تستورد نسخة UMD فتصير default غير معرّفة => "Cannot destructure property '__extends'"
+  if (platform === "web" && moduleName === "tslib") {
+    try {
+      return { type: "sourceFile", filePath: path.join(path.dirname(require.resolve("tslib/package.json")), "tslib.es6.js") };
+    } catch {}
+  }
   if (platform === "web" && WEB_REPLACE[moduleName]) return { type: "sourceFile", filePath: WEB_REPLACE[moduleName] };
   if (moduleName === "crypto" && /node_modules[\\/]crypto-js[\\/]/.test(context.originModulePath)) {
     return { type: "empty" };
