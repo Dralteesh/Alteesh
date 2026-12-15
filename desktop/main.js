@@ -13,6 +13,36 @@ const serve = (req) => {
   return net.fetch(pathToFileURL(ok ? file : path.join(WEB, "index.html")).toString());
 };
 
+// وضع اللقطات (لـCI فقط): PLANNER_SHOT=<مجلد> يلتقط صور الشاشات الرئيسية وسجل أخطاء الصفحة ثم يغلق
+const SHOT = process.env.PLANNER_SHOT;
+const SHOT_ROUTES = ["clinic", "clinic/today", "planner/patients", "planner/money", "clinic/patient/demo-p-001", "clinic/invoices", "clinic/reports", "clinic/settings"];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function shoot(win) {
+  fs.mkdirSync(SHOT, { recursive: true });
+  const log = [];
+  const save = () => fs.writeFileSync(path.join(SHOT, "console.txt"), log.join("\n"));
+  win.webContents.on("console-message", (...a) => {
+    const d = a[0];
+    log.push(typeof d?.message === "string" ? `[${d.level}] ${d.message}` : `[${a[1]}] ${a[2]}`);
+  });
+  win.webContents.on("render-process-gone", (_e, d) => log.push(`!! render-process-gone: ${d.reason}`));
+  const guard = setTimeout(() => { log.push("!! انتهت مهلة اللقطات"); save(); app.exit(1); }, 240000);
+  for (const r of SHOT_ROUTES) {
+    log.push(`--- ${r}`);
+    try {
+      await win.loadURL(`app://planner/${r}`);
+      await sleep(6000);
+      const img = await win.webContents.capturePage();
+      fs.writeFileSync(path.join(SHOT, `${String(SHOT_ROUTES.indexOf(r) + 1).padStart(2, "0")}-${r.replace(/\//g, "_")}.png`), img.toPNG());
+    } catch (e) {
+      log.push(`!! ${r}: ${e}`);
+    }
+  }
+  clearTimeout(guard);
+  save();
+  app.quit();
+}
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -20,8 +50,8 @@ if (!app.requestSingleInstanceLock()) {
 
   const create = () => {
     win = new BrowserWindow({
-      width: 1100,
-      height: 720,
+      width: SHOT ? 1280 : 1100,
+      height: SHOT ? 800 : 720,
       minWidth: 800,
       minHeight: 520,
       title: "Planner",
@@ -43,6 +73,7 @@ if (!app.requestSingleInstanceLock()) {
       if (/^https:\/\//.test(url)) void shell.openExternal(url);
       return { action: "deny" };
     });
+    if (SHOT) void shoot(win);
     win.on("closed", () => (win = null));
   };
 

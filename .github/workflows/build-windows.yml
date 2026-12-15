@@ -59,3 +59,22 @@ jobs:
           path: desktop/dist/Planner-Setup.exe
           if-no-files-found: error
           retention-days: 14
+
+      # لقطات شاشة للنافذة على ويندوز الافتراضي (لمن لا يملك حاسوبًا): تُنزَّل من Artifacts باسم Planner-Screenshots
+      - name: Capture screenshots
+        continue-on-error: true
+        timeout-minutes: 8
+        shell: pwsh
+        run: |
+          $env:PLANNER_SHOT = "$PWD/shots"
+          Start-Process -FilePath "dist/win-unpacked/Planner.exe" -Wait
+          Get-ChildItem shots -ErrorAction SilentlyContinue | Out-String | Write-Host
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Planner-Screenshots
+          path: desktop/shots
+          if-no-files-found: warn
+          retention-days: 14
