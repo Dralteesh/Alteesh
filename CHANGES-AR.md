@@ -1,3 +1,15 @@
+# نسخة ويندوز Planner: المرحلة 0 (خط الإنتاج)
+
+- **ما أُضيف:** `desktop/` (Electron 44.11.6 + electron-builder 26.18.1 مثبّتان بإصدار دقيق؛ نافذة «جاهز» فقط بلا بيانات)، و`.github/workflows/build-windows.yml` على `windows-latest` يخرج `Planner-Setup.exe` كـartifact (14 يومًا) بعد التحقق من وجوده وحجمه.
+- **التشغيل:** يدويًا (Actions ← Build Windows (Planner) ← Run workflow)، أو تلقائيًا عند تغيّر `desktop/**` أو وسم `desktop-v*`. **لا يعمل مع كل رفع.** بناء الأندرويد صار يتجاهل `desktop/**` (`paths-ignore`) فلا APK ولا OTA لتغييرات ويندوز وحدها. بصمة OTA تقرأ جذر `package.json` فقط، وجذره بلا electron.
+- **جُرِّب هنا:** تغليف `electron-builder` (Linux dir) ينجح بالإعداد نفسه، ونافذة التطبيق فُتحت فعلًا على Xvfb بعنوان Planner ونص «جاهز» وبوصلة preload تعمل (لقطة شاشة). **لم يُجرَّب بناء ويندوز/NSIS ولا exe** (لا ويندوز هنا): أول تشغيل للـworkflow هو الاختبار.
+- **أمان النافذة:** عزل السياق، بلا nodeIntegration، sandbox، لا تنقّل خارج الصفحة، ونسخة واحدة فقط.
+- **حرّاس:** `scripts/test-desktop-guards.ts` (ضمن `npm test`): جذر بلا electron، إصدارات دقيقة، اسم المنتج وملف التثبيت، paths وpaths-ignore، إعدادات أمان Electron.
+- **تنبيه:** أول تشغيل على ويندوز قد يُظهر تحذير SmartScreen الأزرق (برنامج بلا توقيع): More info ثم Run anyway.
+- الخطة: `DESKTOP-PLAN-AR.md`.
+
+---
+
 # إصلاح البطء مع 600 مريض (أداء)
 
 **السبب (بالقياس على بيانات الديمو، زمن Node؛ على Hermes أبطأ بأضعاف):**

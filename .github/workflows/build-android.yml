@@ -3,6 +3,11 @@ name: Build Android APK
 on:
   push:
     branches: [main]
+    # نسخة ويندوز لها workflow مستقل؛ تغيّر desktop/ وحده لا يُبنى له APK ولا OTA
+    paths-ignore:
+      - "desktop/**"
+      - ".github/workflows/build-windows.yml"
+      - "DESKTOP-PLAN-AR.md"
   workflow_dispatch:
 
 permissions:

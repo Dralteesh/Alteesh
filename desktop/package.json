@@ -1,0 +1,49 @@
+{
+  "name": "planner-desktop",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Planner — نسخة ويندوز للعيادة",
+  "author": "Planner",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "44.11.6",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "com.doctorplanner.desktop",
+    "productName": "Planner",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "info.js",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Planner-Setup.${ext}",
+      "shortcutName": "Planner",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

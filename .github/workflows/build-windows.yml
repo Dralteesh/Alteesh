@@ -1,0 +1,54 @@
+name: Build Windows (Planner)
+
+# لا يعمل مع كل رفع: عند الطلب يدويًا، أو عند تغيّر desktop/، أو عند وسم desktop-v*.
+# بناء الأندرويد (build-android.yml) يتجاهل مجلد desktop/ فلا يتأثر.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["desktop-v*"]
+    paths:
+      - "desktop/**"
+      - ".github/workflows/build-windows.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install
+        run: npm install --no-audit --no-fund
+
+      - name: Build installer
+        run: npm run dist
+
+      - name: Verify installer
+        shell: pwsh
+        run: |
+          $f = "dist/Planner-Setup.exe"
+          if (!(Test-Path $f)) { Get-ChildItem dist | Out-String | Write-Host; throw "Planner-Setup.exe غير موجود" }
+          $mb = [math]::Round((Get-Item $f).Length / 1MB, 1)
+          Write-Host "Planner-Setup.exe = $mb MB"
+          if ($mb -lt 40) { throw "الملف أصغر من المتوقع ($mb MB)" }
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Planner-Setup
+          path: desktop/dist/Planner-Setup.exe
+          if-no-files-found: error
+          retention-days: 14
