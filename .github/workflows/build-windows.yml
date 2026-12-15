@@ -30,6 +30,13 @@ jobs:
         with:
           node-version: 22
 
+      - name: Export web screens
+        working-directory: .
+        run: |
+          npm install --no-audit --no-fund
+          npm install --no-save --no-audit --no-fund react-dom@19.1.0 react-native-web@0.21.2 @expo/metro-runtime@6.1.2
+          npx expo export --platform web --output-dir desktop/web
+
       - name: Install
         run: npm install --no-audit --no-fund
 

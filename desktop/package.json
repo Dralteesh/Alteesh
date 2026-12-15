@@ -25,7 +25,8 @@
       "preload.js",
       "index.html",
       "info.js",
-      "package.json"
+      "package.json",
+      "web/**/*"
     ],
     "win": {
       "target": [

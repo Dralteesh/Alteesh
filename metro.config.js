@@ -5,7 +5,22 @@ const config = getDefaultConfig(__dirname);
 
 // crypto-js يحاول require("crypto") (وحدة Node) داخل try/catch؛ نحوّلها إلى وحدة فارغة حتى لا تفشل الحزمة.
 const upstream = config.resolver.resolveRequest;
+// ويندوز (ويب): مكتبات هاتف بلا بديل ويب تُستبدل ببدائل فارغة؛ لا يمس الأندرويد
+const path = require("path");
+const WEB_STUB = path.join(__dirname, "src/web/stub.js");
+const WEB_REPLACE = {
+  "react-native-android-widget": WEB_STUB,
+  "react-native-alarmageddon": WEB_STUB,
+  "react-native-webview": WEB_STUB,
+  "expo-background-task": WEB_STUB,
+  "expo-task-manager": WEB_STUB,
+  "expo-intent-launcher": WEB_STUB,
+  "expo-navigation-bar": WEB_STUB,
+  "expo-local-authentication": WEB_STUB,
+  "expo-secure-store": path.join(__dirname, "src/web/secureStoreStub.js"),
+};
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (platform === "web" && WEB_REPLACE[moduleName]) return { type: "sourceFile", filePath: WEB_REPLACE[moduleName] };
   if (moduleName === "crypto" && /node_modules[\\/]crypto-js[\\/]/.test(context.originModulePath)) {
     return { type: "empty" };
   }

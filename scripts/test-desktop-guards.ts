@@ -18,7 +18,7 @@ ok("جذر المشروع بلا electron ولا electron-builder (بصمة OTA 
 ok("اعتماديات desktop مثبّتة بإصدار دقيق (بلا ^ ولا ~)", Object.values<string>(desk.devDependencies).every((v) => /^\d+\.\d+\.\d+$/.test(v)));
 ok("اسم المنتج Planner وملف التثبيت Planner-Setup.exe", desk.build.productName === "Planner" && desk.build.nsis.artifactName === "Planner-Setup.${ext}");
 ok("appId مختلف عن الأندرويد", desk.build.appId !== JSON.parse(read("app.json")).expo.android.package);
-ok("كل ملف في build.files موجود", (desk.build.files as string[]).every((f) => existsSync(`desktop/${f}`)));
+ok("كل ملف في build.files موجود", (desk.build.files as string[]).filter((f) => !f.includes("*")).every((f) => existsSync(`desktop/${f}`)));
 ok("أيقونة النافذة موجودة", existsSync("desktop/build/icon.png"));
 
 const win = read(".github/workflows/build-windows.yml");
