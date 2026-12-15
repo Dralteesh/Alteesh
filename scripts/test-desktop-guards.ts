@@ -67,8 +67,50 @@ const mainSrc = read("desktop/main.js");
 ok("main.js: IPC لا يقبل إلا app://planner وsafeStorage", mainSrc.includes('"app://planner/"') && mainSrc.includes("safeStorage.encryptString"));
 ok("store.js ضمن ملفات التغليف", (desk.build.files as string[]).includes("store.js"));
 
+
+// ===== المرحلة 3: بدائل الملفات (شغّالة في Node بجسر وهمي) =====
+const kvMem = new Map<string, string>();
+const saved: { name: string; b64: string }[] = [];
+let nextOpen: { name: string; b64: string }[] = [];
+(globalThis as any).planner = {
+  kv: { get: async (k: string) => kvMem.get(k) ?? null, set: async (k: string, v: string) => void kvMem.set(k, v), remove: async (k: string) => void kvMem.delete(k) },
+  files: { save: async (name: string, b64: string) => (saved.push({ name, b64 }), true), open: async () => nextOpen, printPdf: async () => Buffer.from("%PDF-fake").toString("base64") },
+};
+const req = createRequire(join(process.cwd(), "x.js"));
+const FS = req("./src/web/fileSystemLegacy.js");
+const Share = req("./src/web/sharing.js");
+const Picker = req("./src/web/documentPicker.js");
+const Print = req("./src/web/print.js");
+const asyncDone = (async () => {
+  await FS.writeAsStringAsync("cache://a.json", '{"اسم":"مريض"}');
+  ok("fs: نص UTF-8 ذهاب وإياب", (await FS.readAsStringAsync("cache://a.json")) === '{"اسم":"مريض"}');
+  await FS.writeAsStringAsync("cache://b.bin", Buffer.from([0, 255, 7, 128]).toString("base64"), { encoding: "base64" });
+  ok("fs: base64 ذهاب وإياب", (await FS.readAsStringAsync("cache://b.bin", { encoding: "base64" })) === Buffer.from([0, 255, 7, 128]).toString("base64"));
+  await FS.writeAsStringAsync("doc://photos/1.jpg", "AAA");
+  ok("fs: doc:// يُكتب على القرص عبر الجسر", kvMem.size === 1 && [...kvMem.keys()][0].startsWith("dp.file."));
+  ok("fs: doc:// لا يُكتب في cache://", !(await FS.getInfoAsync("cache://photos/1.jpg")).exists);
+  await FS.deleteAsync("doc://photos/1.jpg");
+  ok("fs: حذف doc:// من القرص", kvMem.size === 0 && !(await FS.getInfoAsync("doc://photos/1.jpg")).exists);
+  await FS.moveAsync({ from: "cache://a.json", to: "cache://c.json" });
+  ok("fs: نقل ملف", !(await FS.getInfoAsync("cache://a.json")).exists && (await FS.getInfoAsync("cache://c.json")).exists);
+  await Share.shareAsync("cache://c.json");
+  ok("مشاركة: تفتح «حفظ باسم» بالاسم والمحتوى", saved.length === 1 && saved[0].name === "c.json" && Buffer.from(saved[0].b64, "base64").toString() === '{"اسم":"مريض"}');
+  nextOpen = [{ name: "نسخة.json", b64: Buffer.from('{"x":1}').toString("base64") }];
+  const pk = await Picker.getDocumentAsync({});
+  ok("اختيار ملف: يقرأه الكود كما على الهاتف", !pk.canceled && pk.assets[0].name === "نسخة.json" && (await FS.readAsStringAsync(pk.assets[0].uri)) === '{"x":1}');
+  nextOpen = [];
+  ok("اختيار ملف: الإلغاء", (await Picker.getDocumentAsync({})).canceled === true);
+  const pr = await Print.printToFileAsync({ html: "<p>x</p>" });
+  ok("طباعة PDF: ملف يمكن قراءته", (await FS.readAsStringAsync(pr.uri, { encoding: "base64" })) === Buffer.from("%PDF-fake").toString("base64"));
+})();
+const metroSrc = read("metro.config.js");
+ok("metro: البدائل الأربعة مفعّلة للويب فقط", ["expo-file-system/legacy", "expo-sharing", "expo-document-picker", "expo-print"].every((m) => metroSrc.includes(`"${m}"`)) && metroSrc.includes('platform === "web"'));
+ok("main.js: حوارات الملفات وطباعة PDF بلا شبكة", mainSrc.includes("showSaveDialog") && mainSrc.includes("showOpenDialog") && mainSrc.includes("printToPDF") && mainSrc.includes("onBeforeRequest"));
+
+asyncDone.then(() => {
 if (failed) {
   console.log(`\n${failed} اختبار فشل`);
   process.exit(1);
 }
 console.log("\nكل حرّاس ويندوز نجحت");
+});

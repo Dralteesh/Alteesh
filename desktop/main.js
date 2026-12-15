@@ -1,5 +1,5 @@
 // Planner (ويندوز) — المرحلة 0: نافذة فارغة تثبت أن خط الإنتاج يعمل. لا بيانات ولا شاشات بعد.
-const { app, BrowserWindow, Menu, shell, protocol, net, ipcMain, safeStorage } = require("electron");
+const { app, BrowserWindow, Menu, shell, protocol, net, ipcMain, safeStorage, dialog } = require("electron");
 const os = require("node:os");
 const { createStore } = require("./store");
 const fs = require("node:fs");
@@ -42,6 +42,39 @@ handle("kv:remove", (k) => getStore().remove(k));
 handle("secret:get", (k) => getStore().secretGet(k));
 handle("secret:set", (k, v) => getStore().secretSet(k, v));
 handle("secret:delete", (k) => getStore().secretDelete(k));
+
+// ملفات النظام (المرحلة 3): حوارات حفظ/فتح وطباعة PDF. كلها من العملية الرئيسية فلا تحتاج الصفحة وصولًا للقرص
+const MAX_OPEN = 200 * 1024 * 1024;
+handle("files:save", async (name, b64) => {
+  if (typeof b64 !== "string") throw new Error("بيانات غير صالحة");
+  const r = await dialog.showSaveDialog(BrowserWindow.getFocusedWindow() ?? undefined, { defaultPath: path.basename(String(name)).slice(0, 120) });
+  if (r.canceled || !r.filePath) return false;
+  fs.writeFileSync(r.filePath, Buffer.from(b64, "base64"));
+  return true;
+});
+handle("files:open", async (opts) => {
+  const r = await dialog.showOpenDialog(BrowserWindow.getFocusedWindow() ?? undefined, { properties: opts?.multiple ? ["openFile", "multiSelections"] : ["openFile"] });
+  if (r.canceled) return [];
+  return r.filePaths.map((p) => {
+    if (fs.statSync(p).size > MAX_OPEN) throw new Error("الملف كبير جدًا");
+    return { name: path.basename(p), b64: fs.readFileSync(p).toString("base64") };
+  });
+});
+handle("files:printPdf", async (html) => {
+  if (typeof html !== "string" || html.length > 20 * 1024 * 1024) throw new Error("HTML غير صالح");
+  const tmp = path.join(os.tmpdir(), `planner-print-${Date.now()}.html`);
+  fs.writeFileSync(tmp, html);
+  const w = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true, javascript: false } });
+  // لا شبكة: الملف المحلي وdata: فقط
+  w.webContents.session.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(file|data):/.test(d.url) }));
+  try {
+    await w.loadFile(tmp);
+    return (await w.webContents.printToPDF({ printBackground: true, pageSize: "A4" })).toString("base64");
+  } finally {
+    w.destroy();
+    fs.rmSync(tmp, { force: true });
+  }
+});
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function shoot(win) {

@@ -18,6 +18,10 @@ const WEB_REPLACE = {
   "expo-navigation-bar": WEB_STUB,
   "expo-local-authentication": WEB_STUB,
   "expo-secure-store": path.join(__dirname, "src/web/secureStoreStub.js"),
+  "expo-file-system/legacy": path.join(__dirname, "src/web/fileSystemLegacy.js"),
+  "expo-sharing": path.join(__dirname, "src/web/sharing.js"),
+  "expo-document-picker": path.join(__dirname, "src/web/documentPicker.js"),
+  "expo-print": path.join(__dirname, "src/web/print.js"),
 };
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   if (platform === "web" && WEB_REPLACE[moduleName]) return { type: "sourceFile", filePath: WEB_REPLACE[moduleName] };
