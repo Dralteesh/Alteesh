@@ -2,7 +2,7 @@ import { agendaFor, type AgendaInput } from "@/lib/agenda";
 import { ALERT_META, patientFlags, procedureWarnings } from "@/lib/alerts";
 import { findClashes, itemInterval } from "@/lib/conflicts";
 import { addDays, fmtDateShort, fmtTime, minutesToTime, toISO, toMinutes, weekdayOf } from "@/lib/dates";
-import { recallCandidates, lastVisit } from "@/lib/followups";
+import { recallCandidates, lastVisitFrom, lastVisitIndex } from "@/lib/followups";
 import { fmtMoney } from "@/lib/format";
 import { sporeStatus } from "@/lib/sterilization";
 import { slotCandidates } from "@/lib/waitlist";
@@ -285,12 +285,15 @@ export function buildSuggestions(inp: SmartInput): Suggestion[] {
 
   // ───── ذمم قديمة ─────
   const debts: { p: Patient; bal: number }[] = [];
+  // أرصدة كل المرضى في مرور واحد (كان كل مريض يمسح كل الجلسات والدفعات)
+  const balOf = new Map<string, number>();
+  for (const s of inp.sessions) balOf.set(s.patientId, (balOf.get(s.patientId) ?? 0) + s.cost);
+  for (const x of inp.payments) balOf.set(x.patientId, (balOf.get(x.patientId) ?? 0) - x.amount);
+  const visitIdx = lastVisitIndex(inp.sessions, inp.appointments, today);
   for (const p of inp.patients) {
-    const charged = inp.sessions.filter((s) => s.patientId === p.id).reduce((n, s) => n + s.cost, 0);
-    const paid = inp.payments.filter((x) => x.patientId === p.id).reduce((n, x) => n + x.amount, 0);
-    const bal = charged - paid;
+    const bal = balOf.get(p.id) ?? 0;
     if (bal <= 0) continue;
-    const last = lastVisit(p, inp.sessions, inp.appointments, today);
+    const last = lastVisitFrom(p, visitIdx);
     if (last <= addDays(today, -30)) debts.push({ p, bal });
   }
   if (debts.length) {

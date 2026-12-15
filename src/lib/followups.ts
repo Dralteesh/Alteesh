@@ -18,6 +18,24 @@ export function lastVisit(patient: Patient, sessions: ClinicSession[], appts: Ap
   return last;
 }
 
+/** أحدث تاريخ زيارة فعلية لكل مريض في مرور واحد (بدل مسح كل الجلسات والمواعيد لكل مريض) */
+export function lastVisitIndex(sessions: ClinicSession[], appts: Appointment[], today: string): Map<string, string> {
+  const m = new Map<string, string>();
+  const bump = (id: string, d: string) => {
+    if (d <= today && d > (m.get(id) ?? "")) m.set(id, d);
+  };
+  for (const s of sessions) bump(s.patientId, s.date);
+  for (const a of appts) if (a.status === "done" || a.status === "arrived") bump(a.patientId, a.date);
+  return m;
+}
+
+/** نفس نتيجة `lastVisit` اعتمادًا على فهرس `lastVisitIndex` */
+export function lastVisitFrom(patient: Patient, idx: Map<string, string>): string {
+  const created = toISO(new Date(patient.createdAt));
+  const v = idx.get(patient.id);
+  return v && v > created ? v : created;
+}
+
 /** ما قبل أشهر: يطرح months أشهر من تاريخ (مع ضبط نهاية الشهر) */
 export function monthsAgo(iso: string, months: number): string {
   const [y, m, d] = iso.split("-").map(Number);
@@ -45,10 +63,11 @@ export function recallCandidates(
   const cutoff = monthsAgo(today, months);
   const upcoming = new Set(appts.filter((a) => a.date >= today && a.status === "scheduled").map((a) => a.patientId));
   const out: Recall[] = [];
+  const idx = lastVisitIndex(sessions, appts, today);
   for (const p of patients) {
     if (!p.phone?.trim() || upcoming.has(p.id)) continue;
     if (p.recalledAt && now.getTime() - p.recalledAt < muteDays * 86_400_000) continue;
-    const last = lastVisit(p, sessions, appts, today);
+    const last = lastVisitFrom(p, idx);
     if (last > cutoff) continue;
     const daysSince = Math.round((new Date(today).getTime() - new Date(last).getTime()) / 86_400_000);
     out.push({ patient: p, last, daysSince });

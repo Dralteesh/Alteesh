@@ -16,6 +16,7 @@ import { Chip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Fab } from "@/components/ui/Fab";
 import { Field } from "@/components/ui/Field";
+import { DictateField } from "@/components/DictateField";
 import { Screen } from "@/components/ui/Screen";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
@@ -251,7 +252,7 @@ function InvoicesClassic() {
         ))}
         <View className="h-3" />
         <Field label={`حسم (${currency})`} value={discount} onChangeText={setDiscount} keyboardType="numeric" placeholder="0" />
-        <Field label="ملاحظات" value={notes} onChangeText={setNotes} multiline />
+        <DictateField label="ملاحظات" value={notes} onChangeText={setNotes} multiline />
         <Text w="bold" className="mb-2">
           الصافي: {fmtMoney(sumOf(lines, disc), currency)}
         </Text>

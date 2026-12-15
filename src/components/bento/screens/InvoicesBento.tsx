@@ -8,6 +8,7 @@ import { BBtn, BEmpty, BListRow, BScreen } from "@/components/bento/kit";
 import { cardRowStyle } from "@/components/bento/screens/shared";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
+import { DictateField } from "@/components/DictateField";
 import { Pressable } from "@/components/ui/Press";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
@@ -193,7 +194,7 @@ export function InvoicesBento() {
       ))}
       <View style={{ height: 12 }} />
       <Field label={`حسم (${currency})`} value={discount} onChangeText={setDiscount} keyboardType="numeric" placeholder="0" />
-      <Field label="ملاحظات" value={notes} onChangeText={setNotes} multiline />
+      <DictateField label="ملاحظات" value={notes} onChangeText={setNotes} multiline />
       <Text w="bold" style={{ color: B.ink, marginBottom: 8 }}>
         الصافي: {fmtMoney(sumOf(lines, disc), currency)}
       </Text>

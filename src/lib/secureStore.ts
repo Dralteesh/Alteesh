@@ -2,13 +2,13 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import { AppState } from "react-native";
-import { isSealed, open, seal } from "@/lib/vault";
+import { isSealed, open, seal, sealFast } from "@/lib/vault";
 import { kvGet, kvRemove, kvSet } from "@/lib/kvdb";
 
 /**
  * تخزين مشفّر لبيانات المرضى على الهاتف.
  * - المفتاح الرئيسي عشوائي (32 بايت) ويُحفظ في Android Keystore عبر expo-secure-store، لا في AsyncStorage.
- * - القيم تُكتب مشفّرة (enc1:...). القيم القديمة غير المشفّرة تُقرأ كما هي ثم يُعاد حفظها مشفّرة تلقائيًا.
+ * - القيم تُكتب مشفّرة (enc2:... XChaCha20-Poly1305؛ وتُقرأ enc1 القديمة وتُعاد كتابتها enc2). القيم القديمة غير المشفّرة تُقرأ كما هي ثم يُعاد حفظها مشفّرة تلقائيًا.
  * - الكتابات تُجمَّع نحو 200ms لتخفيف كلفة التشفير، وتُفرَّغ فورًا عند خروج التطبيق للخلفية.
  * - الحاوية الفعلية SQLite (kvdb.ts) بلا سقف AsyncStorage. القيم القديمة في AsyncStorage تُقرأ عند غياب القيمة في SQLite،
  *   وتُحذف بعد التحقق من أن النسخة في SQLite قُرئت مطابقة. وعند تعذّر SQLite نعود إلى AsyncStorage كما كان.
@@ -64,7 +64,15 @@ async function writeOne(key: string, value: string) {
   let out = value;
   try {
     const m = await getMaster(true);
-    if (m) out = seal(value, m, hex(Crypto.getRandomBytes(16)));
+    if (m) {
+      try {
+        out = sealFast(value, m, hex(Crypto.getRandomBytes(24)));
+      } catch (e) {
+        // احتياط: إن تعذّر enc2 لأي سبب نعود إلى enc1 (الأبطأ) كي لا تُفقد الكتابة
+        console.warn("secureStore: enc2 failed, using enc1", (e as Error)?.message);
+        out = seal(value, m, hex(Crypto.getRandomBytes(16)));
+      }
+    }
   } catch (e) {
     // لا نخسر البيانات إن تعذّر Keystore على جهاز غريب: نكتب كما كان قبل التشفير ونعيد المحاولة لاحقًا في الكتابة التالية
     console.warn("secureStore: encryption unavailable, writing plain", (e as Error)?.message);

@@ -144,7 +144,7 @@ export function RxBento() {
 
       {filled > 0 ? <BBtn label="حفظ كقالب" icon="bookmark-outline" variant="soft" flex={false} style={{ alignSelf: "flex-start" }} onPress={saveTpl} /> : null}
 
-      <BInput label="تعليمات إضافية" value={notes} onChangeText={setNotes} multiline placeholder="مثال: غسول بعد الوجبات" />
+      <BInput dictate label="تعليمات إضافية" value={notes} onChangeText={setNotes} multiline placeholder="مثال: غسول بعد الوجبات" />
     </BScreen>
   );
 }

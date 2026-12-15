@@ -8,13 +8,14 @@
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
     "gen:character": "node scripts/gen-character.js",
-    "test": "npx --yes tsx scripts/test-finance.ts && npx --yes tsx scripts/test-clinic.ts && npx --yes tsx scripts/test-visit.ts && npx --yes tsx scripts/test-sync-backup.ts && npx --yes tsx scripts/test-conflicts.ts && npx --yes tsx scripts/test-permissions.ts && npx --yes tsx scripts/test-local-only.ts && npx --yes tsx scripts/test-two-devices.ts && npx --yes tsx scripts/test-push-interrupt.ts && npx --yes tsx scripts/test-conflict-log.ts && npx --yes tsx scripts/test-backup-coverage.ts && npx --yes tsx scripts/test-wa-templates.ts && npx --yes tsx scripts/test-screen-guards.ts && npx --yes tsx scripts/test-lock-policy.ts && npx --yes tsx scripts/test-migrations.ts && npx --yes tsx scripts/test-crypto.ts && npx --yes tsx scripts/test-countdown-backup.ts && npx --yes tsx scripts/test-slot-closed.ts && npx --yes tsx scripts/test-visit-stores.ts && npx --yes tsx scripts/test-ui-prefs.ts && npx --yes tsx scripts/test-patient-search.ts && npx --yes tsx scripts/test-undo-list.ts && npx --yes tsx scripts/test-appt-links.ts && npx --yes tsx scripts/test-patient-link.ts && npx --yes tsx scripts/test-patient-screen-inventory.ts && npx --yes tsx scripts/test-chair-time.ts && npx --yes tsx scripts/test-templates.ts && npx --yes tsx scripts/test-demo-data.ts && bash scripts/check-storage.sh",
+    "test": "npx --yes tsx scripts/test-finance.ts && npx --yes tsx scripts/test-clinic.ts && npx --yes tsx scripts/test-visit.ts && npx --yes tsx scripts/test-sync-backup.ts && npx --yes tsx scripts/test-conflicts.ts && npx --yes tsx scripts/test-permissions.ts && npx --yes tsx scripts/test-local-only.ts && npx --yes tsx scripts/test-two-devices.ts && npx --yes tsx scripts/test-push-interrupt.ts && npx --yes tsx scripts/test-conflict-log.ts && npx --yes tsx scripts/test-backup-coverage.ts && npx --yes tsx scripts/test-wa-templates.ts && npx --yes tsx scripts/test-screen-guards.ts && npx --yes tsx scripts/test-lock-policy.ts && npx --yes tsx scripts/test-migrations.ts && npx --yes tsx scripts/test-crypto.ts && npx --yes tsx scripts/test-countdown-backup.ts && npx --yes tsx scripts/test-slot-closed.ts && npx --yes tsx scripts/test-visit-stores.ts && npx --yes tsx scripts/test-ui-prefs.ts && npx --yes tsx scripts/test-patient-search.ts && npx --yes tsx scripts/test-undo-list.ts && npx --yes tsx scripts/test-appt-links.ts && npx --yes tsx scripts/test-patient-link.ts && npx --yes tsx scripts/test-patient-screen-inventory.ts && npx --yes tsx scripts/test-chair-time.ts && npx --yes tsx scripts/test-templates.ts && npx --yes tsx scripts/test-demo-data.ts && npx --yes tsx scripts/test-perf-equivalence.ts && bash scripts/check-storage.sh",
     "postinstall": "node scripts/gen-pdfjs.js && node scripts/gen-quran.js"
   },
   "dependencies": {
     "@expo-google-fonts/amiri-quran": "^0.4.1",
     "@expo-google-fonts/cairo": "^0.4.1",
     "@expo/vector-icons": "^15.0.2",
+    "@noble/ciphers": "2.5.0",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@supabase/supabase-js": "^2.45.0",
     "adhan": "^4.4.3",

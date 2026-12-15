@@ -47,7 +47,22 @@ export function computeNeeds(i: NeedsInput): NeedRow[] {
   const limit = addDays(i.today, win);
   const byId = new Map(i.patients.map((p) => [p.id, p]));
   const booked = scheduledItemIds(i.appointments, i.today);
-  const upcomingOf = (pid: string) => i.appointments.some((a) => a.patientId === pid && a.status === "scheduled" && a.date >= i.today);
+  // فهارس لكل مريض مرة واحدة: كان كل مريض يمسح كل المواعيد والجلسات والخطط (تربيعيًا مع مئات المرضى)
+  const groupBy = <T extends { patientId: string }>(arr: T[]) => {
+    const m = new Map<string, T[]>();
+    for (const x of arr) {
+      const g = m.get(x.patientId);
+      if (g) g.push(x);
+      else m.set(x.patientId, [x]);
+    }
+    return m;
+  };
+  const apptsBy = groupBy(i.appointments);
+  const plansBy = groupBy(i.plans);
+  const sessionsBy = groupBy(i.sessions);
+  const labsBy = groupBy(i.labOrders);
+  const orthoBy = groupBy(i.orthoCases);
+  const upcomingOf = (pid: string) => (apptsBy.get(pid) ?? []).some((a) => a.status === "scheduled" && a.date >= i.today);
   const rows: NeedRow[] = [];
 
   // 1) بنود الخطة المفتوحة بلا موعد يغطيها (مجمّعة لكل مريض وتاريخ مستهدف)
@@ -89,9 +104,11 @@ export function computeNeeds(i: NeedsInput): NeedRow[] {
   // 2) تقويم: الزيارة التالية مستحقة ولا موعد قادم
   for (const p of i.patients) {
     if (p.status !== "active" || upcomingOf(p.id)) continue;
-    const types = activeTypes({ patient: p, plans: i.plans, sessions: i.sessions, appointments: i.appointments, labOrders: i.labOrders, orthoCases: i.orthoCases });
+    const mySessions = sessionsBy.get(p.id) ?? [];
+    const myOrtho = orthoBy.get(p.id) ?? [];
+    const types = activeTypes({ patient: p, plans: plansBy.get(p.id) ?? [], sessions: mySessions, appointments: apptsBy.get(p.id) ?? [], labOrders: labsBy.get(p.id) ?? [], orthoCases: myOrtho });
     if (!types.includes("ortho")) continue;
-    const last = lastOrthoVisit(i.orthoCases.find((o) => o.patientId === p.id), i.sessions, p.id);
+    const last = lastOrthoVisit(myOrtho[0], mySessions, p.id);
     if (!last) continue;
     const due = orthoNextVisit(last).date;
     if (due > limit) continue;

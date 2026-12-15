@@ -15,7 +15,7 @@ M._load = function (req: string, ...rest: any[]) {
   return origLoad.call(this, req, ...rest);
 };
 const { encryptBackupText, decryptBackupText, isEncryptedBackupText, reencryptBackupText } = require("../src/lib/cryptoText");
-const { seal, open, isSealed, VAULT_PREFIX } = require("../src/lib/vault");
+const { seal, sealFast, open, isSealed, VAULT_PREFIX, VAULT2_PREFIX, utf8Encode, utf8Decode, b64Encode, b64Decode } = require("../src/lib/vault");
 
 let failed = 0;
 const eq = (name: string, got: unknown, want: unknown) => {
@@ -71,6 +71,55 @@ eq("vault: مفتاح خاطئ يُرفض", throws(() => open(seal("سري", MAS
   eq("vault: تعديل mac يُرفض", throws(() => open(`enc1:${iv}.${ct}.${flip(mac)}`, MASTER)), true);
   eq("vault: بنية ناقصة تُرفض", throws(() => open(`enc1:${iv}.${ct}`, MASTER)), true);
   eq("vault: نص غير مختوم يُرفض", throws(() => open("plain", MASTER)), true);
+}
+
+// ───────── vault enc2 (XChaCha20-Poly1305) ─────────
+const NONCE = "0102030405060708090a0b0c0d0e0f101112131415161718";
+for (const s of samples) {
+  const sealed = sealFast(s, MASTER, NONCE);
+  eq(`enc2 ذهاب وإياب (${s.length} حرفًا)`, open(sealed, MASTER), s);
+}
+eq("enc2: الصيغة enc2:<nonce48>.<ct>", /^enc2:[0-9a-f]{48}\.[A-Za-z0-9+/=]+$/.test(sealFast("x", MASTER, NONCE)), true);
+eq("enc2: isSealed وبادئته", [isSealed(sealFast("x", MASTER, NONCE)), VAULT2_PREFIX], [true, "enc2:"]);
+eq("enc2: nonce مختلف ← نص مختلف", sealFast("x", MASTER, NONCE) !== sealFast("x", MASTER, "f".repeat(48)), true);
+const V2_FROZEN = sealFast("مريض: أحمد — 16", MASTER, NONCE);
+eq("enc2: نسخة مجمّدة تُفتح (إن تغيّرت الصيغة تضيع البيانات)", open("enc2:0102030405060708090a0b0c0d0e0f101112131415161718.jzMGjVb30kLj4fxxrHhTuoxIxyAresbW61/sSUf8DE5zpN+g9JTSJ3I=", MASTER), "مريض: أحمد — 16");
+void V2_FROZEN;
+eq("enc2: مفتاح خاطئ يُرفض", throws(() => open(sealFast("سري", MASTER, NONCE), MASTER2)), true);
+{
+  const s = sealFast("سري جدًا", MASTER, NONCE);
+  const [nonce, ct] = s.slice(5).split(".");
+  const flip = (t: string) => (t[0] === "A" ? "B" : "A") + t.slice(1);
+  eq("enc2: تعديل النص المشفّر يُرفض", throws(() => open(`enc2:${nonce}.${flip(ct)}`, MASTER)), true);
+  eq("enc2: تعديل nonce يُرفض", throws(() => open(`enc2:${flip(nonce)}.${ct}`, MASTER)), true);
+  eq("enc2: بنية ناقصة تُرفض", throws(() => open(`enc2:${nonce}`, MASTER)), true);
+  eq("enc2: nonce بطول خاطئ يُرفض", throws(() => open(`enc2:${nonce.slice(2)}.${ct}`, MASTER)), true);
+  eq("enc2: base64 تالف يُرفض", throws(() => open(`enc2:${nonce}.@@@@`, MASTER)), true);
+  eq("enc2: nonce خاطئ الطول عند التشفير يُرفض", throws(() => sealFast("x", MASTER, "00")), true);
+}
+{
+  // الترحيل: قيمة enc1 قديمة تُفتح ثم تُعاد enc2 بنفس المحتوى
+  const old = seal("مريض: أحمد — 16", MASTER, IV);
+  const again = sealFast(open(old, MASTER), MASTER, NONCE);
+  eq("ترحيل enc1 ← enc2 يحفظ المحتوى", [old.startsWith("enc1:"), again.startsWith("enc2:"), open(again, MASTER)], [true, true, "مريض: أحمد — 16"]);
+}
+{
+  // أدوات الترميز: UTF-8 يدويًا يطابق TextEncoder، وbase64 بالحلقة يطابق الأصلي
+  const strs = ["", "a", "مريض أحمد", "😀🦷 emoji", "\ud800 منفرد", "x".repeat(20000), big];
+  for (const t of strs) {
+    const enc = utf8Encode(t);
+    const ok = utf8Decode(enc) === t && (t.includes("\ud800") || Buffer.from(enc).equals(Buffer.from(t, "utf8")));
+    if (!ok) failed++;
+    console.log(`${ok ? "✓" : "✗"} utf8 يدوي (${t.length} حرفًا)`);
+  }
+  const raw = new Uint8Array(100_003).map((_, i) => (i * 31 + 7) & 255);
+  for (const n of [0, 1, 2, 3, 4, 5, 100_003]) {
+    const part = raw.subarray(0, n);
+    const a = b64Encode(part), b = b64Encode(part, true);
+    const ok = a === b && a === Buffer.from(part).toString("base64") && Buffer.from(b64Decode(a, true)).equals(Buffer.from(part)) && Buffer.from(b64Decode(a)).equals(Buffer.from(part));
+    if (!ok) failed++;
+    console.log(`${ok ? "✓" : "✗"} base64 أصلي = حلقة JS (${n} بايت)`);
+  }
 }
 
 // ───────── cryptoText (النسخ الاحتياطية) ─────────

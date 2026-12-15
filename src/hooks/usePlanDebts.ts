@@ -13,9 +13,23 @@ export function usePlanDebts(): PlanDebtRow[] {
   const expenses = useClinic((s) => s.expenses);
   return useMemo(() => {
     const out: PlanDebtRow[] = [];
+    // تجميع الخطط والدفعات لكل مريض مرة واحدة (كان كل مريض يمسح كل الدفعات)
+    const plansBy = new Map<string, typeof plans>();
+    for (const x of plans) {
+      const g = plansBy.get(x.patientId);
+      if (g) g.push(x);
+      else plansBy.set(x.patientId, [x]);
+    }
+    const paysBy = new Map<string, typeof payments>();
+    for (const x of payments) {
+      const g = paysBy.get(x.patientId);
+      if (g) g.push(x);
+      else paysBy.set(x.patientId, [x]);
+    }
     for (const p of patients) {
-      if (!plans.some((x) => x.patientId === p.id)) continue;
-      for (const fin of patientPlanFinance(plans, payments, expenses, p.id).plans) if (fin.remaining > 0 && fin.net > 0) out.push({ patient: p, fin });
+      const mine = plansBy.get(p.id);
+      if (!mine) continue;
+      for (const fin of patientPlanFinance(mine, paysBy.get(p.id) ?? [], expenses, p.id).plans) if (fin.remaining > 0 && fin.net > 0) out.push({ patient: p, fin });
     }
     return out.sort((a, b) => b.fin.remaining - a.fin.remaining);
   }, [patients, plans, payments, expenses]);

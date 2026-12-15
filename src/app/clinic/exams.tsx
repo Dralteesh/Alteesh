@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
+import { DictateField } from "@/components/DictateField";
 import { Screen } from "@/components/ui/Screen";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
@@ -209,7 +210,7 @@ function ExamsScreen() {
           </Pressable>
         ))}
         <View className="h-3" />
-        <Field label="ملاحظات" value={notes} onChangeText={setNotes} multiline />
+        <DictateField label="ملاحظات" value={notes} onChangeText={setNotes} multiline />
         <Button
           label="حفظ الفحص"
           icon="checkmark"

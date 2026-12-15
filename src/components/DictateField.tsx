@@ -8,11 +8,8 @@ import { appendText, dictationAvailable, startDictation, stopDictation, useDicta
 
 type FieldProps = ComponentProps<typeof Field>;
 
-/**
- * حقل نصي مع زر ميكروفون للإملاء الصوتي بالعربية (ar-SA).
- * بدون الحزمة يظهر كحقل عادي تمامًا.
- */
-export function DictateField({ value, onChangeText, ...rest }: FieldProps & { value: string; onChangeText: (v: string) => void }) {
+/** منطق الإملاء الصوتي المشترك: يضيف المنطوق إلى نهاية النص الحالي (ar-SA) */
+export function useDictate(value: string, onChangeText: (v: string) => void) {
   const [on, setOn] = useState(false);
   const base = useRef("");
 
@@ -42,21 +39,30 @@ export function DictateField({ value, onChangeText, ...rest }: FieldProps & { va
     else setOn(true);
   };
 
+  return { on, toggle, available: dictationAvailable };
+}
+
+/** زر الميكروفون (يُوضَع بموضع مطلق أعلى الحقل؛ لا يظهر بلا الحزمة) */
+export function MicButton({ on, onPress, top = -2 }: { on: boolean; onPress: () => void; top?: number }) {
+  return (
+    <Pressable onPress={onPress} hitSlop={8} style={{ position: "absolute", top, end: 0 }} accessibilityLabel="إملاء صوتي">
+      <View style={{ backgroundColor: on ? Clr.bad : Clr.line3 }} className="flex-row items-center gap-1.5 rounded-full px-3 py-1">
+        <Ionicons name={on ? "stop-circle" : "mic"} size={16} color={on ? Clr.white : Clr.text2} />
+      </View>
+    </Pressable>
+  );
+}
+
+/**
+ * حقل نصي مع زر ميكروفون للإملاء الصوتي بالعربية (ar-SA).
+ * بدون الحزمة يظهر كحقل عادي تمامًا.
+ */
+export function DictateField({ value, onChangeText, ...rest }: FieldProps & { value: string; onChangeText: (v: string) => void }) {
+  const d = useDictate(value, onChangeText);
   return (
     <View>
       <Field {...rest} value={value} onChangeText={onChangeText} />
-      {dictationAvailable ? (
-        <Pressable
-          onPress={toggle}
-          hitSlop={8}
-          style={{ position: "absolute", top: -2, end: 0 }}
-          accessibilityLabel="إملاء صوتي"
-        >
-          <View style={{ backgroundColor: on ? Clr.bad : Clr.line3 }} className="flex-row items-center gap-1.5 rounded-full px-3 py-1">
-            <Ionicons name={on ? "stop-circle" : "mic"} size={16} color={on ? Clr.white : Clr.text2} />
-          </View>
-        </Pressable>
-      ) : null}
+      {d.available ? <MicButton on={d.on} onPress={d.toggle} /> : null}
     </View>
   );
 }

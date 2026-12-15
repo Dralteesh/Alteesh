@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { Field, FieldRow } from "@/components/ui/Field";
+import { DictateField } from "@/components/DictateField";
 import { Screen } from "@/components/ui/Screen";
 import { StickyBar } from "@/components/ui/StickyBar";
 import { Text } from "@/components/ui/Text";
@@ -179,7 +180,7 @@ function PrescriptionFormClassic() {
       ) : null}
 
       <View className="mt-3">
-        <Field label="تعليمات إضافية" value={notes} onChangeText={setNotes} multiline placeholder="مثال: غسول بعد الوجبات" />
+        <DictateField label="تعليمات إضافية" value={notes} onChangeText={setNotes} multiline placeholder="مثال: غسول بعد الوجبات" />
       </View>
     </Screen>
   );

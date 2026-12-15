@@ -337,13 +337,4 @@ export const useClinic = create<ClinicState>()(
   ),
 );
 
-/** رصيد المريض: المستحق (الجلسات) - المدفوع */
-export function patientBalance(
-  patientId: string,
-  sessions: ClinicSession[],
-  payments: Payment[],
-) {
-  const charged = sessions.filter((s) => s.patientId === patientId).reduce((a, s) => a + s.cost, 0);
-  const paid = payments.filter((p) => p.patientId === patientId).reduce((a, p) => a + p.amount, 0);
-  return { charged, paid, balance: charged - paid };
-}
+export { patientBalance } from "@/lib/balances";

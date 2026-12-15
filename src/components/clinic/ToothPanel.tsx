@@ -1,3 +1,4 @@
+import { MicButton, useDictate } from "@/components/DictateField";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useEffect, useState } from "react";
@@ -71,6 +72,7 @@ export function ToothPanel({ patient, tooth, sessions, onSetStatus, onToggleMark
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(savedNote);
+  const dict = useDictate(draft, setDraft);
 
   // عند تغيير السن المحدّد: أغلق المحرّر وحمّل ملاحظة السن الجديد
   useEffect(() => {
@@ -199,15 +201,18 @@ export function ToothPanel({ patient, tooth, sessions, onSetStatus, onToggleMark
       </View>
       {editing ? (
         <View className="rounded-2xl p-3" style={{ backgroundColor: PALE, borderWidth: 1, borderColor: LINE }}>
-          <TextInput
-            value={draft}
-            onChangeText={setDraft}
-            multiline
-            autoFocus
-            placeholder="اكتب ملاحظة سريرية عن هذا السن"
-            placeholderTextColor={Clr.faint}
-            style={{ minHeight: 72, textAlignVertical: "top", textAlign: "right", fontFamily: "Cairo_400Regular", color: Clr.ink }}
-          />
+          <View>
+            <TextInput
+              value={draft}
+              onChangeText={setDraft}
+              multiline
+              autoFocus
+              placeholder="اكتب ملاحظة سريرية عن هذا السن"
+              placeholderTextColor={Clr.faint}
+              style={{ minHeight: 72, textAlignVertical: "top", textAlign: "right", fontFamily: "Cairo_400Regular", color: Clr.ink }}
+            />
+            {dict.available ? <MicButton on={dict.on} onPress={dict.toggle} top={0} /> : null}
+          </View>
           <View className="flex-row gap-2 mt-2">
             <Pressable onPress={saveNote} className="flex-1 rounded-xl py-2.5 items-center" style={{ backgroundColor: BLUE }}>
               <Text w="bold" style={{ color: Clr.white }}>

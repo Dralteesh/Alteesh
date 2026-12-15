@@ -17,6 +17,7 @@ import { BIcon } from "@/components/bento/BIcon";
 import type { BentoIconName } from "@/components/bento/icons";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
+import { MicButton, useDictate } from "@/components/DictateField";
 import { B, BS, toneStyle, type BTone } from "@/design/bento";
 import { BentoContext } from "@/hooks/useBento";
 import { inputAlign } from "@/lib/rtl";
@@ -570,12 +571,14 @@ export function BLabel({ children }: { children: ReactNode }) {
   );
 }
 
-/** حقل إدخال: ارتفاع ≥48، حدّ 1px، زاوية 14 */
-export function BInput({ label, style, ...rest }: TextInputProps & { label?: string; style?: StyleProp<ViewStyle> }) {
+type BInputProps = TextInputProps & { label?: string; style?: StyleProp<ViewStyle> };
+
+function BInputBase({ label, style, mic, ...rest }: BInputProps & { mic?: ReactNode }) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={style}>
       {label ? <BLabel>{label}</BLabel> : null}
+      {mic}
       <TextInput
         placeholderTextColor={B.muted}
         accessibilityLabel={label}
@@ -605,6 +608,17 @@ export function BInput({ label, style, ...rest }: TextInputProps & { label?: str
       />
     </View>
   );
+}
+
+/** نسخة بزر إملاء صوتي: الخطّاف في مكوّن مستقل كي لا تشترك بقية الحقول بأحداث الإملاء */
+function BInputDictate(p: BInputProps) {
+  const d = useDictate(p.value ?? "", (v) => p.onChangeText?.(v));
+  return <BInputBase {...p} mic={d.available ? <MicButton on={d.on} onPress={d.toggle} top={p.label ? -2 : 4} /> : null} />;
+}
+
+/** حقل إدخال: ارتفاع ≥48، حدّ 1px، زاوية 14. `dictate` يضيف زر إملاء صوتي (يتطلّب value وonChangeText) */
+export function BInput({ dictate, ...p }: BInputProps & { dictate?: boolean }) {
+  return dictate ? <BInputDictate {...p} /> : <BInputBase {...p} />;
 }
 
 /** صف خيار (عنوان + مفتاح) */
