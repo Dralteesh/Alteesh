@@ -86,12 +86,18 @@ async function shoot(win) {
     log.push(typeof d?.message === "string" ? `[${d.level}] ${d.message}` : `[${a[1]}] ${a[2]}`);
   });
   win.webContents.on("render-process-gone", (_e, d) => log.push(`!! render-process-gone: ${d.reason}`));
+  win.webContents.on("did-fail-load", (_e, code, desc, url) => log.push(`!! did-fail-load ${code} ${desc} ${url}`));
+  win.webContents.on("preload-error", (_e, p, err) => log.push(`!! preload-error ${p}: ${err}`));
+  win.webContents.session.webRequest.onCompleted((d) => { if (d.statusCode >= 400) log.push(`!! HTTP ${d.statusCode} ${d.url}`); });
+  win.webContents.session.webRequest.onErrorOccurred((d) => log.push(`!! request error ${d.error} ${d.url}`));
   const guard = setTimeout(() => { log.push("!! انتهت مهلة اللقطات"); save(); app.exit(1); }, 240000);
   for (const r of SHOT_ROUTES) {
     log.push(`--- ${r}`);
     try {
       await win.loadURL(`app://planner/${r}`);
       await sleep(6000);
+      const probe = await win.webContents.executeJavaScript("document.body ? document.body.innerText.trim().slice(0, 160) + ' | html=' + document.documentElement.innerHTML.length : 'no body'").catch((e) => `probe failed: ${e}`);
+      log.push(`probe: ${probe}`);
       const img = await win.webContents.capturePage();
       fs.writeFileSync(path.join(SHOT, `${String(SHOT_ROUTES.indexOf(r) + 1).padStart(2, "0")}-${r.replace(/\//g, "_")}.png`), img.toPNG());
     } catch (e) {

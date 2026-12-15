@@ -69,6 +69,8 @@ jobs:
           $env:PLANNER_SHOT = "$PWD/shots"
           Start-Process -FilePath "dist/win-unpacked/Planner.exe" -Wait
           Get-ChildItem shots -ErrorAction SilentlyContinue | Out-String | Write-Host
+          Write-Host "===== console.txt ====="
+          Get-Content shots/console.txt -ErrorAction SilentlyContinue | Select-Object -First 120 | Write-Host
 
       - name: Upload screenshots
         if: always()
