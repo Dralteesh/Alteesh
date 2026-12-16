@@ -29,7 +29,7 @@ const planner = (globalThis as any).planner;
 if (planner?.e2e) (globalThis as any).__planner = { useClinic };
 
 // البذر لوضعي CI فقط: الاستعمال العادي (وكذلك المتصفح) لا يُحمَّل فيه أي بيانات تجريبية
-if (planner?.shot || planner?.e2e) {
+if ((planner?.shot || planner?.e2e) && !planner?.fresh) {
   let pending = 2;
   for (const store of [useClinic, useSettings]) {
     const p = store.persist;

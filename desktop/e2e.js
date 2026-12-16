@@ -61,7 +61,26 @@ exports.run = async function run({ win, app, getStore, backupRoot, dir, step, sa
     check("حماية ويندوز (DPAPI/safeStorage) متاحة", safeStorage.isEncryptionAvailable());
     const dataDir = path.join(dir, "data");
 
-    if (step === "1") {
+    if (step === "3") {
+      // بدء من فراغ كما سيفعل مستخدم حقيقي: لا بيانات تجريبية، ثم قفل ثم الإعداد الأول
+      check("شاشة اختيار كلمة المرور تظهر عند أول تشغيل", await waitFor(async () => (await text()).includes("اختر كلمة مرور"), 30000));
+      await sleep(1000);
+      await type(PASS);
+      key("Tab");
+      await type(PASS);
+      key("Enter");
+      check("ظهر رمز الاسترداد", await waitFor(async () => (await text()).includes("رمز الاسترداد"), 20000));
+      await wc.executeJavaScript(`(()=>{const el=[...document.querySelectorAll('div,button')].filter(e=>e.textContent.trim()==='كتبته، متابعة').pop();if(el)el.click();})()`);
+      check("فُتح التطبيق بعد حفظ الرمز", await waitFor(async () => !(await text()).includes("رمز الاسترداد"), 10000));
+      const onboarding = await waitFor(() => wc.executeJavaScript("location.pathname.includes('onboarding')"), 20000);
+      await sleep(1500);
+      await shot("onboarding");
+      const snippet = (await text()).replace(/\s+/g, " ").slice(0, 300);
+      check("يُفتح الإعداد الأول (شاشة onboarding) لا العيادة", onboarding, `${await wc.executeJavaScript("location.pathname")} | ${snippet}`);
+      check("لا مرضى تجريبيين عند البدء من فراغ", (await wc.executeJavaScript(`${store()}.patients.length`)) === 0);
+      const files = fs.existsSync(dataDir) ? fs.readdirSync(dataDir) : [];
+      check("لم تُنشأ بذرة تجريبية على القرص", !log.some((l) => l.includes("[planner] patients=")), files.join(","));
+    } else if (step === "1") {
       check("البرنامج حمّل وبُذر 40 مريضًا", await waitFor(() => log.some((l) => l.includes("[planner] patients=40"))), log.slice(-5).join(" | "));
       await sleep(1500);
       await shot("setup");
@@ -91,6 +110,8 @@ exports.run = async function run({ win, app, getStore, backupRoot, dir, step, sa
       const sec = JSON.parse(fs.readFileSync(path.join(dataDir, "secrets.json"), "utf8"));
       check("كل الأسرار بصيغة مشفّرة من ويندوز (v10)", Object.keys(sec).length > 0 && Object.values(sec).every((v) => Buffer.from(String(v), "base64").slice(0, 3).toString() === "v10"), Object.keys(sec).join(","));
 
+      await wc.executeJavaScript(`planner.notify.schedule({id:"e2e-n",title:"تذكير اختبار",body:"نص التذكير",at:Date.now()+3600000})`);
+      check("تذكير مجدول يظهر في القائمة", (await wc.executeJavaScript("planner.notify.list()")).some((i) => i.id === "e2e-n"));
       getStore().secretSet("e2e.secret", "سر-DPAPI");
       getStore().set("e2e.marker", "before");
       const bk = getStore().backupTo(backupRoot());
@@ -116,6 +137,20 @@ exports.run = async function run({ win, app, getStore, backupRoot, dir, step, sa
       await shot("unlocked");
       check("المريض المضاف قبل الإغلاق موجود", await wc.executeJavaScript(`${store()}.patients.some(p=>p.name===${JSON.stringify(PATIENT)})`));
 
+      const nl = await wc.executeJavaScript("planner.notify.list()");
+      check("التذكير المجدول بقي بعد إعادة التشغيل (محفوظ ومشفّر)", nl.some((i) => i.id === "e2e-n"), JSON.stringify(nl).slice(0, 120));
+      const secRaw = fs.readFileSync(path.join(dir, "data", "secrets.json"), "utf8");
+      check("نص التذكير غير ظاهر صريحًا على القرص", !secRaw.includes("تذكير اختبار"));
+      await wc.executeJavaScript(`planner.notify.cancel("e2e-n")`);
+      check("إلغاء التذكير", (await wc.executeJavaScript("planner.notify.list()")).length === 0);
+      let pack = "";
+      try {
+        pack = getStore().exportPortable("E2E-transfer-pw-1");
+        const info = getStore().inspectPortable(pack, "E2E-transfer-pw-1");
+        check("النسخة المشفّرة القابلة للنقل تُنشأ وتُفحص (فكّ DPAPI فعليًا)", Object.keys(info.files).length > 0 && Object.keys(info.secrets).length > 0 && !pack.includes(PATIENT), `ملفات=${Object.keys(info.files).length} أسرار=${Object.keys(info.secrets).length}`);
+      } catch (e) {
+        check("النسخة المشفّرة القابلة للنقل تُنشأ وتُفحص (فكّ DPAPI فعليًا)", false, e.stack || e);
+      }
       // استعادة نسخة احتياطية (كما يفعل خيار القائمة): تغيير ثم استعادة ثم فحص
       getStore().set("e2e.marker", "after");
       check("القيمة تغيّرت قبل الاستعادة", getStore().get("e2e.marker") === "after");

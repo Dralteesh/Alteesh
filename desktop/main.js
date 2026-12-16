@@ -1,7 +1,10 @@
 // Planner (ويندوز) — المرحلة 0: نافذة فارغة تثبت أن خط الإنتاج يعمل. لا بيانات ولا شاشات بعد.
-const { app, BrowserWindow, Menu, shell, protocol, net, ipcMain, safeStorage, dialog } = require("electron");
+const { app, BrowserWindow, Menu, shell, protocol, net, ipcMain, safeStorage, dialog, Tray, Notification, nativeImage } = require("electron");
 const os = require("node:os");
 const { createStore } = require("./store");
+const { createNotifier } = require("./notifier");
+
+let win = null; // النافذة الرئيسية (تُستعمل في الحوارات خارج كتلة الإنشاء)
 const fs = require("node:fs");
 const { pathToFileURL } = require("node:url");
 const path = require("node:path");
@@ -71,6 +74,98 @@ async function restoreFlow() {
     getStore().restoreFrom(src, backupRoot());
   } catch (e) {
     dialog.showErrorBox("فشلت الاستعادة", `${e.message ?? e}\nبياناتك الحالية لم تُمسّ إن ظهرت هذه الرسالة قبل بدء الاستبدال.`);
+  }
+  app.relaunch();
+  app.exit(0);
+}
+// نافذة صغيرة لإدخال كلمة مرور (Electron بلا prompt). تعيد النص أو null عند الإلغاء
+function askPassword(parent, title, confirm) {
+  return new Promise((resolve) => {
+    const w = new BrowserWindow({
+      parent,
+      modal: !!parent,
+      width: 420,
+      height: confirm ? 340 : 280,
+      resizable: false,
+      minimizable: false,
+      maximizable: false,
+      title,
+      backgroundColor: "#ffffff",
+      webPreferences: { preload: path.join(__dirname, "prompt-preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true },
+    });
+    w.removeMenu();
+    let done = false;
+    const onRes = (e, v) => {
+      if (e.sender === w.webContents) finish(typeof v === "string" ? v : null);
+    };
+    const finish = (v) => {
+      if (done) return;
+      done = true;
+      ipcMain.removeListener("prompt:result", onRes);
+      if (!w.isDestroyed()) w.destroy();
+      resolve(v);
+    };
+    ipcMain.on("prompt:result", onRes);
+    w.on("closed", () => finish(null));
+    w.loadFile(path.join(__dirname, "prompt.html"), { query: { t: title, c: confirm ? "1" : "0" } });
+  });
+}
+const p2 = (n) => String(n).padStart(2, "0");
+async function exportFlow() {
+  const parent = BrowserWindow.getFocusedWindow() ?? win ?? undefined;
+  const pw = await askPassword(parent, "تصدير نسخة مشفّرة: اختر كلمة مرور للنسخة", true);
+  if (pw == null) return;
+  let text;
+  try {
+    text = getStore().exportPortable(pw);
+  } catch (e) {
+    dialog.showErrorBox("تعذّر التصدير", String(e.message ?? e));
+    return;
+  }
+  const d = new Date();
+  const r = await dialog.showSaveDialog(parent, {
+    defaultPath: path.join(app.getPath("documents"), `Planner-${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}.plannerbak`),
+    filters: [{ name: "نسخة Planner", extensions: ["plannerbak"] }],
+  });
+  if (r.canceled || !r.filePath) return;
+  fs.writeFileSync(r.filePath, text);
+  await dialog.showMessageBox(parent, { type: "info", message: "حُفظت النسخة المشفّرة", detail: `${r.filePath}\n\nاحتفظ بكلمة المرور: لا يمكن فتح النسخة بدونها، ولا استرجاعها إن ضاعت.` });
+}
+async function importFlow() {
+  const parent = BrowserWindow.getFocusedWindow() ?? win ?? undefined;
+  const pick = await dialog.showOpenDialog(parent, { title: "اختر ملف النسخة المشفّرة", filters: [{ name: "نسخة Planner", extensions: ["plannerbak"] }], properties: ["openFile"] });
+  if (pick.canceled || !pick.filePaths[0]) return;
+  let text;
+  try {
+    if (fs.statSync(pick.filePaths[0]).size > 500 * 1024 * 1024) throw new Error("الملف كبير جدًا");
+    text = fs.readFileSync(pick.filePaths[0], "utf8");
+  } catch (e) {
+    dialog.showErrorBox("تعذّرت القراءة", String(e.message ?? e));
+    return;
+  }
+  const pw = await askPassword(parent, "كلمة مرور النسخة", false);
+  if (pw == null) return;
+  let info;
+  try {
+    info = getStore().inspectPortable(text, pw);
+  } catch (e) {
+    dialog.showErrorBox("تعذّر فتح النسخة", String(e.message ?? e));
+    return;
+  }
+  const ok = await dialog.showMessageBox(parent, {
+    type: "warning",
+    buttons: ["استيراد", "إلغاء"],
+    defaultId: 1,
+    cancelId: 1,
+    message: `استيراد النسخة المؤرخة ${new Date(info.at).toLocaleString("ar")}؟`,
+    detail: "ستُستبدل بيانات البرنامج الحالية. تُحفظ نسخة منها أولًا في «المستندات/Planner-Backups/before-import-…»، ثم يُعاد تشغيل البرنامج.\nقفل البرنامج وجلسة الدخول على هذا الجهاز يبقيان كما هما.",
+  });
+  if (ok.response !== 0) return;
+  for (const w of BrowserWindow.getAllWindows()) w.destroy();
+  try {
+    getStore().importPortable(text, pw, backupRoot());
+  } catch (e) {
+    dialog.showErrorBox("فشل الاستيراد", `${e.message ?? e}`);
   }
   app.relaunch();
   app.exit(0);
@@ -156,7 +251,63 @@ async function shoot(win) {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  let win = null;
+  // إعدادات المستخدم: البقاء في الخلفية (للتذكيرات) والتشغيل مع ويندوز
+  const cfgPath = () => path.join(app.getPath("userData"), "config.json");
+  const readCfg = () => {
+    try {
+      return { background: false, ...JSON.parse(fs.readFileSync(cfgPath(), "utf8")) };
+    } catch {
+      return { background: false };
+    }
+  };
+  let cfg = { background: false };
+  const writeCfg = () => {
+    try {
+      fs.writeFileSync(cfgPath(), JSON.stringify(cfg));
+    } catch (e) {
+      console.error("[planner] config:", e);
+    }
+  };
+  let quitting = false;
+  let tray = null;
+  const showWin = () => {
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.show();
+      win.focus();
+    } else create();
+  };
+  const syncTray = () => {
+    if (cfg.background && !tray) {
+      const iconPath = app.isPackaged ? path.join(process.resourcesPath, "icon.png") : path.join(__dirname, "build", "icon.png");
+      tray = new Tray(nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 }));
+      tray.setToolTip("Planner");
+      tray.setContextMenu(Menu.buildFromTemplate([{ label: "فتح Planner", click: showWin }, { type: "separator" }, { label: "خروج", click: () => app.quit() }]));
+      tray.on("click", showWin);
+    } else if (!cfg.background && tray) {
+      tray.destroy();
+      tray = null;
+    }
+  };
+  const startHidden = () => cfg.background && process.argv.includes("--hidden");
+
+  // التذكيرات: تُجدول في الواجهة (expo-notifications) وتُعرض من هنا حتى والنافذة مخفية
+  let notifier = null;
+  const getNotifier = () =>
+    (notifier ??= createNotifier({
+      load: () => getStore().secretGet("dp.notifs.v1"),
+      save: (s) => getStore().secretSet("dp.notifs.v1", s),
+      show: (i) => {
+        if (!Notification.isSupported()) return;
+        const n = new Notification({ title: i.title, body: i.body });
+        n.on("click", showWin);
+        n.show();
+      },
+    }));
+  handle("notify:schedule", (i) => getNotifier().schedule(i));
+  handle("notify:cancel", (id) => getNotifier().cancel(id));
+  handle("notify:cancelAll", () => getNotifier().cancelAll());
+  handle("notify:list", () => getNotifier().list());
 
   const create = () => {
     win = new BrowserWindow({
@@ -173,12 +324,22 @@ if (!app.requestSingleInstanceLock()) {
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,
-        additionalArguments: [...(SHOT ? ["--planner-shot"] : []), ...(E2E ? ["--planner-e2e"] : [])],
+        additionalArguments: [...(SHOT ? ["--planner-shot"] : []), ...(E2E ? ["--planner-e2e"] : []), ...(E2E && E2E_STEP === "3" ? ["--planner-fresh"] : [])],
       },
     });
     // لا وميض أبيض: تظهر النافذة بعد أول رسم (ومهلة احتياطية)
-    win.once("ready-to-show", () => win?.show());
-    setTimeout(() => win?.show(), 8000);
+    win.once("ready-to-show", () => {
+      if (!startHidden()) win?.show();
+    });
+    setTimeout(() => {
+      if (!startHidden()) win?.show();
+    }, 8000);
+    win.on("close", (e) => {
+      if (cfg.background && !quitting && !SHOT && !E2E) {
+        e.preventDefault();
+        win.hide();
+      }
+    });
     // قائمة مخفية تظهر بالضغط على Alt
     Menu.setApplicationMenu(
       Menu.buildFromTemplate([
@@ -186,6 +347,25 @@ if (!app.requestSingleInstanceLock()) {
           label: "Planner",
           submenu: [
             { label: "استعادة من نسخة احتياطية…", click: () => void restoreFlow() },
+            {
+              label: "البقاء في الخلفية عند إغلاق النافذة (لتصل التذكيرات)",
+              type: "checkbox",
+              checked: cfg.background,
+              click: (mi) => {
+                cfg.background = mi.checked;
+                writeCfg();
+                syncTray();
+              },
+            },
+            {
+              label: "تشغيل Planner مع ويندوز",
+              type: "checkbox",
+              checked: app.getLoginItemSettings().openAtLogin,
+              click: (mi) => app.setLoginItemSettings({ openAtLogin: mi.checked, args: mi.checked ? ["--hidden"] : [] }),
+            },
+            { type: "separator" },
+            { label: "تصدير نسخة مشفّرة بكلمة مرور…", click: () => void exportFlow() },
+            { label: "استيراد نسخة مشفّرة…", click: () => void importFlow() },
             { label: "فتح مجلد النسخ الاحتياطية", click: () => { fs.mkdirSync(backupRoot(), { recursive: true }); void shell.openPath(backupRoot()); } },
             { type: "separator" },
             { role: "quit", label: "خروج" },
@@ -206,14 +386,16 @@ if (!app.requestSingleInstanceLock()) {
     win.on("closed", () => (win = null));
   };
 
-  app.on("second-instance", () => {
-    if (win) {
-      if (win.isMinimized()) win.restore();
-      win.focus();
-    }
+  app.on("second-instance", showWin);
+  app.on("before-quit", () => {
+    quitting = true;
   });
   app.whenReady().then(() => {
+    app.setAppUserModelId("com.doctorplanner.desktop"); // لازم لإشعارات ويندوز
     protocol.handle("app", serve);
+    cfg = readCfg();
+    syncTray();
+    if (!SHOT && !E2E) setInterval(() => { try { getNotifier().tick(); } catch (e) { console.error("[planner] notify:", e); } }, 20 * 1000);
     if (!SHOT && !E2E) {
       setTimeout(runBackup, 30 * 1000);
       setInterval(runBackup, 6 * 60 * 60 * 1000);

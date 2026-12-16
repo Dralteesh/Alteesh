@@ -25,6 +25,10 @@
       "preload.js",
       "store.js",
       "e2e.js",
+      "portable.js",
+      "notifier.js",
+      "prompt.html",
+      "prompt-preload.js",
       "index.html",
       "info.js",
       "package.json",
@@ -47,6 +51,12 @@
       "artifactName": "Planner-Setup.${ext}",
       "shortcutName": "Planner",
       "deleteAppDataOnUninstall": false
-    }
+    },
+    "extraResources": [
+      {
+        "from": "build/icon.png",
+        "to": "icon.png"
+      }
+    ]
   }
 }

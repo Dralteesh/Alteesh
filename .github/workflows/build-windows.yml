@@ -102,13 +102,24 @@ jobs:
           $p = Start-Process -FilePath "dist/win-unpacked/Planner.exe" -Wait -PassThru
           Write-Host "exit code: $($p.ExitCode)"
 
+      - name: E2E run 3 (fresh start, no demo data)
+        continue-on-error: true
+        timeout-minutes: 8
+        shell: pwsh
+        run: |
+          $env:PLANNER_E2E_DIR = "$env:RUNNER_TEMP\planner-e2e-fresh"
+          $env:PLANNER_E2E_STEP = "3"
+          $p = Start-Process -FilePath "dist/win-unpacked/Planner.exe" -Wait -PassThru
+          Write-Host "exit code: $($p.ExitCode)"
+
       - name: E2E results
         if: always()
         shell: pwsh
         run: |
           $out = "$env:RUNNER_TEMP\planner-e2e\e2e-out"
           $failed = 0
-          foreach ($n in 1, 2) {
+          foreach ($n in 1, 2, 3) {
+            $out = if ($n -eq 3) { "$env:RUNNER_TEMP\planner-e2e-fresh\e2e-out" } else { "$env:RUNNER_TEMP\planner-e2e\e2e-out" }
             $f = "$out\e2e-$n.json"
             if (-not (Test-Path $f)) { Write-Host "run ${n}: NO RESULT FILE"; $failed++; continue }
             $j = Get-Content $f -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -118,7 +129,9 @@ jobs:
             }
           }
           New-Item -ItemType Directory -Force -Path "$PWD/e2e" | Out-Null
-          if (Test-Path $out) { Copy-Item "$out/*" "$PWD/e2e" -Recurse -Force }
+          foreach ($d in "$env:RUNNER_TEMP\planner-e2e\e2e-out", "$env:RUNNER_TEMP\planner-e2e-fresh\e2e-out") {
+            if (Test-Path $d) { Copy-Item "$d/*" "$PWD/e2e" -Recurse -Force }
+          }
           if ($failed -gt 0) { Write-Host "E2E FAILED: $failed"; exit 1 } else { Write-Host "E2E OK" }
 
       - name: Upload E2E
