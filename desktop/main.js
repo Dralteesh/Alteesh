@@ -34,12 +34,44 @@ const getStore = () =>
 // نسخة احتياطية تلقائية إلى «المستندات/Planner-Backups» (خارج مجلد البرنامج فتنجو من إعادة التثبيت)
 const runBackup = () => {
   try {
-    const r = getStore().backupTo(path.join(app.getPath("documents"), "Planner-Backups"));
+    const r = getStore().backupTo(backupRoot());
     if (r.created) console.log("[planner] backup:", r.dir);
   } catch (e) {
     console.error("[planner] backup failed:", e);
   }
 };
+const backupRoot = () => path.join(app.getPath("documents"), "Planner-Backups");
+async function restoreFlow() {
+  const parent = BrowserWindow.getFocusedWindow() ?? win ?? undefined;
+  const pick = await dialog.showOpenDialog(parent, { title: "اختر مجلد النسخة الاحتياطية (باسم التاريخ)", defaultPath: backupRoot(), properties: ["openDirectory"] });
+  if (pick.canceled || !pick.filePaths[0]) return;
+  const src = pick.filePaths[0];
+  let info;
+  try {
+    info = getStore().inspectBackup(src);
+  } catch (e) {
+    dialog.showErrorBox("تعذّرت الاستعادة", String(e.message ?? e));
+    return;
+  }
+  const ok = await dialog.showMessageBox(parent, {
+    type: "warning",
+    buttons: ["استعادة", "إلغاء"],
+    defaultId: 1,
+    cancelId: 1,
+    message: `استعادة النسخة المؤرخة ${new Date(info.at).toLocaleString("ar")}؟`,
+    detail: "ستُستبدل بيانات البرنامج الحالية. تُحفظ نسخة منها أولًا في «المستندات/Planner-Backups/before-restore-…»، ثم يُعاد تشغيل البرنامج.\nتعمل الاستعادة على حساب ويندوز نفسه الذي أُخذت منه النسخة.",
+  });
+  if (ok.response !== 0) return;
+  // أغلق النوافذ قبل الاستبدال حتى لا تكتب الواجهة بيانات قديمة فوق المستعادة
+  for (const w of BrowserWindow.getAllWindows()) w.destroy();
+  try {
+    getStore().restoreFrom(src, backupRoot());
+  } catch (e) {
+    dialog.showErrorBox("فشلت الاستعادة", `${e.message ?? e}\nبياناتك الحالية لم تُمسّ إن ظهرت هذه الرسالة قبل بدء الاستبدال.`);
+  }
+  app.relaunch();
+  app.exit(0);
+}
 const handle = (ch, fn) =>
   ipcMain.handle(ch, (e, ...a) => {
     if (!(e.senderFrame?.url ?? "").startsWith("app://planner/")) throw new Error("مصدر غير موثوق");
@@ -144,7 +176,20 @@ if (!app.requestSingleInstanceLock()) {
     // لا وميض أبيض: تظهر النافذة بعد أول رسم (ومهلة احتياطية)
     win.once("ready-to-show", () => win?.show());
     setTimeout(() => win?.show(), 8000);
-    Menu.setApplicationMenu(null);
+    // قائمة مخفية تظهر بالضغط على Alt
+    Menu.setApplicationMenu(
+      Menu.buildFromTemplate([
+        {
+          label: "Planner",
+          submenu: [
+            { label: "استعادة من نسخة احتياطية…", click: () => void restoreFlow() },
+            { label: "فتح مجلد النسخ الاحتياطية", click: () => { fs.mkdirSync(backupRoot(), { recursive: true }); void shell.openPath(backupRoot()); } },
+            { type: "separator" },
+            { role: "quit", label: "خروج" },
+          ],
+        },
+      ]),
+    );
     if (fs.existsSync(path.join(WEB, "index.html"))) win.loadURL("app://planner/clinic");
     else win.loadFile(path.join(__dirname, "index.html"));
     // لا تنقّل خارج الصفحة المحلية: الروابط الخارجية تُفتح في المتصفح

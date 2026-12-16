@@ -148,6 +148,25 @@ ok("نسخ احتياطي: القديمة تحتفظ بالقيمة القديم
 for (let i = 0; i < 20; i++) { bs.set("dp.clinic.v1", "enc2:v" + i); bs.backupTo(broot, { keep: 5, now: new Date(2026, 11, 17, 0, i, 0) }); }
 ok("نسخ احتياطي: يُحتفظ بآخر 5 فقط", readdirSync(broot).filter((d: string) => !d.endsWith(".partial")).length === 5);
 ok("نسخ احتياطي: لا مجلدات جزئية متبقية", !readdirSync(broot).some((d: string) => d.endsWith(".partial")));
+// ===== الاستعادة من نسخة احتياطية =====
+const rdir = mkdtempSync(join(tmpdir(), "planner-rdata-"));
+const rroot = join(mkdtempSync(join(tmpdir(), "planner-rbk-")), "Planner-Backups");
+const rs = createStore(rdir, fake);
+rs.set("dp.clinic.v1", "enc2:قديم");
+rs.secretSet("master", "key-1");
+const bk = rs.backupTo(rroot, { now: new Date(2026, 11, 16, 9, 0, 0) });
+rs.set("dp.clinic.v1", "enc2:جديد-تالف");
+rs.secretSet("master", "key-2");
+ok("استعادة: inspectBackup يقرأ تاريخ النسخة وملفاتها", rs.inspectBackup(bk.dir).files.length === 2 && typeof rs.inspectBackup(bk.dir).at === "string");
+const rr = rs.restoreFrom(bk.dir, rroot, { now: new Date(2026, 11, 16, 11, 0, 0) });
+ok("استعادة: البيانات والسر يعودان للنسخة", rs.get("dp.clinic.v1") === "enc2:قديم" && rs.secretGet("master") === "key-1" && rr.restored === 2);
+ok("استعادة: الحالة قبلها محفوظة في before-restore", !!rr.safety && rr.safety.includes("before-restore-") && readdirSync(rr.safety).some((f: string) => f.endsWith(".kv")) && readFileSync(join(rr.safety, readdirSync(rr.safety).find((f: string) => f.endsWith(".kv"))!), "utf8") === "enc2:جديد-تالف");
+ok("استعادة: لا ملفات .restore مؤقتة", !readdirSync(rdir).some((f: string) => f.endsWith(".restore")));
+const kvf = readdirSync(bk.dir).find((f: string) => f.endsWith(".kv"))!;
+writeFileSync(join(bk.dir, kvf), "عُبث به");
+ok("استعادة: نسخة معدَّلة تُرفض ولا تمسّ البيانات", bad(() => rs.restoreFrom(bk.dir, rroot)) && rs.get("dp.clinic.v1") === "enc2:قديم");
+ok("استعادة: مجلد بلا بيان يُرفض برسالة مفهومة", bad(() => rs.inspectBackup(rroot)));
+ok("main.js: الاستعادة تغلق النوافذ قبل الاستبدال", /destroy\(\)[\s\S]{0,200}restoreFrom/.test(mainSrc));
 ok("main.js: النسخ الدوري خارج وضع اللقطات وفي المستندات", mainSrc.includes("Planner-Backups") && mainSrc.includes("if (!SHOT)") && mainSrc.includes('app.on("before-quit", runBackup)'));
 ok("supabase.web.ts: الجلسة عبر جسر الأسرار", read("src/lib/supabase.web.ts").includes("planner?.secret"));
 
