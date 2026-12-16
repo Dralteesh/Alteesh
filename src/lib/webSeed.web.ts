@@ -1,6 +1,5 @@
-// ويندوز: بيانات تجريبية تُحمَّل مرة واحدة عند أول تشغيل ثم تبقى على القرص.
+// ويندوز: البيانات التجريبية لوضعي اللقطات والاختبار الآلي (CI) فقط. المستخدم العادي يبدأ بعيادة فارغة عبر شاشة الإعداد الأول.
 // موضعها هنا لا في index.web.ts لأن Metro لا يختار ملف المدخل حسب المنصة.
-// تُحذف حين نتجاوز مرحلة التجارب (المرحلة 4: لا بيانات حقيقية قبل نجاح المزامنة).
 import { applyBackup } from "@/lib/backup";
 import { kvGet, kvSet } from "@/lib/kvdb";
 import { useClinic } from "@/store/useClinic";
@@ -25,15 +24,19 @@ const seed = async () => {
   console.log(`[planner] patients=${useClinic.getState().patients.length}`);
 };
 
+const planner = (globalThis as any).planner;
 // اختبار CI الشامل فقط: يكشف المتجر ليُدخل الاختبار مريضًا ويتحقق من بقائه
-if ((globalThis as any).planner?.e2e) (globalThis as any).__planner = { useClinic };
+if (planner?.e2e) (globalThis as any).__planner = { useClinic };
 
-let pending = 2;
-for (const store of [useClinic, useSettings]) {
-  const p = store.persist;
-  const done = () => {
-    if (--pending === 0) void seed();
-  };
-  if (p.hasHydrated()) done();
-  else p.onFinishHydration(done);
+// البذر لوضعي CI فقط: الاستعمال العادي (وكذلك المتصفح) لا يُحمَّل فيه أي بيانات تجريبية
+if (planner?.shot || planner?.e2e) {
+  let pending = 2;
+  for (const store of [useClinic, useSettings]) {
+    const p = store.persist;
+    const done = () => {
+      if (--pending === 0) void seed();
+    };
+    if (p.hasHydrated()) done();
+    else p.onFinishHydration(done);
+  }
 }

@@ -169,6 +169,8 @@ ok("استعادة: مجلد بلا بيان يُرفض برسالة مفهوم�
 ok("main.js: الاستعادة تغلق النوافذ قبل الاستبدال", /destroy\(\)[\s\S]{0,200}restoreFrom/.test(mainSrc));
 ok("e2e.js: ملف الاختبار الشامل مغلَّف ومربوط بـmain.js", (desk.build.files as string[]).includes("e2e.js") && mainSrc.includes('require("./e2e")') && mainSrc.includes("!SHOT && !E2E"));
 ok("workflow: اختبار شامل بتشغيلين ويفشل البناء إن فشل فحص", read(".github/workflows/build-windows.yml").includes("E2E run 2") && read(".github/workflows/build-windows.yml").includes("E2E FAILED"));
+const seedSrc = read("src/lib/webSeed.web.ts");
+ok("البذرة التجريبية لوضعي CI فقط (لا تُحمَّل للمستخدم العادي)", /if \(planner\?\.shot \|\| planner\?\.e2e\) \{\s*let pending/.test(seedSrc));
 ok("main.js: النسخ الدوري خارج وضع اللقطات وفي المستندات", mainSrc.includes("Planner-Backups") && mainSrc.includes("if (!SHOT && !E2E)") && mainSrc.includes('app.on("before-quit", runBackup)'));
 ok("supabase.web.ts: الجلسة عبر جسر الأسرار", read("src/lib/supabase.web.ts").includes("planner?.secret"));
 
