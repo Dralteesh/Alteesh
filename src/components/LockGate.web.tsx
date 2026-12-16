@@ -17,6 +17,7 @@ const bridge = () => (globalThis as any).planner as { secret: { get(k: string): 
 export function LockGate() {
   const [mode, setMode] = useState<Mode>("loading");
   const rec = useRef<Rec | null>(null);
+  const firstInput = useRef<TextInput>(null);
   const code = useRef("");
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
@@ -86,6 +87,9 @@ export function LockGate() {
       if (wait > 0) throw new Error(`محاولات كثيرة. انتظر ${Math.ceil(wait / 1000)} ثانية`);
       if (!(await verifyPassword(rec.current!, pw))) {
         limiter.fail();
+        // نفرّغ الحقل ونعيد التركيز إليه ليكتب مباشرة (كان يبقى النص الخاطئ ويضيع التركيز)
+        setPw("");
+        setTimeout(() => firstInput.current?.focus(), 50);
         throw new Error("كلمة المرور غير صحيحة");
       }
       limiter.ok();
@@ -115,6 +119,7 @@ export function LockGate() {
 
   const input = (v: string, set: (s: string) => void, ph: string, onSubmit?: () => void, secure = true) => (
     <TextInput
+      ref={ph === "كلمة المرور" ? firstInput : undefined}
       value={v}
       onChangeText={set}
       placeholder={ph}
