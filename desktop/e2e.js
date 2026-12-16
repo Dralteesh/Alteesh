@@ -142,7 +142,9 @@ exports.run = async function run({ win, app, getStore, backupRoot, dir, step, sa
       const secRaw = fs.readFileSync(path.join(dir, "data", "secrets.json"), "utf8");
       check("نص التذكير غير ظاهر صريحًا على القرص", !secRaw.includes("تذكير اختبار"));
       await wc.executeJavaScript(`planner.notify.cancel("e2e-n")`);
-      check("إلغاء التذكير", (await wc.executeJavaScript("planner.notify.list()")).length === 0);
+      // التطبيق نفسه يجدول تذكيراته (مواعيد، صلاة...) عبر الجسر، فلا نتوقع قائمة فارغة: المهم أن تذكير الاختبار اختفى
+      const after = await wc.executeJavaScript("planner.notify.list()");
+      check("إلغاء التذكير (يبقى ما جدوله التطبيق نفسه)", !after.some((i) => i.id === "e2e-n"), `المتبقي ${after.length}: ${after.slice(0, 4).map((i) => i.id).join(" | ")}`);
       let pack = "";
       try {
         pack = getStore().exportPortable("E2E-transfer-pw-1");
