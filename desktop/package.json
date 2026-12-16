@@ -24,6 +24,7 @@
       "main.js",
       "preload.js",
       "store.js",
+      "e2e.js",
       "index.html",
       "info.js",
       "package.json",

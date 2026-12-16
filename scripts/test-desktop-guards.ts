@@ -167,7 +167,9 @@ writeFileSync(join(bk.dir, kvf), "عُبث به");
 ok("استعادة: نسخة معدَّلة تُرفض ولا تمسّ البيانات", bad(() => rs.restoreFrom(bk.dir, rroot)) && rs.get("dp.clinic.v1") === "enc2:قديم");
 ok("استعادة: مجلد بلا بيان يُرفض برسالة مفهومة", bad(() => rs.inspectBackup(rroot)));
 ok("main.js: الاستعادة تغلق النوافذ قبل الاستبدال", /destroy\(\)[\s\S]{0,200}restoreFrom/.test(mainSrc));
-ok("main.js: النسخ الدوري خارج وضع اللقطات وفي المستندات", mainSrc.includes("Planner-Backups") && mainSrc.includes("if (!SHOT)") && mainSrc.includes('app.on("before-quit", runBackup)'));
+ok("e2e.js: ملف الاختبار الشامل مغلَّف ومربوط بـmain.js", (desk.build.files as string[]).includes("e2e.js") && mainSrc.includes('require("./e2e")') && mainSrc.includes("!SHOT && !E2E"));
+ok("workflow: اختبار شامل بتشغيلين ويفشل البناء إن فشل فحص", read(".github/workflows/build-windows.yml").includes("E2E run 2") && read(".github/workflows/build-windows.yml").includes("E2E FAILED"));
+ok("main.js: النسخ الدوري خارج وضع اللقطات وفي المستندات", mainSrc.includes("Planner-Backups") && mainSrc.includes("if (!SHOT && !E2E)") && mainSrc.includes('app.on("before-quit", runBackup)'));
 ok("supabase.web.ts: الجلسة عبر جسر الأسرار", read("src/lib/supabase.web.ts").includes("planner?.secret"));
 
 asyncDone.then(() => {

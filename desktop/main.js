@@ -17,8 +17,11 @@ const serve = (req) => {
 
 // وضع اللقطات (لـCI فقط): PLANNER_SHOT=<مجلد> يلتقط صور الشاشات الرئيسية وسجل أخطاء الصفحة ثم يغلق
 const SHOT = process.env.PLANNER_SHOT;
+const E2E = process.env.PLANNER_E2E_DIR; // اختبار شامل في CI: مجلد بيانات ثابت يشاركه تشغيلان
+const E2E_STEP = process.env.PLANNER_E2E_STEP;
 const SHOT_ROUTES = ["clinic", "clinic/today", "planner/patients", "planner/money", "clinic/patient/demo-p-001", "clinic/invoices", "clinic/reports", "clinic/settings"];
 // في وضع اللقطات: مجلد بيانات مؤقت جديد كل مرة
+if (E2E) app.setPath("userData", E2E);
 if (SHOT) app.setPath("userData", path.join(os.tmpdir(), `planner-shot-${Date.now()}`));
 
 // التخزين على القرص (المرحلة 2). المفتاح الرئيسي مشفّر بحماية ويندوز، ولا تُقبل الطلبات إلا من صفحات التطبيق
@@ -40,7 +43,7 @@ const runBackup = () => {
     console.error("[planner] backup failed:", e);
   }
 };
-const backupRoot = () => path.join(app.getPath("documents"), "Planner-Backups");
+const backupRoot = () => (E2E ? path.join(E2E, "backups") : path.join(app.getPath("documents"), "Planner-Backups"));
 async function restoreFlow() {
   const parent = BrowserWindow.getFocusedWindow() ?? win ?? undefined;
   const pick = await dialog.showOpenDialog(parent, { title: "اختر مجلد النسخة الاحتياطية (باسم التاريخ)", defaultPath: backupRoot(), properties: ["openDirectory"] });
@@ -157,20 +160,20 @@ if (!app.requestSingleInstanceLock()) {
 
   const create = () => {
     win = new BrowserWindow({
-      width: SHOT ? 1280 : 1100,
-      height: SHOT ? 800 : 720,
+      width: SHOT || E2E ? 1280 : 1100,
+      height: SHOT || E2E ? 800 : 720,
       minWidth: 800,
       minHeight: 520,
       title: "Planner",
       backgroundColor: "#f4f4f4",
-      show: !!SHOT,
+      show: !!(SHOT || E2E),
       autoHideMenuBar: true,
       webPreferences: {
         preload: path.join(__dirname, "preload.js"),
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,
-        additionalArguments: SHOT ? ["--planner-shot"] : [],
+        additionalArguments: [...(SHOT ? ["--planner-shot"] : []), ...(E2E ? ["--planner-e2e"] : [])],
       },
     });
     // لا وميض أبيض: تظهر النافذة بعد أول رسم (ومهلة احتياطية)
@@ -199,6 +202,7 @@ if (!app.requestSingleInstanceLock()) {
       return { action: "deny" };
     });
     if (SHOT) void shoot(win);
+    if (E2E) void require("./e2e").run({ win, app, getStore, backupRoot, dir: E2E, step: E2E_STEP, safeStorage });
     win.on("closed", () => (win = null));
   };
 
@@ -210,7 +214,7 @@ if (!app.requestSingleInstanceLock()) {
   });
   app.whenReady().then(() => {
     protocol.handle("app", serve);
-    if (!SHOT) {
+    if (!SHOT && !E2E) {
       setTimeout(runBackup, 30 * 1000);
       setInterval(runBackup, 6 * 60 * 60 * 1000);
       app.on("before-quit", runBackup);

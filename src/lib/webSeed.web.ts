@@ -25,6 +25,9 @@ const seed = async () => {
   console.log(`[planner] patients=${useClinic.getState().patients.length}`);
 };
 
+// اختبار CI الشامل فقط: يكشف المتجر ليُدخل الاختبار مريضًا ويتحقق من بقائه
+if ((globalThis as any).planner?.e2e) (globalThis as any).__planner = { useClinic };
+
 let pending = 2;
 for (const store of [useClinic, useSettings]) {
   const p = store.persist;

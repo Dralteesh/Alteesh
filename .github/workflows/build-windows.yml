@@ -80,3 +80,52 @@ jobs:
           path: desktop/shots
           if-no-files-found: warn
           retention-days: 14
+
+      # اختبار شامل على ويندوز حقيقي: تشغيلان على مجلد بيانات واحد (بقاء البيانات، DPAPI، القفل، الاستعادة)
+      - name: E2E run 1 (fresh data)
+        continue-on-error: true
+        timeout-minutes: 8
+        shell: pwsh
+        run: |
+          $env:PLANNER_E2E_DIR = "$env:RUNNER_TEMP\planner-e2e"
+          $env:PLANNER_E2E_STEP = "1"
+          $p = Start-Process -FilePath "dist/win-unpacked/Planner.exe" -Wait -PassThru
+          Write-Host "exit code: $($p.ExitCode)"
+
+      - name: E2E run 2 (restart, same data)
+        continue-on-error: true
+        timeout-minutes: 8
+        shell: pwsh
+        run: |
+          $env:PLANNER_E2E_DIR = "$env:RUNNER_TEMP\planner-e2e"
+          $env:PLANNER_E2E_STEP = "2"
+          $p = Start-Process -FilePath "dist/win-unpacked/Planner.exe" -Wait -PassThru
+          Write-Host "exit code: $($p.ExitCode)"
+
+      - name: E2E results
+        if: always()
+        shell: pwsh
+        run: |
+          $out = "$env:RUNNER_TEMP\planner-e2e\e2e-out"
+          $failed = 0
+          foreach ($n in 1, 2) {
+            $f = "$out\e2e-$n.json"
+            if (-not (Test-Path $f)) { Write-Host "run ${n}: NO RESULT FILE"; $failed++; continue }
+            $j = Get-Content $f -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach ($r in $j.results) {
+              $mark = if ($r.ok) { "PASS" } else { "FAIL"; $failed++ }
+              Write-Host "[$n] $mark  $($r.name)  $(if (-not $r.ok) { $r.detail })"
+            }
+          }
+          New-Item -ItemType Directory -Force -Path "$PWD/e2e" | Out-Null
+          if (Test-Path $out) { Copy-Item "$out/*" "$PWD/e2e" -Recurse -Force }
+          if ($failed -gt 0) { Write-Host "E2E FAILED: $failed"; exit 1 } else { Write-Host "E2E OK" }
+
+      - name: Upload E2E
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Planner-E2E
+          path: desktop/e2e
+          if-no-files-found: warn
+          retention-days: 14

@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld("planner", {
   platform: process.platform,
   // وضع اللقطات الآلي (CI): يُعطّل قفل كلمة المرور
   shot: process.argv.includes("--planner-shot"),
+  e2e: process.argv.includes("--planner-e2e"),
   kv: { get: call("kv:get"), set: call("kv:set"), remove: call("kv:remove") },
   files: { save: call("files:save"), open: call("files:open"), printPdf: call("files:printPdf") },
   secret: { get: call("secret:get"), set: call("secret:set"), delete: call("secret:delete") },
