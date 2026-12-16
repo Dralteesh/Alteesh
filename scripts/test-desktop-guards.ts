@@ -102,6 +102,28 @@ const asyncDone = (async () => {
   ok("اختيار ملف: الإلغاء", (await Picker.getDocumentAsync({})).canceled === true);
   const pr = await Print.printToFileAsync({ html: "<p>x</p>" });
   ok("طباعة PDF: ملف يمكن قراءته", (await FS.readAsStringAsync(pr.uri, { encoding: "base64" })) === Buffer.from("%PDF-fake").toString("base64"));
+  // ===== المرحلة 5: قفل كلمة المرور =====
+  const Lock = req("./src/web/lockCore.js");
+  const { record, recoveryCode } = await Lock.createRecord("كلمة-سر-123");
+  ok("قفل: رمز الاسترداد بصيغة XXXX-XXXX-XXXX", /^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/.test(recoveryCode));
+  ok("قفل: كلمة المرور الصحيحة تفتح (ويدعم العربية)", (await Lock.verifyPassword(record, "كلمة-سر-123")) === true);
+  ok("قفل: الخاطئة ترفض", (await Lock.verifyPassword(record, "كلمة-سر-124")) === false && (await Lock.verifyPassword(record, "")) === false);
+  ok("قفل: رمز الاسترداد يعمل بأي حالة أحرف وبلا شرطات", (await Lock.verifyRecovery(record, recoveryCode.toLowerCase().replace(/-/g, " "))) === true && (await Lock.verifyRecovery(record, "AAAA-AAAA-AAAA")) === false);
+  ok("قفل: السجل لا يحوي كلمة المرور ولا الرمز", !JSON.stringify(record).includes("سر") && !JSON.stringify(record).includes(recoveryCode.replace(/-/g, "")));
+  const next = await Lock.withNewPassword(record, "جديدة-456");
+  ok("قفل: تغيير كلمة المرور يُبقي رمز الاسترداد صالحًا ويُبطل القديمة", (await Lock.verifyPassword(next, "جديدة-456")) && !(await Lock.verifyPassword(next, "كلمة-سر-123")) && (await Lock.verifyRecovery(next, recoveryCode)));
+  let short = false;
+  try { await Lock.createRecord("12345"); } catch { short = true; }
+  ok("قفل: كلمة مرور قصيرة (<6) مرفوضة", short && Lock.checkPassword("12345") !== null && Lock.checkPassword("123456") === null);
+  let t = 1000;
+  const lim = Lock.createLimiter(() => t);
+  for (let i = 0; i < 4; i++) lim.fail();
+  const free4 = lim.waitMs() === 0;
+  lim.fail();
+  const w5 = lim.waitMs();
+  t += 30000;
+  lim.fail();
+  ok("قفل: تأخير بعد 5 محاولات خاطئة (30ث ثم يتضاعف) ويُصفَّر عند النجاح", free4 && w5 === 30000 && lim.waitMs() === 60000 && (lim.ok(), lim.waitMs() === 0));
 })();
 const metroSrc = read("metro.config.js");
 ok("metro: البدائل الأربعة مفعّلة للويب فقط", ["expo-file-system/legacy", "expo-sharing", "expo-document-picker", "expo-print"].every((m) => metroSrc.includes(`"${m}"`)) && metroSrc.includes('platform === "web"'));

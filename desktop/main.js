@@ -130,15 +130,20 @@ if (!app.requestSingleInstanceLock()) {
       minWidth: 800,
       minHeight: 520,
       title: "Planner",
-      backgroundColor: "#ffffff",
+      backgroundColor: "#f4f4f4",
+      show: !!SHOT,
       autoHideMenuBar: true,
       webPreferences: {
         preload: path.join(__dirname, "preload.js"),
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,
+        additionalArguments: SHOT ? ["--planner-shot"] : [],
       },
     });
+    // لا وميض أبيض: تظهر النافذة بعد أول رسم (ومهلة احتياطية)
+    win.once("ready-to-show", () => win?.show());
+    setTimeout(() => win?.show(), 8000);
     Menu.setApplicationMenu(null);
     if (fs.existsSync(path.join(WEB, "index.html"))) win.loadURL("app://planner/clinic");
     else win.loadFile(path.join(__dirname, "index.html"));

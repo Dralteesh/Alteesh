@@ -5,6 +5,8 @@ const call = (ch) => (...a) => ipcRenderer.invoke(ch, ...a);
 contextBridge.exposeInMainWorld("planner", {
   versions: { electron: process.versions.electron, chrome: process.versions.chrome, node: process.versions.node },
   platform: process.platform,
+  // وضع اللقطات الآلي (CI): يُعطّل قفل كلمة المرور
+  shot: process.argv.includes("--planner-shot"),
   kv: { get: call("kv:get"), set: call("kv:set"), remove: call("kv:remove") },
   files: { save: call("files:save"), open: call("files:open"), printPdf: call("files:printPdf") },
   secret: { get: call("secret:get"), set: call("secret:set"), delete: call("secret:delete") },
