@@ -35,6 +35,12 @@ exports.run = async function run({ win, app, getStore, backupRoot, dir, step, sa
     wc.focus();
     await wc.insertText(s);
   };
+  // يفرّغ حقل الإدخال ويكتب فيه عبر DOM (يتحمّل ضياع التركيز بعد محاولة فاشلة) ثم يعيد القيمة الحالية للتحقق
+  const setField = async (value) => {
+    await wc.executeJavaScript(`(()=>{const el=document.querySelector('input');if(!el)return;el.focus();const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'');el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+    await wc.insertText(value);
+    return wc.executeJavaScript(`(document.querySelector('input')||{}).value`);
+  };
   const store = () => "globalThis.__planner.useClinic.getState()";
 
   wc.on("console-message", (...a) => {
@@ -101,10 +107,11 @@ exports.run = async function run({ win, app, getStore, backupRoot, dir, step, sa
       key("Enter");
       check("كلمة مرور خاطئة تُرفض برسالة", await waitFor(async () => (await text()).includes("غير صحيحة"), 15000));
       await shot("wrong");
-      wc.selectAll();
-      await type(PASS);
+      const typed = await setField(PASS);
       key("Enter");
-      check("كلمة المرور الصحيحة تفتح", await waitFor(async () => !(await text()).includes("Planner مقفل"), 15000));
+      const opened = await waitFor(async () => !(await text()).includes("Planner مقفل"), 15000);
+      if (!opened) await shot("right-failed");
+      check("كلمة المرور الصحيحة تفتح", opened, `قيمة الحقل قبل Enter: ${JSON.stringify(typed)}; النص: ${(await text()).replace(/\s+/g, " ").slice(0, 160)}`);
       await sleep(1500);
       await shot("unlocked");
       check("المريض المضاف قبل الإغلاق موجود", await wc.executeJavaScript(`${store()}.patients.some(p=>p.name===${JSON.stringify(PATIENT)})`));
