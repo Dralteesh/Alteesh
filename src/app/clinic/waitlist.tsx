@@ -31,6 +31,8 @@ import { useSettings } from "@/store/useSettings";
 import type { PartOfDay, WaitEntry } from "@/types/extras";
 import { useProcedures } from "@/hooks/useProcedures";
 import { NeedsList } from "@/components/clinic/NeedsList";
+import { NeedsTable } from "@/components/clinic/tables/NeedsTable";
+import { useWideTable } from "@/hooks/useWideTable";
 import { LinkApptsHint } from "@/components/clinic/LinkApptsHint";
 import { useNeeds } from "@/hooks/useNeeds";
 import { waText } from "@/lib/waText";
@@ -48,6 +50,7 @@ const STATUS_LABEL: Record<WaitEntry["status"], string> = {
 /** قائمة الانتظار: مرضى يريدون موعدًا أبكر. عند إلغاء موعد يقترح التطبيق من يناسبه الوقت. */
 function WaitlistClassic() {
   const procedures = useProcedures();
+  const asTable = useWideTable();
   useTheme();
   const router = useRouter();
   const green = TYPE_META.private.hex;
@@ -147,6 +150,8 @@ function WaitlistClassic() {
               actionLabel={rw ? "إضافة للانتظار" : undefined}
               onAction={rw ? () => { reset(); setOpen(true); } : undefined}
             />
+          ) : asTable ? (
+            <NeedsTable rows={needs} canWrite={rw} />
           ) : (
             <NeedsList rows={needs} />
           )}

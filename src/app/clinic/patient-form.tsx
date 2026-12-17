@@ -12,6 +12,7 @@ import { usePatientDraft } from "@/store/usePatientDraft";
 import { View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { AlertFlagPicker } from "@/components/clinic/AlertFlagPicker";
+import { MedHistoryPicker } from "@/components/clinic/MedHistoryPicker";
 import { DictateField } from "@/components/DictateField";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -192,6 +193,7 @@ function PatientFormScreen() {
           placeholder="حساسية، سكري، سيولة دم، حمل..."
           multiline
         />
+        <MedHistoryPicker text={alerts} onText={setAlerts} flags={flags} onFlags={setFlags} />
         <AlertFlagPicker value={flags} onChange={setFlags} />
         <Field label="وسوم (افصل بفاصلة)" value={tags} onChangeText={setTags} placeholder="VIP، تقويم، قلق من الإبر" />
         {known.length ? (

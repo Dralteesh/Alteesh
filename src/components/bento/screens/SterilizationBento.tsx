@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { FlatList, Share, View } from "react-native";
+import { FlatList, ScrollView, Share, View } from "react-native";
 import { DateField, TimeField } from "@/components/pickers";
 import { SterilMascot } from "@/components/clinic/SterilMascot";
 import { BBig, BBtn, BGrid, BListCard, BPill, BScreen, BSectionTitle, BSub, BTile, BTileHead, type BPillTone } from "@/components/bento/kit";
@@ -10,6 +10,8 @@ import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
 import { B, BS } from "@/design/bento";
 import { useRole } from "@/hooks/useRole";
+import { useWideTable } from "@/hooks/useWideTable";
+import { SterilTable } from "@/components/clinic/tables/SterilTable";
 import { useTheme } from "@/hooks/useTheme";
 import { addDays, fmtDateShort, pad, todayISO } from "@/lib/dates";
 import { parseAmount } from "@/lib/format";
@@ -29,6 +31,7 @@ const STATE: Record<string, { label: string; tone: BPillTone }> = {
 
 /** سجل التعقيم بشكل bento: حالة الجهاز والاختبار البيولوجي، الحمولات الصالحة، ودورات مجمّعة باليوم */
 export function SterilizationBento() {
+  const asTable = useWideTable();
   useTheme();
   const rw = useRole().can("clinic_sterilization", true);
   const cycles = useExtras((s) => s.sterilization);
@@ -211,6 +214,17 @@ export function SterilizationBento() {
       cta={rw ? { label: "+ دورة جديدة", onPress: openNew } : undefined}
       overlay={sheet}
     >
+      {asTable && grouped.length > 0 ? (
+        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 16, gap: 6 }}>
+          {header}
+          <SterilTable
+            rows={grouped.flatMap(([, r]) => r)}
+            today={today}
+            canWrite={rw}
+            onRemove={(c) => deleteWithUndo(useExtras, "sterilization", c.id, () => removeCycle(c.id), "حُذف سجل التعقيم")}
+          />
+        </ScrollView>
+      ) : (
       <FlatList
         data={grouped}
         keyExtractor={([d]) => d}
@@ -271,6 +285,7 @@ export function SterilizationBento() {
           </View>
         )}
       />
+      )}
     </BScreen>
   );
 }

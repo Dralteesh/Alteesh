@@ -13,7 +13,7 @@ const read = (p: string) => readFileSync(p, "utf8");
 
 // ===== الجداول =====
 const T = "src/components/clinic/tables/";
-for (const f of ["InvoicesTable", "LabTable", "ExpensesTable", "DebtorsTable", "FollowupTables"]) {
+for (const f of ["InvoicesTable", "LabTable", "ExpensesTable", "DebtorsTable", "FollowupTables", "InventoryTable", "NeedsTable", "SterilTable", "DrugsTable"]) {
   const s = read(`${T}${f}.tsx`);
   ok(`${f}: يستعمل DataTable وبلا DOM`, s.includes("<DataTable") && !/document\.|window\./.test(s));
 }
@@ -26,6 +26,13 @@ const uses: [string, string, string][] = [
   ["src/components/bento/screens/ExpensesBento.tsx", "<ExpensesTable", "المصاريف (bento)"],
   ["src/components/clinic/hub/MoneyTab.tsx", "<DebtorsTable", "المالية (كلاسيكي)"],
   ["src/components/bento/screens/MoneyTabBento.tsx", "<DebtorsTable", "المالية (bento)"],
+  ["src/app/clinic/inventory.tsx", "<InventoryTable", "المخزون (كلاسيكي)"],
+  ["src/components/bento/screens/InventoryBento.tsx", "<InventoryTable", "المخزون (bento)"],
+  ["src/app/clinic/waitlist.tsx", "<NeedsTable", "يحتاجون موعدًا (كلاسيكي)"],
+  ["src/components/bento/screens/WaitlistBento.tsx", "<NeedsTable", "يحتاجون موعدًا (bento)"],
+  ["src/app/clinic/drugs.tsx", "<DrugsTable", "دليل الأدوية (الشكلان)"],
+  ["src/app/clinic/sterilization.tsx", "<SterilTable", "التعقيم (كلاسيكي)"],
+  ["src/components/bento/screens/SterilizationBento.tsx", "<SterilTable", "التعقيم (bento)"],
 ];
 for (const [p, tag, name] of uses) {
   const s = read(p);

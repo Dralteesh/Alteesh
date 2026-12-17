@@ -15,6 +15,8 @@ import { Field, FieldRow } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { Sheet } from "@/components/ui/Sheet";
 import { useRole } from "@/hooks/useRole";
+import { useWideTable } from "@/hooks/useWideTable";
+import { InventoryTable } from "@/components/clinic/tables/InventoryTable";
 import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { useTheme } from "@/hooks/useTheme";
@@ -40,6 +42,7 @@ const state = (i: InventoryItem): { label: string; color: string; bg: string } =
 
 function InventoryClassic() {
   useTheme();
+  const asTable = useWideTable();
   const rw = useRole().can("clinic_inventory", true);
   const inventory = useClinic((s) => s.inventory);
   const moves = useClinic((s) => s.stockMoves);
@@ -146,6 +149,19 @@ function InventoryClassic() {
         />
       ) : shownItems.length === 0 ? (
         <EmptyState icon="checkmark-circle-outline" title="لا مواد تحتاج تزويدًا" actionLabel="عرض الكل" onAction={() => setOnlyLow(false)} />
+      ) : asTable ? (
+        <InventoryTable
+          rows={shownItems}
+          currency={currency}
+          canWrite={rw}
+          onEdit={openItem}
+          onMove={(i) => {
+            setMove(i);
+            setKind("out");
+            setAmount("");
+            setNote("");
+          }}
+        />
       ) : (
         shownItems.map((i) => {
           const st = state(i);

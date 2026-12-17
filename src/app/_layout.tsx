@@ -4,6 +4,7 @@ import "../../global.css";
 import { useEffect, useRef } from "react";
 import "@/lib/perf";
 import "@/lib/webSeed";
+import "@/lib/webAlert";
 import { Platform, View, useWindowDimensions } from "react-native";
 import { Stack, usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";

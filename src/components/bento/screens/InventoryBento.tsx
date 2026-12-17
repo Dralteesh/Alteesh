@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Alert, FlatList, View } from "react-native";
+import { Alert, FlatList, ScrollView, View } from "react-native";
 import { BBig, BBtn, BChip, BChipRow, BEmpty, BGrid, BListCard, BListRow, BScreen, BSectionTitle, BTile, BTileHead, type BPillTone } from "@/components/bento/kit";
 import { cardRowStyle } from "@/components/bento/screens/shared";
 import { Button } from "@/components/ui/Button";
@@ -9,6 +9,8 @@ import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
 import { B } from "@/design/bento";
 import { useRole } from "@/hooks/useRole";
+import { useWideTable } from "@/hooks/useWideTable";
+import { InventoryTable } from "@/components/clinic/tables/InventoryTable";
 import { useTheme } from "@/hooks/useTheme";
 import { parseNum } from "@/lib/dosage";
 import { fmtMoney } from "@/lib/format";
@@ -30,6 +32,7 @@ const stateOf = (i: InventoryItem): { label: string; tone: BPillTone } =>
 /** المخزون بشكل bento: أرقام النقص وحركات اليوم وقيمة المخزون، قائمة المواد، وآخر الحركات */
 export function InventoryBento() {
   useTheme();
+  const asTable = useWideTable();
   const rw = useRole().can("clinic_inventory", true);
   const inventory = useClinic((s) => s.inventory);
   const moves = useClinic((s) => s.stockMoves);
@@ -242,6 +245,24 @@ export function InventoryBento() {
       cta={rw ? { label: "+ مادة جديدة", onPress: () => openItem() } : undefined}
       overlay={sheets}
     >
+      {asTable && inventory.length > 0 && shownItems.length > 0 ? (
+        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 16 }}>
+          {header}
+          <InventoryTable
+            rows={shownItems}
+            currency={currency}
+            canWrite={rw}
+            onEdit={openItem}
+            onMove={(i) => {
+              setMove(i);
+              setKind("out");
+              setAmount("");
+              setNote("");
+            }}
+          />
+          {footer}
+        </ScrollView>
+      ) : (
       <FlatList
         data={inventory.length === 0 ? [] : shownItems}
         keyExtractor={(i) => i.id}
@@ -290,6 +311,7 @@ export function InventoryBento() {
           );
         }}
       />
+      )}
     </BScreen>
   );
 }

@@ -14,6 +14,8 @@ import { Field, FieldRow } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { Sheet } from "@/components/ui/Sheet";
 import { useRole } from "@/hooks/useRole";
+import { useWideTable } from "@/hooks/useWideTable";
+import { DrugsTable } from "@/components/clinic/tables/DrugsTable";
 import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { useTheme } from "@/hooks/useTheme";
@@ -27,6 +29,7 @@ import { B } from "@/design/bento";
 /** دليل الأدوية: الدواء + الجرعة + المرات + الشكل، ويولّد نص الجرعة للوصفة */
 export default function DrugsScreen() {
   useTheme();
+  const asTable = useWideTable();
   const bento = useClinicBento();
   const rw = useRole().can("clinic_drugs", true);
   const drugs = useClinic((s) => s.drugs);
@@ -76,7 +79,14 @@ export default function DrugsScreen() {
 
   return (
     <Screen title="دليل الأدوية" subtitle="للوصفات: اختر دواءً فتُملأ الجرعة تلقائيًا" back stats={[{ label: "الأدوية", value: drugs.length }, { label: "المفعّلة", value: drugs.filter((d) => d.active).length }]} overlay={rw ? <Fab onPress={() => open()} color={green} bottom={20} /> : undefined}>
-      {bento ? (
+      {asTable && drugs.length > 0 ? (
+        <DrugsTable
+          rows={drugs}
+          canWrite={rw}
+          onEdit={open}
+          onRemove={(d) => deleteWithUndo(useClinic, "drugs", d.id, () => removeDrug(d.id), "حُذف الدواء من الدليل")}
+        />
+      ) : bento ? (
         drugs.length === 0 ? (
           <BEmpty icon="pills" title="لا أدوية بعد" hint="اضغط + لإضافة أول دواء (مثلًا أموكسيسيلين 500 ملغ)" />
         ) : (

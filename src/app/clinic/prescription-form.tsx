@@ -9,6 +9,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { DateField } from "@/components/pickers";
 import { WarningLines } from "@/components/clinic/MedicalAlertBar";
+import { RxAssist } from "@/components/clinic/RxAssist";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
@@ -123,6 +124,7 @@ function PrescriptionFormClassic() {
     >
       <DateField label="التاريخ" value={date} onChange={(v) => v && setDate(v)} />
       <WarningLines lines={warnings} />
+      <RxAssist patient={patient} lines={lines} onLines={setLines} notes={notes} onNotes={setNotes} color={green} />
 
       {tpls.length > 0 ? (
         <FieldRow label="قوالبي (اضغط لإضافة أدويتها)">

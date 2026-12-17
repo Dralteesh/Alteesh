@@ -25,6 +25,8 @@ import { parseAmount } from "@/lib/format";
 import { LOAD_PRESETS, SPORE_EVERY_DAYS, activeSterileLoads, cycleExpiry, cycleState, logText, sporeStatus } from "@/lib/sterilization";
 import { useExtras } from "@/store/useExtras";
 import { useRole, withAccess } from "@/hooks/useRole";
+import { useWideTable } from "@/hooks/useWideTable";
+import { SterilTable } from "@/components/clinic/tables/SterilTable";
 
 const stateMeta = () =>
   ({
@@ -37,6 +39,7 @@ const stateMeta = () =>
 /** سجل التعقيم: دورات الأوتوكلاف والاختبار البيولوجي مع صلاحية الأدوات المعقّمة */
 function SterilizationClassic() {
   useTheme();
+  const asTable = useWideTable();
   const green = TYPE_META.private.hex;
   const rw = useRole().can("clinic_sterilization", true);
   const cycles = useExtras((s) => s.sterilization);
@@ -153,6 +156,15 @@ function SterilizationClassic() {
 
       {grouped.length === 0 ? (
         <EmptyState icon="flask-outline" title="لا سجلات" hint="سجّل أول دورة تعقيم" actionLabel={rw ? "تسجيل دورة" : undefined} onAction={rw ? openNew : undefined} />
+      ) : asTable ? (
+        <View className="mt-3">
+          <SterilTable
+            rows={grouped.flatMap(([, r]) => r)}
+            today={today}
+            canWrite={rw}
+            onRemove={(c) => deleteWithUndo(useExtras, "sterilization", c.id, () => removeCycle(c.id), "حُذف سجل التعقيم")}
+          />
+        </View>
       ) : (
         grouped.map(([d, rows]) => (
           <View key={d}>

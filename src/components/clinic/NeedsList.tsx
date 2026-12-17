@@ -14,7 +14,7 @@ import { whatsappLink } from "@/lib/phone";
 import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
 
-const KIND: Record<NeedRow["kind"], { label: string; hex: string }> = {
+export const KIND: Record<NeedRow["kind"], { label: string; hex: string }> = {
   plan: { label: "خطة علاج", get hex() { return Clr.teal; } },
   ortho: { label: "تقويم", get hex() { return Clr.purple; } },
   lab: { label: "مخبر", get hex() { return Clr.warn; } },
@@ -32,6 +32,16 @@ export function bookParams(r: NeedRow): Record<string, string> {
   return params;
 }
 
+/** رسالة واتساب «نودّ ترتيب موعدك»؛ وللمُدخل يدويًا تُعلَّم «تمت مراسلته». مشتركة بين القائمة والجدول */
+export function needsWhatsapp(r: NeedRow, clinicName: string | undefined, setWaitStatus: (id: string, s: "notified") => void): void {
+  if (!r.patient.phone) return;
+  if (r.waitId) setWaitStatus(r.waitId, "notified");
+  const what = `${r.procedure}${r.teeth.length ? ` (سن ${r.teeth.join("،")})` : ""}`;
+  Linking.openURL(
+    whatsappLink(r.patient.phone, `السلام عليكم ${r.patient.name}، نودّ ترتيب موعدك القادم: ${what}. متى يناسبك؟${clinicName ? ` — ${clinicName}` : ""}`),
+  );
+}
+
 /** قائمة صفوف «يحتاجون موعدًا»: احجز / واتساب / (إسقاط للمُدخل يدويًا) */
 export function NeedsList({ rows, compact }: { rows: NeedRow[]; compact?: boolean }) {
   const router = useRouter();
@@ -39,14 +49,7 @@ export function NeedsList({ rows, compact }: { rows: NeedRow[]; compact?: boolea
   const setWaitStatus = useExtras((s) => s.setWaitStatus);
   const green = TYPE_META.private.hex;
 
-  const whatsapp = (r: NeedRow) => {
-    if (!r.patient.phone) return;
-    if (r.waitId) setWaitStatus(r.waitId, "notified");
-    const what = `${r.procedure}${r.teeth.length ? ` (سن ${r.teeth.join("،")})` : ""}`;
-    Linking.openURL(
-      whatsappLink(r.patient.phone, `السلام عليكم ${r.patient.name}، نودّ ترتيب موعدك القادم: ${what}. متى يناسبك؟${clinicName ? ` — ${clinicName}` : ""}`),
-    );
-  };
+  const whatsapp = (r: NeedRow) => needsWhatsapp(r, clinicName, setWaitStatus);
 
   return (
     <View>

@@ -444,7 +444,7 @@ if (!app.requestSingleInstanceLock()) {
         },
       ]),
     );
-    if (fs.existsSync(path.join(WEB, "index.html"))) win.loadURL("app://planner/clinic");
+    if (fs.existsSync(path.join(WEB, "index.html"))) win.loadURL("app://planner/"); // الصفحة الرئيسية العامة (/)
     else win.loadFile(path.join(__dirname, "index.html"));
     // لا تنقّل خارج الصفحة المحلية: الروابط الخارجية تُفتح في المتصفح
     win.webContents.on("will-navigate", (e) => e.preventDefault());

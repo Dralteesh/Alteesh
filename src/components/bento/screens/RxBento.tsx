@@ -3,6 +3,7 @@ import { Alert, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { DateField } from "@/components/pickers";
 import { WarningLines } from "@/components/clinic/MedicalAlertBar";
+import { RxAssist } from "@/components/clinic/RxAssist";
 import { BBtn, BChip, BChipRow, BEmpty, BInput, BLabel, BScreen, BSub, BTile } from "@/components/bento/kit";
 import { Text } from "@/components/ui/Text";
 import { B } from "@/design/bento";
@@ -104,6 +105,7 @@ export function RxBento() {
     >
       <DateField label="التاريخ" value={date} onChange={(v) => v && setDate(v)} />
       <WarningLines lines={warnings} />
+      <RxAssist patient={patient} lines={lines} onLines={setLines} notes={notes} onNotes={setNotes} />
 
       {tpls.length > 0 ? (
         <View>

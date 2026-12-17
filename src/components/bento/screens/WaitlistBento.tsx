@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
-import { FlatList, Linking, View } from "react-native";
+import { FlatList, Linking, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { BActions, BBtn, BChip, BChipRow, BEmpty, BPill, BScreen, type BPillTone } from "@/components/bento/kit";
 import { cardRowStyle } from "@/components/bento/screens/shared";
 import { LinkApptsHint } from "@/components/clinic/LinkApptsHint";
 import { bookParams } from "@/components/clinic/NeedsList";
+import { NeedsTable } from "@/components/clinic/tables/NeedsTable";
+import { useWideTable } from "@/hooks/useWideTable";
 import { DictateField } from "@/components/DictateField";
 import { DateField, TimeField } from "@/components/pickers";
 import { Button } from "@/components/ui/Button";
@@ -72,6 +74,7 @@ export function WaitlistBento() {
   useTheme();
   const router = useRouter();
   const procedures = useProcedures();
+  const asTable = useWideTable();
   const rw = useRole().can("clinic_waitlist", true);
   const waitlist = useExtras((s) => s.waitlist);
   const addWait = useExtras((s) => s.addWait);
@@ -295,7 +298,12 @@ export function WaitlistBento() {
         </Sheet>
       }
     >
-      {tab === "need" ? (
+      {tab === "need" && asTable && needs.length > 0 ? (
+        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 16 }}>
+          {needHeader}
+          <NeedsTable rows={needs} canWrite={rw} />
+        </ScrollView>
+      ) : tab === "need" ? (
         <FlatList
           data={needs}
           keyExtractor={(r) => r.key}
