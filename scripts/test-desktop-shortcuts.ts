@@ -10,6 +10,8 @@ import {
   getScreenShortcuts, hasCtrlOrAlt, navAllowed, registerScreenShortcuts, screenEntries,
 } from "../src/lib/desktopNav";
 import { createSignal } from "../src/lib/desktopSignals";
+import { scrollToReveal, shownFor, stepIndex } from "../src/lib/listNav";
+import { PATH_TABLE } from "../src/lib/permissions";
 
 let failed = 0;
 const ok = (name: string, cond: boolean) => {
@@ -95,7 +97,7 @@ ok("بلا استعلام لا يظهر مريض", !flattenPalette(buildPalette(
   const s = buildPalette("احمد", { role: null, patients: ps });
   const pat = s.find((x) => x.title === "المرضى")?.entries ?? [];
   eq("«احمد» تجد أحمد (الهمزة) وتضع النشط قبل المنتهي", pat.map((e) => e.label), ["أحمد علي", "سارة أحمد", "احمد خالد"]);
-  eq("مسار المريض", [pat[0]?.href, pat[0]?.params], ["/clinic/patient/[id]", { id: "1" }]);
+  eq("مسار المريض: يُفتح في الشاشة المقسومة", [pat[0]?.href, pat[0]?.params], ["/clinic/patients", { id: "1" }]);
 }
 eq("البحث بالهاتف", buildPalette("791 234", { role: null, patients: ps }).find((x) => x.title === "المرضى")?.entries.map((e) => e.key), ["patient:1"]);
 eq("البحث برقم الملف", buildPalette("a-77", { role: null, patients: ps }).find((x) => x.title === "المرضى")?.entries.map((e) => e.label), ["سارة أحمد"]);
@@ -116,7 +118,7 @@ ok("كل عنصر شاشة في اللوحة يعرض اختصاره إن كان
 
 // ── العنصر النشط
 eq("لوحة العيادة حسب التبويب", [activeNavId("/clinic", "day"), activeNavId("/clinic", "patients"), activeNavId("/clinic", "money")], ["appts", "patients", "money"]);
-eq("ملف المريض ونموذجه ← المرضى", [activeNavId("/clinic/patient/abc", "day"), activeNavId("/clinic/patient-form", "day")], ["patients", "patients"]);
+eq("ملف المريض ونموذجه وشاشة المرضى ← المرضى", [activeNavId("/clinic/patient/abc", "day"), activeNavId("/clinic/patient-form", "day"), activeNavId("/clinic/patients", "day")], ["patients", "patients", "patients"]);
 eq("نموذج الموعد ← المواعيد", activeNavId("/clinic/appointment-form", "money"), "appts");
 eq("شاشات مباشرة", [activeNavId("/clinic/today", "day"), activeNavId("/clinic/waitlist", "day"), activeNavId("/clinic/settings", "day"), activeNavId("/clinic/invoices/", "day")], ["today", "needs", "settings", "invoices"]);
 eq("الرئيسية الكلاسيكية والمجهول ← لا شيء", [activeNavId("/", "day"), activeNavId("/clinic/nope", "day")], [null, null]);
@@ -128,6 +130,31 @@ ok("كل وجهة لها ملف شاشة", targets.every((n) => { const f = exis
 ok("معرّفات الوجهات فريدة", new Set(targets.map((n) => n.id)).size === targets.length);
 ok("تبويبات لوحة العيادة صالحة", targets.filter((n) => n.href === "/clinic").every((n) => ["day", "patients", "money"].includes(n.params?.tab ?? "")));
 ok("وجهات اللوحة لا تحتاج معاملات إلزامية (consents يحتاج مريضًا فليست فيها)", !targets.some((n) => n.href === "/clinic/consents"));
+
+
+// ── تنقّل القوائم (listNav)
+eq("stepIndex: توقف عند الطرفين بلا التفاف", [stepIndex(5, 4, 1), stepIndex(5, 0, -1), stepIndex(5, 2, 1), stepIndex(5, 2, -1)], [4, 0, 3, 1]);
+eq("stepIndex: بلا تحديد سابق ↓ أول، ↑ آخر", [stepIndex(5, -1, 1), stepIndex(5, -1, -1)], [0, 4]);
+eq("stepIndex: قائمة فارغة", stepIndex(0, -1, 1), -1);
+eq("shownFor: يمدّد دفعة العرض ليظهر الصف", [shownFor(10, 40, 40), shownFor(40, 40, 40), shownFor(95, 40, 40)], [40, 80, 120]);
+eq("scrollToReveal: ظاهر ← لا تمرير، فوق ← للأعلى، تحت ← للأسفل", [scrollToReveal(100, 64, 50, 400), scrollToReveal(20, 64, 100, 400), scrollToReveal(500, 64, 100, 400)], [null, 20, 164]);
+
+// ── المرضى: قائمة + تفاصيل
+ok("«المرضى» في الشريط تفتح الشاشة المقسومة", SIDEBAR.find((n) => n.id === "patients")?.href === "/clinic/patients");
+eq("PATH_TABLE يحجب شاشة المرضى المقسومة بجدول المرضى", PATH_TABLE["/clinic/patients"], "clinic_patients");
+{
+  const view = read("src/components/clinic/patient/PatientView.tsx");
+  const full = read("src/app/clinic/patient/[id].tsx");
+  const split = read("src/app/clinic/patients.tsx");
+  ok("شاشة المريض الكاملة غلاف رفيع على PatientView ومحروسة", full.includes("<PatientView id={id} />") && full.includes('withAccess(PatientScreen, "clinic_patients")') && full.split("\n").length < 20);
+  ok("الشاشة المقسومة تضمّن PatientView بوضع embedded وبمفتاح المريض (تصفير حالته عند التبديل)", split.includes("<PatientView key={selected}") && split.includes("embedded"));
+  ok("الوضع المضمَّن يخفي زر الرجوع ولا يستدعي router.back بعد الحذف", view.includes("back={!embedded}") && view.includes("if (embedded) onGone?.();"));
+  ok("لا مرجع لـuseLocalSearchParams داخل PatientView (المعرّف من الخصائص)", !view.includes("useLocalSearchParams"));
+  ok("الشاشة المقسومة تتراجع إلى شاشة كاملة حين تضيق النافذة", split.includes("SPLIT_MIN") && split.includes("router.replace"));
+  const pane = read("src/components/clinic/hub/PatientsPane.tsx");
+  ok("القائمة لا تحسب الأرصدة لمن لا يرى المال", pane.includes("if (!canPay) return m;"));
+  ok("القائمة تسجّل «/» والأسهم وCtrl+E كاختصارات شاشة", ["\"/\"", "\"Down\"", "\"Up\"", "Ctrl+E"].every((k) => pane.includes(k)));
+}
 
 // ── إشارات
 {

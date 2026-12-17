@@ -1,3 +1,11 @@
+# ويندوز دفعة ب: المرضى قائمة + تفاصيل في الشاشة نفسها
+
+- **ما تغيّر (ويندوز؛ الهاتف لا يتأثر):** شاشة جديدة `clinic/patients`: قائمة المرضى يمينًا وملف المريض يسارًا دون تنقّل. «المرضى» في الشريط الجانبي (`Ctrl+3`) ولوحة الأوامر تفتحها. في القائمة: بحث بالاسم/الهاتف/رقم الملف، مرشّحات الحالة، `↑↓` للتنقّل (حتى من داخل حقل البحث)، `/` للبحث، `Ctrl+E` لتعديل المحدَّد. النافذة الضيقة (أقل من 820px للمحتوى) تعود إلى قائمة ثم شاشة كاملة.
+- **إعادة هيكلة بلا تغيير سلوكي:** محتوى شاشة المريض كله انتقل إلى `PatientView` (وضع `embedded` يخفي زر الرجوع)، و`clinic/patient/[id].tsx` غلاف رفيع محروس بـ`withAccess(…, "clinic_patients")` (الحارس القديم كان استثناءً داخليًا). `test-patient-screen-inventory` صار يقرأ `PatientView.tsx`.
+- **الصلاحيات:** `PATH_TABLE["/clinic/patients"]`؛ الأرصدة في القائمة لا تُحسب لمن لا يرى المال (المساعد).
+- **ملفات جديدة:** `src/app/clinic/patients.tsx`, `src/components/clinic/hub/PatientsPane.tsx`, `src/components/clinic/patient/PatientView.tsx`, `src/lib/listNav.ts`. **معدَّلة:** `patient/[id].tsx`, `desktopNav.ts`, `permissions.ts`, `scripts/test-desktop-shortcuts.ts`, `scripts/test-patient-screen-inventory.ts`, `scripts/test-screen-guards.ts`.
+- **التحقق:** 80 فحصًا في `test-desktop-shortcuts` + نجاح `test-screen-guards` (33 شاشة) و`test-permissions` و`test-patient-screen-inventory`، وفحص صياغة للملفات الجديدة. 19 اختبارًا آخر يفشل هنا بالبيئة نفسها (top-level await) **وبالشكل نفسه على النسخة الأصلية**، فلا انحدار. **لم يُجرَّب بصريًا ولم يُشغَّل `tsc` كاملًا.**
+
 # واجهة ويندوز: شريط جانبي واختصارات ولوحة أوامر + عرض كامل (دفعة أ، خريطة في `DESKTOP-PLAN-AR.md`)
 
 - **ما أُضيف (ويندوز فقط، الأندرويد لا يتأثر):** شريط جانبي ثابت على اليمين (يُطوى بـ`Ctrl+B`)، ولوحة أوامر `Ctrl+K` تبحث في المرضى والشاشات والأوامر، واختصارات تنقّل `Ctrl+1…9` و`Ctrl+N` و`Ctrl+Shift+N` و`Ctrl+L` و`Ctrl+,`، وورقة اختصارات `Ctrl+/` أو `F1`، واختصارات اليوم في لوحة العيادة (`T` والأسهم).

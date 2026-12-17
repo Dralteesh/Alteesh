@@ -25,6 +25,7 @@ export function canAccess(role: ClinicRole | null | undefined, table: string, wr
 
 /** مسار شاشة ← الجدول الذي تعتمد عليه (لإخفاء الأدوات وحجب الشاشات) */
 export const PATH_TABLE: Record<string, string> = {
+  "/clinic/patients": "clinic_patients",
   "/clinic/ortho": "clinic_ortho_cases",
   "/clinic/perio": "clinic_perio_charts",
   "/clinic/exams": "clinic_dental_exams",

@@ -19,7 +19,6 @@ const INLINE: Record<string, string> = {
   "search": "بحث: يخفي المال عمّن لا يراه",
   "today": "اليوم: يخفي المال عمّن لا يراه",
   "patient-docs": "يرشّح الوثائق بـ can لكل نوع",
-  "patient/[id]": "ملف المريض: أقسامه تُخفى بـ can",
 };
 /** شاشات بلا بيانات عيادة */
 const NO_DATA: Record<string, string> = { procedures: "ترتيب قائمة إجراءات محلية في الإعدادات" };

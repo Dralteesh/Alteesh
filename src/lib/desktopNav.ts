@@ -30,7 +30,7 @@ export type NavItem = {
 export const SIDEBAR: NavItem[] = [
   { id: "today", label: "اليوم", icon: "today-outline", href: "/clinic/today", table: "clinic_appointments", keys: "كرسي وصول انهاء الزيارة" },
   { id: "appts", label: "المواعيد", icon: "calendar-outline", href: "/clinic", params: { tab: "day" }, table: "clinic_appointments", keys: "موعد جدول حجز" },
-  { id: "patients", label: "المرضى", icon: "people-outline", href: "/clinic", params: { tab: "patients" }, table: "clinic_patients", keys: "مريض ملفات قائمه" },
+  { id: "patients", label: "المرضى", icon: "people-outline", href: "/clinic/patients", table: "clinic_patients", keys: "مريض ملفات قائمه" },
   { id: "money", label: "المالية", icon: "wallet-outline", href: "/clinic", params: { tab: "money" }, table: "clinic_payments", keys: "ذمم دفعات ديون" },
   { id: "needs", label: "يحتاجون موعدًا", icon: "hourglass-outline", href: "/clinic/waitlist", table: "clinic_waitlist", keys: "انتظار استدعاء" },
   { id: "followups", label: "المتابعة", icon: "notifications-outline", href: "/clinic/followups", table: "clinic_patients", keys: "دوريه تذكير" },
@@ -273,7 +273,7 @@ export function buildPalette(query: string, ctx: PaletteContext): PaletteSection
         label: p.name,
         sub: p.phone || (p.fileNumber ? `ملف ${p.fileNumber}` : undefined),
         icon: "person-outline",
-        href: "/clinic/patient/[id]",
+        href: "/clinic/patients",
         params: { id: p.id },
       }));
     if (found.length) sections.push({ title: "المرضى", entries: found });

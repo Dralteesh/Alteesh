@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 
 const overview = readFileSync("src/components/clinic/patient/OverviewSection.tsx", "utf8");
-const screen = readFileSync("src/app/clinic/patient/[id].tsx", "utf8");
+const screen = readFileSync("src/components/clinic/patient/PatientView.tsx", "utf8");
 
 const inOverview = [
   "PatientStatusHeader", "PatientTypePanel", "احجز موعدًا لبنود الخطة", "المستحق", "المدفوع", "المتبقي",
