@@ -2,6 +2,7 @@
  * تحسينات الأداء (مئات المرضى) يجب ألا تغيّر النتائج: نقارن النسخ السريعة بتنفيذ ساذج مرجعي على بيانات الديمو.
  * npx --yes tsx scripts/test-perf-equivalence.ts
  */
+import { FLUSH_MAX_WAIT_MS, FLUSH_QUIET_MS, flushDelay } from "../src/lib/flushTiming";
 import { patientBalance } from "../src/lib/balances";
 import { lastVisit, lastVisitFrom, lastVisitIndex, recallCandidates } from "../src/lib/followups";
 import { computeNeeds } from "../src/lib/needs";
@@ -101,6 +102,13 @@ ok("مريض مجهول ← أصفار", JSON.stringify(patientBalance("nobody",
   const got = old ? Number(/^(\d+)/.exec(old.title)?.[1] ?? 1) : 0;
   ok(`ذمم قديمة: العدد يطابق المرجع (${want})`, got === (want === 1 ? 1 : want));
 }
+
+// توقيت تفريغ الحفظ المشفّر: هدوء ثم تفريغ، بسقف أقصى للانتظار
+ok("حفظ مؤجَّل: بلا تغيير معلّق ينتظر مدة الهدوء كاملة", flushDelay(5000, 0) === FLUSH_QUIET_MS);
+ok("حفظ مؤجَّل: كل تغيير جديد يؤجّل التفريغ مدة الهدوء كاملة", flushDelay(1000, 1000) === FLUSH_QUIET_MS && flushDelay(5000, 1000) === FLUSH_QUIET_MS);
+ok("حفظ مؤجَّل: قرب السقف الأقصى يقصر الانتظار", flushDelay(1000 + FLUSH_MAX_WAIT_MS - 200, 1000) === 200);
+ok("حفظ مؤجَّل: بعد السقف الأقصى يُفرَّغ فورًا ولا ينتظر أبدًا", flushDelay(1000 + FLUSH_MAX_WAIT_MS + 500, 1000) === 0);
+ok("حفظ مؤجَّل: الانتظار لا يتجاوز السقف حتى مع تعديل متواصل", (() => { let t = 1000; let at = t + flushDelay(t, 1000); while (t + 500 < at) { t += 500; at = t + flushDelay(t, 1000); } return at - 1000 <= FLUSH_MAX_WAIT_MS; })());
 
 if (failed) {
   console.log(`\n${failed} اختبار فشل`);

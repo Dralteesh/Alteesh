@@ -4,18 +4,20 @@ import * as SecureStore from "expo-secure-store";
 import { AppState } from "react-native";
 import { isSealed, open, seal, sealFast } from "@/lib/vault";
 import { kvGet, kvRemove, kvSet } from "@/lib/kvdb";
+import { flushDelay } from "@/lib/flushTiming";
+import { perfRecord } from "@/lib/perf";
 
 /**
  * تخزين مشفّر لبيانات المرضى على الهاتف.
  * - المفتاح الرئيسي عشوائي (32 بايت) ويُحفظ في Android Keystore عبر expo-secure-store، لا في AsyncStorage.
  * - القيم تُكتب مشفّرة (enc2:... XChaCha20-Poly1305؛ وتُقرأ enc1 القديمة وتُعاد كتابتها enc2). القيم القديمة غير المشفّرة تُقرأ كما هي ثم يُعاد حفظها مشفّرة تلقائيًا.
- * - الكتابات تُجمَّع نحو 200ms لتخفيف كلفة التشفير، وتُفرَّغ فورًا عند خروج التطبيق للخلفية.
+ * - الكتابات تُؤجَّل حتى يهدأ المستخدم لحظة (نحو 1.2ث بلا تغيير، وبحدّ أقصى 8ث) ثم تُسلسَل وتُشفَّر مرة واحدة،
+ *   وتُفرَّغ فورًا عند خروج التطبيق للخلفية. كان التسلسل يتم عند كل تغيير والتشفير بعد 200ms من أول تغيير، فيجمّد الواجهة أثناء الاستعمال.
  * - الحاوية الفعلية SQLite (kvdb.ts) بلا سقف AsyncStorage. القيم القديمة في AsyncStorage تُقرأ عند غياب القيمة في SQLite،
  *   وتُحذف بعد التحقق من أن النسخة في SQLite قُرئت مطابقة. وعند تعذّر SQLite نعود إلى AsyncStorage كما كان.
  * - إن تعذّر فك التشفير لا نفقد شيئًا: نُبقي نسخة الملف الخام في المفتاح `.unreadable` قبل أن يُكتب شيء جديد.
  */
 const KEY_NAME = "dp.vault.master.v1";
-const FLUSH_MS = 200;
 
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 
@@ -31,7 +33,11 @@ async function getMaster(create: boolean): Promise<string | null> {
   return (masterCache = m);
 }
 
-const pending = new Map<string, string>();
+/** نص جاهز، أو دالة تسلسل متأخر (تُنفَّذ عند التفريغ لا عند كل تغيير في المتجر) */
+type Pending = string | (() => string);
+const resolvePending = (v: Pending): string => (typeof v === "function" ? v() : v);
+const pending = new Map<string, Pending>();
+let firstPendingAt = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let chain: Promise<void> = Promise.resolve();
 
@@ -61,6 +67,8 @@ async function writeRaw(key: string, out: string): Promise<void> {
 }
 
 async function writeOne(key: string, value: string) {
+  const t0 = Date.now();
+  let tSeal = t0;
   let out = value;
   try {
     const m = await getMaster(true);
@@ -77,7 +85,11 @@ async function writeOne(key: string, value: string) {
     // لا نخسر البيانات إن تعذّر Keystore على جهاز غريب: نكتب كما كان قبل التشفير ونعيد المحاولة لاحقًا في الكتابة التالية
     console.warn("secureStore: encryption unavailable, writing plain", (e as Error)?.message);
   }
+  tSeal = Date.now();
   await writeRaw(key, out);
+  const t2 = Date.now();
+  // نسجّل فقط ما يستغرق مدة محسوسة، حتى لا تغرق قائمة القياس
+  if (t2 - t0 >= 50) perfRecord(`حفظ مشفّر ${key}`, t2 - t0, `${Math.round(value.length / 1024)}ك • تشفير ${tSeal - t0}ms • كتابة ${t2 - tSeal}ms`);
 }
 
 function flush(): Promise<void> {
@@ -85,12 +97,17 @@ function flush(): Promise<void> {
     clearTimeout(timer);
     timer = null;
   }
+  firstPendingAt = 0;
   chain = chain.then(async () => {
     const entries = Array.from(pending.entries());
     for (const [k, v] of entries) {
       // قد تُحدَّث القيمة أثناء الانتظار؛ نكتب الأحدث ونحذف من الطابور فقط إن لم تتغيّر
       try {
-        await writeOne(k, v);
+        const s0 = Date.now();
+        const text = resolvePending(v);
+        const sMs = Date.now() - s0;
+        if (sMs >= 30) perfRecord(`تسلسل ${k}`, sMs, `${Math.round(text.length / 1024)}ك`);
+        await writeOne(k, text);
         if (pending.get(k) === v) pending.delete(k);
       } catch (e) {
         console.warn("secureStore: write failed", k, (e as Error)?.message);
@@ -102,7 +119,10 @@ function flush(): Promise<void> {
 }
 
 function schedule() {
-  if (!timer) timer = setTimeout(() => void flush(), FLUSH_MS);
+  const now = Date.now();
+  if (!firstPendingAt) firstPendingAt = now;
+  if (timer) clearTimeout(timer);
+  timer = setTimeout(() => void flush(), flushDelay(now, firstPendingAt));
 }
 
 let hooked = false;
@@ -131,7 +151,7 @@ export const secureStateStorage = {
   getItem: async (key: string): Promise<string | null> => {
     hook();
     const queued = pending.get(key);
-    if (queued !== undefined) return queued;
+    if (queued !== undefined) return resolvePending(queued);
     const raw = await readRaw(key);
     if (raw == null) return null;
     if (!isSealed(raw)) {
@@ -143,8 +163,10 @@ export const secureStateStorage = {
     try {
       const m = await getMaster(false);
       if (!m) throw new Error("no key");
+      const d0 = Date.now();
       const plain = open(raw, m);
       if (!plain) throw new Error("empty");
+      if (Date.now() - d0 >= 50) perfRecord(`فك تشفير ${key}`, Date.now() - d0, `${Math.round(plain.length / 1024)}ك`);
       return plain;
     } catch (e) {
       console.warn("secureStore: unreadable", key, (e as Error)?.message);
@@ -155,6 +177,12 @@ export const secureStateStorage = {
   setItem: (key: string, value: string): void => {
     hook();
     pending.set(key, value);
+    schedule();
+  },
+  /** كـ setItem لكن النص يُنتَج عند التفريغ لا الآن (انظر storage.ts) */
+  setItemLazy: (key: string, make: () => string): void => {
+    hook();
+    pending.set(key, make);
     schedule();
   },
   removeItem: async (key: string): Promise<void> => {

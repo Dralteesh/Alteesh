@@ -3,7 +3,7 @@ import { Pressable } from "@/components/ui/Press";
 import { Logo } from "@/components/Logo";
 import { useTheme } from "@/hooks/useTheme";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -35,7 +35,7 @@ import { DayTab } from "@/components/clinic/hub/DayTab";
 import { PatientsTab } from "@/components/clinic/hub/PatientsTab";
 import { MoneyTab } from "@/components/clinic/hub/MoneyTab";
 import { usePatientList } from "@/components/clinic/hub/usePatientList";
-import { usePerfMount } from "@/lib/perf";
+import { perfRecord, usePerfMount } from "@/lib/perf";
 
 type Tab = "day" | "patients" | "money";
 
@@ -73,6 +73,18 @@ export default function ClinicScreen() {
   useEffect(() => {
     if (params.tab === "day" || params.tab === "patients" || params.tab === "money") setTab(params.tab);
   }, [params.tab, params.t]);
+  // قياس زمن التبديل بين التبويبات (حتى اكتمال العرض) يظهر في «قياس الأداء»
+  const tabT0 = useRef(0);
+  const changeTab = useCallback((t: Tab) => {
+    tabT0.current = Date.now();
+    setTab(t);
+  }, []);
+  useEffect(() => {
+    if (tabT0.current) {
+      perfRecord(`تبديل التبويب → ${tab}`, Date.now() - tabT0.current);
+      tabT0.current = 0;
+    }
+  }, [tab]);
   const [date, setDate] = useState(toISO(new Date()));
   const [fabOpen, setFabOpen] = useState(false);
   // تسجيل دفعة سريعة من صف الذمة (MoneyAddSheet بوضع «دفعة» ومريض محدّد)
@@ -219,7 +231,7 @@ export default function ClinicScreen() {
 
       <Segmented
         value={tab}
-        onChange={setTab}
+        onChange={changeTab}
         options={tabOptions}
       />
 
