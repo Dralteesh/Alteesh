@@ -4,7 +4,7 @@ import "../../global.css";
 import { useEffect, useRef } from "react";
 import "@/lib/perf";
 import "@/lib/webSeed";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { Stack, usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as Notifications from "expo-notifications";
@@ -20,6 +20,7 @@ import {
 import { AppSync } from "@/components/AppSync";
 import { ThemeRoot } from "@/components/ThemeRoot";
 import { LockGate } from "@/components/LockGate";
+import { DesktopShell } from "@/components/desktop/DesktopShell";
 import { ScreenGuard } from "@/components/ScreenGuard";
 import { CloudSync } from "@/components/CloudSync";
 import { SkullSplash } from "@/components/brand/SkullSplash";
@@ -54,6 +55,8 @@ SplashScreen.preventAutoHideAsync();
 
 // يجب أن يُنفَّذ قبل أول رسم للواجهة
 const RTL_OK = setupRTL();
+// ويندوز (الويب): المحتوى يملأ النافذة كلها بلا سقف عرض، ويحيط به الشريط الجانبي (DesktopShell)
+const WIDE = Platform.OS === "web";
 const CLASSIC_DEFAULT_KEY = "dp.ui.classic-default.v1";
 const ONBOARD_OFFER_KEY = "dp.onboard.offer.v1";
 
@@ -178,15 +181,17 @@ export default function RootLayout() {
       <AppSync />
       <CloudSync />
       <BatteryGuard />
-      {/* غلاف التجاوب: على الشاشات العريضة (آيباد/أفقي) يوسَّط المحتوى بعرض أقصى بدل التمدد */}
-      <View style={{ flex: 1, alignItems: "center", backgroundColor: planner ? "#EAF3FC" : Clr.page }}>
-        <View style={{ flex: 1, width: "100%", maxWidth: planner ? 1280 : 880 }}>
-          <Stack screenOptions={{ headerShown: false, animation: reduceMotion ? "none" : "default", contentStyle: { backgroundColor: planner ? "#EAF3FC" : Clr.page } }}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
-            <Stack.Screen name="ringing" options={{ presentation: "fullScreenModal", gestureEnabled: false }} />
-          </Stack>
-        </View>
+      {/* غلاف التجاوب: على الشاشات العريضة غير ويندوز (آيباد/أفقي) يوسَّط المحتوى بعرض أقصى؛ وفي ويندوز يملأ النافذة */}
+      <View style={{ flex: 1, alignItems: WIDE ? "stretch" : "center", backgroundColor: planner ? "#EAF3FC" : Clr.page }}>
+        <DesktopShell>
+          <View style={{ flex: 1, width: "100%", maxWidth: WIDE ? undefined : planner ? 1280 : 880 }}>
+            <Stack screenOptions={{ headerShown: false, animation: reduceMotion ? "none" : "default", contentStyle: { backgroundColor: planner ? "#EAF3FC" : Clr.page } }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
+              <Stack.Screen name="ringing" options={{ presentation: "fullScreenModal", gestureEnabled: false }} />
+            </Stack>
+          </View>
+        </DesktopShell>
       </View>
       {!RTL_OK && (
         <View

@@ -1,0 +1,179 @@
+/**
+ * اختصارات ويندوز والشريط الجانبي ولوحة الأوامر (منطق نقي) + حرّاس المصدر.
+ * npx --yes tsx scripts/test-desktop-shortcuts.ts
+ */
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import {
+  GLOBAL_SHORTCUTS, MORE_SCREENS, PALETTE_PATIENT_LIMIT, SETTINGS, SIDEBAR,
+  activeNavId, buildPalette, codeToKey, eventToSpec, findGlobal, findScreenShortcut, flattenPalette,
+  getScreenShortcuts, hasCtrlOrAlt, navAllowed, registerScreenShortcuts, screenEntries,
+} from "../src/lib/desktopNav";
+import { createSignal } from "../src/lib/desktopSignals";
+
+let failed = 0;
+const ok = (name: string, cond: boolean) => {
+  if (!cond) failed++;
+  console.log(`${cond ? "✓" : "✗"} ${name}`);
+};
+const eq = (name: string, got: unknown, want: unknown) => {
+  const same = JSON.stringify(got) === JSON.stringify(want);
+  if (!same) failed++;
+  console.log(`${same ? "✓" : "✗"} ${name}${same ? "" : `\n    got:  ${JSON.stringify(got)}\n    want: ${JSON.stringify(want)}`}`);
+};
+const read = (p: string) => readFileSync(p, "utf8");
+const ev = (code: string, m: Partial<{ ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }> = {}) => ({
+  code, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...m,
+});
+
+// ── الاختصارات العامة
+const allSpecs = GLOBAL_SHORTCUTS.flatMap((d) => [d.spec, ...(d.alt ?? [])]);
+ok("كل الاختصارات فريدة", new Set(allSpecs).size === allSpecs.length);
+ok("لا Alt في أي اختصار عام (Alt وحدها تفتح قائمة Planner)", !allSpecs.some((s) => /(^|\+)Alt\+/.test(s)));
+ok("كل اختصار عام يبدأ بـCtrl أو هو F1", allSpecs.every((s) => s.startsWith("Ctrl+") || s === "F1"));
+eq("Ctrl+1…9 تطابق أول تسعة عناصر في الشريط بالترتيب",
+  GLOBAL_SHORTCUTS.filter((d) => /^nav:/.test(d.id) && /^Ctrl\+[1-9]$/.test(d.spec)).map((d) => [d.spec, d.id.slice(4)]),
+  SIDEBAR.slice(0, 9).map((n, i) => [`Ctrl+${i + 1}`, n.id]));
+eq("الإعدادات Ctrl+,", findGlobal("Ctrl+,")?.id, "nav:settings");
+eq("Ctrl+/ و F1 كلاهما يعرض الاختصارات", [findGlobal("Ctrl+/")?.id, findGlobal("F1")?.id], ["help", "help"]);
+ok("عناصر الشريط ≤ 9 (لكل واحد رقم)", SIDEBAR.length <= 9);
+
+// ── المطابقة بمفتاح الجهاز (الكيبورد العربي)
+eq("Ctrl+K بالكيبورد العربي (الحرف ل لكن الرمز KeyK)", eventToSpec(ev("KeyK", { ctrlKey: true })), "Ctrl+K");
+eq("Ctrl+1 من الأرقام العلوية ومن لوحة الأرقام", [eventToSpec(ev("Digit1", { ctrlKey: true })), eventToSpec(ev("Numpad1", { ctrlKey: true }))], ["Ctrl+1", "Ctrl+1"]);
+eq("Ctrl+Shift+N", eventToSpec(ev("KeyN", { ctrlKey: true, shiftKey: true })), "Ctrl+Shift+N");
+eq("Cmd يُعامَل كـCtrl", eventToSpec(ev("KeyL", { metaKey: true })), "Ctrl+L");
+eq("رموز الترقيم: , / [", [codeToKey("Comma"), codeToKey("Slash"), codeToKey("BracketLeft")], [",", "/", "["]);
+eq("Esc والأسهم وEnter", [codeToKey("Escape"), codeToKey("ArrowRight"), codeToKey("ArrowLeft"), codeToKey("NumpadEnter")], ["Esc", "Right", "Left", "Enter"]);
+eq("Alt+K يبقى Alt (ويُرفض في السجل)", eventToSpec(ev("KeyK", { altKey: true })), "Alt+K");
+eq("مفتاح تعديل وحده ← null", [eventToSpec(ev("ShiftLeft", { shiftKey: true })), eventToSpec(ev("ControlLeft", { ctrlKey: true }))], [null, null]);
+eq("F1 بلا تعديل", eventToSpec(ev("F1")), "F1");
+ok("hasCtrlOrAlt", hasCtrlOrAlt("Ctrl+K") && !hasCtrlOrAlt("T") && !hasCtrlOrAlt("Right"));
+
+// ── سجل اختصارات الشاشة
+const ran: string[] = [];
+const off1 = registerScreenShortcuts([
+  { spec: "T", label: "اليوم", run: () => ran.push("T1") },
+  { spec: "Ctrl+K", label: "تجاوز", run: () => ran.push("K") },
+  { spec: "Alt+X", label: "Alt", run: () => ran.push("X") },
+]);
+ok("اختصار الشاشة يُسجَّل", findScreenShortcut("T") !== undefined);
+ok("الشاشة لا تتجاوز اختصارًا عامًّا", findScreenShortcut("Ctrl+K") === undefined);
+ok("الشاشة لا تسجّل Alt", findScreenShortcut("Alt+X") === undefined);
+const off2 = registerScreenShortcuts([{ spec: "T", label: "اليوم (فوق)", run: () => ran.push("T2") }]);
+findScreenShortcut("T")?.run();
+eq("آخر شاشة مسجَّلة هي الأعلى", ran, ["T2"]);
+off2();
+findScreenShortcut("T")?.run();
+eq("بعد سحبها تعود السابقة", ran, ["T2", "T1"]);
+off1();
+eq("بعد السحب لا بقايا", getScreenShortcuts().length, 0);
+
+// ── الصلاحيات
+const ids = (r: Parameters<typeof navAllowed>[1]) => SIDEBAR.filter((n) => navAllowed(n, r)).map((n) => n.id);
+eq("وضع محلي (بلا دور): كل الشريط", ids(null), SIDEBAR.map((n) => n.id));
+ok("المساعد لا يرى المالية ولا الفواتير ولا التقارير", !["money", "invoices", "reports"].some((x) => ids("assistant").includes(x)));
+ok("المساعد يرى اليوم والمرضى والمخبر", ["today", "patients", "lab"].every((x) => ids("assistant").includes(x)));
+ok("السكرتير يرى المالية والفواتير", ["money", "invoices"].every((x) => ids("secretary").includes(x)));
+ok("الإحصاءات والربح للمالك والطبيب فقط", ["insights", "profit"].every((id) => {
+  const hasIn = (r: "owner" | "doctor" | "secretary" | "assistant") => screenEntries(r).some((e) => e.key === `screen:${id}`);
+  return hasIn("owner") && hasIn("doctor") && !hasIn("secretary") && !hasIn("assistant");
+}));
+ok("الإعدادات تظهر للمالك", navAllowed(SETTINGS, "owner"));
+
+// ── لوحة الأوامر
+const ps = [
+  { id: "1", name: "أحمد علي", phone: "0791234567", status: "active" },
+  { id: "2", name: "احمد خالد", status: "finished" },
+  { id: "3", name: "سارة أحمد", status: "active", fileNumber: "A-77" },
+  { id: "4", name: "منى", phone: "0780000000", status: "active" },
+];
+const titles = (q: string, role: Parameters<typeof navAllowed>[1] = null, patients = ps) => buildPalette(q, { role, patients }).map((s) => s.title);
+eq("بلا استعلام: أوامر وشاشات فقط، ولا أسماء مرضى", titles(""), ["أوامر", "الشاشات"]);
+ok("بلا استعلام لا يظهر مريض", !flattenPalette(buildPalette("", { role: null, patients: ps })).some((e) => e.kind === "patient"));
+{
+  const s = buildPalette("احمد", { role: null, patients: ps });
+  const pat = s.find((x) => x.title === "المرضى")?.entries ?? [];
+  eq("«احمد» تجد أحمد (الهمزة) وتضع النشط قبل المنتهي", pat.map((e) => e.label), ["أحمد علي", "سارة أحمد", "احمد خالد"]);
+  eq("مسار المريض", [pat[0]?.href, pat[0]?.params], ["/clinic/patient/[id]", { id: "1" }]);
+}
+eq("البحث بالهاتف", buildPalette("791 234", { role: null, patients: ps }).find((x) => x.title === "المرضى")?.entries.map((e) => e.key), ["patient:1"]);
+eq("البحث برقم الملف", buildPalette("a-77", { role: null, patients: ps }).find((x) => x.title === "المرضى")?.entries.map((e) => e.label), ["سارة أحمد"]);
+ok("«موعد» تجد أمر الموعد الجديد وشاشة المواعيد",
+  (() => { const f = flattenPalette(buildPalette("موعد", { role: null, patients: [] })); return f.some((e) => e.action === "new-appt") && f.some((e) => e.key === "screen:appts"); })());
+ok("«احجز» (كلمة مفتاحية) تجد الموعد الجديد", flattenPalette(buildPalette("إحجز", { role: null, patients: [] })).some((e) => e.action === "new-appt"));
+ok("«المخبر» تجد شاشة المخبر أولًا", flattenPalette(buildPalette("المخبر", { role: null, patients: [] }))[0]?.key === "screen:lab");
+ok("كل الكلمات لازمة: «مريض زرافة» لا نتيجة", buildPalette("مريض زرافة", { role: null, patients: [] }).length === 0);
+eq("استعلام بلا مطابقة", buildPalette("ططططط", { role: null, patients: ps }), []);
+{
+  const many = Array.from({ length: 30 }, (_, i) => ({ id: `p${i}`, name: `سامر ${i}`, status: "active" }));
+  eq("المرضى محدودون بثمانية", buildPalette("سامر", { role: null, patients: many }).find((x) => x.title === "المرضى")?.entries.length, PALETTE_PATIENT_LIMIT);
+}
+ok("المساعد لا يرى أمر «مريض جديد» (قراءة فقط)", !flattenPalette(buildPalette("", { role: "assistant", patients: [] })).some((e) => e.action === "new-patient"));
+ok("المساعد لا يجد شاشة المالية في اللوحة", !flattenPalette(buildPalette("المالية", { role: "assistant", patients: [] })).some((e) => e.key === "screen:money"));
+ok("الأوامر العامة (قفل/اختصارات) متاحة لكل دور", ["lock", "help"].every((a) => flattenPalette(buildPalette("", { role: "assistant", patients: [] })).some((e) => e.action === a)));
+ok("كل عنصر شاشة في اللوحة يعرض اختصاره إن كان له", screenEntries(null).find((e) => e.key === "screen:today")?.spec === "Ctrl+1");
+
+// ── العنصر النشط
+eq("لوحة العيادة حسب التبويب", [activeNavId("/clinic", "day"), activeNavId("/clinic", "patients"), activeNavId("/clinic", "money")], ["appts", "patients", "money"]);
+eq("ملف المريض ونموذجه ← المرضى", [activeNavId("/clinic/patient/abc", "day"), activeNavId("/clinic/patient-form", "day")], ["patients", "patients"]);
+eq("نموذج الموعد ← المواعيد", activeNavId("/clinic/appointment-form", "money"), "appts");
+eq("شاشات مباشرة", [activeNavId("/clinic/today", "day"), activeNavId("/clinic/waitlist", "day"), activeNavId("/clinic/settings", "day"), activeNavId("/clinic/invoices/", "day")], ["today", "needs", "settings", "invoices"]);
+eq("الرئيسية الكلاسيكية والمجهول ← لا شيء", [activeNavId("/", "day"), activeNavId("/clinic/nope", "day")], [null, null]);
+
+// ── كل وجهة موجودة فعلًا في التطبيق
+const screenFile = (href: string) => (href === "/clinic" ? "src/app/(tabs)/clinic.tsx" : `src/app${href}.tsx`);
+const targets = [...SIDEBAR, SETTINGS, ...MORE_SCREENS];
+ok("كل وجهة لها ملف شاشة", targets.every((n) => { const f = existsSync(screenFile(n.href)); if (!f) console.log("   مفقود:", n.href); return f; }));
+ok("معرّفات الوجهات فريدة", new Set(targets.map((n) => n.id)).size === targets.length);
+ok("تبويبات لوحة العيادة صالحة", targets.filter((n) => n.href === "/clinic").every((n) => ["day", "patients", "money"].includes(n.params?.tab ?? "")));
+ok("وجهات اللوحة لا تحتاج معاملات إلزامية (consents يحتاج مريضًا فليست فيها)", !targets.some((n) => n.href === "/clinic/consents"));
+
+// ── إشارات
+{
+  const s = createSignal(1);
+  let n = 0;
+  const off = s.subscribe(() => n++);
+  s.set(1);
+  s.set(2);
+  off();
+  s.set(3);
+  eq("الإشارة: لا إشعار لنفس القيمة، ولا بعد الإلغاء", [n, s.get()], [1, 3]);
+}
+
+// ── حرّاس المصدر
+const shell = read("src/components/desktop/DesktopShell.web.tsx");
+ok("الغلاف يتجاهل المفاتيح أثناء القفل", shell.includes("lockedSignal.get()"));
+ok("الغلاف يغلق اللوحات عند القفل", /if \(locked\) setOverlay\(null\)/.test(shell));
+ok("الغلاف يربط الاختصارات بمفتاح الجهاز لا بالحرف", shell.includes("eventToSpec(e)") && !/e\.key\b/.test(shell));
+ok("الغلاف يتجاهل IME (الكتابة العربية بمحرر إدخال)", shell.includes("e.isComposing"));
+const lock = read("src/components/LockGate.web.tsx");
+ok("LockGate يُبلغ حالة القفل ويستجيب لطلب القفل", lock.includes("lockedSignal.set(mode !== \"open\")") && lock.includes("lockRequestSignal.subscribe"));
+const root = read("src/app/_layout.tsx");
+ok("الجذر: لا سقف عرض على ويندوز", root.includes('maxWidth: WIDE ? undefined') && root.includes('Platform.OS === "web"'));
+ok("الجذر يلفّ الـStack بـDesktopShell", /<DesktopShell>[\s\S]*<Stack[\s\S]*<\/DesktopShell>/.test(root));
+ok("bento: السقف 560 للهاتف وبلا سقف على الويب", /maxW: \(typeof document !== "undefined" \? \d{5,} : 560\)/.test(read("src/design/bento.ts")));
+ok("الغلاف الأصلي (الهاتف) يمرّر الأبناء فقط", !/document|expo-router/.test(read("src/components/desktop/DesktopShell.tsx")));
+{
+  // لا يستورد أحد مكوّنات desktop غير الغلاف، فلا يصل كود DOM إلى بناء الأندرويد
+  const bad: string[] = [];
+  const walk = (d: string) => {
+    for (const f of readdirSync(d)) {
+      const p = join(d, f);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (/\.(tsx?|js)$/.test(f) && !p.includes("src/components/desktop/")) {
+        for (const m of read(p).matchAll(/@\/components\/desktop\/(\w+)/g)) if (m[1] !== "DesktopShell") bad.push(`${p} → ${m[1]}`);
+      }
+    }
+  };
+  walk("src");
+  ok("خارج مجلد desktop لا يُستورد إلا DesktopShell", bad.length === 0);
+  if (bad.length) console.log(bad.join("\n"));
+}
+ok("لا AsyncStorage مباشر في مكوّنات desktop", !/AsyncStorage|async-storage/.test(["DesktopShell.web", "Sidebar", "CommandPalette", "ShortcutsSheet"].map((f) => read(`src/components/desktop/${f}.tsx`)).join("\n")));
+
+if (failed) {
+  console.log(`\n${failed} فشل`);
+  process.exit(1);
+}
+console.log("\nكل الفحوص نجحت");

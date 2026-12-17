@@ -1,0 +1,203 @@
+// غلاف ويندوز: شريط جانبي ثابت + اختصارات لوحة المفاتيح + لوحة الأوامر. يلفّ الـStack في _layout.tsx.
+// الهاتف يستعمل DesktopShell.tsx (يمرّر الأبناء فقط). القفل يغطي كل شيء، وأثناءه لا اختصارات ولا لوحة.
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { View, useWindowDimensions } from "react-native";
+import { usePathname, useRouter } from "expo-router";
+import { CommandPalette } from "@/components/desktop/CommandPalette";
+import { ShortcutsSheet } from "@/components/desktop/ShortcutsSheet";
+import { Sidebar } from "@/components/desktop/Sidebar";
+import { useRole } from "@/hooks/useRole";
+import { hubTabSignal, lockedSignal, requestLock } from "@/lib/desktopSignals";
+import {
+  GLOBAL_SHORTCUTS,
+  SETTINGS,
+  SIDEBAR,
+  activeNavId,
+  eventToSpec,
+  findGlobal,
+  findScreenShortcut,
+  hasCtrlOrAlt,
+  navAllowed,
+  type ActionId,
+  type NavItem,
+  type PaletteEntry,
+} from "@/lib/desktopNav";
+import { toISO } from "@/lib/dates";
+import { canAccess } from "@/lib/permissions";
+import { useDesktopPrefs } from "@/store/useDesktopPrefs";
+import { useSettings } from "@/store/useSettings";
+
+type Overlay = "palette" | "help" | null;
+/** أضيق من هذا يُطوى الشريط تلقائيًا ليبقى للمحتوى مساحة */
+const AUTO_COLLAPSE_BELOW = 980;
+
+const isEditable = (t: EventTarget | null) => {
+  const el = t as HTMLElement | null;
+  if (!el?.tagName) return false;
+  return el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable;
+};
+
+export function DesktopShell({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { role } = useRole();
+  const win = useWindowDimensions();
+  const locked = useSyncExternalStore(lockedSignal.subscribe, lockedSignal.get);
+  const hubTab = useSyncExternalStore(hubTabSignal.subscribe, hubTabSignal.get);
+  const manualCollapsed = useDesktopPrefs((s) => s.collapsed);
+  const toggleCollapsed = useDesktopPrefs((s) => s.toggle);
+  const clinicName = useSettings((s) => s.clinicName);
+  const clinicLogo = useSettings((s) => s.clinicLogo);
+  const [overlay, setOverlay] = useState<Overlay>(null);
+
+  // شاشات بلا شريط: الإعداد الأول، رنين المنبّه، واجهة Planner القديمة (لها تنقّلها الخاص)
+  const bare = pathname.startsWith("/onboarding") || pathname.startsWith("/ringing") || pathname.startsWith("/planner");
+  const collapsed = manualCollapsed || win.width < AUTO_COLLAPSE_BELOW;
+
+  const items = useMemo(() => SIDEBAR.filter((n) => navAllowed(n, role)), [role]);
+  const settings = navAllowed(SETTINGS, role) ? SETTINGS : null;
+  const specs = useMemo(() => {
+    const m: Record<string, string> = {};
+    for (const d of GLOBAL_SHORTCUTS) if (d.id.startsWith("nav:")) m[d.id.slice(4)] = d.spec;
+    return m;
+  }, []);
+
+  /** تنقّل الشريط/اللوحة: نعود إلى جذر الـStack ثم نفتح الوجهة، فلا تتراكم الشاشات مهما تنقّلت */
+  const goNav = useCallback(
+    (item: { href: string; params?: Record<string, string> }) => {
+      try {
+        if (router.canDismiss()) router.dismissAll();
+      } catch {
+        // لا شيء نغلقه
+      }
+      // t يجعل لوحة العيادة تعيد قراءة tab حتى لو لم يتغيّر (انظر (tabs)/clinic.tsx)
+      const params = item.href === "/clinic" ? { ...item.params, t: String(Date.now()) } : item.params;
+      router.navigate({ pathname: item.href, params } as never);
+    },
+    [router],
+  );
+
+  const runAction = useCallback(
+    (id: ActionId) => {
+      switch (id) {
+        case "new-patient":
+          if (canAccess(role, "clinic_patients", true) && pathname !== "/clinic/patient-form") router.push("/clinic/patient-form" as never);
+          break;
+        case "new-appt":
+          if (canAccess(role, "clinic_appointments", true) && pathname !== "/clinic/appointment-form") {
+            router.push({ pathname: "/clinic/appointment-form", params: { date: toISO(new Date()) } } as never);
+          }
+          break;
+        case "lock":
+          requestLock();
+          break;
+        case "help":
+          setOverlay("help");
+          break;
+        case "sidebar":
+          toggleCollapsed();
+          break;
+      }
+    },
+    [role, pathname, router, toggleCollapsed],
+  );
+
+  const runGlobal = useCallback(
+    (id: string) => {
+      switch (id) {
+        case "palette":
+          setOverlay("palette");
+          return;
+        case "back":
+          if (pathname !== "/clinic" && pathname !== "/" && router.canGoBack()) router.back();
+          return;
+        case "help":
+        case "lock":
+        case "sidebar":
+        case "new-patient":
+        case "new-appt":
+          runAction(id);
+          return;
+      }
+      if (id.startsWith("nav:")) {
+        const nid = id.slice(4);
+        const n = [...SIDEBAR, SETTINGS].find((x) => x.id === nid);
+        if (n && navAllowed(n, role)) goNav(n);
+      }
+    },
+    [pathname, router, role, goNav, runAction],
+  );
+
+  // المعالج يقرأ آخر حالة عبر مرجع، فيبقى المستمع مسجَّلًا مرة واحدة
+  const live = useRef({ runGlobal, overlay, bare });
+  live.current = { runGlobal, overlay, bare };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.isComposing || lockedSignal.get()) return;
+      const spec = eventToSpec(e);
+      if (!spec) return;
+      const { runGlobal: run, overlay: open, bare: isBare } = live.current;
+      if (open) {
+        if (spec === "Esc") {
+          e.preventDefault();
+          setOverlay(null);
+        } else if (spec === "Ctrl+K") {
+          e.preventDefault();
+          setOverlay(open === "palette" ? null : "palette");
+        }
+        return;
+      }
+      if (isBare) return;
+      const g = findGlobal(spec);
+      if (g) {
+        e.preventDefault();
+        if (!e.repeat) run(g.id);
+        return;
+      }
+      // الاختصارات بلا Ctrl لا تعمل أثناء الكتابة في حقل
+      if (isEditable(e.target) && !hasCtrlOrAlt(spec)) return;
+      const s = findScreenShortcut(spec);
+      if (s) {
+        e.preventDefault();
+        s.run();
+      }
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, []);
+
+  // القفل يُغلق أي لوحة مفتوحة (حتى لا تبقى أسماء مرضى خلفه)
+  useEffect(() => {
+    if (locked) setOverlay(null);
+  }, [locked]);
+
+  const pick = (e: PaletteEntry) => {
+    setOverlay(null);
+    if (e.kind === "action" && e.action) runAction(e.action);
+    else if (e.href) goNav({ href: e.href, params: e.params });
+  };
+
+  return (
+    <View style={{ flex: 1, flexDirection: "row" }}>
+      {bare ? null : (
+        <Sidebar
+          items={items}
+          settings={settings}
+          activeId={activeNavId(pathname, hubTab)}
+          collapsed={collapsed}
+          specs={specs}
+          clinicName={clinicName}
+          logoUri={clinicLogo || undefined}
+          onNav={(it: NavItem) => goNav(it)}
+          onSearch={() => setOverlay("palette")}
+          onLock={requestLock}
+          onToggle={toggleCollapsed}
+        />
+      )}
+      <View style={{ flex: 1, minWidth: 0 }}>{children}</View>
+      {overlay === "palette" && !locked ? <CommandPalette role={role} onClose={() => setOverlay(null)} onPick={pick} /> : null}
+      {overlay === "help" && !locked ? <ShortcutsSheet onClose={() => setOverlay(null)} /> : null}
+    </View>
+  );
+}

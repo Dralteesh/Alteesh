@@ -19,7 +19,7 @@ import { ClinicToolsSheet } from "@/components/clinic/ClinicToolsSheet";
 import { VisitSheet } from "@/components/clinic/VisitSheet";
 import { useNeeds } from "@/hooks/useNeeds";
 import { doubleBookings } from "@/lib/conflicts";
-import { fmtDateFull, toISO, toMinutes } from "@/lib/dates";
+import { addDays, fmtDateFull, toISO, toMinutes } from "@/lib/dates";
 import { fmtMoneyP, useHideMoney } from "@/lib/privacy";
 import { useClinicBento } from "@/hooks/useBento";
 import { BAlert, BHeadLink } from "@/components/bento/kit";
@@ -36,6 +36,8 @@ import { PatientsTab } from "@/components/clinic/hub/PatientsTab";
 import { MoneyTab } from "@/components/clinic/hub/MoneyTab";
 import { usePatientList } from "@/components/clinic/hub/usePatientList";
 import { perfRecord, usePerfMount } from "@/lib/perf";
+import { hubTabSignal } from "@/lib/desktopSignals";
+import { useScreenShortcuts } from "@/hooks/useScreenShortcuts";
 
 type Tab = "day" | "patients" | "money";
 
@@ -86,6 +88,20 @@ export default function ClinicScreen() {
     }
   }, [tab]);
   const [date, setDate] = useState(toISO(new Date()));
+  // ويندوز: الشريط الجانبي يميّز التبويب الحالي، واختصارات التنقّل بين الأيام (لا أثر لها على الهاتف)
+  useEffect(() => {
+    hubTabSignal.set(tab);
+  }, [tab]);
+  useScreenShortcuts(
+    tab === "day"
+      ? [
+          { spec: "T", label: "العودة إلى اليوم", run: () => setDate(toISO(new Date())) },
+          // الاتجاه RTL: اليمين هو «السابق» واليسار هو «التالي»
+          { spec: "Right", label: "اليوم السابق", run: () => setDate((d) => addDays(d, -1)) },
+          { spec: "Left", label: "اليوم التالي", run: () => setDate((d) => addDays(d, 1)) },
+        ]
+      : [],
+  );
   const [fabOpen, setFabOpen] = useState(false);
   // تسجيل دفعة سريعة من صف الذمة (MoneyAddSheet بوضع «دفعة» ومريض محدّد)
   const [payFor, setPayFor] = useState<string | null>(null);

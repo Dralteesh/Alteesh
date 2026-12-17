@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
+import { lockRequestSignal, lockedSignal } from "@/lib/desktopSignals";
 import { checkPassword, createLimiter, createRecord, verifyPassword, verifyRecovery, withNewPassword } from "../web/lockCore";
 
 const KEY = "dp.lock.v1";
@@ -36,6 +37,22 @@ export function LockGate() {
       })
       .catch(() => setMode("setup"));
   }, []);
+
+  // يُبلغ بقية الواجهة (الاختصارات ولوحة الأوامر) بحالة القفل: لا شيء منها يعمل ولا يظهر أثناءه
+  useEffect(() => {
+    lockedSignal.set(mode !== "open");
+  }, [mode]);
+
+  // قفل فوري عند طلبه (Ctrl+L أو زر القفل في الشريط الجانبي). لا يعمل في وضع اللقطات ولا قبل إنشاء كلمة المرور
+  useEffect(
+    () =>
+      lockRequestSignal.subscribe(() => {
+        const b = bridge();
+        if (!b || b.shot || !rec.current) return;
+        setMode((m) => (m === "open" ? "locked" : m));
+      }),
+    [],
+  );
 
   // قفل تلقائي بعد خمول
   useEffect(() => {
