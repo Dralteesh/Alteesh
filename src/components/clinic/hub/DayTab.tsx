@@ -3,7 +3,9 @@ import { select } from "@/lib/haptics";
 import { Pressable } from "@/components/ui/Press";
 import { FreeSlotBanner } from "@/components/clinic/FreeSlotBanner";
 import { MedicalAlertBar } from "@/components/clinic/MedicalAlertBar";
-import { Linking, View } from "react-native";
+import { Linking, Platform, View } from "react-native";
+import { useState } from "react";
+import { DayColumns } from "@/components/clinic/hub/DayColumns";
 import { useRouter } from "expo-router";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
@@ -44,6 +46,9 @@ const actions: { status: AppointmentStatus; label: string }[] = [
   { status: "no_show", label: "لم يحضر" },
 ];
 
+/** أقل عرض للمحتوى (دون الشريط الجانبي) لعرض «اليوم» بثلاثة أعمدة على ويندوز */
+const COLUMNS_MIN = 900;
+
 const PILL: Record<AppointmentStatus, BPillTone> = {
   scheduled: "info",
   arrived: "navy",
@@ -53,7 +58,18 @@ const PILL: Record<AppointmentStatus, BPillTone> = {
   postponed: "warn",
 };
 
-export function DayTab({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs, rwAppt, onVisit }: Props) {
+export function DayTab(props: Props) {
+  const [w, setW] = useState(0);
+  // الهاتف والآيباد على حالهما تمامًا
+  if (Platform.OS !== "web") return <DayBody {...props} columns={false} />;
+  return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      <DayBody {...props} columns={w >= COLUMNS_MIN} />
+    </View>
+  );
+}
+
+function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs, rwAppt, onVisit, columns }: Props & { columns: boolean }) {
   const router = useRouter();
   const setStatus = useClinic((s) => s.setAppointmentStatus);
   const agendaInput = useAgendaInput();
@@ -78,6 +94,36 @@ export function DayTab({ date, onDate, today, dayAppts, byId, clashes, apptDays,
     select();
     setStatus(a.id, a.status === status ? "scheduled" : status);
   };
+
+  if (columns) {
+    return (
+      <DayColumns
+        strip={
+          <DaySchedule
+            date={date}
+            onDate={onDate}
+            today={today}
+            appts={dayAppts.filter((a) => a.status !== "cancelled" && a.status !== "postponed")}
+            patients={byId}
+            input={agendaInput}
+            dotDays={apptDays}
+            onOpenPatient={(id) => router.push({ pathname: "/clinic/patient/[id]", params: { id } })}
+          />
+        }
+        date={date}
+        onDate={onDate}
+        today={today}
+        dayAppts={dayAppts}
+        byId={byId}
+        clashes={clashes}
+        needs={needs}
+        rwAppt={rwAppt}
+        onToggle={toggle}
+        onPostpone={postpone}
+        onRemind={remind}
+      />
+    );
+  }
 
   if (bento) {
     return (

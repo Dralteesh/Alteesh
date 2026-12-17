@@ -55,6 +55,12 @@ export function ShortcutsSheet({ onClose }: { onClose: () => void }) {
                   {g.rows.map((d) => (
                     <Row key={d.id} label={d.label} keys={[d.spec, ...(d.alt ?? [])]} />
                   ))}
+                  {g.title === "عام" ? (
+                    <>
+                      <Row label="رجوع أو إغلاق" keys={["Esc"]} />
+                      <Row label="تراجع (ما دام إشعاره ظاهرًا)" keys={["Ctrl+Z"]} />
+                    </>
+                  ) : null}
                 </View>
               ))}
             </View>

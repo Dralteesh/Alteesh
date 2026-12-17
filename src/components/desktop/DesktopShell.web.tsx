@@ -13,6 +13,7 @@ import {
   SETTINGS,
   SIDEBAR,
   activeNavId,
+  builtinKey,
   eventToSpec,
   findGlobal,
   findScreenShortcut,
@@ -26,6 +27,7 @@ import { toISO } from "@/lib/dates";
 import { canAccess } from "@/lib/permissions";
 import { useDesktopPrefs } from "@/store/useDesktopPrefs";
 import { useSettings } from "@/store/useSettings";
+import { useToast } from "@/store/useToast";
 
 type Overlay = "palette" | "help" | null;
 /** أضيق من هذا يُطوى الشريط تلقائيًا ليبقى للمحتوى مساحة */
@@ -129,8 +131,12 @@ export function DesktopShell({ children }: { children: ReactNode }) {
   );
 
   // المعالج يقرأ آخر حالة عبر مرجع، فيبقى المستمع مسجَّلًا مرة واحدة
-  const live = useRef({ runGlobal, overlay, bare });
-  live.current = { runGlobal, overlay, bare };
+  const back = useCallback(() => {
+    if (router.canGoBack()) router.back();
+  }, [router]);
+  const canBack = pathname !== "/clinic" && pathname !== "/" && router.canGoBack();
+  const live = useRef({ runGlobal, overlay, bare, back, canBack });
+  live.current = { runGlobal, overlay, bare, back, canBack };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -149,6 +155,24 @@ export function DesktopShell({ children }: { children: ReactNode }) {
         return;
       }
       if (isBare) return;
+      const toast = useToast.getState();
+      const undo = toast.current?.action?.label === "تراجع" ? toast.current.action : undefined;
+      const b = builtinKey(spec, {
+        editable: isEditable(e.target),
+        dialog: !!document.querySelector('[aria-modal="true"]'),
+        canUndo: !!undo,
+        canBack: live.current.canBack,
+      });
+      if (b) {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (b === "undo") {
+          undo?.onPress();
+          toast.hide();
+        } else if (b === "blur") (e.target as HTMLElement).blur();
+        else live.current.back();
+        return;
+      }
       const g = findGlobal(spec);
       if (g) {
         e.preventDefault();

@@ -4,7 +4,7 @@ import { Logo } from "@/components/Logo";
 import { useTheme } from "@/hooks/useTheme";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { View } from "react-native";
+import { Platform, View, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Button } from "@/components/ui/Button";
@@ -30,6 +30,7 @@ import { EditMoneySheet, type MoneyTarget } from "@/components/clinic/EditMoneyS
 import { useSettings } from "@/store/useSettings";
 import { useUiPrefs } from "@/store/useUiPrefs";
 import { NextApptCard } from "@/components/clinic/hub/NextApptCard";
+import { CompactSummary } from "@/components/clinic/hub/CompactSummary";
 import { SummaryRow } from "@/components/clinic/hub/SummaryRow";
 import { DayTab } from "@/components/clinic/hub/DayTab";
 import { PatientsTab } from "@/components/clinic/hub/PatientsTab";
@@ -171,6 +172,9 @@ export default function ClinicScreen() {
 
   const conflicts = useVisibleConflicts();
   const bento = useClinicBento();
+  // ويندوز بشاشة عريضة: سطر واحد بدل البطاقات الكبيرة حتى تأخذ أعمدة اليوم مساحتها
+  const winWidth = useWindowDimensions().width;
+  const compact = Platform.OS === "web" && winWidth >= 1150;
   // في bento تنتقل بطاقة الملخّص إلى الترويسة، مع احترام إخفائها من التخصيص
   const showSummary = cardPrefs.some((c) => c.id !== "next" && !c.hidden);
 
@@ -186,7 +190,7 @@ export default function ClinicScreen() {
         </>
       }
       stats={
-        showSummary
+        showSummary && !compact
           ? [
               { label: "مواعيد اليوم", value: todayCount, onPress: () => { setDate(today); setTab("day"); } },
               { label: "قيد المعالجة", value: activeCount, onPress: () => setTab("patients") },
@@ -238,7 +242,16 @@ export default function ClinicScreen() {
           <Ionicons name="chevron-back" size={18} color="#92400E" />
         </Pressable>
       ) : null}
-      {cardPrefs.map((c) => {
+      {compact ? (
+        <CompactSummary
+          next={cardPrefs.some((c) => c.id === "next" && !c.hidden) && nextAppt ? { appt: nextAppt, name: byId.get(nextAppt.patientId)?.name ?? "مريض" } : undefined}
+          show={showSummary}
+          todayCount={todayCount}
+          activeCount={activeCount}
+          debt={canPay ? fmtMoneyP(totalDebt, currency) : undefined}
+        />
+      ) : null}
+      {(compact ? [] : cardPrefs).map((c) => {
         if (c.hidden) return null;
         if (c.id === "next") return nextAppt ? <NextApptCard key="next" appt={nextAppt} name={byId.get(nextAppt.patientId)?.name ?? "مريض"} /> : null;
         if (bento) return null;

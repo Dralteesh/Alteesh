@@ -282,3 +282,14 @@ export function buildPalette(query: string, ctx: PaletteContext): PaletteSection
 }
 
 export const flattenPalette = (sections: PaletteSection[]): PaletteEntry[] => sections.flatMap((s) => s.entries);
+
+/** Esc وCtrl+Z: لا يُسجَّلان اختصارين عامّين كي لا يُفسدا الكتابة في الحقول ولا إغلاق النوافذ المنبثقة */
+export function builtinKey(
+  spec: string,
+  s: { editable: boolean; dialog: boolean; canUndo: boolean; canBack: boolean },
+): "undo" | "back" | "blur" | null {
+  if (s.dialog) return null; // النافذة المنبثقة تغلق نفسها بـEsc
+  if (spec === "Ctrl+Z") return !s.editable && s.canUndo ? "undo" : null;
+  if (spec === "Esc") return s.editable ? "blur" : s.canBack ? "back" : null;
+  return null;
+}
