@@ -2,6 +2,7 @@ import { success, warn } from "@/lib/haptics";
 import { deleteWithUndo } from "@/lib/undoDelete";
 import { toast } from "@/store/useToast";
 import { withAccess } from "@/hooks/useRole";
+import { withDrawer } from "@/components/ui/DrawerFrame";
 import { useTheme } from "@/hooks/useTheme";
 import { useMemo, useState } from "react";
 import { Alert, View } from "react-native";
@@ -355,4 +356,4 @@ function AppointmentFormScreen() {
   );
 }
 
-export default withAccess(AppointmentFormScreen, "clinic_appointments", true);
+export default withDrawer(withAccess(AppointmentFormScreen, "clinic_appointments", true));

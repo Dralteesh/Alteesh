@@ -1,6 +1,8 @@
 import { Linking, View } from "react-native";
 import { useRouter } from "expo-router";
 import { BBar, BBig, BBtn, BEmpty, BGrid, BListCard, BListRow, BSectionTitle, BSub, BTile, BTileHead } from "@/components/bento/kit";
+import { DebtorsTable } from "@/components/clinic/tables/DebtorsTable";
+import { useWideTable } from "@/hooks/useWideTable";
 import { GoalBar } from "@/components/clinic/GoalBar";
 import { PrivacyToggle } from "@/components/clinic/PrivacyToggle";
 import type { MoneyTarget } from "@/components/clinic/EditMoneySheet";
@@ -32,7 +34,8 @@ export function MoneyTabBento({ byId, balances, totalDebt, currency, onPay, onEd
   const collected = payments.filter((p) => p.date.startsWith(month)).reduce((a, p) => a + p.amount, 0);
   const charged = sessions.filter((s) => s.date.startsWith(month)).reduce((a, s) => a + s.cost, 0);
   const owing = balances.filter((b) => b.balance > 0).sort((a, b) => b.balance - a.balance);
-  const debtors = owing.slice(0, 8);
+  const asTable = useWideTable();
+  const debtors = asTable ? owing : owing.slice(0, 8);
   const recent = payments.slice(0, 8);
   const money = (n: number) => fmtMoneyP(n, currency);
   return (
@@ -56,6 +59,8 @@ export function MoneyTabBento({ byId, balances, totalDebt, currency, onPay, onEd
       <BSectionTitle title="أعلى الذمم" />
       {debtors.length === 0 ? (
         <BEmpty icon="wallet" title="لا ذمم مستحقة" />
+      ) : asTable ? (
+        <DebtorsTable rows={debtors} currency={currency} onPay={onPay} onOpen={(pid) => router.push({ pathname: "/clinic/patient/[id]", params: { id: pid } })} />
       ) : (
         <BListCard>
           {debtors.map(({ patient: p, balance }, i) => (

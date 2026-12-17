@@ -6,6 +6,8 @@ import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
+import { ExpensesTable } from "@/components/clinic/tables/ExpensesTable";
+import { useWideTable } from "@/hooks/useWideTable";
 import { Ionicons } from "@expo/vector-icons";
 import { MoneyField, useMoneyInput } from "@/components/MoneyField";
 import { DateField } from "@/components/pickers";
@@ -60,6 +62,8 @@ function ExpensesClassic() {
     [expenses, range.from, range.to],
   );
   const total = list.reduce((a, x) => a + x.amount, 0);
+  const asTable = useWideTable();
+  const askRemove = (x: { id: string }) => deleteWithUndo(useClinic, "expenses", x.id, () => removeExpense(x.id), "حُذف المصروف");
 
   const save = () => {
     const m = money.result();
@@ -100,6 +104,8 @@ function ExpensesClassic() {
 
       {list.length === 0 ? (
         <EmptyState icon="wallet-outline" title="لا مصاريف" hint={canWrite ? "اضغط + لتسجيل مصروف" : undefined} />
+      ) : asTable ? (
+        <ExpensesTable rows={list} currency={currency} canWrite={canWrite} onRemove={askRemove} />
       ) : (
         list.map((x) => (
           <Card key={x.id} className="mb-2.5">

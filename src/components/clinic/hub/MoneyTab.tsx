@@ -11,6 +11,8 @@ import { whatsappLink } from "@/lib/phone";
 import { IconButton } from "@/components/ui/Button";
 import { useClinic } from "@/store/useClinic";
 import { usePlanDebts } from "@/hooks/usePlanDebts";
+import { DebtorsTable } from "@/components/clinic/tables/DebtorsTable";
+import { useWideTable } from "@/hooks/useWideTable";
 import { PrivacyToggle } from "@/components/clinic/PrivacyToggle";
 import { GoalBar } from "@/components/clinic/GoalBar";
 import { type MoneyTarget } from "@/components/clinic/EditMoneySheet";
@@ -40,7 +42,9 @@ function MoneyTabClassic({ byId, balances, totalDebt, currency, onPay, onEditMon
   const monthPrefix = toISO(new Date()).slice(0, 7);
   const monthCollected = payments.filter((p) => p.date.startsWith(monthPrefix)).reduce((a, p) => a + p.amount, 0);
   const monthCharged = sessions.filter((s) => s.date.startsWith(monthPrefix)).reduce((a, s) => a + s.cost, 0);
-  const debtors = balances.filter((b) => b.balance > 0).sort((a, b) => b.balance - a.balance).slice(0, 8);
+  const asTable = useWideTable();
+  const owing = balances.filter((b) => b.balance > 0).sort((a, b) => b.balance - a.balance);
+  const debtors = asTable ? owing : owing.slice(0, 8);
   const recentPayments = payments.slice(0, 8);
   return (
     <View className="mt-4">
@@ -70,6 +74,8 @@ function MoneyTabClassic({ byId, balances, totalDebt, currency, onPay, onEditMon
         <Card>
           <EmptyState icon="happy-outline" title="لا ذمم مستحقة" />
         </Card>
+      ) : asTable ? (
+        <DebtorsTable rows={debtors} currency={currency} onPay={onPay} onOpen={(pid) => router.push({ pathname: "/clinic/patient/[id]", params: { id: pid } })} />
       ) : (
         debtors.map((d) => (
           <View

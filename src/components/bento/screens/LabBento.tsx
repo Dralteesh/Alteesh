@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
-import { FlatList, Linking, View } from "react-native";
+import { FlatList, Linking, ScrollView, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { DateField } from "@/components/pickers";
 import { PatientPick } from "@/components/clinic/PatientPick";
 import { BActions, BBig, BBtn, BChip, BChipRow, BEmpty, BPill, BScreen, BSub, BTile, type BPillTone } from "@/components/bento/kit";
+import { LabTable } from "@/components/clinic/tables/LabTable";
+import { useWideTable } from "@/hooks/useWideTable";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
@@ -72,6 +74,9 @@ export function LabBento() {
     setOpen(true);
   };
 
+  const asTable = useWideTable();
+  const askRemove = (o: { id: string }) => deleteWithUndo(useExtras, "labOrders", o.id, () => removeLab(o.id), "حُذف طلب المختبر");
+
   const create = () => {
     if (!pid) return toast("اختر المريض", "warn");
     if (!work.trim()) return toast("اكتب العمل المطلوب", "warn");
@@ -128,6 +133,12 @@ export function LabBento() {
       cta={rw ? { label: "+ طلب مخبر", onPress: openNew } : undefined}
       overlay={sheet}
     >
+      {asTable && list.length > 0 ? (
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
+          {header}
+          <LabTable rows={list} byId={byId} currency={currency} today={today} rw={rw} onAdvance={(o, next) => updateLab(o.id, { status: next })} onRemove={askRemove} />
+        </ScrollView>
+      ) : (
       <FlatList
         data={list}
         keyExtractor={(o) => o.id}
@@ -179,7 +190,7 @@ export function LabBento() {
                   {rw && o.cost ? <BBtn label={o.paid ? "إلغاء التسديد" : "سُدّدت الأجرة"} variant="soft" onPress={() => updateLab(o.id, { paid: !o.paid })} /> : null}
                   {o.labPhone ? <BBtn icon="call" variant="soft" flex={false} accessibilityLabel="اتصال بالمخبر" onPress={() => Linking.openURL(telLink(o.labPhone!))} /> : null}
                   {rw ? (
-                    <BBtn icon="trash-outline" variant="bad" flex={false} accessibilityLabel="حذف الطلب" onPress={() => deleteWithUndo(useExtras, "labOrders", o.id, () => removeLab(o.id), "حُذف طلب المختبر")} />
+                    <BBtn icon="trash-outline" variant="bad" flex={false} accessibilityLabel="حذف الطلب" onPress={() => askRemove(o)} />
                   ) : null}
                 </BActions>
               ) : null}
@@ -187,6 +198,7 @@ export function LabBento() {
           );
         }}
       />
+      )}
     </BScreen>
   );
 }

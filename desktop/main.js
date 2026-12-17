@@ -170,14 +170,38 @@ async function importFlow() {
   app.relaunch();
   app.exit(0);
 }
+// نوافذ العرض (ملف مريض في نافذة ثانية): قراءة فقط. كل متجر يُحفظ كاملًا في ملف واحد، فلو كتبت نافذتان لضاع تعديل إحداهما.
+// الكاتب الوحيد هو النافذة الرئيسية؛ ونبلّغ نوافذ العرض بكل مفتاح يُحفظ لتعيد قراءته.
+const VIEWER_MAX = 5;
+const viewers = new Map(); // معرّف المريض ← النافذة
+const viewerIds = new Set(); // webContents.id لنوافذ العرض
+const VIEWER_BLOCKED = new Set(["kv:set", "kv:remove", "secret:set", "secret:delete", "notify:schedule", "notify:cancel", "notify:cancelAll", "window:openPatient"]);
+const PATIENT_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
+const notifyViewers = (key) => {
+  for (const w of viewers.values()) if (!w.isDestroyed()) w.webContents.send("kv:changed", key);
+};
+const closeViewers = () => {
+  for (const w of [...viewers.values()]) if (!w.isDestroyed()) w.destroy();
+  viewers.clear();
+  viewerIds.clear();
+};
 const handle = (ch, fn) =>
   ipcMain.handle(ch, (e, ...a) => {
     if (!(e.senderFrame?.url ?? "").startsWith("app://planner/")) throw new Error("مصدر غير موثوق");
+    if (viewerIds.has(e.sender.id) && VIEWER_BLOCKED.has(ch)) return ch === "secret:delete" ? false : undefined;
     return fn(...a);
   });
 handle("kv:get", (k) => getStore().get(k));
-handle("kv:set", (k, v) => getStore().set(k, v));
-handle("kv:remove", (k) => getStore().remove(k));
+handle("kv:set", (k, v) => {
+  const r = getStore().set(k, v);
+  notifyViewers(k);
+  return r;
+});
+handle("kv:remove", (k) => {
+  const r = getStore().remove(k);
+  notifyViewers(k);
+  return r;
+});
 handle("secret:get", (k) => getStore().secretGet(k));
 handle("secret:set", (k, v) => getStore().secretSet(k, v));
 handle("secret:delete", (k) => getStore().secretDelete(k));
@@ -309,6 +333,53 @@ if (!app.requestSingleInstanceLock()) {
   handle("notify:cancelAll", () => getNotifier().cancelAll());
   handle("notify:list", () => getNotifier().list());
 
+  // نافذة ثانية «عرض فقط» لملف مريض (تُفتح من النافذة الرئيسية)
+  handle("window:openPatient", (id) => {
+    if (typeof id !== "string" || !PATIENT_ID_RE.test(id)) throw new Error("معرّف غير صالح");
+    const ex = viewers.get(id);
+    if (ex && !ex.isDestroyed()) {
+      if (ex.isMinimized()) ex.restore();
+      ex.focus();
+      return true;
+    }
+    if (viewers.size >= VIEWER_MAX) throw new Error("نوافذ كثيرة مفتوحة، أغلق بعضها");
+    const v = new BrowserWindow({
+      width: 920,
+      height: 720,
+      minWidth: 640,
+      minHeight: 480,
+      title: "Planner — عرض ملف",
+      backgroundColor: "#f4f4f4",
+      autoHideMenuBar: true,
+      webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true, additionalArguments: ["--planner-viewer"] },
+    });
+    const wcId = v.webContents.id;
+    viewerIds.add(wcId);
+    viewers.set(id, v);
+    v.on("closed", () => {
+      viewerIds.delete(wcId);
+      if (viewers.get(id) === v) viewers.delete(id);
+    });
+    v.webContents.on("will-navigate", (e) => e.preventDefault());
+    v.webContents.setWindowOpenHandler(({ url }) => {
+      if (/^https:\/\//.test(url)) void shell.openExternal(url);
+      return { action: "deny" };
+    });
+    v.loadURL(`app://planner/clinic/patient/${id}`);
+    return true;
+  });
+  handle("window:closeViewers", () => {
+    closeViewers();
+    return true;
+  });
+  // من نافذة العرض: «تعديل» يعيدك إلى النافذة الرئيسية على ملف المريض نفسه
+  handle("window:editInMain", (id) => {
+    if (typeof id !== "string" || !PATIENT_ID_RE.test(id)) throw new Error("معرّف غير صالح");
+    showWin();
+    win?.webContents.send("planner:navigate", `/clinic/patient/${id}`);
+    return true;
+  });
+
   const create = () => {
     win = new BrowserWindow({
       width: SHOT || E2E ? 1280 : 1100,
@@ -383,7 +454,10 @@ if (!app.requestSingleInstanceLock()) {
     });
     if (SHOT) void shoot(win);
     if (E2E) void require("./e2e").run({ win, app, getStore, backupRoot, dir: E2E, step: E2E_STEP, safeStorage });
-    win.on("closed", () => (win = null));
+    win.on("closed", () => {
+      closeViewers();
+      win = null;
+    });
   };
 
   app.on("second-instance", showWin);

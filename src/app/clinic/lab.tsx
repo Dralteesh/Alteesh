@@ -12,6 +12,8 @@ import { DateField } from "@/components/pickers";
 import { PatientPick } from "@/components/clinic/PatientPick";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { LabTable } from "@/components/clinic/tables/LabTable";
+import { useWideTable } from "@/hooks/useWideTable";
 import { Chip, Segmented } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Fab } from "@/components/ui/Fab";
@@ -27,7 +29,7 @@ import { telLink } from "@/lib/phone";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
-import type { LabStatus } from "@/types/extras";
+import type { LabOrder, LabStatus } from "@/types/extras";
 
 const STATUS: Record<LabStatus, string> = { sent: "عند المخبر", received: "وصل من المخبر", fitted: "رُكّب للمريض" };
 const NEXT: Record<LabStatus, LabStatus | null> = { sent: "received", received: "fitted", fitted: null };
@@ -76,6 +78,11 @@ function LabClassic() {
     setOpen(true);
   };
   const unpaid = orders.filter((o) => !o.paid && o.cost).reduce((s, o) => s + (o.cost ?? 0), 0);
+
+  const askRemove = (o: LabOrder) => deleteWithUndo(useExtras, "labOrders", o.id, () => removeLab(o.id), "حُذف طلب المختبر");
+
+  // ويندوز بنافذة عريضة: جدول بفرز وأسهم بدل البطاقات (نفس عتبة الأدراج)
+  const asTable = useWideTable();
 
   const create = () => {
     if (!pid) return toast("اختر المريض", "warn");
@@ -131,6 +138,8 @@ function LabClassic() {
             actionLabel={lateOnly ? "عرض الكل" : rw ? "طلب جديد" : undefined}
             onAction={lateOnly ? () => setLateOnly(false) : rw ? openNew : undefined}
           />
+        ) : asTable ? (
+          <LabTable rows={list} byId={byId} currency={currency} today={today} rw={rw} onAdvance={(o, next) => updateLab(o.id, { status: next })} onRemove={askRemove} />
         ) : (
           list.map((o) => {
             const p = byId.get(o.patientId);
@@ -167,9 +176,7 @@ function LabClassic() {
                   {rw ? <Pressable
                     hitSlop={8}
                     className="justify-center"
-                    onPress={() =>
-                      deleteWithUndo(useExtras, "labOrders", o.id, () => removeLab(o.id), "حُذف طلب المختبر")
-                    }
+                    onPress={() => askRemove(o)}
                   >
                     <Ionicons name="trash-outline" size={18} color={Clr.faint} />
                   </Pressable> : null}

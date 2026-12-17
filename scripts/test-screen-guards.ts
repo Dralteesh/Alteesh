@@ -38,7 +38,7 @@ const check = (ok: boolean, msg: string) => {
   if (!ok) failed++;
   console.log(`${ok ? "✓" : "✗"} ${msg}`);
 };
-const wrapped = (s: string) => s.match(/export default withAccess\(\s*\w+,\s*"([^"]+)"/)?.[1];
+const wrapped = (s: string) => s.match(/export default (?:withDrawer\(\s*)?withAccess\(\s*\w+,\s*"([^"]+)"/)?.[1];
 
 for (const [name, src] of Object.entries(screens)) {
   const route = `/clinic/${name}`;

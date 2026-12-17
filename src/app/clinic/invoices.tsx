@@ -12,6 +12,9 @@ import { DateField } from "@/components/pickers";
 import { PatientPick } from "@/components/clinic/PatientPick";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { InvoicesTable } from "@/components/clinic/tables/InvoicesTable";
+import { useWideTable } from "@/hooks/useWideTable";
+import { confirmAction } from "@/lib/confirmAction";
 import { Chip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Fab } from "@/components/ui/Fab";
@@ -121,6 +124,11 @@ function InvoicesClassic() {
     setQty("1");
   };
 
+  const askRemove = (i: Invoice) => confirmAction("حذف الفاتورة", "تُحذف الفاتورة وتُحرَّر جلساتها لفوترتها من جديد. الدفعات لا تتأثر.", () => removeInvoice(i.id));
+
+  // ويندوز بنافذة عريضة: جدول بفرز وأسهم بدل البطاقات (نفس عتبة الأدراج)
+  const asTable = useWideTable();
+
   const create = async () => {
     if (!pid) return toast("اختر المريض", "warn");
     if (!lines.length) return toast("اختر جلسات أو أضف بنداً يدويًا.", "warn");
@@ -169,6 +177,8 @@ function InvoicesClassic() {
             setOpen(true);
           }}
         />
+      ) : asTable ? (
+        <InvoicesTable rows={list} byId={byId} currency={currency} busy={busy} onPdf={pdf} onRemove={askRemove} />
       ) : (
         list.map((i) => {
           const p = byId.get(i.patientId);
@@ -190,12 +200,7 @@ function InvoicesClassic() {
                 <Pressable
                   hitSlop={8}
                   className="justify-center"
-                  onPress={() =>
-                    Alert.alert("حذف الفاتورة", "تُحذف الفاتورة وتُحرَّر جلساتها لفوترتها من جديد. الدفعات لا تتأثر.", [
-                      { text: "إلغاء", style: "cancel" },
-                      { text: "حذف", style: "destructive", onPress: () => removeInvoice(i.id) },
-                    ])
-                  }
+                  onPress={() => askRemove(i)}
                 >
                   <Ionicons name="trash-outline" size={18} color={Clr.faint} />
                 </Pressable>

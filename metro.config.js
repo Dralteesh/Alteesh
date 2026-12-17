@@ -23,6 +23,7 @@ const WEB_REPLACE = {
   "expo-document-picker": path.join(__dirname, "src/web/documentPicker.js"),
   "expo-print": path.join(__dirname, "src/web/print.js"),
   "expo-notifications": path.join(__dirname, "src/web/notificationsStub.js"),
+  "@react-native-async-storage/async-storage": path.join(__dirname, "src/web/asyncStorage.js"),
 };
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   // tslib: حزمة ESM تستورد نسخة UMD فتصير default غير معرّفة => "Cannot destructure property '__extends'"

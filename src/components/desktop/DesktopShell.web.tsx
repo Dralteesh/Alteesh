@@ -1,9 +1,12 @@
 // غلاف ويندوز: شريط جانبي ثابت + اختصارات لوحة المفاتيح + لوحة الأوامر. يلفّ الـStack في _layout.tsx.
 // الهاتف يستعمل DesktopShell.tsx (يمرّر الأبناء فقط). القفل يغطي كل شيء، وأثناءه لا اختصارات ولا لوحة.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { View, useWindowDimensions } from "react-native";
+import { Pressable, View, useWindowDimensions } from "react-native";
 import { usePathname, useRouter } from "expo-router";
 import { CommandPalette } from "@/components/desktop/CommandPalette";
+import { Text } from "@/components/ui/Text";
+import { closeViewerWindows, editInMainWindow, isViewerWindow, onMainNavigate } from "@/lib/desktopWindows";
+import { startViewerSync } from "@/lib/viewerSync";
 import { ShortcutsSheet } from "@/components/desktop/ShortcutsSheet";
 import { Sidebar } from "@/components/desktop/Sidebar";
 import { useRole } from "@/hooks/useRole";
@@ -51,9 +54,12 @@ export function DesktopShell({ children }: { children: ReactNode }) {
   const clinicName = useSettings((s) => s.clinicName);
   const clinicLogo = useSettings((s) => s.clinicLogo);
   const [overlay, setOverlay] = useState<Overlay>(null);
+  // نافذة «عرض فقط» لملف مريض: بلا شريط ولا إنشاء، وتتحدّث وحدها حين تحفظ النافذة الرئيسية
+  const viewer = isViewerWindow();
+  const viewerPatientId = /^\/clinic\/patient\/([^/]+)/.exec(pathname)?.[1];
 
   // شاشات بلا شريط: الإعداد الأول، رنين المنبّه، واجهة Planner القديمة (لها تنقّلها الخاص)
-  const bare = pathname.startsWith("/onboarding") || pathname.startsWith("/ringing") || pathname.startsWith("/planner");
+  const bare = viewer || pathname.startsWith("/onboarding") || pathname.startsWith("/ringing") || pathname.startsWith("/planner");
   const collapsed = manualCollapsed || win.width < AUTO_COLLAPSE_BELOW;
 
   const items = useMemo(() => SIDEBAR.filter((n) => navAllowed(n, role)), [role]);
@@ -83,10 +89,10 @@ export function DesktopShell({ children }: { children: ReactNode }) {
     (id: ActionId) => {
       switch (id) {
         case "new-patient":
-          if (canAccess(role, "clinic_patients", true) && pathname !== "/clinic/patient-form") router.push("/clinic/patient-form" as never);
+          if (!viewer && canAccess(role, "clinic_patients", true) && pathname !== "/clinic/patient-form") router.push("/clinic/patient-form" as never);
           break;
         case "new-appt":
-          if (canAccess(role, "clinic_appointments", true) && pathname !== "/clinic/appointment-form") {
+          if (!viewer && canAccess(role, "clinic_appointments", true) && pathname !== "/clinic/appointment-form") {
             router.push({ pathname: "/clinic/appointment-form", params: { date: toISO(new Date()) } } as never);
           }
           break;
@@ -101,7 +107,7 @@ export function DesktopShell({ children }: { children: ReactNode }) {
           break;
       }
     },
-    [role, pathname, router, toggleCollapsed],
+    [role, pathname, router, toggleCollapsed, viewer],
   );
 
   const runGlobal = useCallback(
@@ -191,6 +197,21 @@ export function DesktopShell({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("keydown", onKey, true);
   }, []);
 
+  useEffect(() => startViewerSync(), []);
+  // النافذة الرئيسية: إذا قُفل البرنامج تُغلق نوافذ العرض فلا تبقى بيانات مرضى ظاهرة خلف القفل
+  useEffect(() => {
+    if (locked && !viewer) void closeViewerWindows();
+  }, [locked, viewer]);
+  // النافذة الرئيسية: طلب «تعديل» من نافذة العرض يفتح المريض نفسه هنا
+  useEffect(
+    () =>
+      onMainNavigate((p) => {
+        const m = /^\/clinic\/patient\/([A-Za-z0-9_-]{1,80})$/.exec(p);
+        if (m) router.navigate({ pathname: "/clinic/patient/[id]", params: { id: m[1] } } as never);
+      }),
+    [router],
+  );
+
   // القفل يُغلق أي لوحة مفتوحة (حتى لا تبقى أسماء مرضى خلفه)
   useEffect(() => {
     if (locked) setOverlay(null);
@@ -219,7 +240,19 @@ export function DesktopShell({ children }: { children: ReactNode }) {
           onToggle={toggleCollapsed}
         />
       )}
-      <View style={{ flex: 1, minWidth: 0 }}>{children}</View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        {viewer && !locked ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: "#FFF4D6", borderBottomWidth: 1, borderBottomColor: "#E8D9A8" }}>
+            <Text style={{ flex: 1, fontSize: 13, color: "#6B5200", textAlign: "right" }}>نافذة عرض فقط: ما تغيّره هنا لا يُحفظ. للتعديل افتح الملف في النافذة الرئيسية.</Text>
+            {viewerPatientId ? (
+              <Pressable accessibilityRole="button" onPress={() => void editInMainWindow(viewerPatientId)} style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: "#6B5200" }}>
+                <Text w="semi" style={{ fontSize: 13, color: "#FFF4D6" }}>تعديل في النافذة الرئيسية</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+        {children}
+      </View>
       {overlay === "palette" && !locked ? <CommandPalette role={role} onClose={() => setOverlay(null)} onPick={pick} /> : null}
       {overlay === "help" && !locked ? <ShortcutsSheet onClose={() => setOverlay(null)} /> : null}
     </View>

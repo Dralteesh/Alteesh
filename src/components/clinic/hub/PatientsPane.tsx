@@ -3,7 +3,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { Button } from "@/components/ui/Button";
+import { Button, IconButton } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
@@ -17,6 +17,7 @@ import { fmtMoneyP } from "@/lib/privacy";
 import { inputAlign } from "@/lib/rtl";
 import { patientBalance, useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
+import { canOpenViewer, openPatientViewer } from "@/lib/desktopWindows";
 import { usePatientList } from "./usePatientList";
 
 const ROW_H = 64;
@@ -72,6 +73,7 @@ export function PatientsPane({ selectedId, onSelect }: Props) {
     { spec: "/", label: "البحث في المرضى", run: () => searchRef.current?.focus() },
     { spec: "Down", label: "المريض التالي", run: () => move(1) },
     { spec: "Up", label: "المريض السابق", run: () => move(-1) },
+    ...(selectedId && canOpenViewer() ? [{ spec: "Ctrl+Shift+O", label: "فتح ملف المريض في نافذة منفصلة (عرض)", run: () => void openPatientViewer(selectedId) }] : []),
     ...(rwPat && selectedId ? [{ spec: "Ctrl+E", label: "تعديل المريض المحدد", run: () => router.push({ pathname: "/clinic/patient-form", params: { id: selectedId } }) }] : []),
   ]);
 
@@ -85,6 +87,7 @@ export function PatientsPane({ selectedId, onSelect }: Props) {
             </Text>
             <Text style={{ fontSize: 12.5, color: Clr.mute, textAlign: "right" }}>{`${filtered.length} من ${patients.length}`}</Text>
           </View>
+          {selectedId && canOpenViewer() ? <IconButton icon="open-outline" label="فتح الملف في نافذة منفصلة (Ctrl+Shift+O)" onPress={() => void openPatientViewer(selectedId)} /> : null}
           {rwPat ? <Button small label="مريض جديد" icon="add" onPress={() => router.push("/clinic/patient-form")} /> : null}
         </View>
 

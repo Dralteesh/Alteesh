@@ -34,6 +34,8 @@ import { waText } from "@/lib/waText";
 import { linkMessage, linkStatus } from "@/lib/patientLink";
 import { useApptLinks } from "@/store/useApptLinks";
 import { useClinicBento } from "@/hooks/useBento";
+import { useWideTable } from "@/hooks/useWideTable";
+import { DueTable, RecallTable, RemindTable, RulesTable } from "@/components/clinic/tables/FollowupTables";
 import { BActions, BBig, BBtn, BPill, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import { toneAt } from "@/design/bento";
 
@@ -43,6 +45,7 @@ type Tab = "remind" | "recall" | "periodic";
 export default function FollowupsScreen() {
   useTheme();
   const bento = useClinicBento();
+  const asTable = useWideTable();
   const { can } = useRole();
   const canRules = can("clinic_patients", true);
   const canBook = can("clinic_appointments", true);
@@ -218,6 +221,15 @@ export default function FollowupsScreen() {
               </View>
               {due.length === 0 ? (
                 <EmptyState icon="checkmark-circle-outline" title="لا متابعات مستحقة" hint={`لا شيء خلال ${pWindow} يومًا. أضف قواعد من «كل القواعد».`} />
+              ) : asTable ? (
+                <DueTable
+                  rows={due}
+                  canBook={canBook}
+                  canRules={canRules}
+                  onBook={(d) => router.push({ pathname: "/clinic/appointment-form", params: { patientId: d.patient.id, procedure: d.rule.label, date: d.due > todayISO() ? d.due : todayISO() } })}
+                  onWhatsapp={(d) => open(whatsappLink(d.patient.phone!, `السلام عليكم ${d.patient.name}، حان موعد ${d.rule.label}. يسعدنا ترتيب موعد يناسبك.${sign}`))}
+                  onSnooze={(d) => patchRule(d.patient, d.rule.id, { anchor: addDays(todayISO(), 7 - d.rule.everyDays) })}
+                />
               ) : (
                 due.map((d, i) => bento ? (
                   <BTile key={d.key} tone={toneAt(i)}>
@@ -299,6 +311,13 @@ export default function FollowupsScreen() {
               <View className="mt-3">
                 {allRules.length === 0 ? (
                   <EmptyState icon="repeat-outline" title="لا قواعد بعد" hint="مثال: تقويم كل 5 أسابيع، تنظيف كل 6 أشهر" />
+                ) : asTable ? (
+                  <RulesTable
+                    rows={allRules}
+                    canRules={canRules}
+                    onToggle={({ patient, rule }) => patchRule(patient, rule.id, { active: !rule.active })}
+                    onRemove={({ patient, rule }) => deleteRule(patient, rule.id)}
+                  />
                 ) : (
                   allRules.map(({ patient, rule }, i) => bento ? (
                     <BTile key={`${patient.id}:${rule.id}`} tone={toneAt(i)}>
@@ -375,6 +394,8 @@ export default function FollowupsScreen() {
 
           {appts.length === 0 ? (
             <EmptyState icon="calendar-outline" title="لا مواعيد مجدولة" hint="لا مواعيد بحالة «مجدول» في هذا اليوم" />
+          ) : asTable ? (
+            <RemindTable rows={appts} pat={pat} links={links} canBook={canBook} onReminder={sendReminder} onLink={sendLink} />
           ) : (
             appts.map((a, i) => {
               const p = pat(a.patientId);
@@ -474,6 +495,8 @@ export default function FollowupsScreen() {
 
           {recall.length === 0 ? (
             <EmptyState icon="happy-outline" title="لا أحد للاستدعاء" hint="كل مرضاك زاروك مؤخرًا أو لهم موعد قادم" />
+          ) : asTable ? (
+            <RecallTable rows={recall} onSend={sendRecall} />
           ) : (
             recall.map((r, i) => bento ? (
               <BTile key={r.patient.id} tone={toneAt(i)}>

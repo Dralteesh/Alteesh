@@ -4,7 +4,7 @@ import "../../global.css";
 import { useEffect, useRef } from "react";
 import "@/lib/perf";
 import "@/lib/webSeed";
-import { Platform, View } from "react-native";
+import { Platform, View, useWindowDimensions } from "react-native";
 import { Stack, usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as Notifications from "expo-notifications";
@@ -18,6 +18,7 @@ import {
   useFonts,
 } from "@expo-google-fonts/cairo";
 import { AppSync } from "@/components/AppSync";
+import { isViewerWindow } from "@/lib/desktopWindows";
 import { ThemeRoot } from "@/components/ThemeRoot";
 import { LockGate } from "@/components/LockGate";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
@@ -39,6 +40,7 @@ import { useUiPrefs } from "@/store/useUiPrefs";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { runClinicLinkMigration } from "@/lib/migrateClinic";
 import { setupRTL } from "@/lib/rtl";
+import { drawerMode } from "@/lib/drawerRoutes";
 import { useAlarms } from "@/store/useAlarms";
 import { useClinic } from "@/store/useClinic";
 import { useDevice } from "@/store/useDevice";
@@ -65,6 +67,11 @@ export default function RootLayout() {
   const pathname = usePathname();
   const uiMode = useSettings((s) => s.uiMode);
   const reduceMotion = useReduceMotion();
+  // ويندوز بنافذة عريضة: النماذج تُفتح كأدراج جانبية فوق الشاشة السابقة (DrawerFrame)
+  const drawer = drawerMode(Platform.OS, useWindowDimensions().width);
+  const drawerOpts = drawer
+    ? ({ presentation: "transparentModal", animation: reduceMotion ? "none" : "fade", contentStyle: { backgroundColor: "transparent" } } as const)
+    : undefined;
   const dark = useIsDark();
   useEffect(() => {
     applySystemChrome(dark);
@@ -178,8 +185,8 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeRoot>
       <StatusBar style={dark ? "light" : "dark"} />
-      <AppSync />
-      <CloudSync />
+      {isViewerWindow() ? null : <AppSync />}
+      {isViewerWindow() ? null : <CloudSync />}
       <BatteryGuard />
       {/* غلاف التجاوب: على الشاشات العريضة غير ويندوز (آيباد/أفقي) يوسَّط المحتوى بعرض أقصى؛ وفي ويندوز يملأ النافذة */}
       <View style={{ flex: 1, alignItems: WIDE ? "stretch" : "center", backgroundColor: planner ? "#EAF3FC" : Clr.page }}>
@@ -189,6 +196,9 @@ export default function RootLayout() {
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
               <Stack.Screen name="ringing" options={{ presentation: "fullScreenModal", gestureEnabled: false }} />
+              <Stack.Screen name="clinic/patient-form" options={drawerOpts} />
+              <Stack.Screen name="clinic/appointment-form" options={drawerOpts} />
+              <Stack.Screen name="clinic/prescription-form" options={drawerOpts} />
             </Stack>
           </View>
         </DesktopShell>

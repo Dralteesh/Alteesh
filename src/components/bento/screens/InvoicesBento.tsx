@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, FlatList, View } from "react-native";
+import { Alert, FlatList, ScrollView, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { DateField } from "@/components/pickers";
 import { PatientPick } from "@/components/clinic/PatientPick";
 import { BBtn, BEmpty, BListRow, BScreen } from "@/components/bento/kit";
 import { cardRowStyle } from "@/components/bento/screens/shared";
+import { InvoicesTable } from "@/components/clinic/tables/InvoicesTable";
 import { Button } from "@/components/ui/Button";
+import { confirmAction } from "@/lib/confirmAction";
+import { useWideTable } from "@/hooks/useWideTable";
 import { Field } from "@/components/ui/Field";
 import { DictateField } from "@/components/DictateField";
 import { Pressable } from "@/components/ui/Press";
@@ -124,11 +127,9 @@ export function InvoicesBento() {
     await pdf({ ...data, number });
   };
 
-  const confirmDelete = (id: string) =>
-    Alert.alert("حذف الفاتورة", "تُحذف الفاتورة وتُحرَّر جلساتها لفوترتها من جديد. الدفعات لا تتأثر.", [
-      { text: "إلغاء", style: "cancel" },
-      { text: "حذف", style: "destructive", onPress: () => removeInvoice(id) },
-    ]);
+  // confirmAction: على ويندوز Alert.alert لا يظهر شيئًا
+  const confirmDelete = (id: string) => confirmAction("حذف الفاتورة", "تُحذف الفاتورة وتُحرَّر جلساتها لفوترتها من جديد. الدفعات لا تتأثر.", () => removeInvoice(id));
+  const asTable = useWideTable();
 
   const sheet = (
     <Sheet visible={open} onClose={() => setOpen(false)} title="فاتورة جديدة">
@@ -212,6 +213,11 @@ export function InvoicesBento() {
       cta={{ label: "+ فاتورة جديدة", onPress: openNew }}
       overlay={sheet}
     >
+      {asTable && list.length > 0 ? (
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
+          <InvoicesTable rows={list} byId={byId} currency={currency} busy={busy} onPdf={pdf} onRemove={(i) => confirmDelete(i.id)} />
+        </ScrollView>
+      ) : (
       <FlatList
         data={list}
         keyExtractor={(i) => i.id}
@@ -239,6 +245,7 @@ export function InvoicesBento() {
           );
         }}
       />
+      )}
     </BScreen>
   );
 }

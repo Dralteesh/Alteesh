@@ -1,6 +1,7 @@
 import { Clr } from "@/design/ui";
 import { useTheme } from "@/hooks/useTheme";
 import { withAccess } from "@/hooks/useRole";
+import { withDrawer } from "@/components/ui/DrawerFrame";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { useEffect, useRef, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -216,4 +217,4 @@ function PatientFormScreen() {
   );
 }
 
-export default withAccess(PatientFormScreen, "clinic_patients", true);
+export default withDrawer(withAccess(PatientFormScreen, "clinic_patients", true));

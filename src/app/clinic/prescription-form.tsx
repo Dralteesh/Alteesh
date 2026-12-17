@@ -29,6 +29,7 @@ import { useSettings } from "@/store/useSettings";
 import { useClinic } from "@/store/useClinic";
 import type { PrescriptionLine } from "@/types";
 import { withAccess } from "@/hooks/useRole";
+import { withDrawer } from "@/components/ui/DrawerFrame";
 
 /** وصفة جديدة: أدوية من الدليل أو إدخال حر، بعدة أسطر */
 function PrescriptionFormClassic() {
@@ -191,4 +192,4 @@ function PrescriptionForm() {
   return useClinicBento() ? <RxBento /> : <PrescriptionFormClassic />;
 }
 
-export default withAccess(PrescriptionForm, "clinic_prescriptions");
+export default withDrawer(withAccess(PrescriptionForm, "clinic_prescriptions"));

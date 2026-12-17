@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
-import { FlatList, View } from "react-native";
+import { FlatList, ScrollView, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { MoneyField, useMoneyInput } from "@/components/MoneyField";
 import { DateField } from "@/components/pickers";
 import { BBig, BChip, BChipRow, BEmpty, BGrid, BListRow, BScreen, BTile, BTileHead } from "@/components/bento/kit";
 import type { BentoIconName } from "@/components/bento/icons";
 import { cardRowStyle } from "@/components/bento/screens/shared";
+import { ExpensesTable } from "@/components/clinic/tables/ExpensesTable";
+import { useWideTable } from "@/hooks/useWideTable";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Field, FieldRow } from "@/components/ui/Field";
@@ -87,6 +89,9 @@ export function ExpensesBento() {
     setOpen(false);
   };
 
+  const asTable = useWideTable();
+  const askRemove = (x: { id: string }) => deleteWithUndo(useClinic, "expenses", x.id, () => removeExpense(x.id), "حُذف المصروف");
+
   const statLabel = PERIODS.find((p) => p.value === period)?.stat ?? "";
 
   const header = (
@@ -121,7 +126,7 @@ export function ExpensesBento() {
         trailing={
           canWrite ? (
             <Pressable
-              onPress={() => deleteWithUndo(useClinic, "expenses", item.id, () => removeExpense(item.id), "حُذف المصروف")}
+              onPress={() => askRemove(item)}
               accessibilityLabel="حذف المصروف"
               style={{ minWidth: BS.touch, minHeight: BS.touch, alignItems: "center", justifyContent: "center" }}
             >
@@ -160,6 +165,12 @@ export function ExpensesBento() {
         </Sheet>
       }
     >
+      {asTable && list.length > 0 ? (
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
+          {header}
+          <ExpensesTable rows={list} currency={currency} canWrite={canWrite} onRemove={askRemove} />
+        </ScrollView>
+      ) : (
       <FlatList
         data={list}
         keyExtractor={(x) => x.id}
@@ -170,6 +181,7 @@ export function ExpensesBento() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 16 }}
       />
+      )}
     </BScreen>
   );
 }
