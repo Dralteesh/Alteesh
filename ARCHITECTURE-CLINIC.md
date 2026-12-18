@@ -51,7 +51,7 @@
 | **`clinicLink.ts`** | `itemTeeth`, `openItems`, `scheduledItemIds`, `priceForProcedure`, `itemsForTeeth`, `findOpenFor`, `planSummary`, `isPlanProcedure` (الكشف/المراجعة لا يُنشئ بندًا) |
 | **`workflows.ts`** | مسارات العلاج `FLOWS` (زرع، عصب، تاج، تقويم) و`nextStepAfter(item, doneOn)` ← المرحلة التالية وتاريخها |
 | **`needs.ts`** | `computeNeeds(...)` ← «يحتاجون موعدًا» (نافذة 7/14/30 يومًا) |
-| **`periodic.ts`** | `dueFollowUps(...)` وقوالب القواعد `RULE_TEMPLATES` و`periodLabel` |
+| **`periodic.ts`** | `dueFollowUps(...)` و`followUpsAfterVisit(...)` وقوالب القواعد `RULE_TEMPLATES` و`periodLabel` |
 | **`visitFlow.ts`** | `completeVisit(apptId, opts)` و`proposalsFor(...)` — يقرأ المخازن عبر `getState()` |
 | **`migrateClinic.ts`** | ترحيل لمرة واحدة بنسخة احتياطية قبله |
 | `planWizard.ts`, `autoSlot.ts`, `conflicts.ts`, `currency.ts`, `dates.ts` | معالج خطة العصب، إيجاد وقت فارغ، تعارض المواعيد، العملات، التواريخ |
@@ -65,6 +65,7 @@
 - `clinic/followups.tsx`: تبويبات «متابعة دورية» (المستحقة/كل القواعد/اقتراحات)، «تذكير»، «استدعاء».
 - **قوالب الجلسات والوصفات** (`lib/templates.ts` نقية، `clinic/templates.tsx`): قوالب شخصية للطبيب في الإعدادات (`sessionTemplates`/`rxTemplates`، تُزامَن مع `user_settings` تلقائيًا لأنها ليست من `CLINIC_SETTING_KEYS`). تُنشأ بزر «حفظ كقالب» في `SessionSheet` و`prescription-form`. تطبيق القالب يملأ الحقول فقط، فتبقى الوصفة تمرّ على فحص الحساسية. لا محتوى طبي جاهز.
 - **«بدأ العلاج»** (`lib/chairTime.ts` نقية + `ChairNow` + `today.tsx`): لا حالة موعد جديدة؛ «على الكرسي» = `arrived` + `startedAt` ولم تُنجَز الزيارة. فكل ما يقرأ `arrived` (الإحصاءات، «يحتاجون موعدًا»، الأجهزة القديمة) لا يتأثر. `endedAt` يُختم في المخزن (`withChairStamp` داخل `updateAppointment`/`setAppointmentStatus`) فيشمل `completeVisit`.
+- **حجز المتابعة بعد الزيارة**: تعرض `VisitSheet` قواعد المتابعة النشطة المطابقة لإجراء الموعد كتوصيات بحسب `everyDays`. «إنهاء وحجز» يُنهي الزيارة ويفتح نموذج موعد مع المريض والإجراء والتاريخ المقترح؛ لا يُنشأ موعد حتى يراجع الطبيب الوقت ويحفظ. ويمكنه إنهاء الزيارة دون حجز. التاريخ المقترح = تاريخ الزيارة + الفترة، أو اليوم إن كان مستحقًا بالفعل.
 - `clinic/link-appts.tsx` **(جديد)**: اقتراح ربط المواعيد القادمة غير المربوطة ببنود الخطة المفتوحة (`lib/apptLinks.ts`: دوال نقية؛ `exact` بنفس الإجراء والسن، و`likely` حين بند واحد مطابق وبلا أسنان). لا ربط تلقائي؛ يعدّل `planItemIds` فقط ومعه «تراجع». ينبّه إليه `LinkApptsHint` في «يحتاجون موعدًا».
 - `clinic/plan.tsx`: الخطة؛ إضافة بند باختيار الأسنان من المخطط (بند لكل سن)، زر حجز لكل بند.
 - `clinic/patient/[id].tsx`: ملف المريض؛ `PatientStatusHeader` وزر «احجز موعدًا لبنود الخطة».
@@ -96,7 +97,7 @@
 ## 10) أوامر وملاحظات
 - التحقق: `npx tsc --noEmit` ثم `npx expo export --platform android` (الدفع إلى `main` يبني APK عبر GitHub Actions).
 - اختبار المنطق النقي: ملفات `lib/clinicLink|workflows|needs|periodic` لا تستورد React أو المخازن.
-- أفكار لاحقة: تكرار متابعة تلقائي بعد الإنهاء.
+- أفكار لاحقة: تحسين إدارة قواعد المتابعة بحسب ملاحظات الأطباء.
 
 ## 11) مالية خطط العلاج (`src/lib/planFinance.ts` — نقي)
 - **الصافي** `itemNet = cost − discount`؛ إنجاز البند ينشئ جلسة بالصافي (فيبقى `patientBalance` صحيحًا).

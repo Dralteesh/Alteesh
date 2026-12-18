@@ -3,6 +3,7 @@ import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
+import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { MoneyField, useMoneyInput } from "@/components/MoneyField";
 import { Button } from "@/components/ui/Button";
@@ -12,9 +13,10 @@ import { TYPE_META } from "@/constants/shiftTypes";
 import { itemTeeth } from "@/lib/clinicLink";
 import { itemNet, patientPlanFinance } from "@/lib/planFinance";
 import { Chip } from "@/components/ui/Chip";
-import { fmtDateShort } from "@/lib/dates";
+import { fmtDateShort, todayISO } from "@/lib/dates";
 import { fmtMoney } from "@/lib/format";
 import { completeVisit, proposalsFor, type NextProposal } from "@/lib/visitFlow";
+import { followUpsAfterVisit, periodLabel } from "@/lib/periodic";
 import { patientBalance, useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 
@@ -25,6 +27,7 @@ const pKey = (p: NextProposal) => `${p.step.label}|${p.teeth.join(",")}`;
  * وتقترح المرحلة التالية من مسار العلاج بتاريخ مستهدف. تُستعمل من العيادة واليوم وملف المريض.
  */
 export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose: () => void }) {
+  const router = useRouter();
   const green = TYPE_META.private.hex;
   const currency = useSettings((s) => s.currency);
   const appt = useClinic((s) => s.appointments.find((a) => a.id === apptId));
@@ -64,6 +67,10 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
 
   const date = appt?.date ?? "";
   const proposals = useMemo(() => (apptId ? proposalsFor([...checked], date) : []), [checked, date, apptId, plans]);
+  const followUpSuggestions = useMemo(
+    () => (patient && appt ? followUpsAfterVisit(patient, appt.procedure, appt.date, todayISO()) : []),
+    [patient, appt],
+  );
   useEffect(() => {
     setAccepted(new Set(proposals.map(pKey)));
   }, [proposals]);
@@ -93,7 +100,7 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
       return n;
     });
 
-  const confirm = () => {
+  const confirm = (followUp?: (typeof followUpSuggestions)[number]) => {
     let pay: { amount: number; foreign?: import("@/types").ForeignAmount } | undefined;
     if (money.text.trim()) {
       const r = money.result();
@@ -102,6 +109,12 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
     }
     completeVisit(appt.id, { itemIds: [...checked], payment: pay, paymentPlanId: pay ? target?.plan.id : undefined, accept: proposals.filter((p) => accepted.has(pKey(p))) });
     onClose();
+    if (followUp) {
+      router.push({
+        pathname: "/clinic/appointment-form",
+        params: { patientId: patient.id, procedure: followUp.rule.label, date: followUp.due },
+      });
+    }
   };
 
   const row = (x: { id: string; label: string; cost: number }) => (
@@ -168,6 +181,24 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
               </Pressable>
             );
           })}
+        </View>
+      ) : null}
+
+      {followUpSuggestions.length ? (
+        <View className="mb-2">
+          <Text w="semi" className="text-sm mb-1">متابعة دورية مقترحة (اختياري)</Text>
+          {followUpSuggestions.map((suggestion) => (
+            <View key={suggestion.rule.id} className="flex-row items-center gap-3 py-2 border-t border-line">
+              <View className="flex-1">
+                <Text w="semi">{suggestion.rule.label}</Text>
+                <Text className="text-xs text-muted">
+                  {periodLabel(suggestion.rule.everyDays)} • {fmtDateShort(suggestion.due)}
+                </Text>
+              </View>
+              <Button small label="إنهاء وحجز" onPress={() => confirm(suggestion)} />
+            </View>
+          ))}
+          <Text className="text-xs text-muted">يفتح نموذج الموعد بالتاريخ المقترح؛ راجعه واختر الوقت قبل الحفظ. أو أنهِ الزيارة دون حجز.</Text>
         </View>
       ) : null}
 

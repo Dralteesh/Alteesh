@@ -11,6 +11,7 @@ import { confirmMessage } from "../src/lib/waitlist";
 import { dayBoard, moneyBoard } from "../src/lib/clinicBoard";
 import { doubleBookings } from "../src/lib/conflicts";
 import { CLINIC_SETTING_KEYS, isClinicSettingKey, omitClinic, pickClinic } from "../src/lib/clinicSettings";
+import { followUpsAfterVisit } from "../src/lib/periodic";
 
 let failed = 0;
 const eq = (name: string, got: unknown, want: unknown) => {
@@ -73,6 +74,24 @@ eq("إجراء بلا مسار ← لا تالية", nextStepAfter(item("x", "ح
 eq("flow الصريح يغلب الاسم", nextStepAfter(item("x", "أي اسم", { flow: { id: "crown", step: 0 } }), "2026-12-01")?.label, "تاج - تجربة");
 eq("المرحلة المتقدمة تغلب العامة", flowPosOf(item("x", "تركيب تاج زرع"))?.step, 2);
 eq("نهاية الشهر تُحسب صحيحًا", nextStepAfter(item("x", "عصب - فتح وتنظيف"), "2026-12-28")?.dueOn, "2027-01-04");
+
+// ── اقتراح متابعة بعد الزيارة ──
+{
+  const patientWithRules = {
+    ...patient("p1"),
+    followUps: [
+      { id: "f1", label: "مراجعة تقويم", everyDays: 35, matchSource: "تقويم|ortho", anchor: TODAY, active: true },
+      { id: "f2", label: "فحص دوري", everyDays: 180, anchor: TODAY, active: true },
+      { id: "f3", label: "متابعة زرع", everyDays: 90, matchSource: "زرع", anchor: TODAY, active: true },
+      { id: "f4", label: "متوقفة", everyDays: 7, anchor: TODAY, active: false },
+    ],
+  } as any;
+  const suggestions = followUpsAfterVisit(patientWithRules, "مراجعة تقويم", "2026-12-01", TODAY);
+  eq("يعرض القواعد النشطة المطابقة والعامة فقط", suggestions.map((x) => x.rule.id), ["f1", "f2"]);
+  eq("موعد المتابعة يبدأ من تاريخ الزيارة", suggestions.map((x) => x.due), ["2027-01-05", "2027-05-30"]);
+  eq("التاريخ المقترح المتأخر يُرفع إلى اليوم", followUpsAfterVisit(patientWithRules, "فحص", "2025-01-01", TODAY)[0]?.due, TODAY);
+  eq("مريض غير نشط لا يُقترح له حجز", followUpsAfterVisit({ ...patientWithRules, status: "archived" }, "مراجعة تقويم", TODAY, TODAY), []);
+}
 
 // ── needs: «يحتاجون موعدًا» ──
 {

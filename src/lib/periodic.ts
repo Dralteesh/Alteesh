@@ -29,6 +29,8 @@ export type DueRow = {
   hasUpcoming: boolean;
 };
 
+export type FollowUpSuggestion = { rule: FollowUpRule; due: string };
+
 const dayDiff = (a: string, b: string) => Math.round((new Date(a + "T00:00:00").getTime() - new Date(b + "T00:00:00").getTime()) / 86_400_000);
 
 function safeRx(src: string | undefined): RegExp | null {
@@ -38,6 +40,21 @@ function safeRx(src: string | undefined): RegExp | null {
   } catch {
     return null;
   }
+}
+
+/** اقتراح موعد بعد الزيارة وفق قواعد المتابعة النشطة المطابقة لإجرائها. */
+export function followUpsAfterVisit(patient: Patient, procedure: string, visitDate: string, today: string): FollowUpSuggestion[] {
+  if (patient.status !== "active") return [];
+  return (patient.followUps ?? [])
+    .filter((rule) => {
+      if (!rule.active || !Number.isFinite(rule.everyDays) || rule.everyDays <= 0) return false;
+      const rx = safeRx(rule.matchSource);
+      return !rx || rx.test(procedure);
+    })
+    .map((rule) => {
+      const due = addDays(visitDate, rule.everyDays);
+      return { rule, due: due < today ? today : due };
+    });
 }
 
 export function lastMatching(rule: FollowUpRule, patientId: string, sessions: ClinicSession[], appts: Appointment[], today: string): string {
