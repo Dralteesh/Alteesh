@@ -18,6 +18,7 @@ import { Text } from "@/components/ui/Text";
 import { STATUS_META } from "@/constants/clinic";
 import { addDays, fmtDateFull, fmtDateShort, fmtTime, minutesToTime, toMinutes } from "@/lib/dates";
 import { whatsappLink } from "@/lib/phone";
+import { setApptStatusWithUndo } from "@/lib/undoDelete";
 import { useClinic } from "@/store/useClinic";
 import { type Appointment, type AppointmentStatus, type Patient } from "@/types";
 import type { DoubleBooking } from "@/lib/conflicts";
@@ -82,7 +83,7 @@ function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs
   };
 
   const postpone = (a: Appointment) => {
-    setStatus(a.id, "postponed");
+    setApptStatusWithUndo(a.id, "postponed", "أُجِّل الموعد");
     router.push({
       pathname: "/clinic/appointment-form",
       params: { patientId: a.patientId, procedure: a.procedure, date: addDays(a.date, 1) },

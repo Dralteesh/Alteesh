@@ -17,6 +17,7 @@ import { DS } from "@/design/tokens";
 import { agendaFor, type AgendaInput } from "@/lib/agenda";
 import { findClashes, itemInterval } from "@/lib/conflicts";
 import { addDays, fmtTime, fromISO, minutesToTime, toMinutes, weekdayOf } from "@/lib/dates";
+import { setApptStatusWithUndo } from "@/lib/undoDelete";
 import { useClinic } from "@/store/useClinic";
 import type { Appointment, Patient } from "@/types";
 
@@ -238,7 +239,7 @@ export function DaySchedule({ date, onDate, today, appts, patients, input, dotDa
                 const m = menu;
                 setMenu(null);
                 setEditOpen(false);
-                setStatus(m.id, "postponed");
+                setApptStatusWithUndo(m.id, "postponed", "أُجِّل الموعد");
                 router.push({ pathname: "/clinic/appointment-form", params: { patientId: m.patientId, procedure: m.procedure, date: addDays(m.date, 1) } });
               }}
             />

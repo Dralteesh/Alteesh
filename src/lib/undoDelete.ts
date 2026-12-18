@@ -1,8 +1,10 @@
 import { usePlanner } from "@/store/usePlanner";
+import { useClinic } from "@/store/useClinic";
 import { usePlaces } from "@/store/usePlaces";
 import { useToast } from "@/store/useToast";
 import { warn } from "@/lib/haptics";
 import { restoreAt } from "@/lib/undoList";
+import type { AppointmentStatus } from "@/types";
 
 /** حذف فوري مع إشعار «تراجع» (بدل مربع حوار تأكيد): استعادة العنصر نفسه بمعرّفه */
 export function deleteTaskWithUndo(id: string) {
@@ -95,4 +97,28 @@ export function removeWithUndo(message: string, remove: () => void, restore: () 
 export function actWithUndo(message: string, run: () => void, undo: () => void) {
   run();
   useToast.getState().show(message, { tone: "success", action: { label: "تراجع", onPress: undo } });
+}
+
+type ApptSnap = { id: string; status: AppointmentStatus; startedAt?: number; endedAt?: number };
+
+/** إشعار «تراجع» لموعد غُيّرت حالته (تأجيل/إلغاء): يعيد الحالة ووقتي الكرسي كما كانا */
+export function showApptUndo(prev: ApptSnap, message: string) {
+  warn();
+  useToast.getState().show(message, {
+    tone: "warn",
+    action: {
+      label: "تراجع",
+      onPress: () => useClinic.getState().updateAppointment(prev.id, { status: prev.status, startedAt: prev.startedAt, endedAt: prev.endedAt }),
+    },
+  });
+}
+
+/** تغيير حالة موعد (مثل التأجيل) فورًا مع «تراجع» بدل سؤال تأكيد */
+export function setApptStatusWithUndo(id: string, status: AppointmentStatus, message: string) {
+  const st = useClinic.getState();
+  const prev = st.appointments.find((a) => a.id === id);
+  if (!prev) return;
+  const snap: ApptSnap = { id, status: prev.status, startedAt: prev.startedAt, endedAt: prev.endedAt };
+  st.setAppointmentStatus(id, status);
+  if (prev.status !== status) showApptUndo(snap, message);
 }

@@ -1,5 +1,5 @@
 import { success, warn } from "@/lib/haptics";
-import { deleteWithUndo } from "@/lib/undoDelete";
+import { deleteWithUndo, showApptUndo } from "@/lib/undoDelete";
 import { toast } from "@/store/useToast";
 import { withAccess } from "@/hooks/useRole";
 import { withDrawer } from "@/components/ui/DrawerFrame";
@@ -145,7 +145,10 @@ function AppointmentFormScreen() {
     };
     let apptId: string;
     if (existing) {
+      const leaving = (status === "cancelled" || status === "postponed") && existing.status !== status;
+      const snap = { id: existing.id, status: existing.status, startedAt: existing.startedAt, endedAt: existing.endedAt };
       updateAppointment(existing.id, { ...payload, status });
+      if (leaving) showApptUndo(snap, status === "cancelled" ? "أُلغي الموعد" : "أُجِّل الموعد");
       apptId = existing.id;
     } else {
       apptId = addAppointment(payload);
