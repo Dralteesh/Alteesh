@@ -90,29 +90,30 @@ export function utf8Encode(str: string): Uint8Array {
 }
 
 export function utf8Decode(b: Uint8Array): string {
+  // مخزن Uint16Array ثابت بدل مصفوفة عادية تكبر: أقل تخصيصًا وأسرع على Hermes. السلوك مطابق حرفيًا للنسخة السابقة حتى مع البايتات التالفة
+  // (القراءة بعد النهاية تعطي undefined فتصير 0 بعد `& 63`، وقيم الوحدات تُقتطع mod 65536 كما في fromCharCode)
+  const n = b.length;
   const parts: string[] = [];
-  let units: number[] = [];
-  const flush = () => {
-    if (units.length) {
-      parts.push(String.fromCharCode.apply(null, units as unknown as number[]));
-      units = [];
-    }
-  };
-  for (let i = 0; i < b.length; ) {
+  const buf = new Uint16Array(8194); // أقصى ما تضيفه دورة واحدة وحدتان فوق حد التفريغ 8192
+  let pos = 0;
+  let i = 0;
+  while (i < n) {
     const c = b[i++];
-    if (c < 0x80) units.push(c);
-    else if (c < 0xe0) units.push(((c & 0x1f) << 6) | (b[i++] & 63));
-    else if (c < 0xf0) {
-      units.push(((c & 0x0f) << 12) | ((b[i++] & 63) << 6) | (b[i++] & 63));
-    } else {
-      const cp = ((c & 0x07) << 18) | ((b[i++] & 63) << 12) | ((b[i++] & 63) << 6) | (b[i++] & 63);
-      const v = cp - 0x10000;
-      units.push(0xd800 + (v >> 10), 0xdc00 + (v & 0x3ff));
+    if (c < 0x80) buf[pos++] = c;
+    else if (c < 0xe0) buf[pos++] = ((c & 0x1f) << 6) | (b[i++] & 63);
+    else if (c < 0xf0) buf[pos++] = ((c & 0x0f) << 12) | ((b[i++] & 63) << 6) | (b[i++] & 63);
+    else {
+      const v = (((c & 0x07) << 18) | ((b[i++] & 63) << 12) | ((b[i++] & 63) << 6) | (b[i++] & 63)) - 0x10000;
+      buf[pos++] = 0xd800 + (v >> 10);
+      buf[pos++] = 0xdc00 + (v & 0x3ff);
     }
-    if (units.length >= 8192) flush();
+    if (pos >= 8192) {
+      parts.push(String.fromCharCode.apply(null, buf.subarray(0, pos) as unknown as number[]));
+      pos = 0;
+    }
   }
-  flush();
-  return parts.join("");
+  if (pos) parts.push(String.fromCharCode.apply(null, buf.subarray(0, pos) as unknown as number[]));
+  return parts.length === 1 ? parts[0] : parts.join("");
 }
 
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
