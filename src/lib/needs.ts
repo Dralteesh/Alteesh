@@ -3,6 +3,7 @@
  * المصادر: بنود خطة بتاريخ مستهدف، بنود مفتوحة بلا تاريخ، تقويم مستحق، مخبر وصل، وإدخالات الانتظار اليدوية.
  */
 import { addDays } from "@/lib/dates";
+import { perfRecord } from "@/lib/perf";
 import { scheduledItemIds, itemTeeth } from "@/lib/clinicLink";
 import { lastOrthoVisit, needsFittingBooking, orthoNextVisit, activeTypes } from "@/lib/patientType";
 import type { Appointment, ClinicSession, Patient, TreatmentPlan } from "@/types";
@@ -40,9 +41,28 @@ export type NeedsInput = {
   windowDays?: number;
 };
 
+/**
+ * مقارن عربي واحد يُنشأ مرة. `a.localeCompare(b, "ar")` ينشئ مقارنًا جديدًا في كل نداء وهو بطيء جدًا على Hermes/أندرويد
+ * (آلاف النداءات عند الترتيب = ثوانٍ مع مئات المرضى).
+ */
+const AR_COLLATOR: Intl.Collator | null = (() => {
+  try {
+    return new Intl.Collator("ar");
+  } catch {
+    return null;
+  }
+})();
+const cmpName = (a: string, b: string) => (AR_COLLATOR ? AR_COLLATOR.compare(a, b) : a < b ? -1 : a > b ? 1 : 0);
+
 const dayDiff = (a: string, b: string) => Math.round((new Date(a + "T00:00:00").getTime() - new Date(b + "T00:00:00").getTime()) / 86_400_000);
 
 export function computeNeeds(i: NeedsInput): NeedRow[] {
+  let tPhase = Date.now();
+  const mark = (label: string) => {
+    const now = Date.now();
+    perfRecord(`يحتاجون: ${label}`, now - tPhase);
+    tPhase = now;
+  };
   const win = i.windowDays ?? 7;
   const limit = addDays(i.today, win);
   const byId = new Map(i.patients.map((p) => [p.id, p]));
@@ -100,6 +120,7 @@ export function computeNeeds(i: NeedsInput): NeedRow[] {
     }
   }
   rows.push(...groups.values());
+  mark("بنود الخطة");
 
   // 2) تقويم: الزيارة التالية مستحقة ولا موعد قادم
   for (const p of i.patients) {
@@ -126,6 +147,8 @@ export function computeNeeds(i: NeedsInput): NeedRow[] {
       rank: dayDiff(due, i.today),
     });
   }
+
+  mark("التقويم");
 
   // 3) مخبر: وصل العمل ولم يُحجز تركيب
   for (const o of i.labOrders) {
@@ -164,5 +187,8 @@ export function computeNeeds(i: NeedsInput): NeedRow[] {
     });
   }
 
-  return rows.sort((a, b) => a.rank - b.rank || a.patient.name.localeCompare(b.patient.name, "ar"));
+  mark("المخبر والانتظار");
+  const sorted = rows.sort((a, b) => a.rank - b.rank || cmpName(a.patient.name, b.patient.name));
+  mark(`الترتيب (${rows.length} صف)`);
+  return sorted;
 }
