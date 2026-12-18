@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { todayISO } from "@/lib/dates";
 import { computeNeeds, type NeedRow } from "@/lib/needs";
+import { perfTimed } from "@/lib/perf";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 
@@ -15,7 +16,12 @@ export function useNeeds(windowDays = 7): NeedRow[] {
   const waitlist = useExtras((s) => s.waitlist);
   const today = todayISO();
   return useMemo(
-    () => computeNeeds({ patients, plans, appointments, sessions, labOrders, orthoCases, waitlist, today, windowDays }),
+    () =>
+      perfTimed(
+        "يحتاجون موعدًا (الحساب)",
+        () => computeNeeds({ patients, plans, appointments, sessions, labOrders, orthoCases, waitlist, today, windowDays }),
+        `${patients.length} مريض`,
+      ),
     [patients, plans, appointments, sessions, labOrders, orthoCases, waitlist, today, windowDays],
   );
 }

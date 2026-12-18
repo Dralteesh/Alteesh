@@ -36,7 +36,7 @@ import { DayTab } from "@/components/clinic/hub/DayTab";
 import { PatientsTab } from "@/components/clinic/hub/PatientsTab";
 import { MoneyTab } from "@/components/clinic/hub/MoneyTab";
 import { usePatientList } from "@/components/clinic/hub/usePatientList";
-import { perfRecord, usePerfMount } from "@/lib/perf";
+import { perfRecord, perfTimed, usePerfMount } from "@/lib/perf";
 import { hubTabSignal } from "@/lib/desktopSignals";
 import { useScreenShortcuts } from "@/hooks/useScreenShortcuts";
 
@@ -125,7 +125,7 @@ export default function ClinicScreen() {
 
   const today = toISO(new Date());
   const byId = useMemo(() => new Map(patients.map((p) => [p.id, p])), [patients]);
-  const clashes = useMemo(() => doubleBookings(appointments, today), [appointments, today]);
+  const clashes = useMemo(() => perfTimed("العيادة: التعارضات", () => doubleBookings(appointments, today), `${appointments.length} موعد`), [appointments, today]);
 
   const dayAppts = useMemo(
     () =>
@@ -141,7 +141,7 @@ export default function ClinicScreen() {
   const activeCount = patients.filter((p) => p.status === "active").length;
 
   // الموعد القادم (من الآن فصاعدًا) لبطاقة الرأس
-  const nextAppt = useMemo(() => {
+  const nextAppt = useMemo(() => perfTimed("العيادة: الموعد القادم", () => {
     const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
     return (
       appointments
@@ -152,7 +152,7 @@ export default function ClinicScreen() {
         )
         .sort((a, b) => (a.date === b.date ? toMinutes(a.startTime) - toMinutes(b.startTime) : a.date < b.date ? -1 : 1))[0] ?? null
     );
-  }, [appointments, today]);
+  }), [appointments, today]);
 
   // نقاط الأيام في شريط الأسبوع
   const apptDays = useMemo(() => {
@@ -163,7 +163,11 @@ export default function ClinicScreen() {
 
   const balances = useMemo(
     () =>
-      patients.map((p) => ({ patient: p, ...patientBalance(p.id, sessions, payments) })),
+      perfTimed(
+        "العيادة: الأرصدة",
+        () => patients.map((p) => ({ patient: p, ...patientBalance(p.id, sessions, payments) })),
+        `${patients.length} مريض`,
+      ),
     [patients, sessions, payments],
   );
   const totalDebt = balances.reduce((a, b) => a + Math.max(0, b.balance), 0);
