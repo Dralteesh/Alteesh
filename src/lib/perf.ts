@@ -1,10 +1,10 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
-/** سجل أزمنة بسيط في الذاكرة (آخر 40) لقياس الأداء مع مئات المرضى. يُعرض في «الأمان والنسخ» بوضع المطوّر. */
+/** سجل أزمنة بسيط في الذاكرة (آخر 120) لقياس الأداء مع مئات المرضى. يُعرض في «الأمان والنسخ» بوضع المطوّر. */
 export type PerfEntry = { id: number; label: string; ms: number; note?: string };
 
 const T_LOAD = Date.now();
-const MAX = 40;
+const MAX = 120;
 let entries: PerfEntry[] = [];
 let seq = 0;
 let startupDone = false;
@@ -20,6 +20,11 @@ export function perfStartup(label: string) {
   if (startupDone) return;
   startupDone = true;
   perfRecord(label, Date.now() - T_LOAD);
+}
+
+/** يسجّل الزمن المنقضي منذ تحميل ملفات JS (لمراحل الإقلاع) */
+export function perfSince(label: string, note?: string) {
+  perfRecord(label, Date.now() - T_LOAD, note);
 }
 
 /** يقيس دالة متزامنة ويسجّل زمنها ويعيد نتيجتها */

@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createJSONStorage, type PersistStorage } from "zustand/middleware";
 import { secureStateStorage } from "@/lib/secureStore";
+import { perfRecord } from "@/lib/perf";
 
 /**
  * طبقة التخزين الوحيدة في التطبيق.
@@ -15,7 +16,12 @@ export const storage = createJSONStorage(() => AsyncStorage);
 export const secureStorage: PersistStorage<any> = {
   getItem: async (name) => {
     const raw = await secureStateStorage.getItem(name);
-    return raw == null ? null : JSON.parse(raw);
+    if (raw == null) return null;
+    const t0 = Date.now();
+    const parsed = JSON.parse(raw);
+    const ms = Date.now() - t0;
+    if (ms >= 30) perfRecord(`تحليل JSON ${name}`, ms, `${Math.round(raw.length / 1024)}ك`);
+    return parsed;
   },
   setItem: (name, value) => secureStateStorage.setItemLazy(name, () => JSON.stringify(value)),
   removeItem: (name) => secureStateStorage.removeItem(name),

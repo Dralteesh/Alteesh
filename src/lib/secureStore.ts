@@ -152,7 +152,9 @@ export const secureStateStorage = {
     hook();
     const queued = pending.get(key);
     if (queued !== undefined) return resolvePending(queued);
+    const r0 = Date.now();
     const raw = await readRaw(key);
+    const readMs = Date.now() - r0;
     if (raw == null) return null;
     if (!isSealed(raw)) {
       // بيانات قديمة غير مشفّرة: نقرؤها ونعيد حفظها مشفّرة
@@ -164,9 +166,16 @@ export const secureStateStorage = {
       const m = await getMaster(false);
       if (!m) throw new Error("no key");
       const d0 = Date.now();
-      const plain = open(raw, m);
+      const phases: string[] = [];
+      const plain = open(raw, m, (l, ms) => phases.push(`${l} ${ms}`));
       if (!plain) throw new Error("empty");
-      if (Date.now() - d0 >= 50) perfRecord(`فك تشفير ${key}`, Date.now() - d0, `${Math.round(plain.length / 1024)}ك`);
+      const openMs = Date.now() - d0;
+      if (openMs >= 50 || readMs >= 50)
+        perfRecord(
+          `فك تشفير ${key}`,
+          openMs,
+          `${Math.round(plain.length / 1024)}ك • ${raw.startsWith("enc2:") ? "enc2" : "enc1"} • قراءة SQLite ${readMs}${phases.length ? ` • ${phases.join(" • ")}` : ""}`,
+        );
       return plain;
     } catch (e) {
       console.warn("secureStore: unreadable", key, (e as Error)?.message);

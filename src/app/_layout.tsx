@@ -2,7 +2,7 @@ import { Clr } from "@/design/ui";
 import "../../global.css";
 
 import { useEffect, useRef } from "react";
-import "@/lib/perf";
+import { perfSince } from "@/lib/perf";
 import "@/lib/webSeed";
 import "@/lib/webAlert";
 import { Platform, View, useWindowDimensions } from "react-native";
@@ -81,6 +81,12 @@ export default function RootLayout() {
   const [fontsLoaded] = useFonts({ Cairo_400Regular, Cairo_600SemiBold, Cairo_700Bold, AmiriQuran_400Regular });
   const hydrated = useHydrated([usePlanner, useClinic, useSettings, useAlarms, useDevice, usePrayerLog, useExtras, useCountdowns, useUiPrefs]);
   const ready = fontsLoaded && hydrated;
+  useEffect(() => {
+    if (fontsLoaded) perfSince("إقلاع: الخطوط جاهزة");
+  }, [fontsLoaded]);
+  useEffect(() => {
+    if (ready) perfSince("إقلاع: كل شيء جاهز (إخفاء الشاشة الأولى)");
+  }, [ready]);
 
   // عند أول فتح: الواجهة الكلاسيكية هي الافتراضية، والجديدة خيار بديل (من الإعدادات أو زر التبديل)
   const launched = useRef(false);

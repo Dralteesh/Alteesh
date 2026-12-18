@@ -20,7 +20,7 @@ export function PerfCard() {
         {entries.length ? (
           entries.map((e) => (
             <View key={e.id} className="flex-row justify-between py-1">
-              <Text className="text-sm">
+              <Text className="text-sm flex-1 pe-3">
                 {e.label}
                 {e.note ? ` (${e.note})` : ""}
               </Text>

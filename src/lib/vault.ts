@@ -171,33 +171,49 @@ export function sealFast(plain: string, masterHex: string, nonceHex: string): st
   return `${VAULT2_PREFIX}${nonceHex}.${b64Encode(ct)}`;
 }
 
-function open2(sealed: string, masterHex: string): string {
+/** مستقبِل اختياري لأزمنة مراحل الفك (للقياس فقط؛ لا يغيّر النتيجة) */
+export type PhaseRec = (label: string, ms: number) => void;
+
+function open2(sealed: string, masterHex: string, rec?: PhaseRec): string {
   const [nonceHex, ct] = sealed.slice(VAULT2_PREFIX.length).split(".");
   if (!nonceHex || !ct) throw new Error("bad format");
   const nonce = hexToBytes(nonceHex);
   if (nonce.length !== 24) throw new Error("bad format");
   let pt: Uint8Array;
   try {
-    pt = xchacha20poly1305(key2(masterHex), nonce, AAD2).decrypt(b64Decode(ct));
+    const t0 = Date.now();
+    const bytes = b64Decode(ct);
+    const t1 = Date.now();
+    pt = xchacha20poly1305(key2(masterHex), nonce, AAD2).decrypt(bytes);
+    rec?.("base64", t1 - t0);
+    rec?.("XChaCha", Date.now() - t1);
   } catch {
     throw new Error("bad mac");
   }
-  return utf8Decode(pt);
+  const t2 = Date.now();
+  const out = utf8Decode(pt);
+  rec?.("UTF-8", Date.now() - t2);
+  return out;
 }
 
 /** يرمي خطأً إن كان التوثيق أو فك التشفير فاشلًا (مفتاح خاطئ أو بيانات تالفة) */
-export function open(sealed: string, masterHex: string): string {
+export function open(sealed: string, masterHex: string, rec?: PhaseRec): string {
   if (!isSealed(sealed)) throw new Error("not sealed");
-  if (sealed.startsWith(VAULT2_PREFIX)) return open2(sealed, masterHex);
+  if (sealed.startsWith(VAULT2_PREFIX)) return open2(sealed, masterHex, rec);
   const [iv, ct, mac] = sealed.slice(VAULT_PREFIX.length).split(".");
   if (!iv || !ct || !mac) throw new Error("bad format");
   const k = subkeys(masterHex);
+  const t0 = Date.now();
   const expect = CryptoJS.HmacSHA256(`${iv}.${ct}`, k.mac).toString();
   if (!safeEqual(expect, mac)) throw new Error("bad mac");
+  rec?.("HMAC", Date.now() - t0);
+  const t1 = Date.now();
   const dec = CryptoJS.AES.decrypt(CryptoJS.lib.CipherParams.create({ ciphertext: CryptoJS.enc.Base64.parse(ct) }), k.enc, {
     iv: CryptoJS.enc.Hex.parse(iv),
     mode: CryptoJS.mode.CBC,
     padding: CryptoJS.pad.Pkcs7,
   });
-  return dec.toString(CryptoJS.enc.Utf8);
+  const out = dec.toString(CryptoJS.enc.Utf8);
+  rec?.("AES-CBC", Date.now() - t1);
+  return out;
 }
