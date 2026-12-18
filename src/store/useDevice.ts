@@ -20,7 +20,9 @@ type DeviceState = {
   onboardLater?: string[];
   /** وضع المطوّر: يُظهر بطاقة «قياس الأداء» في الأمان والنسخ (ضغط مطوّل على عنوان النسخة الاحتياطية) */
   perfDev?: boolean;
-  set: (patch: Partial<Pick<DeviceState, "lockEnabled" | "lockDelaySec" | "lastBackupAt" | "lastPhotoBackupAt" | "hideMoney" | "secureScreens" | "hideClinicOnLock" | "onboardLater" | "perfDev">>) => void;
+  /** آخر رقم إصدار من «دليل الميزات» رآه هذا الجهاز (lib/featureGuide.ts). 0/غير موجود = لم يرَ الجولة بعد */
+  guideSeen?: number;
+  set: (patch: Partial<Pick<DeviceState, "lockEnabled" | "lockDelaySec" | "lastBackupAt" | "lastPhotoBackupAt" | "hideMoney" | "secureScreens" | "hideClinicOnLock" | "onboardLater" | "perfDev" | "guideSeen">>) => void;
 };
 
 export const useDevice = create<DeviceState>()(
@@ -32,7 +34,7 @@ export const useDevice = create<DeviceState>()(
     {
       name: "dp.device.v1",
       storage,
-      partialize: (s) => ({ lockEnabled: s.lockEnabled, lockDelaySec: s.lockDelaySec, lastBackupAt: s.lastBackupAt, lastPhotoBackupAt: s.lastPhotoBackupAt, hideMoney: s.hideMoney, secureScreens: s.secureScreens, hideClinicOnLock: s.hideClinicOnLock, onboardLater: s.onboardLater, perfDev: s.perfDev }),
+      partialize: (s) => ({ lockEnabled: s.lockEnabled, lockDelaySec: s.lockDelaySec, lastBackupAt: s.lastBackupAt, lastPhotoBackupAt: s.lastPhotoBackupAt, hideMoney: s.hideMoney, secureScreens: s.secureScreens, hideClinicOnLock: s.hideClinicOnLock, onboardLater: s.onboardLater, perfDev: s.perfDev, guideSeen: s.guideSeen }),
     },
   ),
 );

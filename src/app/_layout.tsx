@@ -20,6 +20,7 @@ import {
 } from "@expo-google-fonts/cairo";
 import { AppSync } from "@/components/AppSync";
 import { isViewerWindow } from "@/lib/desktopWindows";
+import { GuidePrompt } from "@/components/guide/GuidePrompt";
 import { ThemeRoot } from "@/components/ThemeRoot";
 import { LockGate } from "@/components/LockGate";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
@@ -222,6 +223,7 @@ export default function RootLayout() {
         </View>
       )}
       <QuickAddSheet />
+      {isViewerWindow() ? null : <GuidePrompt />}
       <ToastHost />
       <LockGate />
       <ScreenGuard />

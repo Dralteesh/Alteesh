@@ -79,6 +79,7 @@ export default function SettingsScreen() {
 
       <SectionHeader title="التخصيص" />
       <Card>
+        <SettingsLink icon="book-outline" title="دليل الميزات" hint="شرح كل ميزة وأين تجدها: الوصفات، دليل الأدوية، وغيرها" href="/guide" />
         <SettingsLink icon="cash-outline" title="دخلي الشهري" hint="الراتب والدوامات والمناوبات وصافي العيادة" href="/income" />
         <SettingsLink icon="calendar-number-outline" title="جدولة الدوامات" hint="املأ الشهر بالدوامات والمناوبات بضغطة" href="/shifts-bulk" />
         <SettingsLink icon="briefcase-outline" title="أماكن العمل" hint="أنواع الدوام والمناوبة، الألوان، الأماكن الافتراضية" href="/workplaces" />

@@ -9,6 +9,7 @@ import { Text } from "@/components/ui/Text";
 import { appTitle, useAppTitle } from "@/lib/branding";
 import { shouldLock } from "@/lib/lockPolicy";
 import { useDevice } from "@/store/useDevice";
+import { useLockUi } from "@/store/useLockUi";
 
 /** قفل التطبيق ببصمة الوجه/الإصبع أو رمز/نمط الهاتف. لا يحجب شاشة رنين المنبّه. */
 export function LockGate() {
@@ -79,6 +80,12 @@ export function LockGate() {
     });
     return () => sub.remove();
   }, [enabled, unlock]);
+
+  // يعلن للنوافذ التلقائية أن القفل يغطي الشاشة (أو لم يكتمل تحميله)
+  const covering = !hydrated || (enabled && locked);
+  useEffect(() => {
+    useLockUi.setState({ covering });
+  }, [covering]);
 
   if (pathname.startsWith("/ringing")) return null;
   if (hydrated && (!enabled || !locked)) return null;

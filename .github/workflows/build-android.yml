@@ -189,6 +189,10 @@ jobs:
       - name: Templates test
         run: npx --yes tsx scripts/test-templates.ts
 
+      # دليل الميزات: محتواه سليم وروابطه لشاشات موجودة ويُركَّب في التطبيق
+      - name: Feature guide
+        run: npx --yes tsx scripts/test-feature-guide.ts
+
       # بيانات المرضى عبر التخزين المشفّر فقط: يفشل إن ظهر AsyncStorage مباشر في العيادة
       - name: Storage guard
         run: bash scripts/check-storage.sh

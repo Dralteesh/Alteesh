@@ -154,3 +154,10 @@ src/
 
 ## الشعار (الجمجمة)
 `components/brand/` — `SkullArt.ts` (مسارات SVG مولّدة)، `Skull.tsx` (مكوّن بحالات mood)، `SkullSplash.tsx` (سبلاش متحرك). `auth/AuthMascot.tsx` يستعملها. أيقونة التطبيق (`assets/icon.png`) لم تُغيَّر.
+
+## دليل الميزات (جولة أولى + «ما الجديد»)
+- المحتوى والمنطق النقي: `src/lib/featureGuide.ts` (`GUIDE_ITEMS`, `guideMode`, `promptItems`, `guideSections`). لكل بند `since`؛ `GUIDE_VERSION` أعلى رقم.
+- العرض: `src/components/guide/GuidePrompt.tsx` (نافذة تلقائية من `_layout.tsx`، مرة لكل إصدار، لا تظهر فوق الإعداد الأولي أو القفل أو المنبّه) و`src/app/guide.tsx` (الدليل الكامل بالبحث والخطوات).
+- الحالة: `useDevice.guideSeen` (لهذا الجهاز فقط، لا تُزامَن) و`useLockUi.covering` (القفل يعلن أنه يغطي الشاشة، في `LockGate` و`LockGate.web`).
+- المداخل: الإعدادات (كلاسيكي وplanner) والبحث وأدوات العيادة. الاختبار: `scripts/test-feature-guide.ts`.
+

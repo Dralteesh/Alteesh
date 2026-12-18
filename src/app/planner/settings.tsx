@@ -12,6 +12,7 @@ import { useSettings } from "@/store/useSettings";
 type Item = { icon: keyof typeof Ionicons.glyphMap; title: string; hint: string; href: string };
 
 const ITEMS: Item[] = [
+  { icon: "book-outline", title: "دليل الميزات", hint: "شرح كل ميزة وأين تجدها: الوصفات، دليل الأدوية...", href: "/guide" },
   { icon: "settings-outline", title: "كل الإعدادات", hint: "الصلاة، الإجراءات، الأسعار، النسخ الاحتياطي...", href: "/account" },
   { icon: "sunny-outline", title: "المظهر", hint: "الألوان والشعار", href: "/?customize=1" },
   { icon: "images-outline", title: "شعارات العيادة في الخط الزمني", hint: "بدّل شعار كل إجراء: جاهز أو صورة من المعرض", href: "/?customize=1" },
