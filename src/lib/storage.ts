@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createJSONStorage, type PersistStorage } from "zustand/middleware";
 import { secureStateStorage } from "@/lib/secureStore";
 import { perfRecord } from "@/lib/perf";
+import { shardPieces } from "@/lib/shardJson";
 
 /**
  * طبقة التخزين الوحيدة في التطبيق.
@@ -23,7 +24,8 @@ export const secureStorage: PersistStorage<any> = {
     if (ms >= 30) perfRecord(`تحليل JSON ${name}`, ms, `${Math.round(raw.length / 1024)}ك`);
     return parsed;
   },
-  setItem: (name, value) => secureStateStorage.setItemLazy(name, () => JSON.stringify(value)),
+  // القوائم الطويلة تُقسَّم إلى قطع مشفّرة مستقلة (أقل من قطعتين = كتابة واحدة كالسابق)
+  setItem: (name, value) => secureStateStorage.setItemPieces(name, () => shardPieces(value)),
   removeItem: (name) => secureStateStorage.removeItem(name),
 };
 

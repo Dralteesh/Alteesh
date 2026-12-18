@@ -1,5 +1,6 @@
 import CryptoJS from "crypto-js";
 import { xchacha20poly1305 } from "@noble/ciphers/chacha.js";
+import { nativeAead } from "@/lib/nativeCrypto";
 
 /**
  * تشفير نصوص التخزين المحلي (منطق نقي: العشوائية تُمرَّر من الخارج).
@@ -89,7 +90,18 @@ export function utf8Encode(str: string): Uint8Array {
   return out.subarray(0, n);
 }
 
+/** TextDecoder الأصلي إن وُجد (أسرع بكثير)؛ أي ناتج فيه U+FFFD (بايتات تالفة أو حرف بديل منفرد) يُعاد فكّه بالمسار JS ليبقى السلوك مطابقًا */
 export function utf8Decode(b: Uint8Array): string {
+  if (typeof TextDecoder === "function" && b.length > 2048) {
+    try {
+      const s = new TextDecoder("utf-8").decode(b);
+      if (s.indexOf("\uFFFD") < 0) return s;
+    } catch {}
+  }
+  return utf8DecodeJs(b);
+}
+
+export function utf8DecodeJs(b: Uint8Array): string {
   // مخزن Uint16Array ثابت بدل مصفوفة عادية تكبر: أقل تخصيصًا وأسرع على Hermes. السلوك مطابق حرفيًا للنسخة السابقة حتى مع البايتات التالفة
   // (القراءة بعد النهاية تعطي undefined فتصير 0 بعد `& 63`، وقيم الوحدات تُقتطع mod 65536 كما في fromCharCode)
   const n = b.length;
@@ -168,7 +180,9 @@ export function b64Decode(s: string, forceJs = false): Uint8Array {
 export function sealFast(plain: string, masterHex: string, nonceHex: string): string {
   const nonce = hexToBytes(nonceHex);
   if (nonce.length !== 24) throw new Error("bad nonce");
-  const ct = xchacha20poly1305(key2(masterHex), nonce, AAD2).encrypt(utf8Encode(plain));
+  const k = key2(masterHex);
+  const pt = utf8Encode(plain);
+  const ct = nativeAead(true, k, nonce, AAD2, pt) ?? xchacha20poly1305(k, nonce, AAD2).encrypt(pt);
   return `${VAULT2_PREFIX}${nonceHex}.${b64Encode(ct)}`;
 }
 
@@ -185,7 +199,9 @@ function open2(sealed: string, masterHex: string, rec?: PhaseRec): string {
     const t0 = Date.now();
     const bytes = b64Decode(ct);
     const t1 = Date.now();
-    pt = xchacha20poly1305(key2(masterHex), nonce, AAD2).decrypt(bytes);
+    const k = key2(masterHex);
+    // native أولًا؛ إن فشل لأي سبب (بما فيه توثيق خاطئ) يقرر noble النتيجة النهائية
+    pt = nativeAead(false, k, nonce, AAD2, bytes) ?? xchacha20poly1305(k, nonce, AAD2).decrypt(bytes);
     rec?.("base64", t1 - t0);
     rec?.("XChaCha", Date.now() - t1);
   } catch {

@@ -34,8 +34,47 @@ async function getMaster(create: boolean): Promise<string | null> {
 }
 
 /** نص جاهز، أو دالة تسلسل متأخر (تُنفَّذ عند التفريغ لا عند كل تغيير في المتجر) */
-type Pending = string | (() => string);
-const resolvePending = (v: Pending): string => (typeof v === "function" ? v() : v);
+type Pending = string | (() => string) | { pieces: () => string[] };
+const resolvePending = (v: Pending): string => (typeof v === "string" ? v : typeof v === "function" ? v() : v.pieces().join(""));
+
+/**
+ * تقسيم القيم الكبيرة (قائمة المرضى...) إلى قطع مشفّرة مستقلة: الحفظ لا يعيد تشفير وكتابة إلا القطع التي تغيّرت،
+ * فيبقى زمن الحفظ مرتبطًا بحجم التغيير لا بعدد المرضى. المفتاح الأصلي يحمل «فهرسًا» `shards1:{keys:[...]}` وكل قطعة مفتاح مستقل.
+ * القراءة (getItem/peekSecure) تعيد دمج القطع في نص JSON واحد مطابق لما كان يُخزَّن، فلا يتغير شيء عند أي قارئ آخر.
+ * الفهرس يُكتب أخيرًا (بعد القطع الجديدة)، والقطع القديمة تُحذف بعد نجاحه؛ فانقطاع التطبيق في أي لحظة يترك نسخة سليمة.
+ */
+const SHARD_PREFIX = "shards1:";
+const shardCache = new Map<string, { pieces: string[]; keys: string[] }>();
+let shardSeq = 0;
+
+async function removeRawKey(k: string) {
+  await kvRemove(k).catch(() => undefined);
+  await AsyncStorage.removeItem(k).catch(() => undefined);
+}
+
+async function readSharded(raw: string, m: string): Promise<{ text: string; pieces: string[]; keys: string[] }> {
+  const man = JSON.parse(raw.slice(SHARD_PREFIX.length));
+  const keys: string[] = man?.keys;
+  if (!Array.isArray(keys) || !keys.length) throw new Error("bad shard manifest");
+  const pieces: string[] = [];
+  for (const k of keys) {
+    const r = await readRaw(k);
+    if (r == null) throw new Error("missing shard");
+    pieces.push(isSealed(r) ? open(r, m) : r);
+  }
+  return { text: pieces.join(""), pieces, keys };
+}
+
+/** يقرأ قيمة مقسَّمة مع محاولة ثانية (قد يكون كاتب آخر بدّل الفهرس أثناء القراءة) */
+async function readShardedRetry(key: string, raw: string, m: string) {
+  try {
+    return await readSharded(raw, m);
+  } catch {
+    const again = await readRaw(key);
+    if (again == null || !again.startsWith(SHARD_PREFIX)) throw new Error("shard read failed");
+    return readSharded(again, m);
+  }
+}
 const pending = new Map<string, Pending>();
 let firstPendingAt = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -92,6 +131,63 @@ async function writeOne(key: string, value: string) {
   if (t2 - t0 >= 50) perfRecord(`حفظ مشفّر ${key}`, t2 - t0, `${Math.round(value.length / 1024)}ك • تشفير ${tSeal - t0}ms • كتابة ${t2 - tSeal}ms`);
 }
 
+async function dropShards(key: string, keep: string[]) {
+  const prev = shardCache.get(key);
+  if (!prev) return;
+  for (const k of prev.keys) if (!keep.includes(k)) await removeRawKey(k);
+  if (!keep.length) shardCache.delete(key);
+}
+
+async function writeSharded(key: string, pieces: string[]) {
+  if (pieces.length < 2) {
+    await writeOne(key, pieces.join(""));
+    await dropShards(key, []);
+    return;
+  }
+  const t0 = Date.now();
+  const m = await getMaster(true).catch(() => null);
+  if (!m) {
+    await writeOne(key, pieces.join(""));
+    await dropShards(key, []);
+    return;
+  }
+  let prev = shardCache.get(key);
+  let oldKeys = prev?.keys;
+  if (!prev) {
+    // لا ذاكرة لما كُتب سابقًا: نقرأ الفهرس القديم (إن وُجد) لنحذف قطعه اليتيمة بعد النجاح
+    const old = await readRaw(key).catch(() => null);
+    if (old && old.startsWith(SHARD_PREFIX)) {
+      try {
+        oldKeys = JSON.parse(old.slice(SHARD_PREFIX.length)).keys;
+      } catch {}
+    }
+  }
+  const gen = `${Date.now().toString(36)}${(shardSeq++).toString(36)}`;
+  const keys: string[] = [];
+  let written = 0;
+  for (let i = 0; i < pieces.length; i++) {
+    if (prev && prev.pieces[i] === pieces[i] && prev.keys[i]) {
+      keys.push(prev.keys[i]);
+      continue;
+    }
+    const k = `${key}#${gen}.${i}`;
+    let sealed: string;
+    try {
+      sealed = sealFast(pieces[i], m, hex(Crypto.getRandomBytes(24)));
+    } catch {
+      sealed = seal(pieces[i], m, hex(Crypto.getRandomBytes(16)));
+    }
+    await writeRaw(k, sealed);
+    keys.push(k);
+    written++;
+  }
+  await writeRaw(key, SHARD_PREFIX + JSON.stringify({ v: 1, keys }));
+  for (const k of oldKeys ?? []) if (!keys.includes(k)) await removeRawKey(k);
+  shardCache.set(key, { pieces, keys });
+  const ms = Date.now() - t0;
+  if (ms >= 50) perfRecord(`حفظ مقسَّم ${key}`, ms, `${written}/${pieces.length} قطعة`);
+}
+
 function flush(): Promise<void> {
   if (timer) {
     clearTimeout(timer);
@@ -103,11 +199,17 @@ function flush(): Promise<void> {
     for (const [k, v] of entries) {
       // قد تُحدَّث القيمة أثناء الانتظار؛ نكتب الأحدث ونحذف من الطابور فقط إن لم تتغيّر
       try {
+        if (typeof v === "object") {
+          await writeSharded(k, v.pieces());
+          if (pending.get(k) === v) pending.delete(k);
+          continue;
+        }
         const s0 = Date.now();
         const text = resolvePending(v);
         const sMs = Date.now() - s0;
         if (sMs >= 30) perfRecord(`تسلسل ${k}`, sMs, `${Math.round(text.length / 1024)}ك`);
         await writeOne(k, text);
+        await dropShards(k, []);
         if (pending.get(k) === v) pending.delete(k);
       } catch (e) {
         console.warn("secureStore: write failed", k, (e as Error)?.message);
@@ -137,6 +239,15 @@ function hook() {
 /** يقرأ قيمة (مشفّرة أو قديمة) دون أي كتابة جانبية ودون إنشاء مفتاح. للودجات التي تعمل والتطبيق مغلق. */
 export async function peekSecure(key: string): Promise<string | null> {
   const raw = await readRaw(key);
+  if (raw != null && raw.startsWith(SHARD_PREFIX)) {
+    const m0 = await getMaster(false);
+    if (!m0) return null;
+    try {
+      return (await readShardedRetry(key, raw, m0)).text;
+    } catch {
+      return null;
+    }
+  }
   if (raw == null || !isSealed(raw)) return raw;
   const m = await getMaster(false);
   if (!m) return null;
@@ -156,6 +267,22 @@ export const secureStateStorage = {
     const raw = await readRaw(key);
     const readMs = Date.now() - r0;
     if (raw == null) return null;
+    if (raw.startsWith(SHARD_PREFIX)) {
+      try {
+        const m = await getMaster(false);
+        if (!m) throw new Error("no key");
+        const d0 = Date.now();
+        const r = await readShardedRetry(key, raw, m);
+        shardCache.set(key, { pieces: r.pieces, keys: r.keys });
+        const ms = Date.now() - d0;
+        if (ms >= 50 || readMs >= 50) perfRecord(`فك تشفير ${key}`, ms, `${Math.round(r.text.length / 1024)}ك • ${r.keys.length} قطعة • قراءة ${readMs}`);
+        return r.text;
+      } catch (e) {
+        console.warn("secureStore: unreadable shards", key, (e as Error)?.message);
+        await AsyncStorage.setItem(`${key}.unreadable`, raw).catch(() => undefined);
+        return null;
+      }
+    }
     if (!isSealed(raw)) {
       // بيانات قديمة غير مشفّرة: نقرؤها ونعيد حفظها مشفّرة
       pending.set(key, raw);
@@ -194,8 +321,19 @@ export const secureStateStorage = {
     pending.set(key, make);
     schedule();
   },
+  /** كـ setItemLazy لكن القيمة تُنتَج قطعًا (انظر shardJson.ts) فيُعاد تشفير ما تغيّر منها فقط */
+  setItemPieces: (key: string, make: () => string[]): void => {
+    hook();
+    pending.set(key, { pieces: make });
+    schedule();
+  },
   removeItem: async (key: string): Promise<void> => {
     pending.delete(key);
+    const sc = shardCache.get(key);
+    if (sc) {
+      for (const k of sc.keys) await removeRawKey(k);
+      shardCache.delete(key);
+    }
     await kvRemove(key).catch(() => undefined);
     await AsyncStorage.removeItem(key);
   },

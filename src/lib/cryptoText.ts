@@ -1,4 +1,5 @@
 import CryptoJS from "crypto-js";
+import { nativePbkdf2Available, nativePbkdf2Hex } from "@/lib/nativeCrypto";
 import * as Crypto from "expo-crypto";
 
 /**
@@ -7,13 +8,15 @@ import * as Crypto from "expo-crypto";
  * التكرارات تُخزَّن في الملف (PBKDF2 في crypto-js بطيء على Hermes، فاخترنا قيمة لا تجمّد الواجهة طويلًا؛ اختر كلمة مرور طويلة).
  */
 export const BACKUP_ENC_APP = "dentist-planner-backup";
-const ITER = 10_000;
+const ITER = 10_000; // مسار JS (بطيء)
+const ITER_NATIVE = 600_000; // عند توفر PBKDF2 native سليم (توصية OWASP)
 const MAX_ITER = 1_000_000;
 
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 
 function keys(password: string, saltHex: string, iter: number) {
-  const master = CryptoJS.PBKDF2(password, CryptoJS.enc.Hex.parse(saltHex), { keySize: 8, iterations: iter, hasher: CryptoJS.algo.SHA256 });
+  const nh = nativePbkdf2Hex(password, saltHex, iter);
+  const master = nh ? CryptoJS.enc.Hex.parse(nh) : CryptoJS.PBKDF2(password, CryptoJS.enc.Hex.parse(saltHex), { keySize: 8, iterations: iter, hasher: CryptoJS.algo.SHA256 });
   return { enc: CryptoJS.HmacSHA256("enc", master), mac: CryptoJS.HmacSHA256("mac", master) };
 }
 
@@ -37,12 +40,13 @@ export function isEncryptedBackupText(text: string): boolean {
 export function encryptBackupText(plain: string, password: string): string {
   const salt = hex(Crypto.getRandomBytes(16));
   const iv = hex(Crypto.getRandomBytes(16));
-  const k = keys(password, salt, ITER);
+  const iter = nativePbkdf2Available() ? ITER_NATIVE : ITER;
+  const k = keys(password, salt, iter);
   const ct = CryptoJS.AES.encrypt(plain, k.enc, { iv: CryptoJS.enc.Hex.parse(iv), mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 }).ciphertext.toString(
     CryptoJS.enc.Base64,
   );
   const mac = CryptoJS.HmacSHA256(`${salt}.${iv}.${ct}`, k.mac).toString();
-  return JSON.stringify({ app: BACKUP_ENC_APP, enc: 1, kdf: "pbkdf2-sha256", iter: ITER, salt, iv, ct, mac });
+  return JSON.stringify({ app: BACKUP_ENC_APP, enc: 1, kdf: "pbkdf2-sha256", iter, salt, iv, ct, mac });
 }
 
 export function decryptBackupText(fileText: string, password: string): { ok: true; plain: string } | { ok: false; error: string } {
