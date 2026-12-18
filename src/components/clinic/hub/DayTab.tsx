@@ -6,6 +6,7 @@ import { MedicalAlertBar } from "@/components/clinic/MedicalAlertBar";
 import { Linking, Platform, View } from "react-native";
 import { useState } from "react";
 import { DayColumns } from "@/components/clinic/hub/DayColumns";
+import { TodayFlow } from "@/components/clinic/TodayFlow";
 import { useRouter } from "expo-router";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
@@ -96,6 +97,11 @@ function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs
     setStatus(a.id, a.status === status ? "scheduled" : status);
   };
 
+  // اليوم المحدد = اليوم: تدفّق «اليوم» نفسه (وصل ← بدأ ← إنهاء ← دفع + شريط المال)، وتبقى هنا بطاقات الملغى/المؤجَّل فقط.
+  // أي يوم آخر: البطاقات القديمة كما كانت.
+  const flow = date === today;
+  const cards = flow ? dayAppts.filter((a) => a.status === "cancelled" || a.status === "postponed") : dayAppts;
+
   if (columns) {
     return (
       <DayColumns
@@ -153,10 +159,11 @@ function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs
           dotDays={apptDays}
           onOpenPatient={(id) => router.push({ pathname: "/clinic/patient/[id]", params: { id } })}
         />
-        {dayAppts.length === 0 ? (
+        {flow ? <TodayFlow /> : null}
+        {!flow && dayAppts.length === 0 ? (
           <BEmpty icon="calendar-clock" title="لا مواعيد في هذا اليوم" hint="اضغط + لحجز موعد" />
         ) : (
-          dayAppts.map((a, i) => {
+          cards.map((a, i) => {
             const p = byId.get(a.patientId);
             const tone = toneAt(i);
             const end = minutesToTime(toMinutes(a.startTime) + a.durationMin);
@@ -216,12 +223,13 @@ function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs
         onOpenPatient={(id) => router.push({ pathname: "/clinic/patient/[id]", params: { id } })}
       />
 
-      {dayAppts.length === 0 ? (
+      {flow ? <TodayFlow /> : null}
+      {!flow && dayAppts.length === 0 ? (
         <Card>
           <EmptyState icon="calendar-clear-outline" title="لا مواعيد في هذا اليوم" hint="اضغط + لحجز موعد" />
         </Card>
       ) : (
-        dayAppts.map((a) => {
+        cards.map((a) => {
           const p = byId.get(a.patientId);
           const st = STATUS_META[a.status];
           const end = minutesToTime(toMinutes(a.startTime) + a.durationMin);

@@ -1,0 +1,403 @@
+import { Clr } from "@/design/ui";
+import { useMemo, useState } from "react";
+import { Linking, View } from "react-native";
+import { useRouter } from "expo-router";
+import { MoneyField, useMoneyInput } from "@/components/MoneyField";
+import { TodayMascot, type TodayMood } from "@/components/clinic/TodayMascot";
+import { MedicalAlertBar } from "@/components/clinic/MedicalAlertBar";
+import { ChairNow } from "@/components/clinic/ChairNow";
+import { VisitSheet, visitNeedsSheet } from "@/components/clinic/VisitSheet";
+import { Button, IconButton } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Chip } from "@/components/ui/Chip";
+import { SwipeRow, type SwipeAction } from "@/components/ui/SwipeRow";
+import { success, warn } from "@/lib/haptics";
+import { toast } from "@/store/useToast";
+import { Sheet } from "@/components/ui/Sheet";
+import { Text } from "@/components/ui/Text";
+import { STATUS_META } from "@/constants/clinic";
+import { useRole } from "@/hooks/useRole";
+import { TYPE_META } from "@/constants/shiftTypes";
+import { itemTeeth } from "@/lib/clinicLink";
+import { chairMinutes, fmtChair, isInChair } from "@/lib/chairTime";
+import { useChairNow } from "@/hooks/useChairNow";
+import { actWithUndo, setApptStatusWithUndo } from "@/lib/undoDelete";
+import { addDays, fmtTime, toISO, toMinutes } from "@/lib/dates";
+import { whatsappLink } from "@/lib/phone";
+import { fmtMoney } from "@/lib/format";
+import { fmtMoneyP, useHideMoney } from "@/lib/privacy";
+import { itemNet } from "@/lib/planFinance";
+import { patientBalance, useClinic } from "@/store/useClinic";
+import { useSettings } from "@/store/useSettings";
+import { waText } from "@/lib/waText";
+import { useClinicBento } from "@/hooks/useBento";
+import { BActions, BBig, BBtn, BListCard, BListRow, BPill, BSub, BTile, BTileHead } from "@/components/bento/kit";
+import { toneAt } from "@/design/bento";
+
+/** ملخص اليوم للترويسة: عدد المنتهي ومجموع المتوقع (نفس حساب التدفق) */
+export function useTodaySummary() {
+  const appointments = useClinic((s) => s.appointments);
+  const plans = useClinic((s) => s.plans);
+  const today = toISO(new Date());
+  return useMemo(() => {
+    const list = appointments.filter((a) => a.date === today && a.status !== "cancelled" && a.status !== "postponed");
+    const items = plans.flatMap((p) => p.items);
+    const expected = list.reduce((acc, a) => acc + items.filter((i) => a.planItemIds?.includes(i.id) && !i.done).reduce((x, i) => x + itemNet(i), 0), 0);
+    return { total: list.length, doneCount: list.filter((a) => a.status === "done").length, expected };
+  }, [appointments, plans, today]);
+}
+
+/**
+ * تدفّق اليوم: مرضى اليوم بالترتيب، لكلٍّ أسنانه وإجراؤه وتنبيهاته ورصيده، وأزرار وصل ← بدأ ← إنهاء ← دفع،
+ * ثم شريط المال (مقبوض اليوم وذمم مرضاه) وتأكيد الغد. يُعرض في شاشة `/clinic/today` وفي تبويب «اليوم» حين يكون اليوم المحدد هو اليوم.
+ */
+export function TodayFlow() {
+  useHideMoney();
+  const router = useRouter();
+  const bento = useClinicBento();
+  const { can } = useRole();
+  const canAppt = can("clinic_appointments", true);
+  const canPay = can("clinic_payments", true);
+  const seesMoney = can("clinic_payments");
+  const currency = useSettings((s) => s.currency);
+  const patients = useClinic((s) => s.patients);
+  const appointments = useClinic((s) => s.appointments);
+  const plans = useClinic((s) => s.plans);
+  const sessions = useClinic((s) => s.sessions);
+  const payments = useClinic((s) => s.payments);
+  const setStatus = useClinic((s) => s.setAppointmentStatus);
+  const startAppt = useClinic((s) => s.startAppointment);
+  const updateAppt = useClinic((s) => s.updateAppointment);
+  const addPayment = useClinic((s) => s.addPayment);
+  const clinicName = useSettings((s) => s.clinicName);
+  const today = toISO(new Date());
+  const tomorrow = addDays(today, 1);
+  const green = TYPE_META.private.hex;
+
+  const [visitFor, setVisitFor] = useState<string | null>(null);
+  const [payFor, setPayFor] = useState<string | null>(null);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const money = useMoneyInput();
+
+  const list = useMemo(
+    () =>
+      appointments
+        .filter((a) => a.date === today && a.status !== "cancelled" && a.status !== "postponed")
+        .sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime)),
+    [appointments, today],
+  );
+  // مواعيد الغد لتأكيدها بواتساب
+  const next = useMemo(
+    () =>
+      appointments
+        .filter((a) => a.date === tomorrow && a.status === "scheduled")
+        .sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime)),
+    [appointments, tomorrow],
+  );
+  const byId = useMemo(() => new Map(patients.map((p) => [p.id, p])), [patients]);
+  const costOf = (ids: string[] | undefined) =>
+    plans.flatMap((p) => p.items).filter((i) => ids?.includes(i.id) && !i.done).reduce((a, i) => a + itemNet(i), 0);
+  const expected = list.reduce((a, x) => a + costOf(x.planItemIds), 0);
+  const collectedToday = payments.filter((x) => x.date === today).reduce((a, x) => a + x.amount, 0);
+  const debtToday = [...new Set(list.map((a) => a.patientId))]
+    .map((id) => patientBalance(id, sessions, payments).balance)
+    .filter((b) => b > 0)
+    .reduce((a, b) => a + b, 0);
+  const doneCount = list.filter((a) => a.status === "done").length;
+  /** أول موعد لم ينتهِ: يُعلَّم «التالي» ليعرف الطبيب أين وصل */
+  const nextId = list.find((a) => a.status !== "done")?.id;
+  const inChair = list.filter(isInChair);
+  const now = useChairNow(inChair.length > 0);
+  const teethOf = (a: (typeof list)[number]) => {
+    const items = plans.flatMap((pl) => pl.items).filter((i) => a.planItemIds?.includes(i.id));
+    return [...new Set(a.teeth?.length ? a.teeth : items.flatMap(itemTeeth))];
+  };
+
+  const firstAppt = list.find((a) => a.status === "scheduled" || a.status === "arrived");
+  const mood: TodayMood | null =
+    list.length === 0
+      ? { kind: "empty" }
+      : doneCount > 0 && !firstAppt
+        ? { kind: "done", onClose: canPay ? () => router.push("/clinic/daily-close" as never) : undefined }
+        : doneCount === 0 && firstAppt
+          ? { kind: "first", who: byId.get(firstAppt.patientId)?.name ?? "مريض", time: fmtTime(firstAppt.startTime) }
+          : null;
+
+  const finish = (id: string) => {
+    const a = appointments.find((x) => x.id === id);
+    if (!a) return;
+    if (visitNeedsSheet(a)) setVisitFor(id);
+    else {
+      setStatus(id, "done");
+      success();
+      toast("تم إنهاء الزيارة", "success");
+    }
+  };
+
+  /** «بدأ العلاج»: يبدأ المؤقت، ومعه «تراجع» إن كان بالغلط */
+  const start = (id: string) => {
+    const a = appointments.find((x) => x.id === id);
+    if (!a) return;
+    const prev = { status: a.status, startedAt: a.startedAt };
+    actWithUndo("بدأ العلاج", () => startAppt(id), () => updateAppt(id, prev));
+    success();
+  };
+
+  const pay = () => {
+    const a = appointments.find((x) => x.id === payFor);
+    const r = money.result();
+    if (!a || !r) {
+      warn();
+      toast(money.cur === "usd" ? "اكتب مبلغًا وسعر الدولار" : "اكتب مبلغًا أكبر من صفر", "warn");
+      return;
+    }
+    addPayment({ patientId: a.patientId, date: today, amount: r.amount, foreign: r.foreign, note: "دفعة عند الزيارة" });
+    money.reset();
+    setPayFor(null);
+    success();
+    toast("سُجّلت الدفعة", "success");
+  };
+
+  /** تأجيل: يغيّر الحالة (مع «تراجع») ثم يفتح حجزًا جديدًا لليوم التالي */
+  const postponeAppt = (a: (typeof list)[number]) => {
+    setApptStatusWithUndo(a.id, "postponed", "أُجِّل الموعد");
+    router.push({ pathname: "/clinic/appointment-form", params: { patientId: a.patientId, procedure: a.procedure, date: addDays(a.date, 1) } });
+  };
+
+  const openPay = (id: string) => {
+    money.reset();
+    setPayFor(id);
+  };
+
+  /** إجراءات الموعد حسب حالته وصلاحية المستخدم: `primary` زر البطاقة، والباقي في نافذة «المزيد» */
+  const actionsFor = (a: (typeof list)[number]) => {
+    const p = byId.get(a.patientId);
+    const open = a.status === "scheduled" || a.status === "arrived";
+    const owes = patientBalance(a.patientId, sessions, payments).balance > 0;
+    const arrive = canAppt && a.status === "scheduled" ? { label: "وصل", icon: "log-in-outline" as const, run: () => setStatus(a.id, "arrived") } : null;
+    const begin = canAppt && a.status === "arrived" && !a.startedAt && !a.visitDone ? { label: "بدأ العلاج", icon: "play-outline" as const, run: () => start(a.id) } : null;
+    const done = canAppt && open ? { label: "إنهاء", icon: "checkmark-done" as const, run: () => finish(a.id) } : null;
+    const noShow = canAppt && open ? { label: "لم يحضر", icon: "close-circle-outline" as const, run: () => setStatus(a.id, "no_show") } : null;
+    const postpone = canAppt && open ? { label: "تأجيل", icon: "time-outline" as const, run: () => postponeAppt(a) } : null;
+    const payAct = canPay ? { label: "دفع", icon: "cash-outline" as const, run: () => openPay(a.id) } : null;
+    const call = p?.phone ? { label: "اتصال", icon: "call-outline" as const, run: () => Linking.openURL(`tel:${p.phone}`) } : null;
+    const file = p ? { label: "الملف", icon: "person-outline" as const, run: () => router.push({ pathname: "/clinic/patient/[id]", params: { id: p.id } }) } : null;
+    const primary = arrive ?? begin ?? done ?? (owes && (a.status === "done" || (open && !canAppt)) ? payAct : null) ?? file;
+    const rest = [arrive, begin, done, noShow, postpone, payAct, call, file].filter((x) => x !== null && x !== primary);
+    return { primary, rest: rest as NonNullable<typeof primary>[] };
+  };
+
+  const menuAppt = list.find((a) => a.id === menuFor);
+
+  return (
+    <>
+      <View className="mt-3">
+        {mood ? <TodayMascot mood={mood} /> : null}
+        <ChairNow
+          rows={inChair.map((a) => ({ appt: a, patient: byId.get(a.patientId), teeth: teethOf(a) }))}
+          now={now}
+          canAppt={canAppt}
+          onFinish={finish}
+          onFile={(id) => router.push({ pathname: "/clinic/patient/[id]", params: { id } })}
+        />
+        {list.length === 0 ? null : (
+          list.map((a, index) => {
+            const p = byId.get(a.patientId);
+            const st = STATUS_META[a.status];
+            const bal = patientBalance(a.patientId, sessions, payments).balance;
+            const items = plans.flatMap((pl) => pl.items).filter((i) => a.planItemIds?.includes(i.id));
+            const teeth = a.teeth?.length ? a.teeth : items.flatMap(itemTeeth);
+            const chair = isInChair(a);
+            const mins = chairMinutes(a, now);
+            // سحب لليمين: الخطوة التالية (وصل ← إنهاء). سحب لليسار: اتصال بالمريض
+            const nextStep: SwipeAction | undefined = !canAppt
+              ? undefined
+              : a.status === "scheduled"
+                ? { label: "وصل", icon: "log-in-outline", color: STATUS_META.arrived.hex, onPress: () => setStatus(a.id, "arrived") }
+                : a.status === "arrived" && !a.startedAt && !a.visitDone
+                  ? { label: "بدأ", icon: "play-outline", color: STATUS_META.arrived.hex, onPress: () => start(a.id) }
+                  : a.status === "arrived"
+                    ? { label: "إنهاء", icon: "checkmark-done", color: STATUS_META.done.hex, onPress: () => finish(a.id) }
+                    : undefined;
+            const callAct: SwipeAction | undefined = p?.phone
+              ? { label: "اتصال", icon: "call-outline", color: Clr.accent, onPress: () => Linking.openURL(`tel:${p.phone}`) }
+              : undefined;
+            const { primary, rest } = actionsFor(a);
+            return (
+              <View key={a.id} className="mb-3">
+              <SwipeRow left={nextStep} right={callAct}>
+              {bento ? (
+                <BTile tone={toneAt(index)}>
+                  <BTileHead tone={toneAt(index)} icon={chair ? "chair" : "calendar-tooth"} label={`${a.id === nextId ? "التالي • " : ""}${fmtTime(a.startTime)} • ${a.durationMin} د`} />
+                  <BBig tone={toneAt(index)}>{p?.name ?? "مريض محذوف"}</BBig>
+                  <BSub tone={toneAt(index)}>{`${a.procedure}${teeth.length ? ` • سن ${[...new Set(teeth)].join("،")}` : ""}`}</BSub>
+                  <BPill label={chair ? "على الكرسي" : st.label} tone={chair ? "navy" : a.status === "done" ? "good" : a.status === "no_show" ? "bad" : "info"} />
+                  {mins !== null && (chair || a.status === "done") ? (
+                    <BSub tone={toneAt(index)} size={12}>{chair ? `⏱ مضى ${fmtChair(mins)} من ${a.durationMin} د` : `استغرق ${fmtChair(mins)} (المحجوز ${a.durationMin} د)`}</BSub>
+                  ) : null}
+                  {p ? <MedicalAlertBar patient={p} compact /> : null}
+                  {seesMoney ? (
+                    <BSub tone={toneAt(index)} size={12}>{`${bal > 0 ? `على المريض ${fmtMoney(bal, currency)}` : "حسابه مسدَّد"}${costOf(a.planItemIds) ? ` • تكلفة اليوم ${fmtMoney(costOf(a.planItemIds), currency)}` : ""}`}</BSub>
+                  ) : null}
+                  <BActions>
+                    {primary ? <BBtn label={primary.label} onPress={primary.run} /> : null}
+                    {rest.length ? <BBtn icon="ellipsis-horizontal" variant="soft" flex={false} accessibilityLabel={`إجراءات أخرى: ${p?.name ?? "مريض"}`} onPress={() => setMenuFor(a.id)} /> : null}
+                  </BActions>
+                </BTile>
+              ) : (
+              <Card accent="private">
+                <View className="flex-row items-center justify-between">
+                  <View className="flex-1">
+                    <Text w="bold" className="text-base">
+                      {p?.name ?? "مريض محذوف"}
+                    </Text>
+                    <Text className="text-sm text-muted">
+                      {fmtTime(a.startTime)} • {a.procedure}
+                      {teeth.length ? ` • سن ${[...new Set(teeth)].join("،")}` : ""}
+                    </Text>
+                    {mins !== null && (chair || a.status === "done") ? (
+                      <Text className="text-xs text-muted">
+                        {chair ? `⏱ مضى ${fmtChair(mins)} من ${a.durationMin} د` : `استغرق ${fmtChair(mins)} (المحجوز ${a.durationMin} د)`}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <View className="items-end gap-1">
+                    {a.id === nextId ? (
+                      <View className="rounded-full px-2.5 py-0.5" style={{ backgroundColor: green }}>
+                        <Text w="bold" className="text-xs" style={{ color: Clr.white }}>
+                          التالي
+                        </Text>
+                      </View>
+                    ) : null}
+                    <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: st.soft }}>
+                      <Text w="semi" className="text-xs" style={{ color: st.hex }}>
+                        {chair ? "على الكرسي" : st.label}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+                {p ? <MedicalAlertBar patient={p} compact /> : null}
+                {seesMoney ? (
+                  <Text className="text-xs mt-1.5" style={{ color: bal > 0 ? Clr.bad : Clr.good }}>
+                    {bal > 0 ? `على المريض ${fmtMoney(bal, currency)}` : "حسابه مسدَّد"}
+                    {costOf(a.planItemIds) ? ` • تكلفة اليوم ${fmtMoney(costOf(a.planItemIds), currency)}` : ""}
+                  </Text>
+                ) : null}
+                <View className="flex-row items-center gap-2 mt-3">
+                  <View className="flex-1">
+                    {primary ? <Button small label={primary.label} icon={primary.icon} type="private" onPress={primary.run} /> : null}
+                  </View>
+                  {rest.length ? <IconButton icon="ellipsis-horizontal" label={`إجراءات أخرى: ${p?.name ?? "مريض"}`} onPress={() => setMenuFor(a.id)} /> : null}
+                </View>
+              </Card>
+              )}
+              </SwipeRow>
+              </View>
+            );
+          })
+        )}
+      </View>
+
+      {seesMoney && list.length > 0 && bento ? (
+        <BTile tone="navy">
+          <BTileHead tone="navy" icon="wallet" label="المال اليوم" />
+          <BBig tone="navy">{`مقبوض ${fmtMoneyP(collectedToday, currency)}`}</BBig>
+          <BSub tone="navy">{`ذمم مرضى اليوم ${fmtMoneyP(debtToday, currency)}`}</BSub>
+          <BActions>
+            <BBtn label="كل المالية" onPress={() => router.push({ pathname: "/clinic", params: { tab: "money" } } as never)} />
+          </BActions>
+        </BTile>
+      ) : null}
+      {seesMoney && list.length > 0 && !bento ? (
+        <Card className="mt-1">
+          <View className="flex-row items-center gap-3">
+            <View className="flex-1">
+              <Text className="text-xs text-muted">مقبوض اليوم</Text>
+              <Text w="bold">{fmtMoneyP(collectedToday, currency)}</Text>
+            </View>
+            <View className="flex-1">
+              <Text className="text-xs text-muted">ذمم مرضى اليوم</Text>
+              <Text w="bold" style={{ color: debtToday > 0 ? Clr.bad : Clr.good }}>
+                {fmtMoneyP(debtToday, currency)}
+              </Text>
+            </View>
+            <Button small label="كل المالية" variant="soft" onPress={() => router.push({ pathname: "/clinic", params: { tab: "money" } } as never)} />
+          </View>
+        </Card>
+      ) : null}
+
+      {bento && next.length > 0 ? (
+        <BListCard title={`تأكيد مواعيد الغد (${next.length})`}>
+          {next.map((a, i) => {
+            const p = byId.get(a.patientId);
+            return (
+              <BListRow
+                key={a.id}
+                title={p?.name ?? "مريض"}
+                sub={`${fmtTime(a.startTime)} • ${a.procedure}`}
+                last={i === next.length - 1}
+                trailing={
+                  p?.phone ? (
+                    <BBtn label="واتساب" variant="good" flex={false} onPress={() => Linking.openURL(whatsappLink(p.phone!, waText("confirm", { name: p.name, date: a.date, time: a.startTime, clinic: clinicName })))} />
+                  ) : (
+                    <BPill label="لا رقم" />
+                  )
+                }
+              />
+            );
+          })}
+        </BListCard>
+      ) : null}
+
+      {!bento && next.length > 0 ? (
+        <View className="mt-4">
+          <Text w="semi" className="mb-2">
+            تأكيد مواعيد الغد ({next.length})
+          </Text>
+          {next.map((a) => {
+            const p = byId.get(a.patientId);
+            return (
+              <Card key={a.id} className="mb-2">
+                <View className="flex-row items-center justify-between">
+                  <View className="flex-1">
+                    <Text w="semi">{p?.name ?? "مريض"}</Text>
+                    <Text className="text-xs text-muted">{fmtTime(a.startTime)} • {a.procedure}</Text>
+                  </View>
+                  {p?.phone ? (
+                    <Chip label="واتساب" icon="logo-whatsapp" color={Clr.good} onPress={() => Linking.openURL(whatsappLink(p.phone!, waText("confirm", { name: p.name, date: a.date, time: a.startTime, clinic: clinicName })))} />
+                  ) : (
+                    <Text className="text-xs text-muted">لا رقم</Text>
+                  )}
+                </View>
+              </Card>
+            );
+          })}
+        </View>
+      ) : null}
+
+      <Sheet visible={!!menuAppt} onClose={() => setMenuFor(null)} title={menuAppt ? byId.get(menuAppt.patientId)?.name ?? "الموعد" : ""}>
+        <View className="gap-2">
+          {menuAppt
+            ? actionsFor(menuAppt).rest.map((x) => (
+                <Button
+                  key={x.label}
+                  label={x.label}
+                  icon={x.icon}
+                  variant="soft"
+                  onPress={() => {
+                    setMenuFor(null);
+                    x.run();
+                  }}
+                />
+              ))
+            : null}
+        </View>
+      </Sheet>
+      <VisitSheet apptId={visitFor} onClose={() => setVisitFor(null)} />
+      <Sheet visible={!!payFor} onClose={() => setPayFor(null)} title="دفعة">
+        <MoneyField label="المبلغ" m={money} autoFocus />
+        <Button label="تسجيل الدفعة" icon="checkmark" type="private" onPress={pay} />
+      </Sheet>
+    </>
+  );
+}
