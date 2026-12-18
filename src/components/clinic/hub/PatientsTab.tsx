@@ -18,6 +18,13 @@ import type { PatientList } from "./usePatientList";
 import { useClinicBento } from "@/hooks/useBento";
 import { PatientsTabBento } from "@/components/bento/screens/PatientsTabBento";
 import { usePerfMount } from "@/lib/perf";
+import { LastProcBadge } from "@/components/clinic/LastProcBadge";
+import { useProcedures } from "@/hooks/useProcedures";
+import { useRole } from "@/hooks/useRole";
+import { lastProcedureMap } from "@/lib/lastProcedure";
+import { procedureIcon } from "@/lib/procedures";
+import { useClinic } from "@/store/useClinic";
+import { useMemo } from "react";
 
 type Props = {
   list: PatientList;
@@ -34,6 +41,12 @@ export function PatientsTab(props: Props) {
 function PatientsTabClassic({ list, balanceById, rwPat, currency }: Props) {
   const router = useRouter();
   const { query, setQuery, pFilter, setPFilter, shown, setShown, filtered: filteredPatients, page } = list;
+  // شارة «آخر إجراء» على دائرة المريض (لمن يحقّ له رؤية المواعيد فقط)
+  const seesAppts = useRole().can("clinic_appointments");
+  const appointments = useClinic((s) => s.appointments);
+  const sessions = useClinic((s) => s.sessions);
+  const procList = useProcedures();
+  const lastProc = useMemo(() => (seesAppts ? lastProcedureMap(appointments, sessions) : new Map<string, string>()), [seesAppts, appointments, sessions]);
   return (
     <View className="mt-4">
       <View className="flex-row items-center gap-2 bg-surface border border-line rounded-2xl px-3 mb-3">
@@ -90,10 +103,13 @@ function PatientsTabClassic({ list, balanceById, rwPat, currency }: Props) {
               className="flex-row items-center gap-3 bg-surface border border-line rounded-2xl px-3 py-3"
               onPress={() => router.push({ pathname: "/clinic/patient/[id]", params: { id: p.id } })}
             >
-              <View className="w-11 h-11 rounded-full bg-private-soft items-center justify-center">
-                <Text w="bold" className="text-private-ink text-lg">
-                  {initial(p.name)}
-                </Text>
+              <View>
+                <View className="w-11 h-11 rounded-full bg-private-soft items-center justify-center">
+                  <Text w="bold" className="text-private-ink text-lg">
+                    {initial(p.name)}
+                  </Text>
+                </View>
+                {lastProc.has(p.id) ? <LastProcBadge icon={procedureIcon(lastProc.get(p.id), procList)} /> : null}
               </View>
               <View className="flex-1">
                 <View className="flex-row items-center gap-1.5">

@@ -19,6 +19,10 @@ import { patientBalance, useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 import { canOpenViewer, openPatientViewer } from "@/lib/desktopWindows";
 import { usePatientList } from "./usePatientList";
+import { LastProcBadge } from "@/components/clinic/LastProcBadge";
+import { useProcedures } from "@/hooks/useProcedures";
+import { lastProcedureMap } from "@/lib/lastProcedure";
+import { procedureIcon } from "@/lib/procedures";
 
 const ROW_H = 64;
 const GAP = 4;
@@ -35,6 +39,10 @@ export function PatientsPane({ selectedId, onSelect }: Props) {
   const patients = useClinic((s) => s.patients);
   const sessions = useClinic((s) => s.sessions);
   const payments = useClinic((s) => s.payments);
+  const appointments = useClinic((s) => s.appointments);
+  const seesAppts = can("clinic_appointments");
+  const procList = useProcedures();
+  const lastProc = useMemo(() => (seesAppts ? lastProcedureMap(appointments, sessions) : new Map<string, string>()), [seesAppts, appointments, sessions]);
   const list = usePatientList(patients);
   const { query, setQuery, pFilter, setPFilter, shown, setShown, filtered, page } = list;
 
@@ -170,10 +178,13 @@ export function PatientsPane({ selectedId, onSelect }: Props) {
                   borderColor: on ? Clr.accent : "transparent",
                 }}
               >
-                <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: on ? Clr.accent : Clr.bgSoft }}>
-                  <Text w="bold" style={{ fontSize: 17, color: on ? Clr.white : Clr.soft }}>
-                    {initial(p.name)}
-                  </Text>
+                <View>
+                  <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: on ? Clr.accent : Clr.bgSoft }}>
+                    <Text w="bold" style={{ fontSize: 17, color: on ? Clr.white : Clr.soft }}>
+                      {initial(p.name)}
+                    </Text>
+                  </View>
+                  {lastProc.has(p.id) ? <LastProcBadge icon={procedureIcon(lastProc.get(p.id), procList)} size={18} /> : null}
                 </View>
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
