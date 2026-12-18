@@ -29,6 +29,7 @@ import {
 import { toISO } from "@/lib/dates";
 import { canAccess } from "@/lib/permissions";
 import { useDesktopPrefs } from "@/store/useDesktopPrefs";
+import { useRecents } from "@/store/useRecents";
 import { useSettings } from "@/store/useSettings";
 import { useToast } from "@/store/useToast";
 
@@ -71,6 +72,11 @@ export function DesktopShell({ children }: { children: ReactNode }) {
   }, []);
 
   /** تنقّل الشريط/اللوحة: نعود إلى جذر الـStack ثم نفتح الوجهة، فلا تتراكم الشاشات مهما تنقّلت */
+  /** يسجّل الوجهة في «الأحدث» (لوحة الأوامر) */
+  const remember = useCallback((r: { href: string; params?: Record<string, string>; title: string; icon: string }) => {
+    useRecents.getState().push({ href: r.href, params: r.params, title: r.title, icon: r.icon });
+  }, []);
+
   const goNav = useCallback(
     (item: { href: string; params?: Record<string, string> }) => {
       try {
@@ -130,10 +136,13 @@ export function DesktopShell({ children }: { children: ReactNode }) {
       if (id.startsWith("nav:")) {
         const nid = id.slice(4);
         const n = [...SIDEBAR, SETTINGS].find((x) => x.id === nid);
-        if (n && navAllowed(n, role)) goNav(n);
+        if (n && navAllowed(n, role)) {
+          remember({ href: n.href, params: n.params, title: n.label, icon: n.icon });
+          goNav(n);
+        }
       }
     },
-    [pathname, router, role, goNav, runAction],
+    [pathname, router, role, goNav, remember, runAction],
   );
 
   // المعالج يقرأ آخر حالة عبر مرجع، فيبقى المستمع مسجَّلًا مرة واحدة
@@ -220,7 +229,10 @@ export function DesktopShell({ children }: { children: ReactNode }) {
   const pick = (e: PaletteEntry) => {
     setOverlay(null);
     if (e.kind === "action" && e.action) runAction(e.action);
-    else if (e.href) goNav({ href: e.href, params: e.params });
+    else if (e.href) {
+      remember({ href: e.href, params: e.params, title: e.label, icon: e.icon });
+      goNav({ href: e.href, params: e.params });
+    }
   };
 
   return (
@@ -234,7 +246,10 @@ export function DesktopShell({ children }: { children: ReactNode }) {
           specs={specs}
           clinicName={clinicName}
           logoUri={clinicLogo || undefined}
-          onNav={(it: NavItem) => goNav(it)}
+          onNav={(it: NavItem) => {
+            remember({ href: it.href, params: it.params, title: it.label, icon: it.icon });
+            goNav(it);
+          }}
           onSearch={() => setOverlay("palette")}
           onLock={requestLock}
           onToggle={toggleCollapsed}

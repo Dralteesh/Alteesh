@@ -8,6 +8,7 @@ import {
   GLOBAL_SHORTCUTS, MORE_SCREENS, PALETTE_PATIENT_LIMIT, SETTINGS, SIDEBAR,
   activeNavId, buildPalette, codeToKey, eventToSpec, findGlobal, findScreenShortcut, flattenPalette,
   getScreenShortcuts, hasCtrlOrAlt, navAllowed, registerScreenShortcuts, screenEntries,
+  recentEntries, PALETTE_RECENT_LIMIT,
 } from "../src/lib/desktopNav";
 import { createSignal } from "../src/lib/desktopSignals";
 import { scrollToReveal, shownFor, stepIndex } from "../src/lib/listNav";
@@ -198,6 +199,37 @@ ok("الغلاف الأصلي (الهاتف) يمرّر الأبناء فقط", 
   if (bad.length) console.log(bad.join("\n"));
 }
 ok("لا AsyncStorage مباشر في مكوّنات desktop", !/AsyncStorage|async-storage/.test(["DesktopShell.web", "Sidebar", "CommandPalette", "ShortcutsSheet"].map((f) => read(`src/components/desktop/${f}.tsx`)).join("\n")));
+
+// ── «الأحدث» في لوحة الأوامر
+{
+  const today = screenEntries(null).find((e) => e.key === "screen:today")!;
+  const money = screenEntries(null).find((e) => e.key === "screen:money")!;
+  const rP = { href: "/clinic/patients", title: "أحمد علي", icon: "person-outline", params: { id: "1" } };
+  const rT = { href: today.href!, title: today.label, icon: today.icon };
+  const rM = { href: money.href!, title: money.label, icon: money.icon, params: money.params };
+  const at = (recents: typeof rP[], role: Parameters<typeof navAllowed>[1] = null, patients = ps) => buildPalette("", { role, patients, recents });
+  eq("بلا أحدث: الأقسام كما كانت", titles("", null), ["أوامر", "الشاشات"]);
+  eq("«الأحدث» أول قسم بلا استعلام", at([rP, rT]).map((x) => x.title), ["الأحدث", "أوامر", "الشاشات"]);
+  eq("ترتيب الأحدث محفوظ (مريض ثم شاشة)", at([rP, rT])[0].entries.map((e) => e.key), ["recent:patient:1", "recent:screen:today"]);
+  ok("شاشة الأحدث تحمل اختصارها الحالي", at([rT])[0].entries[0].spec === today.spec);
+  ok("المريض يُعرض باسمه الحالي لا القديم", at([{ ...rP, title: "اسم قديم" }])[0].entries[0].label === "أحمد علي");
+  eq("مريض محذوف لا يظهر", at([{ ...rP, params: { id: "999" } }]).map((x) => x.title), ["أوامر", "الشاشات"]);
+  eq("مريضان بوسائط مختلفة يظهران معًا", at([rP, { ...rP, params: { id: "3" } }])[0].entries.map((e) => e.key), ["recent:patient:1", "recent:patient:3"]);
+  eq("المساعد لا يرى المالية في الأحدث", recentEntries({ role: "assistant", patients: ps, recents: [rM] }), []);
+  ok("المالك يراها", recentEntries({ role: "owner", patients: ps, recents: [rM] }).length === 1);
+  eq("مسار بلا جدول ولا شاشة شريط لا يظهر", recentEntries({ role: null, patients: ps, recents: [{ href: "/search", title: "بحث", icon: "search" }] }), []);
+  const navHrefs = new Set(screenEntries(null).map((e) => e.href));
+  const extra = Object.keys(PATH_TABLE).find((h) => !PATH_TABLE[h].startsWith("@") && !navHrefs.has(h) && h !== "/clinic/patients")!;
+  eq("مسار له جدول وصلاحية (خارج الشريط) يظهر بعنوانه المحفوظ", recentEntries({ role: null, patients: ps, recents: [{ href: extra, title: "أداة", icon: "construct-outline" }] }).map((e) => e.label), ["أداة"]);
+  eq("شاشة الشريط تظهر باسمها الحالي لا المحفوظ", recentEntries({ role: null, patients: ps, recents: [{ ...rT, title: "قديم" }] }).map((e) => e.label), [today.label]);
+  eq("التكرار يُدمج", recentEntries({ role: null, patients: ps, recents: [rT, rT] }).length, 1);
+  ok("الحد الأعلى للأحدث", recentEntries({ role: null, patients: Array.from({ length: 9 }, (_, i) => ({ id: `m${i}`, name: `م${i}` })), recents: Array.from({ length: 9 }, (_, i) => ({ href: "/clinic/patients", title: "x", icon: "i", params: { id: `m${i}` } })) }).length === PALETTE_RECENT_LIMIT);
+  ok("مع استعلام لا يظهر قسم الأحدث", !buildPalette("احمد", { role: null, patients: ps, recents: [rP] }).some((x) => x.title === "الأحدث"));
+  const store = read("src/store/useRecents.ts");
+  ok("المخزن يميّز الوجهات بالرابط مع الوسائط", /recentKey\(x\) !== recentKey\(r\)/.test(store) && /params\?: Record<string, string>/.test(store));
+  ok("الغلاف يسجّل الأحدث من اللوحة والشريط والاختصارات", (read("src/components/desktop/DesktopShell.web.tsx").match(/remember\(\{/g) ?? []).length >= 3);
+  ok("اللوحة تقرأ الأحدث من المخزن", /useRecents\(\(s\) => s\.items\)/.test(read("src/components/desktop/CommandPalette.tsx")));
+}
 
 if (failed) {
   console.log(`\n${failed} فشل`);

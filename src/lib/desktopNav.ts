@@ -179,12 +179,52 @@ export type PaletteEntry = {
 };
 export type PaletteSection = { title: string; entries: PaletteEntry[] };
 
+/** وجهة فُتحت مؤخرًا (شكلها شكل `useRecents`، دون استيراد المخزن هنا ليبقى الملف نقيًّا) */
+export type PaletteRecent = { href: string; title: string; icon: string; params?: Record<string, string> };
+
 export type PaletteContext = {
   role: ClinicRole | null | undefined;
   patients: { id: string; name: string; phone?: string; fileNumber?: string; tags?: string[]; status?: string }[];
+  /** الأحدث أولًا؛ تُعرض في قسم «الأحدث» حين لا استعلام */
+  recents?: PaletteRecent[];
 };
 
 export const PALETTE_PATIENT_LIMIT = 8;
+export const PALETTE_RECENT_LIMIT = 5;
+
+const sameParams = (a?: Record<string, string>, b?: Record<string, string>) =>
+  JSON.stringify(Object.entries(a ?? {}).sort()) === JSON.stringify(Object.entries(b ?? {}).sort());
+
+/**
+ * قسم «الأحدث»: آخر مرضى وشاشات فُتحت، بعد تنقيتها بالصلاحية والوجود:
+ * شاشة الشريط تُعرض باسمها واختصارها الحاليين؛ مريض محذوف أو بلا صلاحية لا يظهر؛
+ * وأي مسار آخر يظهر فقط إن كان له جدول في `PATH_TABLE` وصلاحية عليه.
+ */
+export function recentEntries(ctx: PaletteContext): PaletteEntry[] {
+  const screens = screenEntries(ctx.role);
+  const out: PaletteEntry[] = [];
+  const seen = new Set<string>();
+  for (const r of ctx.recents ?? []) {
+    let e: PaletteEntry | null = null;
+    if (r.href === "/clinic/patients" && r.params?.id) {
+      const p = canAccess(ctx.role, "clinic_patients") ? ctx.patients.find((x) => x.id === r.params!.id) : undefined;
+      if (p) e = { key: `recent:patient:${p.id}`, kind: "patient", label: p.name, sub: p.phone || (p.fileNumber ? `ملف ${p.fileNumber}` : undefined), icon: "person-outline", href: r.href, params: r.params };
+    } else {
+      const s = screens.find((x) => x.href === r.href && sameParams(x.params, r.params));
+      if (s) e = { ...s, key: `recent:${s.key}` };
+      else {
+        const table = PATH_TABLE[r.href];
+        if (table && canAccess(ctx.role, table)) e = { key: `recent:path:${r.href}`, kind: "screen", label: r.title, icon: r.icon, href: r.href, params: r.params };
+      }
+    }
+    if (e && !seen.has(e.key)) {
+      seen.add(e.key);
+      out.push(e);
+      if (out.length >= PALETTE_RECENT_LIMIT) break;
+    }
+  }
+  return out;
+}
 
 /** درجة تطابق كل كلمة من الاستعلام مع أي حقل (0 = لا تطابق). الكلمات كلها لازمة */
 function score(query: string, fields: (string | undefined)[]): number {
@@ -233,7 +273,7 @@ export function actionEntries(role: ClinicRole | null | undefined): PaletteEntry
 }
 
 /**
- * أقسام اللوحة. بلا استعلام: الأوامر ثم الشاشات (لا أسماء مرضى بلا طلب).
+ * أقسام اللوحة. بلا استعلام: «الأحدث» (إن وُجد) ثم الأوامر ثم الشاشات (لا أسماء مرضى بلا طلب إلا ما فتحتَه مؤخرًا).
  * مع استعلام: أوامر وشاشات مطابقة مرتّبة بالأقرب، ثم المرضى (حتى 8، النشطون أولًا).
  */
 export function buildPalette(query: string, ctx: PaletteContext): PaletteSection[] {
@@ -246,6 +286,8 @@ export function buildPalette(query: string, ctx: PaletteContext): PaletteSection
   ]);
   const sections: PaletteSection[] = [];
   if (!q) {
+    const recent = recentEntries(ctx);
+    if (recent.length) sections.push({ title: "الأحدث", entries: recent });
     if (actions.length) sections.push({ title: "أوامر", entries: actions });
     if (screens.length) sections.push({ title: "الشاشات", entries: screens });
     return sections;
