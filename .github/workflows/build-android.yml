@@ -193,10 +193,8 @@ jobs:
       - name: Storage guard
         run: bash scripts/check-storage.sh
 
-      # يفشل عند أي خطأ أنواع لكنه لا يوقف البناء بعد (continue-on-error)؛ بوّابة النجاح الفعلية هي Check JS bundle.
-      # حين تظهر هذه الخطوة خضراء في سجل البناء احذف continue-on-error لتصير بوّابة حقيقية.
+      # بوّابة حقيقية: أي خطأ أنواع يوقف البناء (كان continue-on-error حتى خضرّت الخطوة: 0 أخطاء في 2026-12-18).
       - name: Check types (any error)
-        continue-on-error: true
         run: bash scripts/check-types.sh
 
       # يكشف أخطاء كود JavaScript خلال دقيقة، قبل بناء أندرويد الطويل
