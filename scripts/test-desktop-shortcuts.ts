@@ -10,6 +10,7 @@ import {
   getScreenShortcuts, hasCtrlOrAlt, navAllowed, registerScreenShortcuts, screenEntries,
   recentEntries, PALETTE_RECENT_LIMIT,
 } from "../src/lib/desktopNav";
+import type { PaletteRecent } from "../src/lib/desktopNav";
 import { createSignal } from "../src/lib/desktopSignals";
 import { scrollToReveal, shownFor, stepIndex } from "../src/lib/listNav";
 import { PATH_TABLE } from "../src/lib/permissions";
@@ -204,10 +205,10 @@ ok("لا AsyncStorage مباشر في مكوّنات desktop", !/AsyncStorage|as
 {
   const today = screenEntries(null).find((e) => e.key === "screen:today")!;
   const money = screenEntries(null).find((e) => e.key === "screen:money")!;
-  const rP = { href: "/clinic/patients", title: "أحمد علي", icon: "person-outline", params: { id: "1" } };
-  const rT = { href: today.href!, title: today.label, icon: today.icon };
-  const rM = { href: money.href!, title: money.label, icon: money.icon, params: money.params };
-  const at = (recents: typeof rP[], role: Parameters<typeof navAllowed>[1] = null, patients = ps) => buildPalette("", { role, patients, recents });
+  const rP: PaletteRecent = { href: "/clinic/patients", title: "أحمد علي", icon: "person-outline", params: { id: "1" } };
+  const rT: PaletteRecent = { href: today.href!, title: today.label, icon: today.icon };
+  const rM: PaletteRecent = { href: money.href!, title: money.label, icon: money.icon, params: money.params };
+  const at = (recents: PaletteRecent[], role: Parameters<typeof navAllowed>[1] = null, patients = ps) => buildPalette("", { role, patients, recents });
   eq("بلا أحدث: الأقسام كما كانت", titles("", null), ["أوامر", "الشاشات"]);
   eq("«الأحدث» أول قسم بلا استعلام", at([rP, rT]).map((x) => x.title), ["الأحدث", "أوامر", "الشاشات"]);
   eq("ترتيب الأحدث محفوظ (مريض ثم شاشة)", at([rP, rT])[0].entries.map((e) => e.key), ["recent:patient:1", "recent:screen:today"]);
