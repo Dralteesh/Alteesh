@@ -33,30 +33,35 @@ export function PlannerShell({
 }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // مع زر عائم: مساحة أسفل المحتوى كي لا يحجب آخر بطاقة (الزر 56 + بعده عن الأسفل 28 + هامش)
+  const bottomRoom = (overlay ? 112 : 32) + insets.bottom;
   return (
     <View style={{ flex: 1, backgroundColor: PL.bg, paddingTop: insets.top }}>
       <View style={{ flex: 1 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 10, gap: 10 }}>
-        {back ? (
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={8}
-            accessibilityLabel="رجوع"
-            style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: PL.white, borderWidth: 1, borderColor: PL.border, alignItems: "center", justifyContent: "center" }}
-          >
-            <Ionicons name="chevron-forward" size={22} color={PL.navy} />
-          </Pressable>
-        ) : (
-          left
-        )}
-        <Text w="bold" style={{ flex: 1, textAlign: "center", fontSize: 18, color: PL.navy }}>
-          {title}
-        </Text>
-        {right ?? <View style={{ width: 40 }} />}
+      {/* الترويسة بالعمود نفسه الذي فيه المحتوى: سهم الرجوع والعنوان لا يبتعدان إلى طرف النافذة العريضة */}
+      <View style={{ paddingHorizontal: 16, alignItems: "center" }}>
+        <View style={{ width: "100%", maxWidth, flexDirection: "row", alignItems: "center", paddingVertical: 10, gap: 10 }}>
+          {back ? (
+            <Pressable
+              onPress={() => router.back()}
+              hitSlop={8}
+              accessibilityLabel="رجوع"
+              style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: PL.white, borderWidth: 1, borderColor: PL.border, alignItems: "center", justifyContent: "center" }}
+            >
+              <Ionicons name="chevron-forward" size={22} color={PL.navy} />
+            </Pressable>
+          ) : (
+            left
+          )}
+          <Text w="bold" style={{ flex: 1, textAlign: "center", fontSize: 18, color: PL.navy }}>
+            {title}
+          </Text>
+          {right ?? <View style={{ width: 40 }} />}
+        </View>
       </View>
       {scroll ? (
         <ScrollView
-          contentContainerStyle={{ padding: 16, paddingBottom: 32 + insets.bottom, alignItems: "center" }}
+          contentContainerStyle={{ padding: 16, paddingBottom: bottomRoom, alignItems: "center" }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
@@ -67,7 +72,14 @@ export function PlannerShell({
           <View style={{ flex: 1, width: "100%", maxWidth }}>{children}</View>
         </View>
       )}
-      {overlay}
+      {/* الزر العائم يلتصق بحافة عمود المحتوى لا بحافة النافذة العريضة */}
+      {overlay ? (
+        <View pointerEvents="box-none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, alignItems: "center" }}>
+          <View pointerEvents="box-none" style={{ flex: 1, width: "100%", maxWidth }}>
+            {overlay}
+          </View>
+        </View>
+      ) : null}
       </View>
     </View>
   );
