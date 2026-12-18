@@ -22,6 +22,18 @@ contextBridge.exposeInMainWorld("planner", {
       return () => ipcRenderer.removeListener("kv:changed", h);
     },
   },
+  // ودجت سطح المكتب: kind = clock | prayer | appts (وإلا null). تقرأ فقط؛ المواعيد تُخفى حين يكون البرنامج مقفلًا
+  widget: (process.argv.find((a) => a.startsWith("--planner-widget=")) || "").slice("--planner-widget=".length) || null,
+  widgets: {
+    // النافذة الرئيسية فقط: تبلّغ main.js بحالة القفل (غيرها يُتجاهل)
+    reportLocked: call("widgets:locked"),
+    getLocked: call("widgets:getLocked"),
+    onLocked: (cb) => {
+      const h = (_e, v) => cb(!!v);
+      ipcRenderer.on("widgets:lockChanged", h);
+      return () => ipcRenderer.removeListener("widgets:lockChanged", h);
+    },
+  },
   windows: {
     openPatient: call("window:openPatient"),
     closeViewers: call("window:closeViewers"),
@@ -34,5 +46,6 @@ contextBridge.exposeInMainWorld("planner", {
   },
   files: { save: call("files:save"), open: call("files:open"), printPdf: call("files:printPdf") },
   notify: { schedule: call("notify:schedule"), cancel: call("notify:cancel"), cancelAll: call("notify:cancelAll"), list: call("notify:list") },
+  diag: { info: call("diag:info"), test: call("diag:test") },
   secret: { get: call("secret:get"), set: call("secret:set"), delete: call("secret:delete") },
 });

@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
-  GLOBAL_SHORTCUTS, MORE_SCREENS, PALETTE_PATIENT_LIMIT, SETTINGS, SIDEBAR,
+  GLOBAL_SHORTCUTS, MORE_SCREENS, PALETTE_PATIENT_LIMIT, PINNED, SETTINGS, SIDEBAR,
   activeNavId, buildPalette, codeToKey, eventToSpec, findGlobal, findScreenShortcut, flattenPalette,
   getScreenShortcuts, hasCtrlOrAlt, navAllowed, registerScreenShortcuts, screenEntries,
   recentEntries, PALETTE_RECENT_LIMIT,
@@ -123,7 +123,11 @@ eq("لوحة العيادة حسب التبويب", [activeNavId("/clinic", "day
 eq("ملف المريض ونموذجه وشاشة المرضى ← المرضى", [activeNavId("/clinic/patient/abc", "day"), activeNavId("/clinic/patient-form", "day"), activeNavId("/clinic/patients", "day")], ["patients", "patients", "patients"]);
 eq("نموذج الموعد ← المواعيد", activeNavId("/clinic/appointment-form", "money"), "appts");
 eq("شاشات مباشرة", [activeNavId("/clinic/today", "day"), activeNavId("/clinic/waitlist", "day"), activeNavId("/clinic/settings", "day"), activeNavId("/clinic/invoices/", "day")], ["today", "needs", "settings", "invoices"]);
-eq("الرئيسية الكلاسيكية والمجهول ← لا شيء", [activeNavId("/", "day"), activeNavId("/clinic/nope", "day")], [null, null]);
+eq("الرئيسية والصلاة مثبّتتان ← نشطتان، والمجهول ← لا شيء", [activeNavId("/", "day"), activeNavId("/prayer", "day"), activeNavId("/clinic/nope", "day")], ["home", "prayer", null]);
+ok("المثبّتتان بلا اختصار رقمي ولا تُحسبان في حد التسعة", PINNED.length === 2 && !GLOBAL_SHORTCUTS.some((d) => d.id === "nav:home" || d.id === "nav:prayer"));
+ok("المثبّتتان في لوحة الأوامر", ["screen:home", "screen:prayer"].every((k) => screenEntries(null).some((e) => e.key === k)));
+ok("المثبّتتان لهما ملف شاشة ومعرّفاتهما فريدة", existsSync("src/app/(tabs)/index.tsx") && existsSync("src/app/(tabs)/prayer.tsx") && new Set([...PINNED, ...SIDEBAR, SETTINGS, ...MORE_SCREENS].map((n) => n.id)).size === PINNED.length + SIDEBAR.length + 1 + MORE_SCREENS.length);
+ok("«الصلاة» في اللوحة تجد المثبّتة", flattenPalette(buildPalette("الصلاة", { role: null, patients: [] }))[0]?.key === "screen:prayer");
 
 // ── كل وجهة موجودة فعلًا في التطبيق
 const screenFile = (href: string) => (href === "/clinic" ? "src/app/(tabs)/clinic.tsx" : `src/app${href}.tsx`);

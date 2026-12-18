@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
+import { reportLocked } from "@/lib/desktopWindows";
 import { lockRequestSignal, lockedSignal } from "@/lib/desktopSignals";
 import { useLockUi } from "@/store/useLockUi";
 import { checkPassword, createLimiter, createRecord, verifyPassword, verifyRecovery, withNewPassword } from "../web/lockCore";
@@ -42,6 +43,8 @@ export function LockGate() {
   // يُبلغ بقية الواجهة (الاختصارات ولوحة الأوامر) بحالة القفل: لا شيء منها يعمل ولا يظهر أثناءه
   useEffect(() => {
     lockedSignal.set(mode !== "open");
+    // ودجت سطح المكتب: تُخفي المواعيد ما دام البرنامج مقفلًا (وتُبلَّغ مقفلة قبل أي فتح)
+    reportLocked(mode !== "open");
     useLockUi.setState({ covering: mode !== "open" });
   }, [mode]);
 

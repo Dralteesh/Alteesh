@@ -14,6 +14,7 @@ import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 import { useClinicBento } from "@/hooks/useBento";
 import { BBtn, BSectionTitle } from "@/components/bento/kit";
+import { DesktopDiag } from "@/components/clinic/DesktopDiag";
 
 /** عنوان قسم: bento أو كلاسيكي */
 function SectionHeader({ title, bento }: { title: string; bento: boolean }) {
@@ -109,6 +110,7 @@ export default function ClinicSettingsScreen() {
           );
         })()}
       </Card>
+      <DesktopDiag />
       <Text className="text-xs text-muted mt-2 leading-5">الألوان والشعارات تُحفظ مع إعداداتك وتُزامَن مع حسابك.</Text>
     </Screen>
   );

@@ -75,6 +75,8 @@ function RailButton({ icon, label, collapsed, keycap, active, chip, onPress }: R
 }
 
 type Props = {
+  /** عناصر مثبّتة أعلى القائمة بلا اختصار رقمي (الرئيسية، الصلاة) */
+  pinned: NavItem[];
   items: NavItem[];
   settings: NavItem | null;
   activeId: string | null;
@@ -89,7 +91,7 @@ type Props = {
   onToggle: () => void;
 };
 
-export function Sidebar({ items, settings, activeId, collapsed, specs, clinicName, logoUri, onNav, onSearch, onLock, onToggle }: Props) {
+export function Sidebar({ pinned, items, settings, activeId, collapsed, specs, clinicName, logoUri, onNav, onSearch, onLock, onToggle }: Props) {
   return (
     <View role="navigation" style={{ width: collapsed ? RAIL_W_COLLAPSED : RAIL_W, backgroundColor: NAVY, paddingTop: 16, paddingBottom: 12, paddingHorizontal: 10 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: collapsed ? "center" : "flex-start", gap: 10, paddingHorizontal: collapsed ? 0 : 4 }}>
@@ -108,6 +110,14 @@ export function Sidebar({ items, settings, activeId, collapsed, specs, clinicNam
       </View>
 
       <ScrollView style={{ flex: 1, marginTop: 14 }} contentContainerStyle={{ gap: 4 }} showsVerticalScrollIndicator={false}>
+        {pinned.length ? (
+          <>
+            {pinned.map((it) => (
+              <RailButton key={it.id} icon={it.icon} label={it.label} collapsed={collapsed} active={activeId === it.id} onPress={() => onNav(it)} />
+            ))}
+            <View style={{ height: 1, backgroundColor: LINE, marginVertical: 6 }} />
+          </>
+        ) : null}
         {items.map((it) => (
           <RailButton key={it.id} icon={it.icon} label={it.label} collapsed={collapsed} keycap={specs[it.id]} active={activeId === it.id} onPress={() => onNav(it)} />
         ))}

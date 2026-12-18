@@ -1,5 +1,5 @@
 // Planner (ويندوز) — المرحلة 0: نافذة فارغة تثبت أن خط الإنتاج يعمل. لا بيانات ولا شاشات بعد.
-const { app, BrowserWindow, Menu, shell, protocol, net, ipcMain, safeStorage, dialog, Tray, Notification, nativeImage } = require("electron");
+const { app, BrowserWindow, Menu, shell, protocol, net, ipcMain, safeStorage, dialog, Tray, Notification, nativeImage, screen } = require("electron");
 const os = require("node:os");
 const { createStore } = require("./store");
 const { createNotifier } = require("./notifier");
@@ -175,11 +175,15 @@ async function importFlow() {
 const VIEWER_MAX = 5;
 const viewers = new Map(); // معرّف المريض ← النافذة
 const viewerIds = new Set(); // webContents.id لنوافذ العرض
-const VIEWER_BLOCKED = new Set(["kv:set", "kv:remove", "secret:set", "secret:delete", "notify:schedule", "notify:cancel", "notify:cancelAll", "window:openPatient"]);
+const VIEWER_BLOCKED = new Set(["widgets:locked", "kv:set", "kv:remove", "secret:set", "secret:delete", "notify:schedule", "notify:cancel", "notify:cancelAll", "window:openPatient"]);
 const PATIENT_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
+// ودجت سطح المكتب (ساعة، صلاة، مواعيد): نوافذ صغيرة بلا إطار «للعرض فقط» تعامَل معاملة نوافذ العرض (تُرفض كتابتها)
+const widgets = new Map(); // النوع ← النافذة
 const notifyViewers = (key) => {
-  for (const w of viewers.values()) if (!w.isDestroyed()) w.webContents.send("kv:changed", key);
+  for (const w of [...viewers.values(), ...widgets.values()]) if (!w.isDestroyed()) w.webContents.send("kv:changed", key);
 };
+// الافتراضي «مقفل» حتى تبلّغ النافذة الرئيسية بأنها مفتوحة، فلا تظهر أسماء مرضى قبل فتح القفل
+let appLocked = true;
 const closeViewers = () => {
   for (const w of [...viewers.values()]) if (!w.isDestroyed()) w.destroy();
   viewers.clear();
@@ -205,6 +209,21 @@ handle("kv:remove", (k) => {
 handle("secret:get", (k) => getStore().secretGet(k));
 handle("secret:set", (k, v) => getStore().secretSet(k, v));
 handle("secret:delete", (k) => getStore().secretDelete(k));
+// حالة القفل: تُقبل من النافذة الرئيسية وحدها، وتُبثّ لنوافذ الودجت (المواعيد تُخفى أثناء القفل)
+const broadcastLock = () => {
+  for (const w of widgets.values()) if (!w.isDestroyed()) w.webContents.send("widgets:lockChanged", appLocked);
+};
+ipcMain.handle("widgets:locked", (e, v) => {
+  if (!(e.senderFrame?.url ?? "").startsWith("app://planner/")) throw new Error("مصدر غير موثوق");
+  if (!win || e.sender.id !== win.webContents.id) return false;
+  const next = v !== false;
+  if (next !== appLocked) {
+    appLocked = next;
+    broadcastLock();
+  }
+  return true;
+});
+handle("widgets:getLocked", () => appLocked);
 
 // ملفات النظام (المرحلة 3): حوارات حفظ/فتح وطباعة PDF. كلها من العملية الرئيسية فلا تحتاج الصفحة وصولًا للقرص
 const MAX_OPEN = 200 * 1024 * 1024;
@@ -279,12 +298,12 @@ if (!app.requestSingleInstanceLock()) {
   const cfgPath = () => path.join(app.getPath("userData"), "config.json");
   const readCfg = () => {
     try {
-      return { background: false, ...JSON.parse(fs.readFileSync(cfgPath(), "utf8")) };
+      return { background: false, widgets: {}, ...JSON.parse(fs.readFileSync(cfgPath(), "utf8")) };
     } catch {
-      return { background: false };
+      return { background: false, widgets: {} };
     }
   };
-  let cfg = { background: false };
+  let cfg = { background: false, widgets: {} };
   const writeCfg = () => {
     try {
       fs.writeFileSync(cfgPath(), JSON.stringify(cfg));
@@ -316,22 +335,62 @@ if (!app.requestSingleInstanceLock()) {
   const startHidden = () => cfg.background && process.argv.includes("--hidden");
 
   // التذكيرات: تُجدول في الواجهة (expo-notifications) وتُعرض من هنا حتى والنافذة مخفية
+  const diag = { ticks: 0, lastTickAt: null, lastTryAt: null, lastShownAt: null, lastError: null };
   let notifier = null;
   const getNotifier = () =>
     (notifier ??= createNotifier({
       load: () => getStore().secretGet("dp.notifs.v1"),
       save: (s) => getStore().secretSet("dp.notifs.v1", s),
       show: (i) => {
-        if (!Notification.isSupported()) return;
-        const n = new Notification({ title: i.title, body: i.body });
-        n.on("click", showWin);
-        n.show();
+        diag.lastTryAt = Date.now();
+        if (!Notification.isSupported()) {
+          diag.lastError = "Notification.isSupported() = false";
+          return;
+        }
+        try {
+          const n = new Notification({ title: i.title, body: i.body });
+          n.on("click", showWin);
+          n.on("failed", (_e, err) => { diag.lastError = String(err); });
+          n.show();
+          diag.lastShownAt = Date.now();
+        } catch (e) {
+          diag.lastError = String(e);
+        }
       },
     }));
   handle("notify:schedule", (i) => getNotifier().schedule(i));
   handle("notify:cancel", (id) => getNotifier().cancel(id));
   handle("notify:cancelAll", () => getNotifier().cancelAll());
   handle("notify:list", () => getNotifier().list());
+  // تشخيص ويندوز (للقراءة فقط): حالة الإشعارات وإشعار تجريبي فوري
+  handle("diag:info", () => {
+    const list = getNotifier().list();
+    return {
+      supported: Notification.isSupported(),
+      appId: "com.doctorplanner.desktop",
+      electron: process.versions.electron,
+      scheduled: list.length,
+      nextAt: list.length ? Math.min(...list.map((x) => x.at)) : null,
+      ticks: diag.ticks,
+      lastTickAt: diag.lastTickAt,
+      lastTryAt: diag.lastTryAt,
+      lastShownAt: diag.lastShownAt,
+      lastError: diag.lastError,
+      now: Date.now(),
+    };
+  });
+  handle("diag:test", () =>
+    new Promise((resolve) => {
+      if (!Notification.isSupported()) return resolve({ supported: false, shown: false, failed: null });
+      const r = { supported: true, shown: false, failed: null };
+      const n = new Notification({ title: "Planner", body: "إشعار تجريبي — إن رأيته فالإشعارات تعمل" });
+      n.on("show", () => { r.shown = true; });
+      n.on("failed", (_e, err) => { r.failed = String(err); });
+      n.on("click", showWin);
+      n.show();
+      setTimeout(() => resolve(r), 1500);
+    }),
+  );
 
   // نافذة ثانية «عرض فقط» لملف مريض (تُفتح من النافذة الرئيسية)
   handle("window:openPatient", (id) => {
@@ -379,6 +438,94 @@ if (!app.requestSingleInstanceLock()) {
     win?.webContents.send("planner:navigate", `/clinic/patient/${id}`);
     return true;
   });
+
+
+  // ودجت سطح المكتب: كل واحد نافذة مستقلة (تُشغَّل وتُغلق وحدها) بموضع محفوظ. قراءة فقط، تتحدّث بـkv:changed
+  const WIDGETS = {
+    clock: { label: "الساعة", w: 260, h: 120 },
+    prayer: { label: "الصلاة", w: 340, h: 200 },
+    appts: { label: "المواعيد التالية", w: 300, h: 230 },
+  };
+  const WIDGET_CSS = "html,body,#root,#root>div{background:transparent!important}body{-webkit-app-region:drag;user-select:none;overflow:hidden}";
+  const savedPos = (kind) => {
+    const c = cfg.widgets?.[kind];
+    if (!c || !Number.isFinite(c.x) || !Number.isFinite(c.y)) return null;
+    // لا نضع نافذة خارج الشاشات (شاشة فُصلت أو تغيّرت دقتها)
+    const ok = screen.getAllDisplays().some((d) => c.x >= d.workArea.x - 20 && c.y >= d.workArea.y - 20 && c.x < d.workArea.x + d.workArea.width - 40 && c.y < d.workArea.y + d.workArea.height - 40);
+    return ok ? { x: Math.round(c.x), y: Math.round(c.y) } : null;
+  };
+  const defaultPos = (kind) => {
+    const wa = screen.getPrimaryDisplay().workArea;
+    const order = Object.keys(WIDGETS);
+    let y = wa.y + 16;
+    for (const k of order) {
+      if (k === kind) break;
+      y += WIDGETS[k].h + 12;
+    }
+    return { x: wa.x + wa.width - WIDGETS[kind].w - 16, y };
+  };
+  const createWidget = (kind) => {
+    const def = WIDGETS[kind];
+    if (!def || widgets.has(kind)) return;
+    const pos = savedPos(kind) ?? defaultPos(kind);
+    const v = new BrowserWindow({
+      ...pos,
+      width: def.w,
+      height: def.h,
+      frame: false,
+      transparent: true,
+      resizable: false,
+      maximizable: false,
+      minimizable: false,
+      fullscreenable: false,
+      skipTaskbar: true,
+      hasShadow: false,
+      show: false,
+      title: `Planner — ${def.label}`,
+      backgroundColor: "#00000000",
+      webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, additionalArguments: ["--planner-viewer", `--planner-widget=${kind}`] },
+    });
+    const wcId = v.webContents.id;
+    viewerIds.add(wcId);
+    widgets.set(kind, v);
+    let t = null;
+    v.on("moved", () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        if (v.isDestroyed()) return;
+        const [x, y] = v.getPosition();
+        cfg.widgets = { ...cfg.widgets, [kind]: { ...cfg.widgets?.[kind], on: true, x, y } };
+        writeCfg();
+      }, 400);
+    });
+    v.on("closed", () => {
+      clearTimeout(t);
+      viewerIds.delete(wcId);
+      if (widgets.get(kind) === v) widgets.delete(kind);
+    });
+    v.webContents.on("did-finish-load", () => {
+      void v.webContents.insertCSS(WIDGET_CSS);
+      v.webContents.send("widgets:lockChanged", appLocked);
+    });
+    v.webContents.on("will-navigate", (e) => e.preventDefault());
+    v.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    v.once("ready-to-show", () => v.showInactive());
+    setTimeout(() => { if (!v.isDestroyed()) v.showInactive(); }, 8000);
+    v.loadURL("app://planner/widget");
+  };
+  const setWidget = (kind, on) => {
+    if (!WIDGETS[kind]) return;
+    cfg.widgets = { ...cfg.widgets, [kind]: { ...cfg.widgets?.[kind], on: !!on } };
+    writeCfg();
+    if (on) createWidget(kind);
+    else {
+      const w = widgets.get(kind);
+      if (w && !w.isDestroyed()) w.destroy();
+    }
+  };
+  const syncWidgets = () => {
+    for (const k of Object.keys(WIDGETS)) if (cfg.widgets?.[k]?.on) createWidget(k);
+  };
 
   const create = () => {
     win = new BrowserWindow({
@@ -434,6 +581,15 @@ if (!app.requestSingleInstanceLock()) {
               checked: app.getLoginItemSettings().openAtLogin,
               click: (mi) => app.setLoginItemSettings({ openAtLogin: mi.checked, args: mi.checked ? ["--hidden"] : [] }),
             },
+            {
+              label: "ودجت سطح المكتب",
+              submenu: Object.keys(WIDGETS).map((k) => ({
+                label: WIDGETS[k].label,
+                type: "checkbox",
+                checked: !!cfg.widgets?.[k]?.on,
+                click: (mi) => setWidget(k, mi.checked),
+              })),
+            },
             { type: "separator" },
             { label: "تصدير نسخة مشفّرة بكلمة مرور…", click: () => void exportFlow() },
             { label: "استيراد نسخة مشفّرة…", click: () => void importFlow() },
@@ -457,6 +613,9 @@ if (!app.requestSingleInstanceLock()) {
     win.on("closed", () => {
       closeViewers();
       win = null;
+      appLocked = true;
+      // الودجت نوافذ تابعة: إغلاق الرئيسية الفعلي (لا الإخفاء في الخلفية) ينهي البرنامج كله
+      if (!SHOT && !E2E) app.quit();
     });
   };
 
@@ -469,13 +628,14 @@ if (!app.requestSingleInstanceLock()) {
     protocol.handle("app", serve);
     cfg = readCfg();
     syncTray();
-    if (!SHOT && !E2E) setInterval(() => { try { getNotifier().tick(); } catch (e) { console.error("[planner] notify:", e); } }, 20 * 1000);
+    if (!SHOT && !E2E) setInterval(() => { try { diag.ticks++; diag.lastTickAt = Date.now(); getNotifier().tick(); } catch (e) { diag.lastError = String(e); console.error("[planner] notify:", e); } }, 20 * 1000);
     if (!SHOT && !E2E) {
       setTimeout(runBackup, 30 * 1000);
       setInterval(runBackup, 6 * 60 * 60 * 1000);
       app.on("before-quit", runBackup);
     }
     create();
+    if (!SHOT && !E2E) syncWidgets();
   });
   app.on("window-all-closed", () => app.quit());
 }

@@ -13,6 +13,7 @@ import { useRole } from "@/hooks/useRole";
 import { hubTabSignal, lockedSignal, requestLock } from "@/lib/desktopSignals";
 import {
   GLOBAL_SHORTCUTS,
+  PINNED,
   SETTINGS,
   SIDEBAR,
   activeNavId,
@@ -64,6 +65,7 @@ export function DesktopShell({ children }: { children: ReactNode }) {
   const collapsed = manualCollapsed || win.width < AUTO_COLLAPSE_BELOW;
 
   const items = useMemo(() => SIDEBAR.filter((n) => navAllowed(n, role)), [role]);
+  const pinned = useMemo(() => PINNED.filter((n) => navAllowed(n, role)), [role]);
   const settings = navAllowed(SETTINGS, role) ? SETTINGS : null;
   const specs = useMemo(() => {
     const m: Record<string, string> = {};
@@ -157,6 +159,8 @@ export function DesktopShell({ children }: { children: ReactNode }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.isComposing || lockedSignal.get()) return;
       const spec = eventToSpec(e);
+      const lv = live.current;
+      (globalThis as any).__plannerKey = { code: e.code, spec, bare: lv.bare, overlay: lv.overlay, at: Date.now(), result: "لم يُعالَج" };
       if (!spec) return;
       const { runGlobal: run, overlay: open, bare: isBare } = live.current;
       if (open) {
@@ -179,6 +183,7 @@ export function DesktopShell({ children }: { children: ReactNode }) {
         canBack: live.current.canBack,
       });
       if (b) {
+        (globalThis as any).__plannerKey.result = "مدمج: " + b;
         e.preventDefault();
         if (e.repeat) return;
         if (b === "undo") {
@@ -190,6 +195,7 @@ export function DesktopShell({ children }: { children: ReactNode }) {
       }
       const g = findGlobal(spec);
       if (g) {
+        (globalThis as any).__plannerKey.result = "عام: " + g.id;
         e.preventDefault();
         if (!e.repeat) run(g.id);
         return;
@@ -198,6 +204,7 @@ export function DesktopShell({ children }: { children: ReactNode }) {
       if (isEditable(e.target) && !hasCtrlOrAlt(spec)) return;
       const s = findScreenShortcut(spec);
       if (s) {
+        (globalThis as any).__plannerKey.result = "شاشة: " + s.label;
         e.preventDefault();
         s.run();
       }
@@ -239,6 +246,7 @@ export function DesktopShell({ children }: { children: ReactNode }) {
     <View style={{ flex: 1, flexDirection: "row" }}>
       {bare ? null : (
         <Sidebar
+          pinned={pinned}
           items={items}
           settings={settings}
           activeId={activeNavId(pathname, hubTab)}

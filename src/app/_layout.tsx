@@ -19,7 +19,7 @@ import {
   useFonts,
 } from "@expo-google-fonts/cairo";
 import { AppSync } from "@/components/AppSync";
-import { isViewerWindow } from "@/lib/desktopWindows";
+import { isViewerWindow, isWidgetWindow } from "@/lib/desktopWindows";
 import { GuidePrompt } from "@/components/guide/GuidePrompt";
 import { ThemeRoot } from "@/components/ThemeRoot";
 import { LockGate } from "@/components/LockGate";
@@ -92,7 +92,7 @@ export default function RootLayout() {
   // عند أول فتح: الواجهة الكلاسيكية هي الافتراضية، والجديدة خيار بديل (من الإعدادات أو زر التبديل)
   const launched = useRef(false);
   useEffect(() => {
-    if (!ready || launched.current) return;
+    if (!ready || launched.current || isWidgetWindow()) return;
     launched.current = true;
     (async () => {
       const st = useSettings.getState();
@@ -119,7 +119,7 @@ export default function RootLayout() {
   // من لديه بيانات سابقة (تحديث لتطبيق مستعمل) لا تظهر له، بل يُعلَّم كمُعَدّ تلقائيًا.
   const onboardChecked = useRef(false);
   useEffect(() => {
-    if (!ready || onboardChecked.current) return;
+    if (!ready || onboardChecked.current || isWidgetWindow()) return;
     onboardChecked.current = true;
     const st = useSettings.getState();
     if (st.onboarded) return;
@@ -146,13 +146,13 @@ export default function RootLayout() {
 
   // ترحيل بيانات العيادة لنموذج الربط (مرة واحدة، بنسخة احتياطية قبلها)
   useEffect(() => {
-    if (ready) runClinicLinkMigration();
+    if (ready && !isWidgetWindow()) runClinicLinkMigration();
   }, [ready]);
 
   // عند رنين منبّه إجباري: افتح شاشة الإيقاف/الغفوة
   useEffect(() => {
     const mod = getAlarmModule();
-    if (!mod || !ready) return;
+    if (!mod || !ready || isWidgetWindow()) return;
     mod.getCurrentAlarmPlaying().then((s) => {
       if (s?.activeAlarmId) router.push({ pathname: "/ringing", params: { id: s.activeAlarmId } });
     });
@@ -164,7 +164,7 @@ export default function RootLayout() {
 
   // أزرار إشعار الصلاة («صليت» / «ذكّرني بعد 10 د») وهو يعمل أو بعد إقلاع بارد من الإشعار
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || isWidgetWindow()) return;
     const onResponse = async (r: Notifications.NotificationResponse) => {
       try {
         // الضغط على إشعار عدّاد يفتح شاشته
@@ -188,6 +188,19 @@ export default function RootLayout() {
   }, [ready, router]);
 
   if (!ready) return null;
+
+  // نافذة ودجت سطح المكتب (ويندوز): شجرة دنيا بلا شريط جانبي ولا قفل ولا مزامنة، وخلفيتها شفافة
+  if (isWidgetWindow()) {
+    return (
+      <GestureHandlerRootView style={{ flex: 1, backgroundColor: "transparent" }}>
+        <ThemeRoot>
+          <Stack screenOptions={{ headerShown: false, animation: "none", contentStyle: { backgroundColor: "transparent" } }}>
+            <Stack.Screen name="widget" />
+          </Stack>
+        </ThemeRoot>
+      </GestureHandlerRootView>
+    );
+  }
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

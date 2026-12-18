@@ -39,6 +39,12 @@ export const SIDEBAR: NavItem[] = [
   { id: "reports", label: "التقارير", icon: "bar-chart-outline", href: "/clinic/reports", keys: "احصاء ايرادات" },
 ];
 
+/** مجموعة مثبّتة أعلى الشريط: الرئيسية والصلاة. بلا أرقام اختصار (Ctrl+1…9 محجوزة لـSIDEBAR) */
+export const PINNED: NavItem[] = [
+  { id: "home", label: "الرئيسية", icon: "home-outline", href: "/", keys: "بداية الصفحه الاولى" },
+  { id: "prayer", label: "الصلاة", icon: "moon-outline", href: "/prayer", keys: "اذان مواقيت صلاه" },
+];
+
 export const SETTINGS: NavItem = { id: "settings", label: "الإعدادات", icon: "settings-outline", href: "/clinic/settings", table: "clinic_settings", keys: "ضبط عيادة عمله" };
 
 /** شاشات بلا عنصر في الشريط، تُفتح من لوحة الأوامر فقط (كلها بلا معاملات إلزامية) */
@@ -69,7 +75,7 @@ export function activeNavId(pathname: string, hubTab: HubTab): string | null {
   if (p === "/clinic") return hubTab === "patients" ? "patients" : hubTab === "money" ? "money" : "appts";
   if (p.startsWith("/clinic/patient")) return "patients";
   if (p.startsWith("/clinic/appointment-form")) return "appts";
-  const hit = [...SIDEBAR, SETTINGS].find((n) => n.href !== "/clinic" && n.href === p);
+  const hit = [...PINNED, ...SIDEBAR, SETTINGS].find((n) => n.href !== "/clinic" && n.href === p);
   return hit?.id ?? null;
 }
 
@@ -256,7 +262,7 @@ function rank<T>(items: T[], s: (x: T) => number): T[] {
 
 export function screenEntries(role: ClinicRole | null | undefined): PaletteEntry[] {
   const navSpec = new Map(GLOBAL_SHORTCUTS.filter((d) => d.id.startsWith("nav:")).map((d) => [d.id.slice(4), d.spec]));
-  return [...SIDEBAR, SETTINGS, ...MORE_SCREENS]
+  return [...PINNED, ...SIDEBAR, SETTINGS, ...MORE_SCREENS]
     .filter((n) => navAllowed(n, role))
     .map((n) => ({ key: `screen:${n.id}`, kind: "screen" as const, label: n.label, icon: n.icon, href: n.href, params: n.params, spec: navSpec.get(n.id) }));
 }
@@ -282,7 +288,7 @@ export function buildPalette(query: string, ctx: PaletteContext): PaletteSection
   const screens = screenEntries(ctx.role);
   const kw = new Map<string, string | undefined>([
     ...ACTIONS.map((a): [string, string | undefined] => [`action:${a.id}`, a.keys]),
-    ...[...SIDEBAR, SETTINGS, ...MORE_SCREENS].map((n): [string, string | undefined] => [`screen:${n.id}`, n.keys]),
+    ...[...PINNED, ...SIDEBAR, SETTINGS, ...MORE_SCREENS].map((n): [string, string | undefined] => [`screen:${n.id}`, n.keys]),
   ]);
   const sections: PaletteSection[] = [];
   if (!q) {
