@@ -19,6 +19,8 @@ import { useClinicBento } from "@/hooks/useBento";
 import { PatientsTabBento } from "@/components/bento/screens/PatientsTabBento";
 import { usePerfMount } from "@/lib/perf";
 import { LastProcBadge } from "@/components/clinic/LastProcBadge";
+import { useTypeColors } from "@/hooks/useTypeColors";
+import { procedureHex } from "@/lib/typeColor";
 import { useProcedures } from "@/hooks/useProcedures";
 import { useRole } from "@/hooks/useRole";
 import { lastProcedureMap } from "@/lib/lastProcedure";
@@ -47,6 +49,7 @@ function PatientsTabClassic({ list, balanceById, rwPat, currency }: Props) {
   const sessions = useClinic((s) => s.sessions);
   const procList = useProcedures();
   const lastProc = useMemo(() => (seesAppts ? lastProcedureMap(appointments, sessions) : new Map<string, string>()), [seesAppts, appointments, sessions]);
+  const typeColors = useTypeColors();
   return (
     <View className="mt-4">
       <View className="flex-row items-center gap-2 bg-surface border border-line rounded-2xl px-3 mb-3">
@@ -109,7 +112,7 @@ function PatientsTabClassic({ list, balanceById, rwPat, currency }: Props) {
                     {initial(p.name)}
                   </Text>
                 </View>
-                {lastProc.has(p.id) ? <LastProcBadge icon={procedureIcon(lastProc.get(p.id), procList)} /> : null}
+                {lastProc.has(p.id) ? <LastProcBadge icon={procedureIcon(lastProc.get(p.id), procList)} ring={procedureHex(lastProc.get(p.id), typeColors)} /> : null}
               </View>
               <View className="flex-1">
                 <View className="flex-row items-center gap-1.5">

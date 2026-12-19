@@ -1,5 +1,6 @@
 import { describeClash, findClashes } from "@/lib/conflicts";
 import { useExtras } from "@/store/useExtras";
+import { labHasPiece } from "@/lib/labFlow";
 
 export type ApptWarning = { title: string; msg: string; ok: string };
 
@@ -10,7 +11,7 @@ export function apptWarnings(c: ReturnType<typeof findClashes>, proc: string, pa
   const fitting = /تركيب/.test(proc) && /تاج|جسر|تلبيس|تيجان/.test(proc);
   if (fitting && patientId) {
     const labs = useExtras.getState().labOrders.filter((l) => l.patientId === patientId && l.status !== "fitted");
-    if (!labs.some((l) => l.status === "received")) {
+    if (!labs.some((l) => labHasPiece(l.status))) {
       out.push({
         title: "المخبر",
         msg: labs.length ? "طلب المخبر لم يصل بعد، ولا يُنصح بحجز التركيب قبل وصوله." : "لا يوجد طلب مخبر لهذا المريض. هل أرسلت العمل للمخبر؟",

@@ -42,6 +42,12 @@ function safeRx(src: string | undefined): RegExp | null {
   }
 }
 
+/** هل تطابق القاعدة هذا الإجراء؟ (قاعدة بلا matchSource تطابق كل شيء) */
+export function ruleMatches(rule: FollowUpRule, procedure: string): boolean {
+  const rx = safeRx(rule.matchSource);
+  return !rx || rx.test(procedure);
+}
+
 /** اقتراح موعد بعد الزيارة وفق قواعد المتابعة النشطة المطابقة لإجرائها. */
 export function followUpsAfterVisit(patient: Patient, procedure: string, visitDate: string, today: string): FollowUpSuggestion[] {
   if (patient.status !== "active") return [];

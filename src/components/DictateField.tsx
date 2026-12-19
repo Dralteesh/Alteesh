@@ -43,11 +43,11 @@ export function useDictate(value: string, onChangeText: (v: string) => void) {
 }
 
 /** زر الميكروفون (يُوضَع بموضع مطلق أعلى الحقل؛ لا يظهر بلا الحزمة) */
-export function MicButton({ on, onPress, top = -2 }: { on: boolean; onPress: () => void; top?: number }) {
+export function MicButton({ on, onPress, top = -2, big }: { on: boolean; onPress: () => void; top?: number; /** زر كبير (44px) للاستعمال بالقفازات في وضع الكرسي */ big?: boolean }) {
   return (
-    <Pressable onPress={onPress} hitSlop={8} style={{ position: "absolute", top, end: 0 }} accessibilityLabel="إملاء صوتي">
-      <View style={{ backgroundColor: on ? Clr.bad : Clr.line3 }} className="flex-row items-center gap-1.5 rounded-full px-3 py-1">
-        <Ionicons name={on ? "stop-circle" : "mic"} size={16} color={on ? Clr.white : Clr.text2} />
+    <Pressable onPress={onPress} hitSlop={8} style={{ position: "absolute", top: big ? top - 6 : top, end: 0 }} accessibilityLabel={on ? "إيقاف الإملاء الصوتي" : "إملاء صوتي"}>
+      <View style={{ backgroundColor: on ? Clr.bad : Clr.line3, ...(big ? { minHeight: 44, minWidth: 56, justifyContent: "center" } : null) }} className="flex-row items-center gap-1.5 rounded-full px-3 py-1">
+        <Ionicons name={on ? "stop-circle" : "mic"} size={big ? 24 : 16} color={on ? Clr.white : Clr.text2} />
       </View>
     </Pressable>
   );
@@ -57,12 +57,12 @@ export function MicButton({ on, onPress, top = -2 }: { on: boolean; onPress: () 
  * حقل نصي مع زر ميكروفون للإملاء الصوتي بالعربية (ar-SA).
  * بدون الحزمة يظهر كحقل عادي تمامًا.
  */
-export function DictateField({ value, onChangeText, ...rest }: FieldProps & { value: string; onChangeText: (v: string) => void }) {
+export function DictateField({ value, onChangeText, bigMic, ...rest }: FieldProps & { value: string; onChangeText: (v: string) => void; bigMic?: boolean }) {
   const d = useDictate(value, onChangeText);
   return (
     <View>
       <Field {...rest} value={value} onChangeText={onChangeText} />
-      {d.available ? <MicButton on={d.on} onPress={d.toggle} /> : null}
+      {d.available ? <MicButton on={d.on} onPress={d.toggle} big={bigMic} /> : null}
     </View>
   );
 }

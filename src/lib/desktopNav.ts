@@ -9,6 +9,9 @@ import type { ClinicRole } from "./clinicOrg";
 import { canAccess, PATH_TABLE } from "./permissions";
 import { patientMatches } from "./patientSearch";
 import { normAr } from "./smartParse/text";
+import { toISO } from "./dates";
+import { appointmentsByType, parseTypeQuery, typeQueryTitle } from "./typeQuery";
+import type { Appointment } from "@/types";
 import type { HubTab } from "./desktopSignals";
 
 /* ───────────────────────── الوجهات ───────────────────────── */
@@ -193,6 +196,10 @@ export type PaletteContext = {
   patients: { id: string; name: string; phone?: string; fileNumber?: string; tags?: string[]; status?: string }[];
   /** الأحدث أولًا؛ تُعرض في قسم «الأحدث» حين لا استعلام */
   recents?: PaletteRecent[];
+  /** مواعيد العيادة لبحث «نوع + يوم» (أ8)؛ بدونها لا يظهر ذلك القسم */
+  appointments?: Appointment[];
+  /** تاريخ اليوم YYYY-MM-DD لحساب «غدًا»؛ الافتراضي تاريخ الجهاز */
+  today?: string;
 };
 
 export const PALETTE_PATIENT_LIMIT = 8;
@@ -302,6 +309,28 @@ export function buildPalette(query: string, ctx: PaletteContext): PaletteSection
   const s = rank(screens, (e) => score(q, [e.label, kw.get(e.key)]));
   if (a.length) sections.push({ title: "أوامر", entries: a });
   if (s.length) sections.push({ title: "الشاشات", entries: s });
+  // «تقويم غدًا»: مواعيد حسب النوع واليوم (أ8) قبل المرضى
+  if (ctx.appointments && canAccess(ctx.role, "clinic_appointments") && canAccess(ctx.role, "clinic_patients")) {
+    const today = ctx.today ?? toISO(new Date());
+    const tq = parseTypeQuery(q, today);
+    if (tq) {
+      const byId = new Map(ctx.patients.map((p) => [p.id, p]));
+      const hits = appointmentsByType(tq, ctx.appointments, byId as never, today).slice(0, 8);
+      if (hits.length)
+        sections.push({
+          title: typeQueryTitle(tq),
+          entries: hits.map((a): PaletteEntry => ({
+            key: `typeappt:${a.id}`,
+            kind: "patient",
+            label: `${byId.get(a.patientId)?.name ?? "مريض"} — ${a.procedure}`,
+            sub: `${a.date} • ${a.startTime}`,
+            icon: "calendar-outline",
+            href: "/clinic/patients",
+            params: { id: a.patientId },
+          })),
+        });
+    }
+  }
   if (canAccess(ctx.role, "clinic_patients")) {
     const lead = normAr(q);
     const found = ctx.patients

@@ -5,6 +5,7 @@ import { itemTeeth } from "@/lib/clinicLink";
 import { fmtMoney } from "@/lib/format";
 import { fmtUsd } from "@/lib/currency";
 import { PAY_LABEL, itemNet, type PlanFin } from "@/lib/planFinance";
+import type { TypeSummary } from "@/lib/typeSummary";
 import { monthLabel, type ProfitReport } from "@/lib/profit";
 import { CHARACTER_PARTS } from "@/components/brand/CharacterArt";
 import { SHOW_MASCOTS } from "@/components/brand/mascotFlag";
@@ -215,6 +216,39 @@ ${teethChart(ctx, patient, withItems)}
 ${block}
 <div class="note">${bl(ctx, "إن شعرت بألم أو تورّم أو لاحظت أي شيء غير معتاد بين المواعيد، تواصل معنا فورًا.", "If you feel pain, swelling, or anything unusual between visits, contact us right away.")}</div>`;
   return page(ctx, "", { ar: "شرح خطة العلاج", en: "Your treatment plan" }, body, { signature: false });
+}
+
+/**
+ * ملخص المريض بصفحة واحدة لنمطه (تقويم/زرع/عصب/تيجان/أطفال): الحقائق، تقدّم الخطة، آخر الزيارات والقادمة، والمتبقي ماليًا.
+ * `money: false` يخفي المالية (لمن لا يملك صلاحية المدفوعات).
+ */
+export function typeSummaryHtml(ctx: DocCtx, patient: Patient, s: TypeSummary, o: { money?: boolean } = {}): string {
+  const f = (n: number) => esc(fmtMoney(n, ctx.currency));
+  const showMoney = o.money !== false && !!s.money;
+  const top = cards([
+    ...(s.progress.total ? [{ k: bl(ctx, "المنجز من الخطة", "Plan progress"), v: `${s.progress.done} / ${s.progress.total}`, tone: "blue" as const }] : []),
+    ...(showMoney && s.money
+      ? [
+          { k: bl(ctx, "المدفوع", "Paid"), v: f(s.money.paid), tone: "green" as const },
+          { k: bl(ctx, "المتبقي", "Remaining"), v: s.money.remaining > 0 ? f(s.money.remaining) : bl(ctx, "مسدَّد", "Settled"), tone: s.money.remaining > 0 ? ("red" as const) : ("green" as const) },
+        ]
+      : []),
+  ]);
+  const factRows = s.facts.map(([k, v]) => `<tr><td style="width:38%"><b>${esc(k)}</b></td><td>${esc(v)}</td></tr>`).join("");
+  const itemRows = s.items
+    .map((it, i) => `<tr><td class="num" style="width:34px"><b>${it.done ? "✓" : i + 1}</b></td><td>${esc(it.procedure)}${it.teeth.length ? ` <small>${bl(ctx, "سن", "Tooth")} ${esc(it.teeth.join("،"))}</small>` : ""}</td></tr>`)
+    .join("");
+  const dateRows = (list: { date: string; procedure: string }[]) =>
+    list.map((v) => `<tr><td class="num" style="width:92px">${esc(v.date)}</td><td>${esc(v.procedure)}</td></tr>`).join("");
+  const section = (title: string, rows: string) => (rows ? `<h3 class="sec">${title}</h3><table><tbody>${rows}</tbody></table>` : "");
+  const body = `${patientBlock(ctx, patient)}
+${top}
+${section(bi(ctx, "الحالة", "Status"), factRows)}
+${section(bi(ctx, "بنود الخطة", "Plan items"), itemRows)}
+${section(bi(ctx, "آخر الزيارات", "Recent visits"), dateRows(s.visits))}
+${section(bi(ctx, "المواعيد القادمة", "Upcoming"), dateRows(s.upcoming))}
+${!factRows && !itemRows && !s.visits.length ? `<div class="note">${bl(ctx, "لا بيانات مسجّلة بعد لهذا النمط.", "No data recorded yet for this type.")}</div>` : ""}`;
+  return page(ctx, "", { ar: `ملخص ${s.label}`, en: "Treatment summary" }, body, { signature: false });
 }
 
 /** وصفة طبية */

@@ -95,7 +95,7 @@ export function SessionsSection({ patient, money, currency, sessions, prescripti
       </View>
       <View className="mt-3">
         {sessions.length === 0 ? (
-          <EmptyState icon="medkit-outline" title="لا جلسات مسجّلة" hint="سجّل كل علاج مع تكلفته لتُحسب الذمم تلقائيًا" />
+          <EmptyState icon="medkit-outline" title="لا جلسات مسجّلة" hint="سجّل كل علاج مع تكلفته لتُحسب الذمم تلقائيًا" actionLabel="تسجيل أول جلسة" onAction={onOpenSession} />
         ) : (
           sessions.map((s) => (
             <Card key={s.id} className="mb-2">

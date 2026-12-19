@@ -78,7 +78,7 @@ export function PaymentsSection({ patient, money, currency, sessions, payments, 
       <Button label="تسجيل دفعة" icon="cash" type="private" onPress={onPay} />
       <View className="mt-3">
         {payments.length === 0 ? (
-          <EmptyState icon="cash-outline" title="لا دفعات" />
+          <EmptyState icon="cash-outline" title="لا دفعات" actionLabel={money.balance > 0 ? "تسجيل أول دفعة" : undefined} onAction={money.balance > 0 ? onPay : undefined} />
         ) : (
           payments.map((p) => (
             <Card key={p.id} className="mb-2">

@@ -5,6 +5,11 @@
 
 export type PhotoKind = "before" | "after" | "xray" | "other";
 
+/** أنماط المريض التي تُربط بها الصورة (نفس مفاتيح `PatientTypeKey`؛ معرّفة هنا ليبقى الملف نقيًا بلا اعتماد على غيره) */
+export type PhotoType = "ortho" | "crowns" | "implant" | "pedo" | "endo";
+export const PHOTO_TYPES: PhotoType[] = ["ortho", "crowns", "implant", "pedo", "endo"];
+export const isPhotoType = (v: unknown): v is PhotoType => typeof v === "string" && (PHOTO_TYPES as string[]).includes(v);
+
 export const PHOTO_KINDS: { value: PhotoKind; label: string }[] = [
   { value: "before", label: "قبل" },
   { value: "after", label: "بعد" },
@@ -43,6 +48,10 @@ export type PatientPhoto = {
   takenAt: string;
   /** جلسة مرتبطة (اختياري) */
   sessionId?: string;
+  /** الموعد/الزيارة التي التُقطت فيها (اختياري؛ من ورقة إنهاء الزيارة) */
+  apptId?: string;
+  /** نمط المريض الذي تخصّه الصورة (تقويم، تيجان، زرع، أطفال، عصب) لعرضها في قسم النمط */
+  type?: PhotoType;
   /** رقم السن (اختياري) */
   tooth?: string;
   caption?: string;
@@ -54,6 +63,9 @@ export type PatientPhoto = {
   h: number;
   createdAt: number;
 };
+
+/** صور مريض لنمط معيّن (الأحدث أولًا) */
+export const photosOfType = (all: PatientPhoto[], patientId: string, type: PhotoType): PatientPhoto[] => photosOf(all, patientId).filter((p) => p.type === type);
 
 export const isPhotoKind = (v: unknown): v is PhotoKind => v === "before" || v === "after" || v === "xray" || v === "other";
 
@@ -84,7 +96,7 @@ export function groupByDate(list: PatientPhoto[]): { date: string; items: Patien
 
 /**
  * مقارنات قبل/بعد مقترحة تلقائيًا. لكل صورة «بعد» نبحث عن «قبل» غير مستعملة، الأقدم منها أو بتاريخها:
- * (1) نفس الجلسة، ثم (2) نفس السن، ثم (3) لا مطابقة (لا نخمّن بلا سبب). كل «قبل» تُستعمل مرة واحدة.
+ * (1) نفس الجلسة، ثم (2) نفس الزيارة، ثم (3) نفس السن، ثم (4) لا مطابقة (لا نخمّن بلا سبب). كل «قبل» تُستعمل مرة واحدة.
  */
 export function pairBeforeAfter(list: PatientPhoto[]): { before: PatientPhoto; after: PatientPhoto }[] {
   const befores = list.filter((p) => p.kind === "before");
@@ -95,8 +107,9 @@ export function pairBeforeAfter(list: PatientPhoto[]): { before: PatientPhoto; a
     const ok = (b: PatientPhoto) => !used.has(b.id) && b.takenAt <= after.takenAt;
     const latest = (xs: PatientPhoto[]) => [...xs].sort(newestFirst)[0];
     const bySession = after.sessionId ? latest(befores.filter((b) => ok(b) && b.sessionId === after.sessionId)) : undefined;
+    const byAppt = after.apptId ? latest(befores.filter((b) => ok(b) && b.apptId === after.apptId)) : undefined;
     const byTooth = after.tooth ? latest(befores.filter((b) => ok(b) && !!b.tooth && b.tooth === after.tooth)) : undefined;
-    const before = bySession ?? byTooth;
+    const before = bySession ?? byAppt ?? byTooth;
     if (before) {
       used.add(before.id);
       pairs.push({ before, after });
@@ -110,7 +123,7 @@ export function suggestPartner(list: PatientPhoto[], photo: PatientPhoto): Patie
   const opposite: PhotoKind | null = photo.kind === "before" ? "after" : photo.kind === "after" ? "before" : null;
   const pool = list.filter((p) => p.id !== photo.id && (opposite ? p.kind === opposite : p.kind === photo.kind));
   if (!pool.length) return undefined;
-  const score = (p: PatientPhoto) => (photo.sessionId && p.sessionId === photo.sessionId ? 2 : 0) + (photo.tooth && p.tooth === photo.tooth ? 1 : 0);
+  const score = (p: PatientPhoto) => (photo.sessionId && p.sessionId === photo.sessionId ? 4 : 0) + (photo.apptId && p.apptId === photo.apptId ? 2 : 0) + (photo.tooth && p.tooth === photo.tooth ? 1 : 0);
   const days = (p: PatientPhoto) => Math.abs(Date.parse(p.takenAt) - Date.parse(photo.takenAt)) || 0;
   return [...pool].sort((a, b) => score(b) - score(a) || days(a) - days(b))[0];
 }

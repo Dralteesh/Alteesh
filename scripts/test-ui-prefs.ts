@@ -1,5 +1,5 @@
 /** تفضيلات الواجهة (5.7): npx --yes tsx scripts/test-ui-prefs.ts — منطق نقي بلا تخزين. */
-import { CLINIC_CARD_IDS, PRESETS, applyHomePreset, densityGap, densityPad, moveCard, normalizeClinicCards, pickEnum, presetById, presetClinicCards, START_PAGES, START_ROUTE } from "../src/lib/uiPrefs";
+import { CLINIC_CARD_IDS, PRESETS, TOUCH_MIN, applyHomePreset, densityGap, densityPad, densityScale, moveCard, normalizeClinicCards, pickEnum, presetById, presetClinicCards, START_PAGES, START_ROUTE } from "../src/lib/uiPrefs";
 import type { HomeItem } from "../src/store/useHomeLayout";
 import { THEMES, THEME_IDS, THEME_LABEL, contrast, isThemeId, normalizeTheme, themeColor, themeCssVars } from "../src/lib/themePalettes";
 import { getThemeId, setThemeId } from "../src/lib/themeMode";
@@ -29,6 +29,19 @@ eq("pickEnum: صالح", pickEnum("clinic", START_PAGES, "home"), "clinic");
 eq("pickEnum: مجهول/غير نص ← الافتراضي", [pickEnum("x", START_PAGES, "home"), pickEnum(5, START_PAGES, "home"), pickEnum(undefined, START_PAGES, "home")], ["home", "home", "home"]);
 eq("كل صفحة أولى غير الرئيسية لها مسار", START_PAGES.filter((p) => p !== "home").every((p) => START_ROUTE[p as Exclude<typeof p, "home">]?.startsWith("/")), true);
 eq("الكثافة", [densityPad("comfortable"), densityPad("compact"), densityGap("comfortable"), densityGap("compact")], [16, 12, 12, 8]);
+
+// ── أ10: قياسات الكثافة للواجهتين
+{
+  const c = densityScale("comfortable");
+  const k = densityScale("compact");
+  eq("المريحة = القيم الأصلية حرفيًا (لا تغيّر لمن لم يغيّر الإعداد)", [c.fieldGap, c.labelGap, c.sectionPadX, c.sectionPadY, c.sectionGap, c.screenPad, c.tilePadV, c.tilePadH, c.gridGap, c.stackGap, c.fieldMin, c.btnMin, c.rowMin, c.rowPadV], [12, 6, 16, 12, 12, 16, 10, 12, 8, 10, 48, 48, 52, 8]);
+  const keys = (Object.keys(c) as (keyof typeof c)[]).filter((x) => typeof c[x] === "number");
+  eq("المضغوطة أصغر أو مساوية في كل قياس", keys.every((x) => (k[x] as number) <= (c[x] as number)), true);
+  eq("المضغوطة أصغر فعلًا في المسافات والحشو", [k.fieldGap < c.fieldGap, k.sectionPadY < c.sectionPadY, k.screenPad < c.screenPad, k.tilePadV < c.tilePadV, k.gridGap < c.gridGap, k.rowPadV < c.rowPadV], [true, true, true, true, true, true]);
+  eq("أقل ارتفاع للمس يبقى 44 في المضغوطة (حقل وزر وصف)", [k.fieldMin, k.btnMin, k.rowMin, TOUCH_MIN], [44, 44, 44, 44]);
+  eq("العلم compact", [c.compact, k.compact], [false, true]);
+  eq("كثافة مجهولة ← المريحة", densityScale(pickEnum("x", ["comfortable", "compact"] as const, "comfortable")).compact, false);
+}
 
 // ── الأنماط
 for (const p of PRESETS) {

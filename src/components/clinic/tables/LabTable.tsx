@@ -9,13 +9,15 @@ import { TYPE_META } from "@/constants/shiftTypes";
 import { Clr } from "@/design/ui";
 import { fmtDateShort } from "@/lib/dates";
 import { fmtMoney } from "@/lib/format";
-import { telLink } from "@/lib/phone";
+import { telLink, whatsappLink } from "@/lib/phone";
+import { useSettings } from "@/store/useSettings";
+import { warrantyInfo } from "@/lib/labFlow";
+import { LAB_NEXT_LABEL, LAB_STATUS_LABEL, labNext, labOrderMessage, labSpecText, labStep } from "@/lib/labFlow";
 import type { Patient } from "@/types";
 import type { LabOrder, LabStatus } from "@/types/extras";
 
-const STATUS: Record<LabStatus, string> = { sent: "عند المخبر", received: "وصل من المخبر", fitted: "رُكّب للمريض" };
-const NEXT: Record<LabStatus, LabStatus | null> = { sent: "received", received: "fitted", fitted: null };
-const NEXT_LABEL: Record<LabStatus, string> = { sent: "وصل من المخبر", received: "رُكّب للمريض", fitted: "" };
+const STATUS = LAB_STATUS_LABEL;
+const NEXT_LABEL = LAB_NEXT_LABEL;
 
 type Props = {
   rows: LabOrder[];
@@ -29,9 +31,10 @@ type Props = {
 
 export function LabTable({ rows, byId, currency, today, rw, onAdvance, onRemove }: Props) {
   const green = TYPE_META.private.hex;
+  const clinicName = useSettings((s) => s.clinicName);
   const isLate = (o: LabOrder) => o.status === "sent" && !!o.dueOn && o.dueOn < today;
   const columns: Column<LabOrder>[] = [
-    { key: "work", title: "العمل", flex: 2, sort: (o) => o.work, render: (o) => <Text w="bold" numberOfLines={1}>{o.work}{o.tooth ? ` (سن ${o.tooth})` : ""}</Text> },
+    { key: "work", title: "العمل", flex: 2, sort: (o) => o.work, render: (o) => <View><Text w="bold" numberOfLines={1}>{o.work}{o.tooth ? ` (سن ${o.tooth})` : ""}</Text>{labSpecText(o) ? <Text className="text-xs text-muted" numberOfLines={1}>{labSpecText(o)}</Text> : null}{o.status === "fitted" && o.warrantyUntil ? <Text className="text-xs text-muted" numberOfLines={1}>{warrantyInfo(o, today).state === "expired" ? "انتهت الكفالة" : `كفالة حتى ${fmtDateShort(o.warrantyUntil)}`}</Text> : null}</View> },
     { key: "patient", title: "المريض", flex: 2, sort: (o) => byId.get(o.patientId)?.name ?? "", render: (o) => <Text numberOfLines={1}>{byId.get(o.patientId)?.name ?? "مريض محذوف"}</Text> },
     { key: "lab", title: "المخبر", flex: 1, sort: (o) => o.labName ?? "", render: (o) => <Text className="text-sm" numberOfLines={1}>{o.labName ?? "—"}</Text> },
     { key: "sent", title: "أُرسل", width: 100, sort: (o) => o.sentOn, firstDir: "desc", render: (o) => <Text className="text-sm">{fmtDateShort(o.sentOn)}</Text> },
@@ -40,7 +43,7 @@ export function LabTable({ rows, byId, currency, today, rw, onAdvance, onRemove 
       key: "status",
       title: "الحالة",
       width: 120,
-      sort: (o) => (isLate(o) ? 0 : o.status === "sent" ? 1 : o.status === "received" ? 2 : 3),
+      sort: (o) => (isLate(o) ? -1 : labStep(o.status)),
       render: (o) => (
         <View className="rounded-full px-2.5 py-1 self-start" style={{ backgroundColor: isLate(o) ? Clr.badBg : Clr.bgSoft }}>
           <Text w="semi" className="text-sm" style={{ color: isLate(o) ? Clr.badInk : Clr.soft }}>{isLate(o) ? "متأخر" : STATUS[o.status]}</Text>
@@ -51,13 +54,14 @@ export function LabTable({ rows, byId, currency, today, rw, onAdvance, onRemove 
     {
       key: "actions",
       title: "",
-      width: 190,
+      width: 300,
       render: (o) => {
-        const next = NEXT[o.status];
+        const next = labNext(o.status);
         return (
           <View className="flex-row items-center gap-2">
             {rw && next ? <Chip label={NEXT_LABEL[o.status]} icon="checkmark" color={green} onPress={() => onAdvance(o, next)} /> : null}
             {o.labPhone ? <Chip label="اتصال" icon="call" onPress={() => Linking.openURL(telLink(o.labPhone!))} /> : null}
+            {o.labPhone && o.status !== "fitted" ? <Chip label="واتساب" icon="logo-whatsapp" color={Clr.good} onPress={() => Linking.openURL(whatsappLink(o.labPhone!, labOrderMessage(o, { patient: byId.get(o.patientId)?.name, clinic: clinicName || undefined, late: isLate(o) })))} /> : null}
             {rw ? (
               <Pressable hitSlop={8} accessibilityLabel="حذف الطلب" onPress={() => onRemove(o)}>
                 <Ionicons name="trash-outline" size={18} color={Clr.faint} />
@@ -76,7 +80,7 @@ export function LabTable({ rows, byId, currency, today, rw, onAdvance, onRemove 
       initialSort={{ key: "due", dir: "asc" }}
       openLabel="الانتقال للحالة التالية للطلب المحدد"
       onOpen={(o) => {
-        const next = NEXT[o.status];
+        const next = labNext(o.status);
         if (rw && next) onAdvance(o, next);
       }}
       rowShortcuts={(o) => (rw ? [{ spec: "Delete", label: "حذف الطلب المحدد", run: () => onRemove(o) }] : [])}

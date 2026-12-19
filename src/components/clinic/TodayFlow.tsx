@@ -32,7 +32,16 @@ import { useSettings } from "@/store/useSettings";
 import { waText } from "@/lib/waText";
 import { useClinicBento } from "@/hooks/useBento";
 import { BActions, BBig, BBtn, BListCard, BListRow, BPill, BSub, BTile, BTileHead } from "@/components/bento/kit";
-import { toneAt } from "@/design/bento";
+import { toneAt, toneStyle } from "@/design/bento";
+import { DayPrepInfo } from "@/components/clinic/DayPrepInfo";
+import { TypeBadge } from "@/components/clinic/TypeBadge";
+import { useTypeColors } from "@/hooks/useTypeColors";
+import { dayPrep, missingShort, xrayPatientIds, type DayPrep, type Missing } from "@/lib/dayPrep";
+import { typeHex } from "@/lib/typeColor";
+import { useExtras } from "@/store/useExtras";
+import { usePatientPhotos } from "@/store/usePatientPhotos";
+import { LateLabCard } from "@/components/clinic/LateLabCard";
+import { overdueLabOrders } from "@/lib/patientType";
 
 /** ملخص اليوم للترويسة: عدد المنتهي ومجموع المتوقع (نفس حساب التدفق) */
 export function useTodaySummary() {
@@ -78,6 +87,12 @@ export function TodayFlow() {
   const [payFor, setPayFor] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const money = useMoneyInput();
+  const typeColors = useTypeColors();
+  const labOrders = useExtras((s) => s.labOrders);
+  const consents = useExtras((s) => s.consents);
+  const photos = usePatientPhotos((s) => s.photos);
+  const seesLab = can("clinic_lab_orders");
+  const seesConsents = can("clinic_consents");
 
   const list = useMemo(
     () =>
@@ -95,6 +110,30 @@ export function TodayFlow() {
     [appointments, tomorrow],
   );
   const byId = useMemo(() => new Map(patients.map((p) => [p.id, p])), [patients]);
+  /** و3: أعمال عند المخبر تجاوزت موعدها، لمن يملك صلاحية المخبر فقط */
+  const lateLabs = useMemo(() => (seesLab ? overdueLabOrders(labOrders, null, today) : []), [seesLab, labOrders, today]);
+  /** «جهّز قبل الموعد» (أ6 وأ7): سطر الاستعداد والنواقص لمواعيد اليوم والغد. عرض فقط، لا يكتب شيئًا */
+  const xrayIds = useMemo(() => xrayPatientIds(photos), [photos]);
+  const prepById = useMemo(() => {
+    const out = new Map<string, DayPrep>();
+    const nowYear = new Date().getFullYear();
+    const mk = (a: (typeof list)[number], ref: string) =>
+      dayPrep({
+        appt: a,
+        patient: byId.get(a.patientId),
+        labOrders: seesLab ? labOrders : [],
+        consents,
+        hasXray: xrayIds.has(a.patientId),
+        photosInUse: photos.length > 0,
+        consentsInUse: seesConsents && consents.length > 0,
+        balance: seesMoney ? patientBalance(a.patientId, sessions, payments).balance : undefined,
+        today: ref,
+        nowYear,
+      });
+    for (const a of list) out.set(a.id, mk(a, today));
+    for (const a of next) out.set(a.id, mk(a, tomorrow));
+    return out;
+  }, [list, next, byId, labOrders, consents, photos.length, xrayIds, seesLab, seesConsents, seesMoney, sessions, payments, today, tomorrow]);
   const costOf = (ids: string[] | undefined) =>
     plans.flatMap((p) => p.items).filter((i) => ids?.includes(i.id) && !i.done).reduce((a, i) => a + itemNet(i), 0);
   const expected = list.reduce((a, x) => a + costOf(x.planItemIds), 0);
@@ -187,11 +226,20 @@ export function TodayFlow() {
     return { primary, rest: rest as NonNullable<typeof primary>[] };
   };
 
+  /** شارة «ناقص»: تفتح المكان الذي يُستكمل فيه (الموافقات، المخبر، الدفع، أو ملف المريض للأشعة) */
+  const onMissing = (a: (typeof list)[number], m: Missing) => {
+    if (m.kind === "consent") router.push({ pathname: "/clinic/consents", params: { patientId: a.patientId } } as never);
+    else if (m.kind === "lab") router.push({ pathname: "/clinic/lab", params: { patientId: a.patientId } } as never);
+    else if (m.kind === "balance" && canPay) openPay(a.id);
+    else router.push({ pathname: "/clinic/patient/[id]", params: { id: a.patientId } });
+  };
+
   const menuAppt = list.find((a) => a.id === menuFor);
 
   return (
     <>
       <View className="mt-3">
+        <LateLabCard alerts={lateLabs} nameOf={(id) => byId.get(id)?.name ?? "مريض محذوف"} clinic={clinicName || undefined} bento={bento} />
         {mood ? <TodayMascot mood={mood} /> : null}
         <ChairNow
           rows={inChair.map((a) => ({ appt: a, patient: byId.get(a.patientId), teeth: teethOf(a) }))}
@@ -223,6 +271,14 @@ export function TodayFlow() {
               ? { label: "اتصال", icon: "call-outline", color: Clr.accent, onPress: () => Linking.openURL(`tel:${p.phone}`) }
               : undefined;
             const { primary, rest } = actionsFor(a);
+            const prep = prepById.get(a.id);
+            const badges = prep?.types.length ? (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+                {prep.types.map((k) => (
+                  <TypeBadge key={k} type={k} color={typeHex(k, typeColors)} fg={bento ? toneStyle(toneAt(index)).sub : undefined} />
+                ))}
+              </View>
+            ) : null;
             return (
               <View key={a.id} className="mb-3">
               <SwipeRow left={nextStep} right={callAct}>
@@ -231,11 +287,13 @@ export function TodayFlow() {
                   <BTileHead tone={toneAt(index)} icon={chair ? "chair" : "calendar-tooth"} label={`${a.id === nextId ? "التالي • " : ""}${fmtTime(a.startTime)} • ${a.durationMin} د`} />
                   <BBig tone={toneAt(index)}>{p?.name ?? "مريض محذوف"}</BBig>
                   <BSub tone={toneAt(index)}>{`${a.procedure}${teeth.length ? ` • سن ${[...new Set(teeth)].join("،")}` : ""}`}</BSub>
+                  {badges}
                   <BPill label={chair ? "على الكرسي" : st.label} tone={chair ? "navy" : a.status === "done" ? "good" : a.status === "no_show" ? "bad" : "info"} />
                   {mins !== null && (chair || a.status === "done") ? (
                     <BSub tone={toneAt(index)} size={12}>{chair ? `⏱ مضى ${fmtChair(mins)} من ${a.durationMin} د` : `استغرق ${fmtChair(mins)} (المحجوز ${a.durationMin} د)`}</BSub>
                   ) : null}
                   {p ? <MedicalAlertBar patient={p} compact /> : null}
+                  {prep ? <DayPrepInfo prep={prep} sub={toneStyle(toneAt(index)).sub} onMissing={(m) => onMissing(a, m)} /> : null}
                   {seesMoney ? (
                     <BSub tone={toneAt(index)} size={12}>{`${bal > 0 ? `على المريض ${fmtMoney(bal, currency)}` : "حسابه مسدَّد"}${costOf(a.planItemIds) ? ` • تكلفة اليوم ${fmtMoney(costOf(a.planItemIds), currency)}` : ""}`}</BSub>
                   ) : null}
@@ -260,6 +318,7 @@ export function TodayFlow() {
                         {chair ? `⏱ مضى ${fmtChair(mins)} من ${a.durationMin} د` : `استغرق ${fmtChair(mins)} (المحجوز ${a.durationMin} د)`}
                       </Text>
                     ) : null}
+                    {badges}
                   </View>
                   <View className="items-end gap-1">
                     {a.id === nextId ? (
@@ -277,6 +336,7 @@ export function TodayFlow() {
                   </View>
                 </View>
                 {p ? <MedicalAlertBar patient={p} compact /> : null}
+                {prep ? <DayPrepInfo prep={prep} onMissing={(m) => onMissing(a, m)} /> : null}
                 {seesMoney ? (
                   <Text className="text-xs mt-1.5" style={{ color: bal > 0 ? Clr.bad : Clr.good }}>
                     {bal > 0 ? `على المريض ${fmtMoney(bal, currency)}` : "حسابه مسدَّد"}
@@ -334,7 +394,7 @@ export function TodayFlow() {
               <BListRow
                 key={a.id}
                 title={p?.name ?? "مريض"}
-                sub={`${fmtTime(a.startTime)} • ${a.procedure}`}
+                sub={`${fmtTime(a.startTime)} • ${a.procedure}${missingShort(prepById.get(a.id)?.missing ?? []) ? ` • ${missingShort(prepById.get(a.id)?.missing ?? [])}` : ""}`}
                 last={i === next.length - 1}
                 trailing={
                   p?.phone ? (
@@ -362,6 +422,7 @@ export function TodayFlow() {
                   <View className="flex-1">
                     <Text w="semi">{p?.name ?? "مريض"}</Text>
                     <Text className="text-xs text-muted">{fmtTime(a.startTime)} • {a.procedure}</Text>
+                    {missingShort(prepById.get(a.id)?.missing ?? []) ? <Text className="text-xs" style={{ color: Clr.warnInk }}>{missingShort(prepById.get(a.id)?.missing ?? [])}</Text> : null}
                   </View>
                   {p?.phone ? (
                     <Chip label="واتساب" icon="logo-whatsapp" color={Clr.good} onPress={() => Linking.openURL(whatsappLink(p.phone!, waText("confirm", { name: p.name, date: a.date, time: a.startTime, clinic: clinicName })))} />

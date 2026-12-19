@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { select } from "@/lib/haptics";
+import { useDensity } from "@/hooks/useDensity";
 
 /** قسم قابل للطي لتقصير النماذج الطويلة؛ `badge` يلخّص المحتوى وهو مطويّ، و`invalid` يبرز الناقص */
 export function Section({
@@ -20,12 +21,13 @@ export function Section({
   invalid?: boolean;
   children: ReactNode;
 }) {
+  const dn = useDensity();
   const [open, setOpen] = useState(defaultOpen || !!invalid);
   const shown = open || !!invalid;
   return (
     <View
-      className="bg-surface rounded-2xl mb-3 overflow-hidden"
-      style={{ borderWidth: invalid ? 2 : 1, borderColor: invalid ? Clr.bad : Clr.line }}
+      className="bg-surface rounded-2xl overflow-hidden"
+      style={{ marginBottom: dn.sectionGap, borderWidth: invalid ? 2 : 1, borderColor: invalid ? Clr.bad : Clr.line }}
     >
       <Pressable
         accessibilityRole="button"
@@ -34,7 +36,8 @@ export function Section({
           select();
           setOpen((o) => !o);
         }}
-        className="flex-row items-center gap-2 px-4 py-3"
+        className="flex-row items-center gap-2"
+        style={{ paddingHorizontal: dn.sectionPadX, paddingVertical: dn.sectionPadY, minHeight: dn.compact ? 44 : undefined }}
       >
         <Text w="bold" className="flex-1 text-base">
           {title}
@@ -46,7 +49,7 @@ export function Section({
         ) : null}
         <Ionicons name={shown ? "chevron-up" : "chevron-down"} size={18} color={Clr.mute} />
       </Pressable>
-      {shown ? <View className="px-4 pb-3">{children}</View> : null}
+      {shown ? <View style={{ paddingHorizontal: dn.sectionPadX, paddingBottom: dn.sectionPadY }}>{children}</View> : null}
     </View>
   );
 }

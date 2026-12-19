@@ -2,7 +2,7 @@
  * اختبارات تخطيط إنهاء الزيارة (planVisit النقية): npx --yes tsx scripts/test-visit.ts
  * completeVisit تنفّذ الخطة على المخازن بنفس الترتيب؛ هنا نختبر القرارات نفسها خارج التطبيق.
  */
-import { planVisit, type VisitState } from "../src/lib/visitPlan";
+import { appendNote, cleanVisitNote, planVisit, VISIT_NOTE_MAX, type VisitState } from "../src/lib/visitPlan";
 
 let failed = 0;
 const eq = (name: string, got: unknown, want: unknown) => {
@@ -79,6 +79,39 @@ eq("بند لكل سنّ + بند بلا سنّ", nx.nextItems?.items.map((i) =>
 eq("عدد المضاف", nx.result.nextAdded, 3);
 eq("التاريخ المستهدف والمسار", [nx.nextItems?.items[0].dueOn, nx.nextItems?.items[0].flow], ["2026-12-20", { id: "f", step: 2 }]);
 eq("لا مراحل → undefined", run(state(), { itemIds: [], accept: [] })!.nextItems, undefined);
+
+// ───── أ12: ملاحظة الزيارة (إملاء أو كتابة) في كل نمط
+eq("تنظيف الملاحظة: فراغ ← undefined", [cleanVisitNote(undefined), cleanVisitNote("   \n "), cleanVisitNote("")], [undefined, undefined, undefined]);
+eq("تنظيف الملاحظة: يقصّ الفراغات", cleanVisitNote("  سلك جديد  "), "سلك جديد");
+eq("تنظيف الملاحظة: الحد الأقصى للطول", cleanVisitNote("س".repeat(VISIT_NOTE_MAX + 50))?.length, VISIT_NOTE_MAX);
+eq("إضافة لنص موجود في سطر جديد", appendNote("قديمة", "جديدة"), "قديمة\nجديدة");
+eq("إضافة لنص فارغ", [appendNote(undefined, "جديدة"), appendNote("  ", "جديدة")], ["جديدة", "جديدة"]);
+
+{
+  const noNote = run(state({ appointments: [appt({ notes: "موعد قديم" })] }), { itemIds: ["i1"] })!;
+  eq("بلا ملاحظة: إغلاق الموعد كما كان تمامًا (لا مفتاح notes)", noNote.apptPatch, { status: "done", visitDone: true });
+  eq("ملاحظة فارغة = بلا ملاحظة", run(state(), { itemIds: ["i1"], note: "   " })!.apptPatch, { status: "done", visitDone: true });
+
+  const wn = run(state({ appointments: [appt({ notes: "موعد قديم" })] }), { itemIds: ["i1", "i2"], note: " المريض متعاون " })!;
+  eq("الملاحظة تُضاف لملاحظات الموعد دون مسح القديمة", wn.apptPatch, { status: "done", visitDone: true, notes: "موعد قديم\nالمريض متعاون" });
+  eq("الملاحظة ترافق أول بند منجز فقط (لا تتكرر)", wn.complete.map((c) => c.note), ["المريض متعاون", undefined]);
+  eq("موعد بلا ملاحظات سابقة: الملاحظة وحدها", run(state(), { itemIds: ["i1"], note: "ملاحظة" })!.apptPatch.notes, "ملاحظة");
+
+  // نمط التقويم: تُسجَّل في سجل زيارات الحالة
+  const ox = run(state({ appointments: [appt({ extra: { ortho: { work: "تبديل سلك", wire: ".016" } } })] }), { itemIds: [], note: "تفعيل المطاط" })!;
+  eq("التقويم: الملاحظة في زيارة الحالة", [ox.ortho?.visits[0].done, ox.ortho?.visits[0].note], ["تبديل سلك • سلك .016", "تفعيل المطاط"]);
+  eq("التقويم بلا ملاحظة: لا مفتاح note", "note" in (run(state({ appointments: [appt({ extra: { ortho: { work: "ربط" } } })] }), { itemIds: [] })!.ortho!.visits[0] as object), false);
+
+  // أنماط الزرع/العصب/التيجان/الأطفال: جلسة النمط تحمل الملاحظة
+  for (const [k, extra] of [["زرع", { implant: { stage: "جراحة" } }], ["عصب", { endo: { stage: "فتح وتنظيف" } }], ["تاج", { crowns: { stage: "تجربة" } }], ["أطفال", { pedo: { work: "فلورايد" } }]] as const) {
+    const r = run(state({ appointments: [appt({ procedure: "حشوة", extra })] }), { itemIds: [], note: `ملاحظة ${k}` })!;
+    eq(`${k}: جلسة النمط تحمل الملاحظة وتبقى بلا تكلفة`, [r.session?.notes.endsWith(`\nملاحظة ${k}`), r.session?.cost], [true, 0]);
+  }
+
+  // زيارة بلا بنود ولا نمط: الملاحظة محفوظة مع الموعد على الأقل
+  eq("زيارة بلا بنود ولا نمط: تُحفظ مع الموعد", run(state({ plans: [] }), { itemIds: [], note: "فحص روتيني" })!.apptPatch.notes, "فحص روتيني");
+  eq("ضغطة مزدوجة: لا تتكرر الملاحظة", planVisit(state({ appointments: [appt({ visitDone: true })] }), "a1", { itemIds: [], note: "x" }, gen), null);
+}
 
 if (failed) throw new Error(`${failed} اختبار فشل`);
 console.log("\nكل الاختبارات نجحت");

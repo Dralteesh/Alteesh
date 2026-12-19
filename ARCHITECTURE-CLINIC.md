@@ -47,7 +47,7 @@
 ## 5) منطق نقي (بلا React، قابل للاختبار) — `src/lib`
 | الملف | الدور |
 |---|---|
-| `patientType.ts` | اكتشاف نوع المريض (`detectTypes/activeTypes`)، تقويم (`orthoNextVisit`)، زرع (`lastImplantSurgery`: الجراحة فقط)، المخبر (`needsFittingBooking`)، `toggleTypePatch` |
+| `patientType.ts` | اكتشاف نوع المريض (`detectTypes/activeTypes`)، تقويم (`orthoNextVisit`)، زرع (`lastImplantSurgery`: الجراحة فقط)، المخبر (`needsFittingBooking`، `overdueLabOrders`)، `toggleTypePatch` |
 | **`clinicLink.ts`** | `itemTeeth`, `openItems`, `scheduledItemIds`, `priceForProcedure`, `itemsForTeeth`, `findOpenFor`, `planSummary`, `isPlanProcedure` (الكشف/المراجعة لا يُنشئ بندًا) |
 | **`workflows.ts`** | مسارات العلاج `FLOWS` (زرع، عصب، تاج، تقويم) و`nextStepAfter(item, doneOn)` ← المرحلة التالية وتاريخها |
 | **`needs.ts`** | `computeNeeds(...)` ← «يحتاجون موعدًا» (نافذة 7/14/30 يومًا) |
@@ -137,12 +137,12 @@
 
 
 ### إنهاء الزيارة (اختبار)
-`completeVisit` صارت غلافًا رفيعًا: `planVisit` في `src/lib/visitPlan.ts` (نقية، بلا مخازن) تُرجع خطة أوامر، و`completeVisit` تنفّذها على المخازن بالترتيب: بنود ← تقويم ← جلسة النوع ← دفعة ← مراحل تالية ← إغلاق الموعد. مغطّاة بـ `scripts/test-visit.ts` (27 اختبارًا).
+`completeVisit` صارت غلافًا رفيعًا: `planVisit` في `src/lib/visitPlan.ts` (نقية، بلا مخازن) تُرجع خطة أوامر، و`completeVisit` تنفّذها على المخازن بالترتيب: بنود ← تقويم ← جلسة النوع ← دفعة ← مراحل تالية ← إغلاق الموعد. مغطّاة بـ `scripts/test-visit.ts` (27 اختبارًا). `VisitOptions.note` (ملاحظة الزيارة): تُضاف لملاحظات الموعد، ولأول جلسة منجزة فقط، ولزيارة التقويم (`OrthoVisit.note`) ولجلسة النمط.
 
 
 ## صور المريض (قبل/بعد/أشعة)
 
-- **الواجهة:** قسم «الصور» في ملف المريض (`components/clinic/patient/PhotosSection.tsx`)، يظهر لمن يقرأ `clinic_dental_exams` ويُضاف/يُعدَّل/يُحذف فيه لمن يكتب فيه (الطبيب). معرض مجمّع بالتاريخ مع مرشّح النوع، وعارض ملء الشاشة (`photos/PhotoViewer.tsx`) ومقارنة جنبًا إلى جنب (`PhotoCompare`) مع اقتراح تلقائي «قبل/بعد» بالسن أو الجلسة (`pairBeforeAfter`). الربط بالجلسة اختياري.
+- **الواجهة:** قسم «الصور» في ملف المريض (`components/clinic/patient/PhotosSection.tsx`)، يظهر لمن يقرأ `clinic_dental_exams` ويُضاف/يُعدَّل/يُحذف فيه لمن يكتب فيه (الطبيب). معرض مجمّع بالتاريخ مع مرشّح النوع، وعارض ملء الشاشة (`photos/PhotoViewer.tsx`) ومقارنة جنبًا إلى جنب (`PhotoCompare`) مع اقتراح تلقائي «قبل/بعد» بالسن أو الجلسة (`pairBeforeAfter`). الربط بالجلسة اختياري. صور قبل/بعد تُلتقط أيضًا من `VisitSheet` وتُحفظ بحقلين اختياريين `apptId` (الزيارة) و`type` (النمط)، وتُقارَن من الورقة ومن قسم النمط (`PatientTypePanel`).
 - **التخزين:** كل صورة ملفان في مجلد التطبيق الخاص `patient-photos/` (`<id>.p` كاملة حتى 1600px، و`<id>.t` مصغّرة 256px)، **مشفّران بمفتاح الجهاز** (Keystore: AES-256-CBC + HMAC عبر `sealWithDeviceKey` في `secureStore.ts`). لا يُكتب JPEG خام على القرص؛ العرض من الذاكرة (data URI) وتُفرَّغ عند الذهاب للخلفية؛ لقطة الكاميرا المؤقتة ومخرجات المعالج تُحذف بعد الحفظ. إن تعذّر المفتاح فالصورة لا تُحفظ. الوصف (النوع، التاريخ، السن، الجلسة، التعليق، النطاق) في `store/usePatientPhotos.ts` عبر `secureStorage`.
 - **ليست جزءًا من:** المزامنة السحابية، ولا النسخة الاحتياطية العادية (لا في `backupFormat.ts`)، فلا تدخل حارس `test-backup-coverage` (يفحص ما يُزامَن فقط).
 - **نسخة الصور المستقلة (`lib/photoBackup.ts` + `exportPhotoBackup/importPhotoBackup` في `patientPhotos.ts`):** من «الأمان» ← «نسخة الصور». تُقسَّم الصور إلى أجزاء (≈4MB خام لكل جزء)، كل جزء ملف `dp-photos-<تاريخ>-partNofM.dpphotos` مشفّر بكلمة مرور المستخدم بصيغة `cryptoText` نفسها (تعمل على أي هاتف)، يُكتب في مجلد يختاره (Storage Access Framework). الاستعادة تدمج ولا تستبدل (بمعرّف الصورة)، تتجاهل الصور الفاسدة وتحصيها، وتنبّه للأجزاء الناقصة وتمنع خلط عمليتي تصدير.
@@ -156,3 +156,13 @@
 ## مساعد الوصفة (rxCatalog / rxSafety / RxAssist)
 - `rxCatalog.ts`: أدوية شائعة بأنظمة جرعة لكل فئة عمرية + وصفات جاهزة (بنود بخيارات مرتبة). `rxSafety.ts`: فحص التداخلات (التنبيهات المصنّفة + النص الحر في medicalAlerts + بقية الوصفة) وبدائل مرتبة وبناء الوصفة الجاهزة. دوال نقية بلا مخازن ولا بيانات محفوظة.
 - `RxAssist.tsx` مشترك بين النموذج الكلاسيكي وbento؛ يكتب أسطرًا عادية (`PrescriptionLine`) فلا تغيير في النموذج أو المزامنة أو النسخ الاحتياطي. أضف دواءً جديدًا للكتالوج بإضافة عنصر في `CATALOG` (والاختبار يتحقق من اتصال فئات العمر وتعرّف الاسم).
+
+
+## جهّز قبل الموعد وبحث النوع واليوم (أ6–أ9)
+
+- `src/lib/labFlow.ts` (نقي): مراحل طلب المخبر `impression ← sent ← received ← trial ← fitted` (القيم القديمة sent/received/fitted صالحة بلا ترحيل)، `labNext`/`labStep`/`labHasPiece` (القطعة عند الطبيب: وصل أو تجربة)، تسميات الأزرار، `labSpecText` (مادة التاج • لون السن) و`labOrderMessage` (رسالة واتساب للمخبر). حقلا `shade` و`material` اختياريان في `LabOrder`. التأخر يُحسب على `sent` فقط. بطاقة «مخبر متأخر» في `TodayFlow` عبر `components/clinic/LateLabCard.tsx`. الكفالة: `LabOrder.fittedOn/warrantyUntil` (اختياريان) و`warrantyInfo`، وواجهتها `LabWarranty.tsx`. `hooks/useLabAdvance.ts` هو المسار الوحيد لنقل الطلب بين المراحل: يسجّل `fittedOn` ويقترح حجز التركيب (`suggestsFitting` في `patientType.ts`) بنموذج موعد جاهز مربوط بالطلب. خطوات العصب: `ENDO_STEPS/endoSteps` في `patientType.ts` (الخطوة المتقدمة تعني ما قبلها منجزًا)، وزر «الخطوة التالية» يسجّل جلسة باسم الخطوة.
+- `src/lib/dayPrep.ts` (نقي): `visitTypes` (نوع الزيارة من الإجراء وحقول الموعد والعمر)، `dayPrep` ← `{ types, line, missing }` (سطر العدّة/المخبر/الموافقة، ونواقص: موافقة، أشعة، دفعة، قطعة مخبر). عرض فقط. حرّاس: لا حكم بغياب الأشعة على جهاز بلا صور (الصور لا تُزامَن)، ولا حكم بغياب الموافقة قبل أول موافقة في العيادة.
+- `src/lib/typeQuery.ts` (نقي): `parseTypeQuery` («تقويم غدًا»، «أحمد زرع») و`appointmentsByType`؛ تُستعمل في البحث الشامل (كلاسيكي وbento) و`buildPalette` (Ctrl+K).
+- `src/lib/typeColor.ts` + `useTypeColors`: ألوان الأنواع اختيارية (`useUiPrefs.typeColors`، مطفأة افتراضيًا). المصدر الوحيد للون هو `PATIENT_TYPES[k].hex`.
+- واجهة: `TodayFlow.tsx` (+ `TypeBadge` و`DayPrepInfo`)، ومقبض الموعد في `DaySchedule.tsx`، وحلقة `LastProcBadge` في قائمتي المرضى.
+- اختبار: `scripts/test-day-prep.ts`.

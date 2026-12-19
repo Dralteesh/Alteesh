@@ -129,8 +129,34 @@ export default function UiPrefsScreen() {
 
       <SectionHeader title="كثافة العرض" />
       <Card>
-        <Text className="text-sm text-muted mb-2">«مضغوطة» تقلّل المسافات حول البطاقات فيظهر أكثر في الشاشة. الخطوط لا تتغيّر.</Text>
+        <Text className="text-sm text-muted mb-2">«مضغوطة» تقلّل المسافات والارتفاعات في الواجهتين (الكلاسيكية وbento): البطاقات والحقول والأزرار والقوائم، فيظهر أكثر في الشاشة. الخطوط لا تتغيّر، والأزرار تبقى بحجم مريح للّمس.</Text>
         <Segmented value={s.density} onChange={s.setDensity} options={opts(DENSITIES, DENSITY_LABEL)} />
+      </Card>
+
+      <SectionHeader title="وضع «أثناء الكرسي»" />
+      <Card>
+        <Text className="text-sm text-muted mb-2">يكبّر الأزرار ويقلّل النص في «على الكرسي الآن» وورقة إنهاء الزيارة، لتستعملها بالقفازات. يمكنك تبديله أيضًا من «على الكرسي الآن» مباشرة.</Text>
+        <Segmented
+          value={s.chairMode ? "on" : "off"}
+          onChange={(v) => s.setChairMode(v === "on")}
+          options={[
+            { value: "off", label: "عادي" },
+            { value: "on", label: "أثناء الكرسي" },
+          ]}
+        />
+      </Card>
+
+      <SectionHeader title="ألوان أنواع المرضى" />
+      <Card>
+        <Text className="text-sm text-muted mb-2">لون ثابت لكل نوع (تقويم، تيجان، زرع، أطفال، عصب) يظهر في شارة «اليوم» وبطاقات الجدول وقائمة المرضى، لتتعرّف على النوع بنظرة. اختياري، ومطفأ افتراضيًا.</Text>
+        <Segmented
+          value={s.typeColors ? "on" : "off"}
+          onChange={(v) => s.setTypeColors(v === "on")}
+          options={[
+            { value: "off", label: "بلا ألوان" },
+            { value: "on", label: "ألوان الأنواع" },
+          ]}
+        />
       </Card>
 
       <SectionHeader title="شاشة العيادة" />

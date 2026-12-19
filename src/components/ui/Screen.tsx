@@ -10,6 +10,7 @@ import { PL } from "@/design/planner";
 import { useSettings } from "@/store/useSettings";
 import { BScreen, type BScreenProps, type BStat } from "@/components/bento/kit";
 import { useBentoScope } from "@/hooks/useBento";
+import { useDensity } from "@/hooks/useDensity";
 
 type Props = {
   title?: string;
@@ -50,6 +51,7 @@ type Props = {
 export function Screen({ title, subtitle, back, right, children, scroll = true, overlay, logo, onPull, scrollEnabled = true, onTitleLongPress, stickyHeader, clinic, stats, topStart, topEnd, headExtra, cta }: Props) {
   const router = useRouter();
   const bento = useBentoScope(clinic);
+  const dn = useDensity();
   const pl = useSettings((s) => s.uiMode) === "planner";
   const [pulling, setPulling] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -126,7 +128,7 @@ export function Screen({ title, subtitle, back, right, children, scroll = true, 
       {scroll ? (
         <ScrollView
           scrollEnabled={scrollEnabled}
-          contentContainerStyle={{ padding: 16, paddingBottom: 140 }}
+          contentContainerStyle={{ padding: dn.screenPad, paddingBottom: 140 }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           refreshControl={
@@ -144,7 +146,7 @@ export function Screen({ title, subtitle, back, right, children, scroll = true, 
           {children}
         </ScrollView>
       ) : (
-        <View className="flex-1 px-4">{children}</View>
+        <View className="flex-1" style={{ paddingHorizontal: dn.screenPad }}>{children}</View>
       )}
 
       {overlay}

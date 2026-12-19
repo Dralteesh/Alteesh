@@ -9,7 +9,7 @@ import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { todayISO } from "@/lib/dates";
 import { initial } from "@/lib/format";
-import type { NeedRow } from "@/lib/needs";
+import { absentLabel, type NeedRow } from "@/lib/needs";
 import { whatsappLink } from "@/lib/phone";
 import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
@@ -70,10 +70,19 @@ export function NeedsList({ rows, compact }: { rows: NeedRow[]; compact?: boolea
                   {r.teeth.length ? ` • سن ${r.teeth.join("،")}` : ""}
                 </Text>
               </Pressable>
-              <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: k.hex + "22" }}>
-                <Text w="semi" className="text-xs" style={{ color: k.hex }}>
-                  {k.label}
-                </Text>
+              <View style={{ alignItems: "flex-end", gap: 4 }}>
+                <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: k.hex + "22" }}>
+                  <Text w="semi" className="text-xs" style={{ color: k.hex }}>
+                    {k.label}
+                  </Text>
+                </View>
+                {r.absentWeeks ? (
+                  <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: Clr.badBg }} accessibilityLabel={`${absentLabel(r.absentWeeks)} عن التقويم`}>
+                    <Text w="bold" className="text-xs" style={{ color: Clr.badInk }}>
+                      {absentLabel(r.absentWeeks)}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
             </View>
             <View className="flex-row items-center gap-1.5 mt-2">

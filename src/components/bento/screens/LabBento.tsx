@@ -7,24 +7,29 @@ import { BActions, BBig, BBtn, BChip, BChipRow, BEmpty, BPill, BScreen, BSub, BT
 import { LabTable } from "@/components/clinic/tables/LabTable";
 import { useWideTable } from "@/hooks/useWideTable";
 import { Button } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
+import { Clr } from "@/design/ui";
 import { Field } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
 import { BS, toneAt } from "@/design/bento";
 import { useRole } from "@/hooks/useRole";
 import { fmtDateShort, todayISO } from "@/lib/dates";
 import { fmtMoney, parseAmount, toWesternDigits } from "@/lib/format";
-import { telLink } from "@/lib/phone";
+import { telLink, whatsappLink } from "@/lib/phone";
 import { deleteWithUndo } from "@/lib/undoDelete";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
 import { toast } from "@/store/useToast";
 import type { LabStatus } from "@/types/extras";
+import { LAB_NEXT_LABEL, LAB_STATUS_LABEL, labHasPiece, labNext, labOrderMessage, labSpecText } from "@/lib/labFlow";
+import { LabSpecFields } from "@/components/clinic/LabSpecFields";
+import { LabWarranty } from "@/components/clinic/LabWarranty";
+import { useLabAdvance } from "@/hooks/useLabAdvance";
 
-const STATUS: Record<LabStatus, string> = { sent: "عند المخبر", received: "وصل من المخبر", fitted: "رُكّب للمريض" };
-const STATUS_TONE: Record<LabStatus, BPillTone> = { sent: "info", received: "good", fitted: "gray" };
-const NEXT: Record<LabStatus, LabStatus | null> = { sent: "received", received: "fitted", fitted: null };
-const NEXT_LABEL: Record<LabStatus, string> = { sent: "وصل من المخبر", received: "رُكّب للمريض", fitted: "" };
+const STATUS = LAB_STATUS_LABEL;
+const STATUS_TONE: Record<LabStatus, BPillTone> = { impression: "gray", sent: "info", received: "good", trial: "good", fitted: "gray" };
+const NEXT_LABEL = LAB_NEXT_LABEL;
 
 /** طلبات المخبر بشكل bento: عدّاد ما عند المخبر وما وصل، شرائح التبويب والمتأخر، وبطاقة لكل طلب */
 export function LabBento() {
@@ -33,9 +38,11 @@ export function LabBento() {
   const orders = useExtras((s) => s.labOrders);
   const addLab = useExtras((s) => s.addLab);
   const updateLab = useExtras((s) => s.updateLab);
+  const advance = useLabAdvance();
   const removeLab = useExtras((s) => s.removeLab);
   const patients = useClinic((s) => s.patients);
   const currency = useSettings((s) => s.currency);
+  const clinicName = useSettings((s) => s.clinicName);
   const byId = useMemo(() => new Map(patients.map((p) => [p.id, p])), [patients]);
   const today = todayISO();
 
@@ -49,6 +56,9 @@ export function LabBento() {
   const [labPhone, setLabPhone] = useState("");
   const [due, setDue] = useState<string | undefined>();
   const [cost, setCost] = useState("");
+  const [material, setMaterial] = useState("");
+  const [shade, setShade] = useState("");
+  const [notSent, setNotSent] = useState(false);
 
   // آخر مخبر استُعمل يُقترح تلقائيًا
   const lastLab = orders.find((o) => o.labName);
@@ -62,7 +72,7 @@ export function LabBento() {
   );
   const counts = useMemo(() => {
     const scoped = orders.filter((o) => !params.patientId || o.patientId === params.patientId);
-    return { sent: scoped.filter((o) => o.status === "sent").length, received: scoped.filter((o) => o.status === "received").length };
+    return { sent: scoped.filter((o) => o.status === "sent").length, received: scoped.filter((o) => labHasPiece(o.status)).length };
   }, [orders, params.patientId]);
   const unpaid = useMemo(() => orders.filter((o) => !o.paid && o.cost).reduce((s, o) => s + (o.cost ?? 0), 0), [orders]);
 
@@ -85,17 +95,22 @@ export function LabBento() {
       patientId: pid,
       work: work.trim(),
       tooth: tooth.trim() || undefined,
+      material: material.trim() || undefined,
+      shade: shade.trim() || undefined,
       labName: labName.trim() || undefined,
       labPhone: labPhone.trim() || undefined,
       sentOn: today,
       dueOn: due,
-      status: "sent",
+      status: notSent ? "impression" : "sent",
       cost: c && c > 0 ? c : undefined,
       paid: false,
     });
     setOpen(false);
     setWork("");
     setTooth("");
+    setMaterial("");
+    setShade("");
+    setNotSent(false);
     setDue(undefined);
     setCost("");
   };
@@ -105,10 +120,14 @@ export function LabBento() {
       <PatientPick value={pid} onChange={setPid} />
       <Field label="العمل المطلوب" value={work} onChangeText={setWork} placeholder="تاج زركون، طقم كامل..." />
       <Field label="رقم السن (اختياري)" value={tooth} onChangeText={setTooth} keyboardType="number-pad" />
+      <LabSpecFields material={material} shade={shade} onMaterial={setMaterial} onShade={setShade} />
       <Field label="اسم المخبر" value={labName} onChangeText={setLabName} />
       <Field label="هاتف المخبر" value={labPhone} onChangeText={setLabPhone} keyboardType="phone-pad" />
       <DateField label="موعد التسليم المتوقع" value={due} onChange={setDue} clearable placeholder="غير محدد" />
       <Field label={`أجرة المخبر (${currency}) اختياري`} value={cost} onChangeText={setCost} keyboardType="numeric" />
+      <View className="flex-row mb-3">
+        <Chip label="الانطباع لم يُرسل بعد" icon="time-outline" selected={notSent} color={Clr.warn} onPress={() => setNotSent((v) => !v)} />
+      </View>
       <Button label="تسجيل الطلب" icon="checkmark" onPress={create} />
     </Sheet>
   );
@@ -136,7 +155,7 @@ export function LabBento() {
       {asTable && list.length > 0 ? (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
           {header}
-          <LabTable rows={list} byId={byId} currency={currency} today={today} rw={rw} onAdvance={(o, next) => updateLab(o.id, { status: next })} onRemove={askRemove} />
+          <LabTable rows={list} byId={byId} currency={currency} today={today} rw={rw} onAdvance={advance} onRemove={askRemove} />
         </ScrollView>
       ) : (
       <FlatList
@@ -158,7 +177,7 @@ export function LabBento() {
         renderItem={({ item: o, index }) => {
           const p = byId.get(o.patientId);
           const late = o.status === "sent" && !!o.dueOn && o.dueOn < today;
-          const next = NEXT[o.status];
+          const next = labNext(o.status);
           const tone = toneAt(index);
           return (
             <BTile tone={tone} gap={4}>
@@ -172,13 +191,15 @@ export function LabBento() {
                     {p?.name ?? "مريض محذوف"}
                     {o.labName ? ` • ${o.labName}` : ""}
                   </BSub>
+                  {labSpecText(o) ? <BSub tone={tone} numberOfLines={1}>{labSpecText(o)}</BSub> : null}
                   <BSub tone={tone} numberOfLines={1}>
-                    أُرسل {fmtDateShort(o.sentOn)}
+                    {o.status === "impression" ? "سُجّل" : "أُرسل"} {fmtDateShort(o.sentOn)}
                     {o.dueOn ? ` • التسليم ${fmtDateShort(o.dueOn)}` : ""}
                   </BSub>
                 </View>
                 <BPill label={late ? "متأخر" : STATUS[o.status]} tone={late ? "bad" : STATUS_TONE[o.status]} />
               </View>
+              <LabWarranty order={o} canEdit={rw} onChange={(patch) => updateLab(o.id, patch)} />
               {o.cost ? (
                 <BSub tone={tone}>
                   الأجرة: {fmtMoney(o.cost, currency)} • {o.paid ? "مسددة" : "غير مسددة"}
@@ -186,9 +207,10 @@ export function LabBento() {
               ) : null}
               {(rw && next) || (rw && o.cost) || o.labPhone || rw ? (
                 <BActions style={{ flexWrap: "wrap" }}>
-                  {rw && next ? <BBtn label={NEXT_LABEL[o.status]} icon="checkmark" onPress={() => updateLab(o.id, { status: next })} /> : null}
+                  {rw && next ? <BBtn label={NEXT_LABEL[o.status]} icon="checkmark" onPress={() => advance(o, next)} /> : null}
                   {rw && o.cost ? <BBtn label={o.paid ? "إلغاء التسديد" : "سُدّدت الأجرة"} variant="soft" onPress={() => updateLab(o.id, { paid: !o.paid })} /> : null}
                   {o.labPhone ? <BBtn icon="call" variant="soft" flex={false} accessibilityLabel="اتصال بالمخبر" onPress={() => Linking.openURL(telLink(o.labPhone!))} /> : null}
+                  {o.labPhone && o.status !== "fitted" ? <BBtn icon="logo-whatsapp" variant="soft" flex={false} accessibilityLabel="واتساب للمخبر" onPress={() => Linking.openURL(whatsappLink(o.labPhone!, labOrderMessage(o, { patient: p?.name, clinic: clinicName || undefined, late })))} /> : null}
                   {rw ? (
                     <BBtn icon="trash-outline" variant="bad" flex={false} accessibilityLabel="حذف الطلب" onPress={() => askRemove(o)} />
                   ) : null}

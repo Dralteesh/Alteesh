@@ -183,8 +183,13 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
       {rwPat ? <PatientTypePanel patientId={patient.id} /> : null}
 
       <CollapsibleSection title="المواعيد" summary={apptSummary}>
-        {appts.length === 0 ? (
-          <EmptyState icon="calendar-outline" title="لا مواعيد" />
+        {() => appts.length === 0 ? (
+          <EmptyState
+            icon="calendar-outline"
+            title="لا مواعيد"
+            actionLabel={rwAppt ? "حجز موعد" : undefined}
+            onAction={rwAppt ? () => router.push({ pathname: "/clinic/appointment-form", params: { patientId: patient.id } }) : undefined}
+          />
         ) : (
           appts.slice(0, 8).map((a) => {
             const st = STATUS_META[a.status];
@@ -212,6 +217,7 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
       </CollapsibleSection>
 
       <CollapsibleSection title="معلومات المريض" summary={infoSummary || "الهاتف والعمر والجنس والحالة"}>
+        {() => (
         <Card>
           <View className="flex-row flex-wrap gap-x-6 gap-y-2">
             <Text className="text-sm text-muted">الهاتف: <Text w="semi">{patient.phone || "—"}</Text></Text>
@@ -243,6 +249,7 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
             />
           </View>
         </Card>
+        )}
       </CollapsibleSection>
 
       <View className="mt-4 flex-row gap-2">

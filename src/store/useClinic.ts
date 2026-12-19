@@ -88,7 +88,7 @@ type ClinicState = {
   patchPlanItem: (itemId: string, patch: Partial<Omit<PlanItem, "id">>) => void;
   removePlanItem: (planId: string, itemId: string) => void;
   /** إنجاز بند: يضع علامة تم وينشئ جلسة بنفس التكلفة (تدخل في حساب المريض) */
-  completePlanItem: (planId: string, itemId: string, date: string) => void;
+  completePlanItem: (planId: string, itemId: string, date: string, /** ملاحظة الزيارة تُضاف لملاحظات الجلسة */ note?: string) => void;
   /** تراجع عن الإنجاز: يحذف الجلسة المرتبطة */
   undoPlanItem: (planId: string, itemId: string) => void;
 
@@ -265,7 +265,7 @@ export const useClinic = create<ClinicState>()(
             p.id === planId ? { ...p, items: p.items.filter((i) => i.id !== itemId) } : p,
           ),
         })),
-      completePlanItem: (planId, itemId, date) =>
+      completePlanItem: (planId, itemId, date, note) =>
         set((s) => {
           const plan = s.plans.find((p) => p.id === planId);
           const item = plan?.items.find((i) => i.id === itemId);
@@ -276,7 +276,7 @@ export const useClinic = create<ClinicState>()(
             date,
             procedure: item.procedure,
             tooth: item.tooth ?? (item.teeth?.length ? item.teeth.join("،") : undefined),
-            notes: `من خطة العلاج: ${plan.title}${item.discount ? ` (بعد خصم ${item.discount}${item.discountNote ? ` — ${item.discountNote}` : ""})` : ""}`,
+            notes: `من خطة العلاج: ${plan.title}${item.discount ? ` (بعد خصم ${item.discount}${item.discountNote ? ` — ${item.discountNote}` : ""})` : ""}${note ? `\n${note}` : ""}`,
             cost: itemNet(item),
             createdAt: Date.now(),
           };

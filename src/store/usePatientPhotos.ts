@@ -11,7 +11,7 @@ type State = {
   photos: PatientPhoto[];
   add: (p: PatientPhoto) => void;
   addMany: (ps: PatientPhoto[]) => void;
-  update: (id: string, patch: Partial<Pick<PatientPhoto, "kind" | "takenAt" | "sessionId" | "tooth" | "caption">>) => void;
+  update: (id: string, patch: Partial<Pick<PatientPhoto, "kind" | "takenAt" | "sessionId" | "tooth" | "caption" | "type">>) => void;
   remove: (id: string) => void;
   removeMany: (ids: string[]) => void;
   resetAll: () => void;

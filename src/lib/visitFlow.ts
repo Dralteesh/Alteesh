@@ -41,7 +41,7 @@ export function completeVisit(apptId: string, opt: VisitOptions): VisitResult {
   if (!plan) return { completed: 0, payment: 0, nextAdded: 0 };
 
   // الترتيب كما كان: إنجاز البنود ← ملف التقويم ← جلسة النوع ← الدفعة ← المراحل التالية ← إغلاق الموعد
-  for (const c of plan.complete) useClinic.getState().completePlanItem(c.planId, c.itemId, plan.date);
+  for (const c of plan.complete) useClinic.getState().completePlanItem(c.planId, c.itemId, plan.date, c.note);
   if (plan.ortho) useExtras.getState().saveOrtho(plan.ortho.patientId, { visits: plan.ortho.visits });
   if (plan.session) useClinic.getState().addSession(plan.session);
   if (plan.payment) useClinic.getState().addPayment(plan.payment);

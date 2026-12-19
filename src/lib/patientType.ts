@@ -2,13 +2,15 @@
 import { addDays } from "@/lib/dates";
 import type { Appointment, ClinicSession, Patient, TreatmentPlan } from "@/types";
 import type { LabOrder, OrthoCase } from "@/types/extras";
+import { labHasPiece } from "@/lib/labFlow";
 
 export type PatientTypeKey = "ortho" | "crowns" | "implant" | "pedo" | "endo";
 export type DentitionKind = "primary" | "mixed" | "permanent";
 
+/** ز1: كل الأيقونات من عائلة Ionicons المخطّطة (outline) نفسها، ولا تتكرر مع أيقونات الإجراءات (قبل/بعد، المخبر) */
 export const PATIENT_TYPES: Record<PatientTypeKey, { label: string; hex: string; icon: string }> = {
-  ortho: { label: "تقويم", hex: "#7C3AED", icon: "git-compare-outline" },
-  crowns: { label: "تيجان", hex: "#D97706", icon: "construct-outline" },
+  ortho: { label: "تقويم", hex: "#7C3AED", icon: "swap-horizontal-outline" },
+  crowns: { label: "تيجان", hex: "#D97706", icon: "ribbon-outline" },
   implant: { label: "زرع", hex: "#0891B2", icon: "hardware-chip-outline" },
   pedo: { label: "أطفال", hex: "#DB2777", icon: "happy-outline" },
   endo: { label: "عصب", hex: "#EA580C", icon: "pulse-outline" },
@@ -47,6 +49,12 @@ const RX: Record<Exclude<PatientTypeKey, "pedo">, RegExp> = {
 /** هل اسم الإجراء معالجة لبية/عصب؟ */
 export function isEndoProcedure(name: string | undefined): boolean {
   return !!name && RX.endo.test(name);
+}
+
+/** أنواع المريض التي يوحي بها اسم إجراء واحد (الأطفال لا تُستنتج من الاسم: تحتاج العمر) */
+export function procedureTypes(name: string | undefined): PatientTypeKey[] {
+  if (!name) return [];
+  return (["ortho", "crowns", "implant", "endo"] as const).filter((k) => RX[k].test(name));
 }
 
 export type DetectInput = {
@@ -138,7 +146,7 @@ export function overdueLabOrders(orders: LabOrder[], patientId: string | null, t
 
 /** وصل العمل ولم يُحجز موعد تركيب بعد */
 export function needsFittingBooking(order: LabOrder, appointments: Appointment[], today: string): boolean {
-  if (order.status !== "received") return false;
+  if (!labHasPiece(order.status)) return false;
   return !appointments.some((a) => a.patientId === order.patientId && a.status === "scheduled" && a.date >= today);
 }
 
@@ -191,6 +199,30 @@ export function endoProgress(sessions: ClinicSession[], patientId: string): { co
   const s = sessions.filter((x) => x.patientId === patientId && RX.endo.test(x.procedure));
   const finalDone = sessions.some((x) => x.patientId === patientId && /حشو(ة)? نهائي|final/i.test(`${x.procedure} ${x.notes ?? ""}`));
   return { count: s.length, finalDone };
+}
+
+/** خطوات علاج العصب بالترتيب: لكلٍّ تعبير يلتقطها من اسم الجلسة/ملاحظاتها، واسم الجلسة التي يسجّلها زر «الخطوة التالية» */
+export const ENDO_STEPS: { key: string; label: string; session: string; rx: RegExp }[] = [
+  { key: "open", label: "فتح وتحضير", session: "فتح وتحضير (عصب)", rx: /فتح|تحضير|access/i },
+  { key: "clean", label: "تنظيف وتشكيل", session: "تنظيف وتشكيل الأقنية (عصب)", rx: /تنظيف|تشكيل|أقنية|اقنية|clean|shaping/i },
+  { key: "temp", label: "حشو مؤقت", session: "حشو مؤقت (عصب)", rx: /مؤقت|temp/i },
+  { key: "final", label: "حشو نهائي", session: "حشو نهائي (عصب)", rx: /حشو(ة)? نهائي|final/i },
+];
+
+/** تقدّم العصب بالخطوات: الخطوة المنجزة تعني أن ما قبلها أُنجز ضمنًا. `next` أول خطوة لم تُنجز، وnull عند الاكتمال */
+export function endoSteps(sessions: ClinicSession[], patientId: string): { steps: { key: string; label: string; session: string; done: boolean }[]; doneCount: number; next: { key: string; label: string; session: string } | null } {
+  const mine = sessions.filter((x) => x.patientId === patientId && RX.endo.test(x.procedure));
+  const hit = ENDO_STEPS.map((st) => mine.some((x) => st.rx.test(`${x.procedure} ${x.notes ?? ""}`)));
+  const last = hit.lastIndexOf(true);
+  const steps = ENDO_STEPS.map((st, i) => ({ key: st.key, label: st.label, session: st.session, done: i <= last }));
+  const nxt = steps.find((x) => !x.done) ?? null;
+  return { steps, doneCount: steps.filter((x) => x.done).length, next: nxt ? { key: nxt.key, label: nxt.label, session: nxt.session } : null };
+}
+
+/** عند الانتقال إلى «وصل» (قطعة جديدة عند الطبيب) ولا موعد قادم للمريض: يُقترح حجز التركيب */
+export function suggestsFitting(order: LabOrder, next: LabOrder["status"], appointments: Appointment[], today: string): boolean {
+  if (labHasPiece(order.status) || !labHasPiece(next)) return false;
+  return needsFittingBooking({ ...order, status: next }, appointments, today);
 }
 
 // ---------------------------------------------------------------- مواعيد تُنشأ تلقائيًا

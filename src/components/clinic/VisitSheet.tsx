@@ -13,12 +13,22 @@ import { TYPE_META } from "@/constants/shiftTypes";
 import { itemTeeth } from "@/lib/clinicLink";
 import { itemNet, patientPlanFinance } from "@/lib/planFinance";
 import { Chip } from "@/components/ui/Chip";
+import { DictateField } from "@/components/DictateField";
+import { PhotoCompare } from "@/components/clinic/photos/PhotoViewer";
+import { useRole } from "@/hooks/useRole";
+import { pickPhoto, savePhoto } from "@/lib/patientPhotos";
+import { pairBeforeAfter, photosOf, type PatientPhoto, type PhotoKind } from "@/lib/photoModel";
+import { usePatientPhotos } from "@/store/usePatientPhotos";
 import { fmtDateShort, todayISO } from "@/lib/dates";
 import { fmtMoney } from "@/lib/format";
 import { completeVisit, proposalsFor, type NextProposal } from "@/lib/visitFlow";
-import { followUpsAfterVisit, periodLabel } from "@/lib/periodic";
+import { followUpsAfterVisit, periodLabel, ruleMatches } from "@/lib/periodic";
+import { PATIENT_TYPES } from "@/lib/patientType";
+import { typeFollowUps, visitNoteHint, visitTypes } from "@/lib/typeVisit";
+import type { ApptExtra } from "@/types";
 import { patientBalance, useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
+import { useUiPrefs } from "@/store/useUiPrefs";
 
 const pKey = (p: NextProposal) => `${p.step.label}|${p.teeth.join(",")}`;
 
@@ -30,6 +40,8 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
   const router = useRouter();
   const green = TYPE_META.private.hex;
   const currency = useSettings((s) => s.currency);
+  // وضع «أثناء الكرسي»: صفوف وأزرار أكبر ونص مساعد أقل
+  const chair = useUiPrefs((s) => s.chairMode);
   const appt = useClinic((s) => s.appointments.find((a) => a.id === apptId));
   const plans = useClinic((s) => s.plans);
   const sessions = useClinic((s) => s.sessions);
@@ -37,9 +49,19 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
   const patient = useClinic((s) => s.patients.find((p) => p.id === appt?.patientId));
   const money = useMoneyInput();
   const expenses = useClinic((s) => s.expenses);
+  const appointments = useClinic((s) => s.appointments);
 
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [accepted, setAccepted] = useState<Set<string>>(new Set());
+  // ملاحظة الزيارة (كتابة أو إملاء) وصور قبل/بعد الملتقطة من داخل الزيارة (أ12، أ13)
+  const [note, setNote] = useState("");
+  const { can } = useRole();
+  const canPhotos = can("clinic_dental_exams", true);
+  const allPhotos = usePatientPhotos((s) => s.photos);
+  const [snapBusy, setSnapBusy] = useState(false);
+  const [pair, setPair] = useState<[PatientPhoto, PatientPhoto] | null>(null);
+  const visitPhotos = useMemo(() => allPhotos.filter((p) => p.apptId === apptId), [allPhotos, apptId]);
+  const patientPhotos = useMemo(() => photosOf(allPhotos, appt?.patientId ?? ""), [allPhotos, appt?.patientId]);
 
   // البنود المفتوحة: المرتبطة بالموعد أولًا ثم بقية بنود المريض
   const { linkedOpen, otherOpen } = useMemo(() => {
@@ -61,6 +83,8 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
   useEffect(() => {
     if (!apptId) return;
     setChecked(new Set(linkedOpen.map((x) => x.id)));
+    setNote("");
+    setPair(null);
     money.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apptId]);
@@ -70,6 +94,16 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
   const followUpSuggestions = useMemo(
     () => (patient && appt ? followUpsAfterVisit(patient, appt.procedure, appt.date, todayISO()) : []),
     [patient, appt],
+  );
+  // متابعة النمط (تقويم/زرع/عصب/تيجان/أطفال): تُخفى إن غطّتها قاعدة متابعة دورية مطابقة أو وُجد موعد قادم
+  const typeSuggestions = useMemo(
+    () =>
+      patient && appt
+        ? typeFollowUps({ appt, birthYear: patient.birthYear, appts: appointments, today: todayISO() }).filter(
+            (tf) => !followUpSuggestions.some((f) => ruleMatches(f.rule, tf.procedure)),
+          )
+        : [],
+    [patient, appt, appointments, followUpSuggestions],
   );
   useEffect(() => {
     setAccepted(new Set(proposals.map(pKey)));
@@ -92,6 +126,35 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
     money.setText(String(Math.max(0, Math.round(v))));
   };
 
+  const vTypes = visitTypes(appt, patient.birthYear);
+  const nBefore = visitPhotos.filter((p) => p.kind === "before").length;
+  const nAfter = visitPhotos.filter((p) => p.kind === "after").length;
+
+  /** يلتقط صورة «قبل» أو «بعد» ويحفظها مشفّرة فورًا مربوطة بهذه الزيارة ونمطها وسنّها (إن كانت سنًّا واحدة) */
+  const snap = async (kind: PhotoKind) => {
+    if (snapBusy) return;
+    setSnapBusy(true);
+    try {
+      const r = await pickPhoto("camera");
+      if (!r) return;
+      if ("error" in r) return toast(r.error, "warn");
+      await savePhoto(r, { patientId: patient.id, kind, takenAt: todayISO(), apptId: appt.id, type: vTypes[0], tooth: appt.teeth?.length === 1 ? appt.teeth[0] : undefined });
+      toast(kind === "before" ? "حُفظت صورة «قبل» مشفّرة على هذا الهاتف." : "حُفظت صورة «بعد» مشفّرة على هذا الهاتف.", "success");
+    } catch (e) {
+      toast((e as Error).message || "تعذّر حفظ الصورة.", "warn");
+    } finally {
+      setSnapBusy(false);
+    }
+  };
+  const compare = () => {
+    const matched = pairBeforeAfter(visitPhotos)[0];
+    if (matched) return setPair([matched.before, matched.after]);
+    const newest = (k: PhotoKind) => visitPhotos.filter((p) => p.kind === k).sort((a, b) => b.createdAt - a.createdAt)[0];
+    const b = newest("before");
+    const a = newest("after");
+    if (b && a) setPair([b, a]);
+  };
+
   const toggle = (id: string) =>
     setChecked((s) => {
       const n = new Set(s);
@@ -100,37 +163,37 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
       return n;
     });
 
-  const confirm = (followUp?: (typeof followUpSuggestions)[number]) => {
+  const confirm = (book?: { procedure: string; date: string; extra?: ApptExtra }) => {
     let pay: { amount: number; foreign?: import("@/types").ForeignAmount } | undefined;
     if (money.text.trim()) {
       const r = money.result();
       if (!r) return toast(money.cur === "usd" ? "اكتب مبلغًا وسعر الدولار." : "اكتب مبلغًا أكبر من صفر.", "warn");
       pay = r;
     }
-    completeVisit(appt.id, { itemIds: [...checked], payment: pay, paymentPlanId: pay ? target?.plan.id : undefined, accept: proposals.filter((p) => accepted.has(pKey(p))) });
+    completeVisit(appt.id, { itemIds: [...checked], note, payment: pay, paymentPlanId: pay ? target?.plan.id : undefined, accept: proposals.filter((p) => accepted.has(pKey(p))) });
     onClose();
-    if (followUp) {
+    if (book) {
       router.push({
         pathname: "/clinic/appointment-form",
-        params: { patientId: patient.id, procedure: followUp.rule.label, date: followUp.due },
+        params: { patientId: patient.id, procedure: book.procedure, date: book.date, ...(book.extra ? { extra: JSON.stringify(book.extra) } : {}) },
       });
     }
   };
 
   const row = (x: { id: string; label: string; cost: number }) => (
-    <Pressable key={x.id} onPress={() => toggle(x.id)} className="flex-row items-center gap-3 py-2 border-t border-line">
-      <Ionicons name={checked.has(x.id) ? "checkbox" : "square-outline"} size={22} color={checked.has(x.id) ? green : Clr.faint} />
-      <Text w="semi" className="flex-1">
+    <Pressable key={x.id} onPress={() => toggle(x.id)} className={`flex-row items-center gap-3 border-t border-line ${chair ? "py-4" : "py-2"}`}>
+      <Ionicons name={checked.has(x.id) ? "checkbox" : "square-outline"} size={chair ? 32 : 22} color={checked.has(x.id) ? green : Clr.faint} />
+      <Text w="semi" className={chair ? "flex-1 text-lg" : "flex-1"}>
         {x.label}
       </Text>
-      <Text className="text-sm text-muted">{fmtMoney(x.cost, currency)}</Text>
+      <Text className={chair ? "text-base text-muted" : "text-sm text-muted"}>{fmtMoney(x.cost, currency)}</Text>
     </Pressable>
   );
 
   return (
     <Sheet visible={!!apptId} onClose={onClose} title="إنهاء الزيارة">
-      <Text w="bold">{patient.name}</Text>
-      <Text className="text-xs text-muted mb-2">
+      <Text w="bold" className={chair ? "text-xl" : ""}>{patient.name}</Text>
+      <Text className={chair ? "text-base text-muted mb-2" : "text-xs text-muted mb-2"}>
         {fmtDateShort(appt.date)} • {appt.procedure}
         {appt.teeth?.length ? ` • أسنان ${appt.teeth.join("،")}` : ""}
       </Text>
@@ -146,9 +209,35 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
           ) : null}
           {otherOpen.map(row)}
         </View>
-      ) : (
+      ) : chair ? null : (
         <Text className="text-sm text-muted mb-2">لا بنود مفتوحة في خطة المريض؛ سيُغلق الموعد فقط.</Text>
       )}
+
+      <DictateField
+        label="ملاحظة الزيارة (اختياري)"
+        value={note}
+        onChangeText={setNote}
+        multiline
+        maxLength={1000}
+        bigMic={chair}
+        placeholder={visitNoteHint(vTypes)}
+      />
+
+      {canPhotos ? (
+        <View className="mb-3">
+          <Text w="semi" className="text-sm mb-1">صور الزيارة (اختياري)</Text>
+          <View className="flex-row gap-2">
+            <View className="flex-1">
+              <Button small={!chair} large={chair} variant="soft" icon="camera" label={nBefore ? `قبل ✓ (${nBefore})` : "التقاط «قبل»"} disabled={snapBusy} onPress={() => snap("before")} />
+            </View>
+            <View className="flex-1">
+              <Button small={!chair} large={chair} variant="soft" icon="camera" label={nAfter ? `بعد ✓ (${nAfter})` : "التقاط «بعد»"} disabled={snapBusy} onPress={() => snap("after")} />
+            </View>
+          </View>
+          {nBefore && nAfter ? <Button small={!chair} large={chair} variant="ghost" icon="git-compare-outline" label="مقارنة جنبًا إلى جنب" onPress={compare} /> : null}
+          {chair ? null : <Text className="text-xs text-muted mt-1">تُحفظ مشفّرة على هذا الهاتف فقط، وتُربط بهذه الزيارة ونمط المريض{appt.teeth?.length === 1 ? " والسنّ" : ""}.</Text>}
+        </View>
+      ) : null}
 
       {proposals.length ? (
         <View className="mb-2">
@@ -195,10 +284,28 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
                   {periodLabel(suggestion.rule.everyDays)} • {fmtDateShort(suggestion.due)}
                 </Text>
               </View>
-              <Button small label="إنهاء وحجز" onPress={() => confirm(suggestion)} />
+              <Button small={!chair} large={chair} label="إنهاء وحجز" onPress={() => confirm({ procedure: suggestion.rule.label, date: suggestion.due })} />
             </View>
           ))}
-          <Text className="text-xs text-muted">يفتح نموذج الموعد بالتاريخ المقترح؛ راجعه واختر الوقت قبل الحفظ. أو أنهِ الزيارة دون حجز.</Text>
+          {chair ? null : <Text className="text-xs text-muted">يفتح نموذج الموعد بالتاريخ المقترح؛ راجعه واختر الوقت قبل الحفظ. أو أنهِ الزيارة دون حجز.</Text>}
+        </View>
+      ) : null}
+
+      {typeSuggestions.length ? (
+        <View className="mb-2">
+          <Text w="semi" className="text-sm mb-1">متابعة حسب النمط (اختياري)</Text>
+          {typeSuggestions.map((tf) => (
+            <View key={tf.key} className="flex-row items-center gap-3 py-2 border-t border-line">
+              <View className="flex-1">
+                <Text w="semi" style={{ color: PATIENT_TYPES[tf.type].hex }}>{tf.procedure}</Text>
+                <Text className="text-xs text-muted">
+                  {tf.hint} • {fmtDateShort(tf.due)}
+                </Text>
+              </View>
+              <Button small={!chair} large={chair} label="إنهاء وحجز" onPress={() => confirm({ procedure: tf.procedure, date: tf.due, extra: tf.extra })} />
+            </View>
+          ))}
+          {chair ? null : <Text className="text-xs text-muted">يفتح نموذج الموعد بالتاريخ والمرحلة المقترحين؛ عدّل الوقت واحفظ. أو أنهِ الزيارة دون حجز.</Text>}
         </View>
       ) : null}
 
@@ -209,11 +316,12 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
           {target && target.remaining > 0 ? <Chip label={`متبقي «${target.plan.title}» ${fmtMoney(target.remaining, currency)}`} color={green} onPress={() => suggest(target.remaining)} /> : null}
         </View>
       ) : null}
-      {target && money.text.trim() ? <Text className="text-xs text-muted mb-1">تُسجَّل الدفعة على الخطة: {target.plan.title}</Text> : null}
+      {target && money.text.trim() && !chair ? <Text className="text-xs text-muted mb-1">تُسجَّل الدفعة على الخطة: {target.plan.title}</Text> : null}
       <Text className="text-xs text-muted mb-3">
         الرصيد الحالي {fmtMoney(bal.balance, currency)} • بعد الزيارة {fmtMoney(afterBalance, currency)}
       </Text>
-      <Button label="إنهاء الزيارة" icon="checkmark-done" type="private" onPress={confirm} />
+      <Button large={chair} label="إنهاء الزيارة" icon="checkmark-done" type="private" onPress={() => confirm()} />
+      <PhotoCompare pair={pair} all={patientPhotos} onClose={() => setPair(null)} onChange={setPair} />
     </Sheet>
   );
 }

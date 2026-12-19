@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable } from "@/components/ui/Press";
@@ -6,13 +6,15 @@ import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
 import { B } from "@/design/bento";
 import { useBento } from "@/hooks/useBento";
+import { resolveLazy, type LazyChildren } from "@/lib/lazyChildren";
 
 type Props = {
   title: string;
   /** سطر يبقى ظاهرًا وهو مطويّ (أهم ما في القسم) */
   summary?: string;
   defaultOpen?: boolean;
-  children: ReactNode;
+  /** عقدة جاهزة، أو دالة تُبنى عند الفتح فقط (للقوائم الثقيلة) */
+  children: LazyChildren;
 };
 
 /** قسم يُطوى ويُفتح بلمسة: كل المحتوى موجود، لكنه لا يزاحم الأهم. الحالة محلية للجلسة فقط */
@@ -39,7 +41,7 @@ export function CollapsibleSection({ title, summary, defaultOpen = false, childr
         </View>
         <Ionicons name={open ? "chevron-up" : "chevron-down"} size={20} color={Clr.soft} />
       </Pressable>
-      {open ? <View className="mt-2">{children}</View> : null}
+      {open ? <View className="mt-2">{resolveLazy(children, open)}</View> : null}
     </View>
   );
 }

@@ -216,7 +216,7 @@ function OrthoScreen() {
               <BListRow
                 key={v.id}
                 title={v.done}
-                sub={`${fmtDateShort(v.date)}${v.next ? ` • القادمة: ${v.next}` : ""}`}
+                sub={`${fmtDateShort(v.date)}${v.next ? ` • القادمة: ${v.next}` : ""}${v.note ? ` • ${v.note}` : ""}`}
                 last={i === visits.length - 1}
                 trailing={
                   <Pressable accessibilityLabel="حذف الزيارة" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }} onPress={() => removeVisit(v.id)}>
@@ -234,6 +234,7 @@ function OrthoScreen() {
               <Text className="text-xs text-muted">{fmtDateShort(v.date)}</Text>
               <Text w="semi">{v.done}</Text>
               {v.next ? <Text className="text-sm text-muted mt-1">القادمة: {v.next}</Text> : null}
+              {v.note ? <Text className="text-sm text-muted mt-1">{v.note}</Text> : null}
             </View>
             <Pressable
               hitSlop={8}

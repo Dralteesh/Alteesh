@@ -25,7 +25,7 @@ import { fmtDateShort, fmtTime } from "@/lib/dates";
 import { initial } from "@/lib/format";
 import { patientMatches } from "@/lib/patientSearch";
 import { whatsappLink } from "@/lib/phone";
-import type { NeedKind, NeedRow } from "@/lib/needs";
+import { absentLabel, type NeedKind, type NeedRow } from "@/lib/needs";
 import { deleteWithUndo } from "@/lib/undoDelete";
 import { PART_LABEL } from "@/lib/waitlist";
 import { useClinic } from "@/store/useClinic";
@@ -160,7 +160,10 @@ export function WaitlistBento() {
                 {r.teeth.length ? ` • سن ${r.teeth.join("،")}` : ""}
               </Text>
             </Pressable>
-            <BPill label={k.label} tone={k.tone} />
+            <View style={{ alignItems: "flex-end", gap: 4 }}>
+              <BPill label={k.label} tone={k.tone} />
+              {r.absentWeeks ? <BPill label={absentLabel(r.absentWeeks)} tone="bad" /> : null}
+            </View>
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <Ionicons name={r.overdue ? "alert-circle" : "time-outline"} size={15} color={r.overdue ? B.badInk : B.muted} />

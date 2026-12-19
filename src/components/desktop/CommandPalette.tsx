@@ -24,6 +24,7 @@ function Keycap({ text }: { text: string }) {
 
 export function CommandPalette({ role, onClose, onPick }: Props) {
   const patients = useClinic((s) => s.patients);
+  const appointments = useClinic((s) => s.appointments);
   const recents = useRecents((s) => s.items);
   const win = useWindowDimensions();
   const [q, setQ] = useState("");
@@ -31,7 +32,7 @@ export function CommandPalette({ role, onClose, onPick }: Props) {
   const scroller = useRef<ScrollView>(null);
   const scrollY = useRef(0);
 
-  const sections = useMemo(() => buildPalette(q, { role, patients, recents }), [q, role, patients, recents]);
+  const sections = useMemo(() => buildPalette(q, { role, patients, recents, appointments }), [q, role, patients, recents, appointments]);
   const flat = useMemo(() => flattenPalette(sections), [sections]);
   // موضع كل صف داخل القائمة (وهل هو أول صف في قسمه) لإبقاء المحدَّد ظاهرًا
   const tops = useMemo(() => {

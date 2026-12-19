@@ -10,6 +10,8 @@ import { Button, IconButton } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Chip";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
+import { Skeleton, SkeletonList } from "@/components/ui/Skeleton";
+import { useAfterInteractions } from "@/hooks/useAfterInteractions";
 import { fmtMoney } from "@/lib/format";
 import { fmtTime, relativeDay, toISO } from "@/lib/dates";
 import { useClinicBento } from "@/hooks/useBento";
@@ -29,6 +31,11 @@ import { patientBalance, useClinic } from "@/store/useClinic";
 import { useRole } from "@/hooks/useRole";
 import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
+import type { ClinicSession, Payment, Prescription } from "@/types";
+
+const NONE: ClinicSession[] = [];
+const NONE_PAY: Payment[] = [];
+const NONE_RX: Prescription[] = [];
 
 type Props = {
   id: string | undefined;
@@ -52,6 +59,8 @@ export function PatientView({ id, embedded, onGone }: Props) {
   const allRx = useClinic((s) => s.prescriptions);
 
   const patient = patients.find((p) => p.id === id);
+  // ز5: هيكل تحميل فور الفتح، ثم يُبنى محتوى التبويب بعد انتهاء حركة الانتقال (مرة واحدة؛ تبديل التبويبات بعدها فوري)
+  const ready = useAfterInteractions();
 
   const [section, setSection] = useState<Section>("overview");
   const [editMoney, setEditMoney] = useState<MoneyTarget>(null);
@@ -83,13 +92,15 @@ export function PatientView({ id, embedded, onGone }: Props) {
   const [prefill, setPrefill] = useState({ tooth: "", n: 0 });
   const [payOpen, setPayOpen] = useState(false);
 
+  // تحميل كسول: كل قائمة تُفلتر وتُرتَّب فقط حين يحتاجها التبويب المفتوح (نظرة لا تحتاج أيًّا منها)
+  const needSessions = section === "teeth" || section === "sessions" || section === "payments";
   const sessions = useMemo(
-    () => allSessions.filter((s) => s.patientId === id).sort((a, b) => (a.date < b.date ? 1 : -1)),
-    [allSessions, id],
+    () => (needSessions ? allSessions.filter((s) => s.patientId === id).sort((a, b) => (a.date < b.date ? 1 : -1)) : NONE),
+    [needSessions, allSessions, id],
   );
   const payments = useMemo(
-    () => allPayments.filter((p) => p.patientId === id).sort((a, b) => (a.date < b.date ? 1 : -1)),
-    [allPayments, id],
+    () => (section === "payments" ? allPayments.filter((p) => p.patientId === id).sort((a, b) => (a.date < b.date ? 1 : -1)) : NONE_PAY),
+    [section, allPayments, id],
   );
   const appts = useMemo(
     () => appointments.filter((a) => a.patientId === id).sort((a, b) => (a.date < b.date ? 1 : -1)),
@@ -97,8 +108,8 @@ export function PatientView({ id, embedded, onGone }: Props) {
   );
   const money = patientBalance(id ?? "", allSessions, allPayments);
   const prescriptions = useMemo(
-    () => allRx.filter((r) => r.patientId === id).sort((a, b) => (a.date < b.date ? 1 : -1)),
-    [allRx, id],
+    () => (section === "sessions" ? allRx.filter((r) => r.patientId === id).sort((a, b) => (a.date < b.date ? 1 : -1)) : NONE_RX),
+    [section, allRx, id],
   );
 
   if (!patient) {
@@ -234,65 +245,77 @@ export function PatientView({ id, embedded, onGone }: Props) {
       </View>
       )}
 
-      {section === "overview" && (
-        <OverviewSection
-          patient={patient}
-          money={money}
-          currency={currency}
-          appts={appts}
-          nextAppt={nextAppt}
-          rwPat={rwPat}
-          rwAppt={rwAppt}
-          hasOrtho={hasOrtho}
-          hasPerio={hasPerio}
-          hasLab={hasLab}
-          toothCount={toothCount}
-          onAddFile={() => setAddFile(true)}
-          onDelete={confirmDelete}
-        />
-      )}
+      {!ready ? (
+        <View className="mt-4" accessibilityLabel="جارٍ التحميل">
+          <Skeleton h={92} r={20} />
+          <View style={{ height: 10 }} />
+          <Skeleton h={64} r={20} />
+          <View style={{ height: 14 }} />
+          <SkeletonList count={3} />
+        </View>
+      ) : (
+        <>
+        {section === "overview" && (
+          <OverviewSection
+            patient={patient}
+            money={money}
+            currency={currency}
+            appts={appts}
+            nextAppt={nextAppt}
+            rwPat={rwPat}
+            rwAppt={rwAppt}
+            hasOrtho={hasOrtho}
+            hasPerio={hasPerio}
+            hasLab={hasLab}
+            toothCount={toothCount}
+            onAddFile={() => setAddFile(true)}
+            onDelete={confirmDelete}
+          />
+        )}
 
-      {section === "teeth" && (
-        <TeethSection
-          patient={patient}
-          sessions={sessions}
-          rwPat={rwPat}
-          tooth={tooth}
-          onSelectTooth={setToothSel}
-          toothCount={toothCount}
-          onAddSession={(t) => {
-            setPrefill((p) => ({ tooth: t, n: p.n + 1 }));
-            setSessionOpen(true);
-            setSection("sessions");
-          }}
-        />
-      )}
+        {section === "teeth" && (
+          <TeethSection
+            patient={patient}
+            sessions={sessions}
+            rwPat={rwPat}
+            tooth={tooth}
+            onSelectTooth={setToothSel}
+            toothCount={toothCount}
+            onAddSession={(t) => {
+              setPrefill((p) => ({ tooth: t, n: p.n + 1 }));
+              setSessionOpen(true);
+              setSection("sessions");
+            }}
+          />
+        )}
 
-      {section === "photos" && medical && <PhotosSection patient={patient} sessions={allSessions} canWrite={can("clinic_dental_exams", true)} />}
+        {section === "photos" && medical && <PhotosSection patient={patient} sessions={allSessions} canWrite={can("clinic_dental_exams", true)} />}
 
-      {section === "sessions" && (
-        <SessionsSection
-          patient={patient}
-          money={money}
-          currency={currency}
-          sessions={sessions}
-          prescriptions={prescriptions}
-          medical={medical}
-          onOpenSession={() => setSessionOpen(true)}
-          onEditMoney={setEditMoney}
-        />
-      )}
+        {section === "sessions" && (
+          <SessionsSection
+            patient={patient}
+            money={money}
+            currency={currency}
+            sessions={sessions}
+            prescriptions={prescriptions}
+            medical={medical}
+            onOpenSession={() => setSessionOpen(true)}
+            onEditMoney={setEditMoney}
+          />
+        )}
 
-      {section === "payments" && (
-        <PaymentsSection
-          patient={patient}
-          money={money}
-          currency={currency}
-          sessions={sessions}
-          payments={payments}
-          onPay={() => setPayOpen(true)}
-          onEditMoney={setEditMoney}
-        />
+        {section === "payments" && (
+          <PaymentsSection
+            patient={patient}
+            money={money}
+            currency={currency}
+            sessions={sessions}
+            payments={payments}
+            onPay={() => setPayOpen(true)}
+            onEditMoney={setEditMoney}
+          />
+        )}
+        </>
       )}
 
       <SessionSheet patientId={patient.id} visible={sessionOpen} onClose={() => setSessionOpen(false)} prefill={prefill} />

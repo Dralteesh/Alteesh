@@ -12,7 +12,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
-import { fmtDateShort } from "@/lib/dates";
+import { fmtDateShort, toISO } from "@/lib/dates";
+import { appointmentsByType, parseTypeQuery, typeQueryTitle } from "@/lib/typeQuery";
 import { fmtMoney } from "@/lib/format";
 import { useRole } from "@/hooks/useRole";
 import { useClinic } from "@/store/useClinic";
@@ -57,7 +58,15 @@ function SearchClassic() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, patients, plans, payments, sessions, appointments, seePay]);
 
-  const total = res ? res.patients.length + res.plans.length + res.payments.length + res.sessions.length + res.appointments.length : 0;
+  // «تقويم غدًا» / «أحمد زرع»: مواعيد حسب النوع واليوم (أ8) تُضاف فوق النتائج العادية
+  const byType = useMemo(() => {
+    const tq = parseTypeQuery(q, toISO(new Date()));
+    if (!tq) return null;
+    return { title: typeQueryTitle(tq), list: appointmentsByType(tq, appointments, byId, toISO(new Date())).slice(0, 20) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, appointments, byId]);
+
+  const total = (res ? res.patients.length + res.plans.length + res.payments.length + res.sessions.length + res.appointments.length : 0) + (byType?.list.length ?? 0);
 
   const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
     <View className="mb-3">
@@ -79,27 +88,34 @@ function SearchClassic() {
   return (
     <Screen title="بحث شامل" subtitle="مرضى • دفعات • خطط • مواعيد" back>
       <Field label="ابحث" value={q} onChangeText={setQ} placeholder="اسم مريض، رقم، مبلغ، إجراء، تاريخ 2026-11..." autoFocus />
-      {!res ? (
+      {!res && !byType ? (
         <EmptyState icon="search-outline" title="اكتب حرفين على الأقل" hint="يبحث في المرضى والدفعات والخطط والمواعيد والجلسات معًا" />
       ) : total === 0 ? (
         <EmptyState icon="file-tray-outline" title="لا نتائج" hint="جرّب كلمة أقصر أو الاسم فقط" />
       ) : (
         <>
-          {res.patients.length ? (
+          {byType?.list.length ? (
+            <Section title={byType.title}>
+              {byType.list.map((a) => (
+                <Row key={a.id} title={`${nameOf(a.patientId)} — ${a.procedure}`} sub={`${fmtDateShort(a.date)} • ${a.startTime}`} onPress={() => router.push({ pathname: "/clinic/appointment-form", params: { id: a.id } } as never)} />
+              ))}
+            </Section>
+          ) : null}
+          {res?.patients.length ? (
             <Section title="مرضى">
               {res.patients.map((p) => (
                 <Row key={p.id} title={p.name} sub={p.phone} onPress={() => router.push({ pathname: "/clinic/patient/[id]", params: { id: p.id } } as never)} />
               ))}
             </Section>
           ) : null}
-          {res.plans.length ? (
+          {res?.plans.length ? (
             <Section title="خطط علاج">
               {res.plans.map((p) => (
                 <Row key={p.id} title={`${nameOf(p.patientId)} — ${p.title}`} sub={p.items.map((i) => i.procedure).join("، ")} onPress={() => router.push({ pathname: "/clinic/plan", params: { patientId: p.patientId } } as never)} />
               ))}
             </Section>
           ) : null}
-          {res.payments.length ? (
+          {res?.payments.length ? (
             <Section title="دفعات">
               {res.payments.map((p) => (
                 <Row
@@ -113,14 +129,14 @@ function SearchClassic() {
               ))}
             </Section>
           ) : null}
-          {res.sessions.length ? (
+          {res?.sessions.length ? (
             <Section title="جلسات وذمم">
               {res.sessions.map((s) => (
                 <Row key={s.id} title={`${nameOf(s.patientId)} — ${s.procedure}`} sub={fmtDateShort(s.date)} right={fmtMoney(s.cost, currency)} onPress={() => setEdit({ kind: "session", id: s.id })} />
               ))}
             </Section>
           ) : null}
-          {res.appointments.length ? (
+          {res?.appointments.length ? (
             <Section title="مواعيد">
               {res.appointments.map((a) => (
                 <Row key={a.id} title={`${nameOf(a.patientId)} — ${a.procedure}`} sub={`${fmtDateShort(a.date)} • ${a.startTime}`} onPress={() => router.push({ pathname: "/clinic/appointment-form", params: { id: a.id } } as never)} />

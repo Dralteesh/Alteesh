@@ -19,6 +19,9 @@ import { findClashes, itemInterval } from "@/lib/conflicts";
 import { addDays, fmtTime, fromISO, minutesToTime, toMinutes, weekdayOf } from "@/lib/dates";
 import { setApptStatusWithUndo } from "@/lib/undoDelete";
 import { useClinic } from "@/store/useClinic";
+import { useTypeColors } from "@/hooks/useTypeColors";
+import { visitTypes } from "@/lib/dayPrep";
+import { typeHex } from "@/lib/typeColor";
 import type { Appointment, Patient } from "@/types";
 
 const SPAN = 45; // أيام قبل/بعد اليوم
@@ -59,6 +62,7 @@ export function DaySchedule({ date, onDate, today, appts, patients, input, dotDa
   // قائمة إجراءات الموعد بالضغط المطوّل على بطاقته (وصل، تأجيل، اتصال، فتح الملف)
   const [menu, setMenu] = useState<Appointment | null>(null);
   const rw = useRole().can("clinic_appointments", true);
+  const typeColors = useTypeColors();
   const [w, setW] = useState(0);
   const [editOpen, setEditOpen] = useState(false);
   const scroller = useRef<ScrollView>(null);
@@ -209,7 +213,7 @@ export function DaySchedule({ date, onDate, today, appts, patients, input, dotDa
               );
             })}
             {appts.map((a) => (
-              <ApptCard key={a.id} a={a} patient={patients.get(a.patientId)} yOf={yOf} clash={findClashes(date, a.startTime, a.durationMin, input, { appointmentId: a.id }).filter((c) => c.item.source === "event").length > 0} onDrop={(m) => move(a, m)} onOpen={() => { setEditOpen(false); onOpenPatient(a.patientId); }} onMenu={rw ? () => setMenu(a) : undefined} onSuggest={() => suggest(a)} />
+              <ApptCard key={a.id} a={a} patient={patients.get(a.patientId)} typeColor={typeHex(visitTypes(a, patients.get(a.patientId))[0], typeColors)} yOf={yOf} clash={findClashes(date, a.startTime, a.durationMin, input, { appointmentId: a.id }).filter((c) => c.item.source === "event").length > 0} onDrop={(m) => move(a, m)} onOpen={() => { setEditOpen(false); onOpenPatient(a.patientId); }} onMenu={rw ? () => setMenu(a) : undefined} onSuggest={() => suggest(a)} />
             ))}
           </View>
         </View>
@@ -264,7 +268,7 @@ export function DaySchedule({ date, onDate, today, appts, patients, input, dotDa
   );
 }
 
-function ApptCard({ a, patient, yOf, clash, onDrop, onOpen, onMenu, onSuggest }: { a: Appointment; patient?: Patient; yOf: (m: number) => number; clash: boolean; onDrop: (min: number) => void; onOpen: () => void; onMenu?: () => void; onSuggest: () => void }) {
+function ApptCard({ a, patient, typeColor, yOf, clash, onDrop, onOpen, onMenu, onSuggest }: { a: Appointment; patient?: Patient; typeColor?: string; yOf: (m: number) => number; clash: boolean; onDrop: (min: number) => void; onOpen: () => void; onMenu?: () => void; onSuggest: () => void }) {
   const dy = useRef(new Animated.Value(0)).current;
   const [dragMin, setDragMin] = useState<number | null>(null);
   const startMin = toMinutes(a.startTime);
@@ -300,7 +304,7 @@ function ApptCard({ a, patient, yOf, clash, onDrop, onOpen, onMenu, onSuggest }:
   return (
     <Animated.View style={{ position: "absolute", start: 0, end: 0, top: yOf(startMin) + 1, height: h, transform: [{ translateY: dy }], zIndex: dragMin != null ? 20 : 3 }}>
       <View style={{ flex: 1, flexDirection: "row", backgroundColor: COL.hex, borderRadius: 20, overflow: "hidden", borderWidth: clash ? 2 : 0, borderColor: DS.alarm, shadowColor: "#000", shadowOpacity: dragMin != null ? 0.3 : 0.1, shadowRadius: 8, elevation: dragMin != null ? 8 : 2 }}>
-        <View {...pan.panHandlers} style={{ width: 36, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.14)" }} accessibilityLabel="اسحب لتغيير الوقت">
+        <View {...pan.panHandlers} style={{ width: 36, alignItems: "center", justifyContent: "center", backgroundColor: typeColor ?? "rgba(255,255,255,0.14)" }} accessibilityLabel="اسحب لتغيير الوقت">
           <Ionicons name="reorder-three" size={22} color={COL.onSolid} />
         </View>
         <Pressable onPress={onOpen} onLongPress={onMenu} delayLongPress={400} accessibilityHint={onMenu ? "اضغط مطوّلًا لإجراءات الموعد" : undefined} style={{ flex: 1, paddingHorizontal: 10, paddingVertical: 6, justifyContent: "center" }}>

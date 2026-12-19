@@ -1,6 +1,7 @@
 import { toast } from "@/store/useToast";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
+import { useMemo } from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Card } from "@/components/ui/Card";
@@ -10,15 +11,13 @@ import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { ALL_TYPE_KEYS, PATIENT_TYPES, toggleTypePatch, type PatientTypeKey } from "@/lib/patientType";
 import { toISO } from "@/lib/dates";
+import { CROWN_STAGES, ENDO_STAGES, IMPLANT_STAGES, ORTHO_WORKS, PEDO_WORKS, remembered, typeTemplate } from "@/lib/typeVisit";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import type { ApptExtra, Patient } from "@/types";
+import { labHasPiece } from "@/lib/labFlow";
 
-export const ORTHO_WORKS = ["تبديل سلك", "ربط", "تفعيل", "تركيب جهاز", "إزالة براكيت", "جهاز تثبيت"];
-export const IMPLANT_STAGES = ["جراحة", "كشف اندماج", "طبعة", "تركيب دعامة", "تركيب تاج", "متابعة"];
-export const ENDO_STAGES = ["فتح وتنظيف", "حشو قنوات", "ترميم نهائي", "متابعة"];
-export const CROWN_STAGES = ["تحضير وطبعة", "تجربة", "تركيب نهائي"];
-export const PEDO_WORKS = ["فلورايد", "سدّ وقائي", "حشوة لبنية", "قلع لبني"];
+export { CROWN_STAGES, ENDO_STAGES, IMPLANT_STAGES, ORTHO_WORKS, PEDO_WORKS };
 
 type Props = {
   patient: Patient;
@@ -37,6 +36,12 @@ export function ApptTypeSettings({ patient, types, detected, extra, onExtra, onP
   const labOrders = useExtras((s) => s.labOrders);
   const addLab = useExtras((s) => s.addLab);
   const myLabs = labOrders.filter((l) => l.patientId === patient.id && l.status !== "fitted");
+  const appointments = useClinic((s) => s.appointments);
+  // آخر اختيارات الطبيب وقوالب الزيارة: مشتقّة من المواعيد المنجزة (بلا تخزين جديد)
+  const memOrtho = useMemo(() => remembered(appointments, "ortho", patient.id), [appointments, patient.id]);
+  const memImplant = useMemo(() => remembered(appointments, "implant", patient.id), [appointments, patient.id]);
+  const memEndo = useMemo(() => remembered(appointments, "endo", patient.id), [appointments, patient.id]);
+  const templates = useMemo(() => types.map((k) => typeTemplate(k, appointments, patient.id)), [types, appointments, patient.id]);
 
   const toggle = (k: PatientTypeKey) =>
     updatePatient(patient.id, toggleTypePatch(patient, k, detected.includes(k), !types.includes(k)));
@@ -48,6 +53,19 @@ export function ApptTypeSettings({ patient, types, detected, extra, onExtra, onP
       ))}
     </View>
   );
+
+  /** اقتراحات «آخر مرة» بنقرة، تظهر فقط للحقول الفارغة */
+  const memRow = (hex: string, items: ({ label: string; apply: () => void } | false | undefined)[]) => {
+    const shown = items.filter((x): x is { label: string; apply: () => void } => !!x);
+    if (!shown.length) return null;
+    return (
+      <View className="flex-row flex-wrap gap-2 mb-2">
+        {shown.map((x) => (
+          <Chip key={x.label} label={x.label} color={hex} onPress={x.apply} />
+        ))}
+      </View>
+    );
+  };
 
   const quickLab = () => {
     const work = extra.crowns?.stage === "تركيب نهائي" ? "تاج" : "تاج زركون";
@@ -78,6 +96,27 @@ export function ApptTypeSettings({ patient, types, detected, extra, onExtra, onP
         ))}
       </View>
 
+      {templates.length ? (
+        <View className="mt-3 pt-3 border-t border-line">
+          <Text w="semi" className="text-xs text-muted mb-2">
+            قالب سريع: يملأ الإجراء والإعدادات من آخر زيارة، وتؤكّد ثم تحفظ
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {templates.map((tp) => (
+              <Chip
+                key={tp.type}
+                label={`${tp.label} ›`}
+                color={m(tp.type).hex}
+                onPress={() => {
+                  onExtra(tp.extra);
+                  onProcedure(tp.procedure, tp.durationMin);
+                }}
+              />
+            ))}
+          </View>
+        </View>
+      ) : null}
+
       {types.includes("ortho") ? (
         <View className="mt-4 pt-3 border-t border-line">
           <Text w="bold" style={{ color: m("ortho").hex }} className="mb-2">
@@ -91,6 +130,11 @@ export function ApptTypeSettings({ patient, types, detected, extra, onExtra, onP
           </FieldRow>
           <Field label="السلك (اختياري)" value={extra.ortho?.wire ?? ""} onChangeText={(v) => set("ortho", { ...extra.ortho, wire: v || undefined })} placeholder="مثال: .016 NiTi" />
           <Field label="المطاطات (اختياري)" value={extra.ortho?.elastics ?? ""} onChangeText={(v) => set("ortho", { ...extra.ortho, elastics: v || undefined })} placeholder="مثال: صنف II يمين" />
+          {memRow(m("ortho").hex, [
+            !extra.ortho?.wire && !!memOrtho.wire && { label: `آخر سلك: ${memOrtho.wire}`, apply: () => set("ortho", { ...extra.ortho, wire: memOrtho.wire }) },
+            !extra.ortho?.elastics && !!memOrtho.elastics && { label: `آخر مطاطات: ${memOrtho.elastics}`, apply: () => set("ortho", { ...extra.ortho, elastics: memOrtho.elastics }) },
+            !extra.ortho?.nextWeeks && !!memOrtho.nextWeeks && { label: `آخر فترة: ${memOrtho.nextWeeks} أسابيع`, apply: () => set("ortho", { ...extra.ortho, nextWeeks: memOrtho.nextWeeks }) },
+          ])}
           <FieldRow label="الزيارة القادمة بعد">
             <View className="flex-row gap-2">
               {[4, 5, 6].map((w) => (
@@ -120,6 +164,10 @@ export function ApptTypeSettings({ patient, types, detected, extra, onExtra, onP
               <Field label="القياس" value={extra.implant?.size ?? ""} onChangeText={(v) => set("implant", { ...extra.implant, size: v || undefined })} placeholder="4.1×10" />
             </View>
           </View>
+          {memRow(m("implant").hex, [
+            !extra.implant?.system && !!memImplant.system && { label: `آخر نظام: ${memImplant.system}`, apply: () => set("implant", { ...extra.implant, system: memImplant.system }) },
+            !extra.implant?.size && !!memImplant.size && { label: `آخر قياس: ${memImplant.size}`, apply: () => set("implant", { ...extra.implant, size: memImplant.size }) },
+          ])}
         </View>
       ) : null}
 
@@ -135,6 +183,7 @@ export function ApptTypeSettings({ patient, types, detected, extra, onExtra, onP
             })}
           </FieldRow>
           <Field label="القنوات / الطول العامل (اختياري)" value={extra.endo?.canals ?? ""} onChangeText={(v) => set("endo", { ...extra.endo, canals: v || undefined })} />
+          {memRow(m("endo").hex, [!extra.endo?.canals && !!memEndo.canals && { label: `آخر مرة: ${memEndo.canals}`, apply: () => set("endo", { ...extra.endo, canals: memEndo.canals }) }])}
         </View>
       ) : null}
 
@@ -152,10 +201,10 @@ export function ApptTypeSettings({ patient, types, detected, extra, onExtra, onP
           {myLabs.length ? (
             myLabs.map((l) => (
               <View key={l.id} className="flex-row items-center gap-2 mb-1">
-                <Ionicons name={l.status === "received" ? "checkmark-circle" : "time-outline"} size={18} color={l.status === "received" ? Clr.good : Clr.warn} />
+                <Ionicons name={labHasPiece(l.status) ? "checkmark-circle" : "time-outline"} size={18} color={labHasPiece(l.status) ? Clr.good : Clr.warn} />
                 <Text className="text-sm flex-1">
                   {l.work}
-                  {l.tooth ? ` • سن ${l.tooth}` : ""} — {l.status === "received" ? "وصل" : "عند المخبر"}
+                  {l.tooth ? ` • سن ${l.tooth}` : ""} — {labHasPiece(l.status) ? "وصل" : l.status === "impression" ? "انطباع" : "عند المخبر"}
                 </Text>
               </View>
             ))

@@ -63,7 +63,7 @@ export function PatientSessionsBento({ patient, money, currency, sessions, presc
 
       <BSectionTitle title="الجلسات" />
       {sessions.length === 0 ? (
-        <BEmpty icon="note-pencil" title="لا جلسات مسجّلة" hint="سجّل كل علاج مع تكلفته لتُحسب الذمم تلقائيًا" />
+        <BEmpty icon="note-pencil" title="لا جلسات مسجّلة" hint="سجّل كل علاج مع تكلفته لتُحسب الذمم تلقائيًا" actionLabel="تسجيل أول جلسة" onAction={onOpenSession} />
       ) : (
         <BListCard>
           {sessions.map((s, i) => (

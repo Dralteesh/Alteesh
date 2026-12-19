@@ -5,7 +5,8 @@ import { EditMoneySheet, type MoneyTarget } from "@/components/clinic/EditMoneyS
 import { BEmpty, BInput, BListRow, BScreen, type BPillTone } from "@/components/bento/kit";
 import { cardRowStyle } from "@/components/bento/screens/shared";
 import { useRole } from "@/hooks/useRole";
-import { fmtDateShort } from "@/lib/dates";
+import { fmtDateShort, toISO } from "@/lib/dates";
+import { appointmentsByType, parseTypeQuery, typeQueryShort } from "@/lib/typeQuery";
 import { fmtMoney } from "@/lib/format";
 import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
@@ -43,6 +44,20 @@ export function SearchBento() {
     const nameOf = (id: string) => byId.get(id)?.name ?? "مريض";
     const has = (...v: (string | number | undefined)[]) => v.some((x) => x !== undefined && norm(String(x)).includes(t));
     const out: Row[] = [];
+    // «تقويم غدًا» / «أحمد زرع»: مواعيد حسب النوع واليوم (أ8) أولًا
+    const tq = parseTypeQuery(q, toISO(new Date()));
+    if (tq) {
+      for (const a of appointmentsByType(tq, appointments, byId, toISO(new Date())).slice(0, 20)) {
+        out.push({
+          key: `ty-${a.id}`,
+          title: `${nameOf(a.patientId)} — ${a.procedure}`,
+          sub: `${fmtDateShort(a.date)} • ${a.startTime}`,
+          pill: typeQueryShort(tq),
+          tone: "info",
+          onPress: () => router.push({ pathname: "/clinic/appointment-form", params: { id: a.id } } as never),
+        });
+      }
+    }
     for (const p of patients.filter((x) => has(x.name, x.phone)).slice(0, 8)) {
       out.push({ key: `pt-${p.id}`, title: p.name, sub: p.phone, pill: "مرضى", tone: "info", onPress: () => router.push({ pathname: "/clinic/patient/[id]", params: { id: p.id } } as never) });
     }

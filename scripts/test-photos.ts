@@ -143,5 +143,44 @@ eq("rectFromFrac: الصورة كلها", pm.rectFromFrac({ x: 0, y: 0, w: 1, h:
   eq("rectFromFrac: لا يخرج عن الحدود أبدًا (قيم متطرفة/NaN)", ok, true);
 }
 
+// ── أ13: صور قبل/بعد من داخل الزيارة (apptId + النمط)
+{
+  const v = [
+    ph({ id: "vb", kind: "before", takenAt: "2026-12-19", apptId: "ap1", type: "implant", tooth: "46" }),
+    ph({ id: "va", kind: "after", takenAt: "2026-12-19", apptId: "ap1", type: "implant", tooth: "46" }),
+    ph({ id: "ob", kind: "before", takenAt: "2026-12-01", apptId: "ap0", type: "ortho" }),
+    ph({ id: "oa", kind: "after", takenAt: "2026-12-19", apptId: "ap9", type: "ortho" }),
+    ph({ id: "ub", patientId: "B", kind: "before", takenAt: "2026-12-19", apptId: "ap1", type: "implant" }),
+  ];
+  eq("الزوج: «قبل» و«بعد» من نفس الزيارة يتطابقان (بلا سن ولا جلسة)", pm.pairBeforeAfter([
+    ph({ id: "xb", kind: "before", takenAt: "2026-12-19", apptId: "apX" }),
+    ph({ id: "xa", kind: "after", takenAt: "2026-12-19", apptId: "apX" }),
+  ]).map((p) => [p.before.id, p.after.id]), [["xb", "xa"]]);
+  eq("الزوج: زيارتان مختلفتان بلا سن مشترك لا يتطابقان (لا تخمين)", pm.pairBeforeAfter(v.filter((p) => p.type === "ortho")).length, 0);
+  eq("الزوج: الجلسة تتقدّم على الزيارة", pm.pairBeforeAfter([
+    ph({ id: "b1", kind: "before", takenAt: "2026-12-01", apptId: "ap1", sessionId: "S" }),
+    ph({ id: "b2", kind: "before", takenAt: "2026-12-19", apptId: "ap1" }),
+    ph({ id: "a1", kind: "after", takenAt: "2026-12-19", apptId: "ap1", sessionId: "S" }),
+  ]).map((p) => p.before.id), ["b1"]);
+  eq("الزوج: الزيارة تتقدّم على السن", pm.pairBeforeAfter([
+    ph({ id: "b1", kind: "before", takenAt: "2026-12-19", tooth: "16" }),
+    ph({ id: "b2", kind: "before", takenAt: "2026-12-19", apptId: "ap1" }),
+    ph({ id: "a1", kind: "after", takenAt: "2026-12-19", apptId: "ap1", tooth: "16" }),
+  ]).map((p) => p.before.id), ["b2"]);
+  eq("photosOfType: نمط واحد لمريض واحد", pm.photosOfType(v, "A", "implant").map((p) => p.id).sort(), ["va", "vb"]);
+  eq("photosOfType: نمط بلا صور", pm.photosOfType(v, "A", "endo"), []);
+  eq("النمط: التحقق", [pm.isPhotoType("ortho"), pm.isPhotoType("endo"), pm.isPhotoType("xray"), pm.isPhotoType(undefined), pm.isPhotoType(3)], [true, true, false, false, false]);
+  eq("أنماط الصور = أنماط المريض الخمسة", pm.PHOTO_TYPES, ["ortho", "crowns", "implant", "pedo", "endo"]);
+  eq("اقتراح الشريك: نفس الزيارة يتقدّم", pm.suggestPartner([ph({ id: "p1", kind: "after", takenAt: "2026-12-10" }), ph({ id: "p2", kind: "after", takenAt: "2026-12-19", apptId: "ap1" })], ph({ id: "q", kind: "before", takenAt: "2026-12-19", apptId: "ap1" }))?.id, "p2");
+}
+// استعادة النسخة تحفظ الزيارة والنمط وتُسقط المجهول
+{
+  const mk = (extra: object) => JSON.stringify({ app: pb.PHOTO_BACKUP_APP, version: pb.PHOTO_BACKUP_VERSION, exportId: "e", part: 1, of: 1, createdAt: "x", photos: [{ meta: { id: "i1", patientId: "A", kind: "before", takenAt: "2026-12-19", bytes: 3, w: 1, h: 1, createdAt: 1, ...extra }, full: "QUJD", thumb: "QUJD" }] });
+  const r1 = pb.parsePart(mk({ apptId: "ap1", type: "implant" })) as any;
+  eq("استعادة: الزيارة والنمط يُحفظان", r1.ok && [r1.part.photos[0].meta.apptId, r1.part.photos[0].meta.type], ["ap1", "implant"]);
+  const r2 = pb.parsePart(mk({ apptId: 5, type: "hack" })) as any;
+  eq("استعادة: نمط مجهول وزيارة غير نصية تُسقطان", r2.ok && [r2.part.photos[0].meta.apptId, r2.part.photos[0].meta.type], [undefined, undefined]);
+}
+
 console.log(failed ? `\n✗ فشل ${failed}` : "\n✓ كل اختبارات الصور نجحت");
 process.exit(failed ? 1 : 0);

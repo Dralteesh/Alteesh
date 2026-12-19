@@ -78,6 +78,8 @@ export type OrthoVisit = {
   done: string;
   /** خطة الزيارة القادمة */
   next?: string;
+  /** ملاحظة الزيارة (من ورقة إنهاء الزيارة) */
+  note?: string;
 };
 
 /** ملف حالة التقويم لمريض (واحد لكل مريض) */
@@ -144,7 +146,11 @@ export type InstallPlan = {
   createdAt: number;
 };
 
-export type LabStatus = "sent" | "received" | "fitted";
+/**
+ * مراحل طلب المخبر: impression (انطباع قبل الإرسال) ← sent (عند المخبر) ← received (وصل) ← trial (تجربة عند المريض) ← fitted (رُكّب).
+ * القيم القديمة sent/received/fitted صالحة بلا ترحيل.
+ */
+export type LabStatus = "impression" | "sent" | "trial" | "received" | "fitted";
 
 /** طلب لمخبر الأسنان */
 export type LabOrder = {
@@ -153,12 +159,20 @@ export type LabOrder = {
   /** العمل المطلوب: تاج زركون، طقم... */
   work: string;
   tooth?: string;
+  /** لون السن (VITA: A2، B1...) يُرسل للمخبر */
+  shade?: string;
+  /** مادة التاج: زركون، E-max... */
+  material?: string;
   labName?: string;
   labPhone?: string;
   /** YYYY-MM-DD */
   sentOn: string;
   dueOn?: string;
   status: LabStatus;
+  /** تاريخ التركيب للمريض (يُسجَّل عند الانتقال إلى «رُكّب»، YYYY-MM-DD) */
+  fittedOn?: string;
+  /** نهاية كفالة التاج (YYYY-MM-DD)، اختياري */
+  warrantyUntil?: string;
   /** أجرة المخبر */
   cost?: number;
   paid: boolean;

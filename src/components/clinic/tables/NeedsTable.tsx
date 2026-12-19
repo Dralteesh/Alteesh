@@ -8,7 +8,7 @@ import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
 import { fmtDateShort } from "@/lib/dates";
-import type { NeedRow } from "@/lib/needs";
+import { absentLabel, type NeedRow } from "@/lib/needs";
 import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
 
@@ -48,13 +48,20 @@ export function NeedsTable({ rows, canWrite }: { rows: NeedRow[]; canWrite: bool
     {
       key: "kind",
       title: "النوع",
-      width: 100,
+      width: 124,
       sort: (r) => KIND[r.kind].label,
       render: (r) => {
         const k = KIND[r.kind];
         return (
-          <View style={{ alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, backgroundColor: k.hex + "22" }}>
-            <Text w="semi" className="text-xs" style={{ color: k.hex }}>{k.label}</Text>
+          <View style={{ alignItems: "flex-start", gap: 3 }}>
+            <View style={{ alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, backgroundColor: k.hex + "22" }}>
+              <Text w="semi" className="text-xs" style={{ color: k.hex }}>{k.label}</Text>
+            </View>
+            {r.absentWeeks ? (
+              <View style={{ alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, backgroundColor: Clr.badBg }}>
+                <Text w="bold" className="text-xs" style={{ color: Clr.badInk }}>{absentLabel(r.absentWeeks)}</Text>
+              </View>
+            ) : null}
           </View>
         );
       },

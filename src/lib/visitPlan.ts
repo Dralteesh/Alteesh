@@ -11,7 +11,23 @@ import type { OrthoCase, PriceItem } from "@/types/extras";
 
 export type NextProposal = { fromItemId: string; step: NextStep; teeth: string[] };
 
+/** أطول ملاحظة زيارة تُحفظ (حرفًا) */
+export const VISIT_NOTE_MAX = 1000;
+
+/** ينظّف ملاحظة الزيارة: يقصّ الفراغات والطول، وفارغة ← undefined */
+export function cleanVisitNote(s: string | undefined): string | undefined {
+  const t = (s ?? "").trim().slice(0, VISIT_NOTE_MAX).trim();
+  return t || undefined;
+}
+
+/** يضيف ملاحظة لنص موجود في سطر جديد دون مسح ما كُتب سابقًا */
+export const appendNote = (base: string | undefined, add: string): string => (base?.trim() ? `${base.trimEnd()}\n${add}` : add);
+
+const appendNoteIf = (base: string, note: string | undefined): string => (note ? appendNote(base, note) : base);
+
 export type VisitOptions = {
+  /** ملاحظة الزيارة (إملاء أو كتابة): تُحفظ مع الموعد، وأول جلسة منجزة، وسجل زيارة التقويم، وجلسة النمط إن وُجدت */
+  note?: string;
   /** بنود الخطة التي أُنجزت في هذه الزيارة */
   itemIds: string[];
   /** مبلغ مقبوض الآن: amount بعملة العيادة، وforeign إن أُدخل بالدولار */
@@ -37,7 +53,7 @@ export type VisitState = {
 export type VisitPlan = {
   date: string;
   /** بنود تُنجَز (كل بند مرة واحدة ولم يكن منجزًا) */
-  complete: { planId: string; itemId: string }[];
+  complete: { planId: string; itemId: string; /** ملاحظة الزيارة تُرفق بأول جلسة فقط لئلا تتكرر */ note?: string }[];
   /** زيارة تقويم تُضاف لملف الحالة (visits الكاملة بعد الإضافة) */
   ortho?: { patientId: string; visits: NonNullable<OrthoCase["visits"]> };
   /** جلسة بلا تكلفة عند غياب بنود وتوفر إعدادات نوع */
@@ -54,6 +70,7 @@ export function planVisit(state: VisitState, apptId: string, opt: VisitOptions, 
   // زيارة أُنهيت سابقًا (ضغطة مزدوجة مثلًا): لا شيء يتكرر، فالدفعة والجلسة والمراحل ليست آمنة التكرار
   if (appt.visitDone) return null;
   const date = opt.date ?? appt.date ?? today();
+  const note = cleanVisitNote(opt.note);
 
   // 1) بنود الخطة: كل معرّف مرة واحدة، ولا يُنجَز ما أُنجز سابقًا
   const complete: VisitPlan["complete"] = [];
@@ -63,7 +80,7 @@ export function planVisit(state: VisitState, apptId: string, opt: VisitOptions, 
     seen.add(id);
     const plan = state.plans.find((p) => p.items.some((i) => i.id === id));
     const item = plan?.items.find((i) => i.id === id);
-    if (plan && item && !item.done) complete.push({ planId: plan.id, itemId: id });
+    if (plan && item && !item.done) complete.push({ planId: plan.id, itemId: id, ...(note && !complete.length ? { note } : {}) });
   }
 
   // 2) إعدادات النوع
@@ -73,7 +90,7 @@ export function planVisit(state: VisitState, apptId: string, opt: VisitOptions, 
     const cur = state.orthoCases.find((o) => o.patientId === appt.patientId);
     const done = [ex.ortho.work, ex.ortho.wire && `سلك ${ex.ortho.wire}`, ex.ortho.elastics && `مطاطات ${ex.ortho.elastics}`].filter(Boolean).join(" • ");
     const next = ex.ortho.nextWeeks ? `بعد ${ex.ortho.nextWeeks} أسابيع` : undefined;
-    ortho = { patientId: appt.patientId, visits: [...(cur?.visits ?? []), { id: genId(), date, done, next }] };
+    ortho = { patientId: appt.patientId, visits: [...(cur?.visits ?? []), { id: genId(), date, done, next, ...(note ? { note } : {}) }] };
   }
   let session: VisitPlan["session"];
   const hasExtra = !!(ex?.implant?.stage || ex?.endo?.stage || ex?.crowns?.stage || ex?.pedo?.work || ex?.ortho?.work);
@@ -84,7 +101,7 @@ export function planVisit(state: VisitState, apptId: string, opt: VisitOptions, 
       date,
       procedure: appt.procedure,
       tooth: appt.teeth?.length ? appt.teeth.join("،") : undefined,
-      notes: detail ? `من الموعد: ${detail}` : "من الموعد",
+      notes: appendNoteIf(detail ? `من الموعد: ${detail}` : "من الموعد", note),
       cost: 0,
     };
   }
@@ -122,7 +139,7 @@ export function planVisit(state: VisitState, apptId: string, opt: VisitOptions, 
     session,
     payment,
     nextItems,
-    apptPatch: { status: "done", visitDone: true },
+    apptPatch: { status: "done", visitDone: true, ...(note ? { notes: appendNote(appt.notes, note) } : {}) },
     result: { completed: complete.length, payment: payment?.amount ?? 0, nextAdded: nextItems?.items.length ?? 0 },
   };
 }

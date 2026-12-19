@@ -5,7 +5,7 @@
  * هذا الملف منطق نقي (التقسيم والتحقق والدمج) + غلاف التشفير؛ قراءة الصور وكتابتها في patientPhotos.ts.
  */
 import { decryptBackupText, encryptBackupText } from "@/lib/cryptoText";
-import { isPhotoKind, isSafePhotoId, type PatientPhoto } from "@/lib/photoModel";
+import { isPhotoKind, isPhotoType, isSafePhotoId, type PatientPhoto } from "@/lib/photoModel";
 
 export const PHOTO_BACKUP_APP = "dentist-planner-photos";
 export const PHOTO_BACKUP_VERSION = 1;
@@ -92,6 +92,8 @@ export function parsePart(plain: string): OpenPartResult {
         kind: m.kind,
         takenAt: m.takenAt,
         sessionId: typeof m.sessionId === "string" ? m.sessionId : undefined,
+        apptId: typeof m.apptId === "string" ? m.apptId : undefined,
+        type: isPhotoType(m.type) ? m.type : undefined,
         tooth: typeof m.tooth === "string" ? m.tooth.slice(0, 6) : undefined,
         caption: typeof m.caption === "string" ? m.caption.slice(0, 200) : undefined,
         scope: typeof m.scope === "string" && m.scope ? m.scope.slice(0, 64) : undefined,

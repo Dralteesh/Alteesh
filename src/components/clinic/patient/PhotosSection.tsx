@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { PhotoFormSheet, type PendingPhoto } from "@/components/clinic/photos/PhotoFormSheet";
 import { PhotoThumb } from "@/components/clinic/photos/PhotoThumb";
 import { PhotoCompare, PhotoViewer } from "@/components/clinic/photos/PhotoViewer";
@@ -169,7 +170,7 @@ export function PhotosSection({ patient, sessions, canWrite }: Props) {
             </View>
           </View>
         ))}
-        {mine.length > 0 && shown.length === 0 ? <Text className="text-muted text-center mt-6">لا صور من هذا النوع.</Text> : null}
+        {mine.length > 0 && shown.length === 0 ? <EmptyState icon="images-outline" title="لا صور من هذا النوع" actionLabel="عرض كل الصور" onAction={() => setKind("all")} /> : null}
       </View>
 
       <PhotoFormSheet visible={formOpen} onClose={() => { setFormOpen(false); setEditing(null); setPending(null); }} patientId={patient.id} sessions={sessions.filter((s) => s.patientId === patient.id)} pending={pending} editing={editing} defaultKind={kind === "all" ? "before" : kind} />

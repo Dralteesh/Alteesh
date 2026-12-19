@@ -8,6 +8,7 @@ import type { ShiftType } from "@/types";
 import { useTheme } from "@/hooks/useTheme";
 import { B, BS } from "@/design/bento";
 import { useBento } from "@/hooks/useBento";
+import { useDensity } from "@/hooks/useDensity";
 
 type Props = {
   label: string;
@@ -18,6 +19,8 @@ type Props = {
   icon?: IconName;
   disabled?: boolean;
   small?: boolean;
+  /** زر كبير للاستعمال بالقفازات (وضع الكرسي): ارتفاع 64 وخط أكبر */
+  large?: boolean;
   /** يعرض مؤشر تحميل ويمنع الضغط المتكرر */
   loading?: boolean;
   className?: string;
@@ -31,11 +34,13 @@ export function Button({
   icon,
   disabled,
   small,
+  large,
   loading,
   className = "",
 }: Props) {
   useTheme();
   const bento = useBento();
+  const dn = useDensity();
   const meta = type ? TYPE_META[type] : null;
 
   if (bento) {
@@ -52,7 +57,7 @@ export function Button({
         haptic
         accessibilityLabel={label}
         style={{
-          minHeight: small ? BS.touch : BS.field,
+          minHeight: large ? 64 : small ? BS.touch : dn.btnMin,
           minWidth: BS.touch,
           paddingHorizontal: 12,
           borderRadius: BS.r.ctl,
@@ -66,8 +71,8 @@ export function Button({
           opacity: disabled ? 0.4 : loading ? 0.8 : 1,
         }}
       >
-        {loading ? <ActivityIndicator size="small" color={c.fg} /> : icon ? <Ionicons name={icon} size={small ? 16 : 18} color={c.fg} /> : null}
-        <Text w="semi" style={{ fontSize: small ? 13 : 14, color: c.fg }}>
+        {loading ? <ActivityIndicator size="small" color={c.fg} /> : icon ? <Ionicons name={icon} size={large ? 24 : small ? 16 : 18} color={c.fg} /> : null}
+        <Text w="semi" style={{ fontSize: large ? 18 : small ? 13 : 14, color: c.fg }}>
           {label}
         </Text>
       </PressableScale>
@@ -108,17 +113,17 @@ export function Button({
       disabled={disabled || loading}
       haptic
       accessibilityLabel={label}
-      style={{ minHeight: small ? 44 : 48 }}
+      style={{ minHeight: large ? 64 : small ? 44 : dn.btnMin }}
       className={`flex-row items-center justify-center gap-2 rounded-xl ${bg} ${border} ${
-        small ? "px-3 py-2" : "px-4 py-3"
+        small ? "px-3 py-2" : dn.compact ? "px-4 py-2" : "px-4 py-3"
       } ${disabled ? "opacity-40" : loading ? "opacity-80" : ""} ${className}`}
     >
       {loading ? (
         <ActivityIndicator size="small" color={iconColor} />
       ) : icon ? (
-        <Ionicons name={icon} size={small ? 16 : 18} color={iconColor} />
+        <Ionicons name={icon} size={large ? 24 : small ? 16 : 18} color={iconColor} />
       ) : null}
-      <Text w="semi" className={`${text} ${small ? "text-sm" : "text-base"}`}>
+      <Text w="semi" className={`${text} ${large ? "text-lg" : small ? "text-sm" : "text-base"}`}>
         {label}
       </Text>
     </PressableScale>

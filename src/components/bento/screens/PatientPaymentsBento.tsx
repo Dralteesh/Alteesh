@@ -54,7 +54,7 @@ export function PatientPaymentsBento({ patient, money, currency, payments, onPay
 
       <BSectionTitle title="سجل الدفعات" />
       {payments.length === 0 ? (
-        <BEmpty icon="wallet" title="لا دفعات" />
+        <BEmpty icon="wallet" title="لا دفعات" actionLabel={owes ? "تسجيل أول دفعة" : undefined} onAction={owes ? onPay : undefined} />
       ) : (
         <BListCard>
           {payments.map((p, i) => {

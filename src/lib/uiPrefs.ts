@@ -29,6 +29,41 @@ export const defaultClinicCards = (): ClinicCardPref[] => CLINIC_CARD_IDS.map((i
 export const densityPad = (d: Density) => (d === "compact" ? 12 : 16);
 export const densityGap = (d: Density) => (d === "compact" ? 8 : 12);
 
+/**
+ * قياسات الكثافة (px) للواجهتين (الكلاسيكية وbento) كلها في مكان واحد (أ10).
+ * «المريحة» = القيم الأصلية حرفيًا، فلا يتغيّر شيء لمن لا يغيّر الإعداد. «المضغوطة» تقلّل المسافات والارتفاعات فقط:
+ * الخطوط لا تتغيّر، وأقل ارتفاع للمس يبقى 44 (`touch`).
+ */
+export type DensityScale = {
+  compact: boolean;
+  /** المسافة تحت الحقل (mb-3 سابقًا) وتحت عنوانه */
+  fieldGap: number;
+  labelGap: number;
+  /** القسم القابل للطي (كلاسيكي): حشو أفقي/رأسي ومسافة بين الأقسام */
+  sectionPadX: number;
+  sectionPadY: number;
+  sectionGap: number;
+  /** هامش الشاشة الكلاسيكية */
+  screenPad: number;
+  /** bento: حشو البطاقة، فجوة الشبكة، الفجوة بين الكتل */
+  tilePadV: number;
+  tilePadH: number;
+  gridGap: number;
+  stackGap: number;
+  /** ارتفاع الحقل والزر العادي وصف القائمة */
+  fieldMin: number;
+  btnMin: number;
+  rowMin: number;
+  rowPadV: number;
+};
+
+export const TOUCH_MIN = 44;
+
+export const densityScale = (d: Density): DensityScale =>
+  d === "compact"
+    ? { compact: true, fieldGap: 8, labelGap: 4, sectionPadX: 12, sectionPadY: 8, sectionGap: 8, screenPad: 12, tilePadV: 8, tilePadH: 10, gridGap: 6, stackGap: 8, fieldMin: TOUCH_MIN, btnMin: TOUCH_MIN, rowMin: TOUCH_MIN, rowPadV: 4 }
+    : { compact: false, fieldGap: 12, labelGap: 6, sectionPadX: 16, sectionPadY: 12, sectionGap: 12, screenPad: 16, tilePadV: 10, tilePadH: 12, gridGap: 8, stackGap: 10, fieldMin: 48, btnMin: 48, rowMin: 52, rowPadV: 8 };
+
 export const pickEnum = <T extends string>(v: unknown, all: readonly T[], fallback: T): T => (all.includes(v as T) ? (v as T) : fallback);
 
 /** يصحّح ما حُفظ: يحذف المجهول والمكرّر ويضيف الجديد في آخر القائمة */

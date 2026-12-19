@@ -18,6 +18,7 @@ import { usePatientTypes } from "@/hooks/usePatientTypes";
 import { findOpenFor, isPlanProcedure, itemTeeth, openItems, priceForProcedure, type OpenItem } from "@/lib/clinicLink";
 import { hasOpenEndoPlan } from "@/lib/planWizard";
 import { isEndoProcedure } from "@/lib/patientType";
+import { parseExtraParam } from "@/lib/typeVisit";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
 import { useAgendaInput } from "@/hooks/useAgenda";
@@ -56,6 +57,8 @@ function AppointmentFormScreen() {
     planItemIds?: string;
     /** أسنان مفصولة بفواصل */
     teeth?: string;
+    /** إعدادات النمط (JSON) تُملأ مسبقًا، مثل المرحلة التالية المقترحة عند إنهاء الزيارة */
+    extra?: string;
   }>();
 
   const patients = useClinic((s) => s.patients);
@@ -85,7 +88,7 @@ function AppointmentFormScreen() {
   const [tried, setTried] = useState(false);
   const [teeth, setTeeth] = useState<string[]>(existing?.teeth ?? (params.teeth ? params.teeth.split(",").filter(Boolean) : []));
   const [linked, setLinked] = useState<string[]>(existing?.planItemIds ?? (params.planItemIds ? params.planItemIds.split(",").filter(Boolean) : []));
-  const [extra, setExtra] = useState<ApptExtra>(existing?.extra ?? {});
+  const [extra, setExtra] = useState<ApptExtra>(existing?.extra ?? parseExtraParam(params.extra));
   const currency = useSettings((s) => s.currency);
   /** الخطة المستهدفة للبنود الجديدة: معرّف خطة أو "new"؛ الافتراضي أحدث خطة للمريض */
   const [planChoice, setPlanChoice] = useState<string | undefined>();
@@ -97,7 +100,7 @@ function AppointmentFormScreen() {
   const clearDraft = useApptDraft((s) => s.clearDraft);
   useApptDraftSync({
     existing: !!existing,
-    plain: !existing && !params.patientId && !params.planItemIds && !params.teeth && !params.date && !params.procedure && !params.waitId,
+    plain: !existing && !params.patientId && !params.planItemIds && !params.teeth && !params.date && !params.procedure && !params.waitId && !params.extra,
     snapshot: { patientId, date, startTime, duration, procedure, notes, status, teeth, linked, extra, planChoice, costs },
     onRestore: (d) => {
       setPatientId(d.patientId);

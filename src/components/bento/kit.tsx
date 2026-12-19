@@ -20,6 +20,7 @@ import { Text } from "@/components/ui/Text";
 import { MicButton, useDictate } from "@/components/DictateField";
 import { B, BS, toneStyle, type BTone } from "@/design/bento";
 import { BentoContext } from "@/hooks/useBento";
+import { useDensity } from "@/hooks/useDensity";
 import { inputAlign } from "@/lib/rtl";
 
 /* ───────────────────────── الشاشة والترويسة ───────────────────────── */
@@ -101,6 +102,7 @@ export function BScreen({
 }: BScreenProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const dn = useDensity();
   const [pulling, setPulling] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handlePull = () => {
@@ -127,7 +129,7 @@ export function BScreen({
               paddingBottom: BS.pad,
               borderBottomLeftRadius: BS.r.head,
               borderBottomRightRadius: BS.r.head,
-              gap: BS.gap,
+              gap: dn.gridGap,
             }}
           >
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: BS.touch }}>
@@ -181,24 +183,24 @@ export function BScreen({
         )}
 
         {stickyHeader ? (
-          <View style={{ alignSelf: "center", width: "100%", maxWidth: BS.maxW, paddingHorizontal: BS.pad, paddingTop: BS.gapLg }}>{stickyHeader}</View>
+          <View style={{ alignSelf: "center", width: "100%", maxWidth: BS.maxW, paddingHorizontal: BS.pad, paddingTop: dn.stackGap }}>{stickyHeader}</View>
         ) : null}
 
         {scroll ? (
           <ScrollView
             scrollEnabled={scrollEnabled}
-            contentContainerStyle={{ paddingTop: BS.gapLg, paddingBottom: cta ? 24 : 120, alignItems: "center" }}
+            contentContainerStyle={{ paddingTop: dn.stackGap, paddingBottom: cta ? 24 : 120, alignItems: "center" }}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             refreshControl={
               onPull ? <RefreshControl refreshing={pulling} onRefresh={handlePull} colors={[B.accent]} tintColor={B.accent} /> : undefined
             }
           >
-            <View style={{ width: "100%", maxWidth: BS.maxW, paddingHorizontal: BS.pad, gap: BS.gapLg }}>{children}</View>
+            <View style={{ width: "100%", maxWidth: BS.maxW, paddingHorizontal: BS.pad, gap: dn.stackGap }}>{children}</View>
           </ScrollView>
         ) : (
-          <View style={{ flex: 1, alignItems: "center", paddingTop: BS.gapLg }}>
-            <View style={{ flex: 1, width: "100%", maxWidth: BS.maxW, paddingHorizontal: BS.pad, gap: BS.gapLg }}>{children}</View>
+          <View style={{ flex: 1, alignItems: "center", paddingTop: dn.stackGap }}>
+            <View style={{ flex: 1, width: "100%", maxWidth: BS.maxW, paddingHorizontal: BS.pad, gap: dn.stackGap }}>{children}</View>
           </View>
         )}
 
@@ -218,22 +220,24 @@ export function BScreen({
 
 /* ───────────────────────── الشبكة والبطاقات ───────────────────────── */
 
-const GridCtx = createContext<{ col: number }>({ col: 50 });
+const GridCtx = createContext<{ col: number; gap: number }>({ col: 50, gap: BS.gap });
 
 /** شبكة 6 أعمدة بفجوة 8: البطاقات تمتدّ بـspan (من 1 إلى 6) */
 export function BGrid({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const win = useWindowDimensions().width;
+  const dn = useDensity();
+  const gap = dn.gridGap;
   const initial = Math.min(win, BS.maxW) - BS.pad * 2;
   const [w, setW] = useState<number>(initial);
-  const col = Math.max(10, (w - BS.gap * (BS.cols - 1)) / BS.cols);
+  const col = Math.max(10, (w - gap * (BS.cols - 1)) / BS.cols);
   return (
-    <GridCtx.Provider value={{ col }}>
+    <GridCtx.Provider value={{ col, gap }}>
       <View
         onLayout={(e) => {
           const nw = Math.floor(e.nativeEvent.layout.width);
           if (nw > 0 && Math.abs(nw - w) > 1) setW(nw);
         }}
-        style={[{ flexDirection: "row", flexWrap: "wrap", gap: BS.gap }, style]}
+        style={[{ flexDirection: "row", flexWrap: "wrap", gap }, style]}
       >
         {children}
       </View>
@@ -262,14 +266,15 @@ export function BTile({
   gap?: number;
   accessibilityLabel?: string;
 }) {
-  const { col } = useContext(GridCtx);
+  const { col, gap: gridGap } = useContext(GridCtx);
+  const dn = useDensity();
   const t = toneStyle(tone);
-  const width = span ? Math.floor(col * span + BS.gap * (span - 1)) : undefined;
+  const width = span ? Math.floor(col * span + gridGap * (span - 1)) : undefined;
   const base: ViewStyle = {
     backgroundColor: t.bg,
     borderRadius: BS.r.tile,
-    paddingVertical: BS.tilePadV,
-    paddingHorizontal: BS.tilePadH,
+    paddingVertical: dn.tilePadV,
+    paddingHorizontal: dn.tilePadH,
     minWidth: 0,
     gap,
     ...(t.border ? { borderWidth: 1, borderColor: t.border } : null),
@@ -512,14 +517,15 @@ export function BListRow({
   leading?: ReactNode;
   trailing?: ReactNode;
 }) {
+  const dn = useDensity();
   const body = (
     <View
       style={{
         flexDirection: "row",
         alignItems: "center",
         gap: 10,
-        minHeight: 52,
-        paddingVertical: 8,
+        minHeight: dn.rowMin,
+        paddingVertical: dn.rowPadV,
         borderBottomWidth: last ? 0 : 1,
         borderBottomColor: B.line2,
       }}
@@ -575,6 +581,7 @@ type BInputProps = TextInputProps & { label?: string; style?: StyleProp<ViewStyl
 
 function BInputBase({ label, style, mic, ...rest }: BInputProps & { mic?: ReactNode }) {
   const [focused, setFocused] = useState(false);
+  const dn = useDensity();
   return (
     <View style={style}>
       {label ? <BLabel>{label}</BLabel> : null}
@@ -596,7 +603,7 @@ function BInputBase({ label, style, mic, ...rest }: BInputProps & { mic?: ReactN
           fontSize: 14,
           color: B.ink,
           backgroundColor: B.page,
-          minHeight: rest.multiline ? 90 : BS.field,
+          minHeight: rest.multiline ? 90 : dn.fieldMin,
           borderRadius: BS.r.field,
           borderWidth: focused ? 2 : 1,
           borderColor: focused ? B.navy : B.line,

@@ -18,6 +18,7 @@ import type {
   TreatmentPlan,
 } from "@/types";
 import type { InstallPlan, LabOrder, SterilCycle, WaitEntry } from "@/types/extras";
+import { labHasPiece } from "@/lib/labFlow";
 
 export type SmartLevel = "urgent" | "important" | "info";
 
@@ -250,7 +251,7 @@ export function buildSuggestions(inp: SmartInput): Suggestion[] {
     });
   }
   const upcomingByPatient = new Set(inp.appointments.filter((a) => a.date >= today && a.status === "scheduled").map((a) => a.patientId));
-  const labReady = inp.labOrders.filter((o) => o.status === "received" && !upcomingByPatient.has(o.patientId));
+  const labReady = inp.labOrders.filter((o) => labHasPiece(o.status) && !upcomingByPatient.has(o.patientId));
   if (labReady.length) {
     out.push({
       id: "lab-ready",

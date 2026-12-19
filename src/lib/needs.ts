@@ -2,7 +2,7 @@
  * «يحتاجون موعدًا»: كل مريض/بند يستحق موعدًا خلال نافذة (7 أيام فأكثر) ولا موعد قادمًا يغطيه.
  * المصادر: بنود خطة بتاريخ مستهدف، بنود مفتوحة بلا تاريخ، تقويم مستحق، مخبر وصل، وإدخالات الانتظار اليدوية.
  */
-import { addDays } from "@/lib/dates";
+import { addDays, fmtDateShort } from "@/lib/dates";
 import { perfRecord } from "@/lib/perf";
 import { scheduledItemIds, itemTeeth } from "@/lib/clinicLink";
 import { lastOrthoVisit, needsFittingBooking, orthoNextVisit, activeTypes } from "@/lib/patientType";
@@ -24,6 +24,8 @@ export type NeedRow = {
   overdue: boolean;
   planItemIds: string[];
   waitId?: string;
+  /** تقويم: عدد أسابيع الغياب منذ آخر زيارة إن تجاوزت ORTHO_ABSENT_DAYS (تُعرض شارة حمراء). غائبة في غير ذلك */
+  absentWeeks?: number;
   /** أصغر = أعجل */
   rank: number;
 };
@@ -55,6 +57,12 @@ const AR_COLLATOR: Intl.Collator | null = (() => {
 const cmpName = (a: string, b: string) => (AR_COLLATOR ? AR_COLLATOR.compare(a, b) : a < b ? -1 : a > b ? 1 : 0);
 
 const dayDiff = (a: string, b: string) => Math.round((new Date(a + "T00:00:00").getTime() - new Date(b + "T00:00:00").getTime()) / 86_400_000);
+
+/** مريض تقويم مرّ على آخر زيارته أكثر من 8 أسابيع (56 يومًا) بلا موعد قادم يُعدّ «غائبًا» */
+export const ORTHO_ABSENT_DAYS = 56;
+
+/** نص شارة الغياب: 8–10 «أسابيع»، وما فوق «أسبوعًا» */
+export const absentLabel = (weeks: number): string => `غائب ${weeks} ${weeks <= 10 ? "أسابيع" : "أسبوعًا"}`;
 
 export function computeNeeds(i: NeedsInput): NeedRow[] {
   let tPhase = Date.now();
@@ -134,11 +142,18 @@ export function computeNeeds(i: NeedsInput): NeedRow[] {
     const due = orthoNextVisit(last).date;
     if (due > limit) continue;
     const overdue = due < i.today;
+    const since = dayDiff(i.today, last);
+    const absentWeeks = since > ORTHO_ABSENT_DAYS ? Math.floor(since / 7) : undefined;
     rows.push({
       key: `ortho:${p.id}`,
       kind: "ortho",
       patient: p,
-      reason: overdue ? `زيارة تقويم متأخرة ${dayDiff(i.today, due)} يومًا` : `زيارة تقويم خلال ${dayDiff(due, i.today)} أيام`,
+      reason: absentWeeks
+        ? `غائب عن التقويم ${absentWeeks} أسبوعًا • آخر زيارة ${fmtDateShort(last)}`
+        : overdue
+          ? `زيارة تقويم متأخرة ${dayDiff(i.today, due)} يومًا`
+          : `زيارة تقويم خلال ${dayDiff(due, i.today)} أيام`,
+      absentWeeks,
       procedure: "تقويم - مراجعة",
       teeth: [],
       due,

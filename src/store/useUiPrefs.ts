@@ -27,6 +27,10 @@ type Snapshot = { home: HomeItem[]; startPage: StartPage; clinicTab: ClinicTab; 
 
 type State = {
   density: Density;
+  /** وضع «أثناء الكرسي»: أزرار أكبر ونص أقل في «على الكرسي الآن» وإنهاء الزيارة */
+  chairMode: boolean;
+  /** ألوان الأنواع (تقويم، زرع...) في «اليوم» والتقويم وقائمة المرضى؛ اختيارية ومطفأة افتراضيًا */
+  typeColors: boolean;
   /** ثيم الألوان الفاتح (5.8) */
   theme: ThemeId;
   startPage: StartPage;
@@ -36,6 +40,8 @@ type State = {
   undo: Snapshot | null;
   setTheme: (t: ThemeId) => void;
   setDensity: (d: Density) => void;
+  setChairMode: (v: boolean) => void;
+  setTypeColors: (v: boolean) => void;
   setStartPage: (p: StartPage) => void;
   setClinicTab: (t: ClinicTab) => void;
   moveClinicCard: (id: ClinicCardId, dir: -1 | 1) => void;
@@ -45,7 +51,7 @@ type State = {
   reset: () => void;
 };
 
-const initial = () => ({ density: "comfortable" as Density, theme: "default" as ThemeId, startPage: "home" as StartPage, clinicTab: "day" as ClinicTab, clinicCards: defaultClinicCards(), presetId: null as PresetId | null });
+const initial = () => ({ density: "comfortable" as Density, chairMode: false, typeColors: false, theme: "default" as ThemeId, startPage: "home" as StartPage, clinicTab: "day" as ClinicTab, clinicCards: defaultClinicCards(), presetId: null as PresetId | null });
 
 export const useUiPrefs = create<State>()(
   persist(
@@ -54,6 +60,8 @@ export const useUiPrefs = create<State>()(
       undo: null,
       // تعديل يدوي بعد النمط: لا يعود «نمطًا» نظيفًا فنمسح علامته
       setDensity: (density) => set({ density }),
+      setChairMode: (chairMode) => set({ chairMode }),
+      setTypeColors: (typeColors) => set({ typeColors }),
       setTheme: (theme) => set({ theme }),
       setStartPage: (startPage) => set({ startPage, presetId: null }),
       setClinicTab: (clinicTab) => set({ clinicTab, presetId: null }),
@@ -87,12 +95,14 @@ export const useUiPrefs = create<State>()(
     {
       name: "dp.uiprefs.v1",
       storage,
-      partialize: (s) => ({ density: s.density, theme: s.theme, startPage: s.startPage, clinicTab: s.clinicTab, clinicCards: s.clinicCards, presetId: s.presetId, undo: s.undo }),
+      partialize: (s) => ({ density: s.density, chairMode: s.chairMode, typeColors: s.typeColors, theme: s.theme, startPage: s.startPage, clinicTab: s.clinicTab, clinicCards: s.clinicCards, presetId: s.presetId, undo: s.undo }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<State>;
         return {
           ...current,
           density: pickEnum(p.density, DENSITIES, "comfortable"),
+          chairMode: p.chairMode === true,
+          typeColors: p.typeColors === true,
           theme: normalizeTheme(p.theme),
           startPage: pickEnum(p.startPage, START_PAGES, "home"),
           clinicTab: pickEnum(p.clinicTab, CLINIC_TABS, "day"),
