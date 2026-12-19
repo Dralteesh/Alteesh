@@ -43,17 +43,41 @@ function Pill({ label, hex, on, onPress }: { label: string; hex: string; on: boo
   );
 }
 
-function Section({ type, children }: { type: PatientTypeKey; children: ReactNode }) {
+/**
+ * قسم النوع. إن مُرِّر `summary` صار قابلًا للطيّ ويُظهر سطرًا واحدًا وهو مطويّ؛ `defaultOpen` يحدد حالته الأولى
+ * (يُفتح تلقائيًا إن كان فيه ما يستدعي انتباه الطبيب). بلا `summary`: مفتوح دائمًا كما كان.
+ */
+function Section({ type, children, summary, defaultOpen = true }: { type: PatientTypeKey; children: ReactNode; summary?: string; defaultOpen?: boolean }) {
   const m = PATIENT_TYPES[type];
-  return (
-    <Card className="mt-3">
-      <View className="flex-row items-center gap-2 mb-2">
-        <Ionicons name={m.icon as never} size={18} color={m.hex} />
+  const [open, setOpen] = useState(defaultOpen);
+  const collapsible = summary !== undefined;
+  const shown = !collapsible || open;
+  const head = (
+    <View className="flex-row items-center gap-2">
+      <Ionicons name={m.icon as never} size={18} color={m.hex} />
+      <View className="flex-1">
         <Text w="bold" style={{ color: m.hex }}>
           {m.label}
         </Text>
+        {!shown && summary ? (
+          <Text className="text-xs text-muted mt-0.5" numberOfLines={1}>
+            {summary}
+          </Text>
+        ) : null}
       </View>
-      {children}
+      {collapsible ? <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={Clr.soft} /> : null}
+    </View>
+  );
+  return (
+    <Card className="mt-3">
+      {collapsible ? (
+        <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${m.label}، ${open ? "اضغط للطيّ" : "اضغط للفتح"}`}>
+          {head}
+        </Pressable>
+      ) : (
+        head
+      )}
+      {shown ? <View className="mt-2">{children}</View> : null}
     </Card>
   );
 }
@@ -210,6 +234,31 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
     );
   };
 
+  /** حالة طيّ كل نوع فعّال: يُطوى إن لم يكن فيه ما يستدعي الانتباه الآن، ويُفتح إن وُجد تنبيه أو إجراء مطلوب. المحتوى كله يبقى بلمسة */
+  const metaOf = (t: PatientTypeKey): { summary: string; open: boolean } => {
+    if (t === "ortho") {
+      const last = lastOrthoVisit(orthoCase, sessions, patientId);
+      return last ? { summary: `آخر زيارة ${fmtDateShort(last)} • القادمة ${fmtDateShort(orthoNextVisit(last).date)}`, open: true } : { summary: "لا زيارات تقويم مسجّلة بعد", open: !!orthoCase };
+    }
+    if (t === "crowns") {
+      const late = overdueLabOrders(myLabs, patientId, today).length;
+      const fit = myLabs.filter((o) => needsFittingBooking(o, appointments, today)).length;
+      if (late || fit) return { summary: late ? `${late} طلب مخبر متأخر` : "وصل عمل، احجز التركيب", open: true };
+      return { summary: myLabs.length ? `${myLabs.length} طلب مخبر، لا تأخير` : "لا طلبات مخبر بعد", open: false };
+    }
+    if (t === "implant") {
+      const n = upcoming.filter((a) => /زرع|implant/i.test(a.procedure)).length;
+      return n ? { summary: `${n} موعد متابعة قادم`, open: true } : { summary: "لا مواعيد متابعة بعد", open: false };
+    }
+    if (t === "pedo") {
+      const f = upcoming.find((a) => /فلورايد|سد|sealant/i.test(a.procedure));
+      return f ? { summary: `الفلورايد/السدّ: ${fmtDateShort(f.date)}`, open: true } : { summary: "تذكير الفلورايد كل 6 أشهر", open: false };
+    }
+    const e = endoProgress(sessions, patientId);
+    if (e.finalDone) return { summary: "✓ تم الحشو النهائي", open: false };
+    return { summary: e.count ? `${e.count} جلسة، قيد المتابعة` : "لا جلسات عصب بعد", open: e.count > 0 };
+  };
+
   const rest = ALL_TYPE_KEYS.filter((k) => !types.includes(k));
 
   return (
@@ -241,11 +290,14 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
         </Card>
       ) : null}
 
-      {types.map((k) => (
-        <Section key={k} type={k}>
-          {body(k)}
-        </Section>
-      ))}
+      {types.map((k) => {
+        const m = metaOf(k);
+        return (
+          <Section key={k} type={k} summary={m.summary} defaultOpen={m.open}>
+            {body(k)}
+          </Section>
+        );
+      })}
 
       {rest.length ? (
         <>

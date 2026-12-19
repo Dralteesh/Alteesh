@@ -14,6 +14,7 @@ const WEB_REPLACE = {
   "react-native-webview": WEB_STUB,
   "expo-background-task": WEB_STUB,
   "expo-task-manager": WEB_STUB,
+  "expo-updates": WEB_STUB,
   "expo-intent-launcher": WEB_STUB,
   "expo-navigation-bar": WEB_STUB,
   "expo-local-authentication": WEB_STUB,

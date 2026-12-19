@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { SectionHeader } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
 import { nativeCryptoStatus, nativePbkdf2Available, nativePbkdf2Hex } from "@/lib/nativeCrypto";
+import { otaCheckAndFetch, otaInfo, otaReload, type OtaResult } from "@/lib/otaCheck";
 import { clearPerf, perfRecord, usePerfEntries } from "@/lib/perf";
 import { useClinic } from "@/store/useClinic";
 
@@ -29,6 +30,14 @@ export function PerfCard() {
   const entries = usePerfEntries();
   const patients = useClinic((s) => s.patients.length);
   const [busy, setBusy] = useState(false);
+  const [otaBusy, setOtaBusy] = useState(false);
+  const [ota, setOta] = useState<OtaResult | null>(null);
+  const info = otaInfo();
+  const checkOta = async () => {
+    setOtaBusy(true);
+    setOta(await otaCheckAndFetch());
+    setOtaBusy(false);
+  };
   const runBench = () => {
     setBusy(true);
     // تأخير بسيط ليظهر «جارٍ القياس» قبل أن يشغل الحساب الواجهة
@@ -69,6 +78,24 @@ export function PerfCard() {
         )}
         <View className="h-2" />
         <Button label={busy ? "جارٍ القياس… (قد تتجمّد الشاشة لحظات)" : "قياس سرعة تشفير النسخة"} variant="soft" onPress={runBench} disabled={busy} />
+        <View className="h-2" />
+        <Text className="text-xs text-muted mb-1 leading-5">
+          {info
+            ? `التحديثات: ${info.enabled ? "مفعّلة" : "معطّلة"} • النسخة الأصلية ${info.runtime} • ${info.embedded ? "تعمل نسخة JS المدمجة في الـAPK" : `تعمل نسخة JS محدَّثة ${info.updateId} (${info.createdAt})`} • قناة ${info.channel}`
+            : "التحديثات: غير متاحة هنا."}
+        </Text>
+        <Button label={otaBusy ? "جارٍ الفحص…" : "التحقق من تحديثات OTA"} variant="soft" icon="cloud-download" onPress={() => void checkOta()} disabled={otaBusy} />
+        {ota ? (
+          <Text className="text-xs mt-2 leading-5" style={{ color: ota.kind === "error" ? "#DC2626" : undefined }}>
+            {ota.text}
+          </Text>
+        ) : null}
+        {ota?.kind === "downloaded" ? (
+          <>
+            <View className="h-2" />
+            <Button label="إعادة التشغيل لتطبيق التحديث" variant="soft" icon="refresh" onPress={() => void otaReload()} />
+          </>
+        ) : null}
         <View className="h-2" />
         <Button label="مسح القياسات" variant="soft" onPress={clearPerf} />
       </Card>
