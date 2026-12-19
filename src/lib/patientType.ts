@@ -40,21 +40,48 @@ export function effectiveDentition(p: Pick<Patient, "birthYear" | "dentition">, 
 // ---------------------------------------------------------------- كشف النوع تلقائيًا
 
 const RX: Record<Exclude<PatientTypeKey, "pedo">, RegExp> = {
-  ortho: /تقويم|براكيت|اسلاك|أسلاك|ortho/i,
-  crowns: /تاج|تيجان|جسر|تلبيس|تلبيسة|كراون|قشرة|فينير|crown|bridge/i,
-  implant: /زرع|زرعة|غرسة|implant/i,
-  endo: /عصب|لبية|لبيّة|قناة|قنوات|rct|endo/i,
+  ortho: /تقويم|براكيت|برا?كت|سلك|اسلاك|أسلاك|مقوّم|aligner|الاينر|ortho|bracket/i,
+  crowns: /تاج|تيجان|جسر|تلبيس|تلبيسة|تلبيسه|كراون|قشرة|فينير|زيركون|بورسلان|ايماكس|crown|bridge|zircon|porcelain|veneer|emax/i,
+  implant: /زرع|زرعة|زرعات|غرس|implant/i,
+  endo: /عصب|لبية|لبيّة|لبيه|قناة|قنوات|علاج جذ|معالجة جذ|حشو جذ|حشوة جذ|جذري|بتر\s*(ال)?لب|استئصال\s*(ال)?لب|سحب|rct|endo|pulp/i,
 };
+
+/** كلمات إضافية من كتالوج إجراءات العيادة (يعدّله المستخدم) تُضاف لكل نوع؛ يملؤها setTypeKeywords */
+const EXTRA: Partial<Record<keyof typeof RX, RegExp>> = {};
+const ICON_TYPE: Record<string, keyof typeof RX> = { ortho: "ortho", crown: "crowns", implant: "implant", rct: "endo" };
+/** كلمات عامة تُستثنى حتى لا يتفعّل نوع بإجراء لا علاقة له (طقم = أطقم متحركة، تركيب = أي تركيب) */
+const GENERIC = new Set(["طقم", "تركيب", "مراجعة", "متابعة", "كشف"]);
+const esc = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** يربط أنواع المريض بكتالوج الإجراءات: إجراء أيقونته (تقويم/تاج/زرع/عصب) تُحسب اسمه وكلماته من ذلك النوع */
+export function setTypeKeywords(procs: Array<{ name: string; keywords: string[]; icon?: { kind?: string; key?: string } }> | undefined): void {
+  const words: Partial<Record<keyof typeof RX, string[]>> = {};
+  for (const p of procs ?? []) {
+    const k = p.icon?.kind === "asset" && p.icon.key ? ICON_TYPE[p.icon.key] : undefined;
+    if (!k) continue;
+    for (const w of [p.name, ...p.keywords]) {
+      const t = (w ?? "").trim();
+      if (t.length >= 3 && !GENERIC.has(t)) (words[k] ??= []).push(esc(t));
+    }
+  }
+  for (const k of Object.keys(RX) as (keyof typeof RX)[]) {
+    const w = words[k];
+    if (w?.length) EXTRA[k] = new RegExp(w.join("|"), "i");
+    else delete EXTRA[k];
+  }
+}
+
+const matches = (k: keyof typeof RX, t: string | undefined): boolean => !!t && (RX[k].test(t) || !!EXTRA[k]?.test(t));
 
 /** هل اسم الإجراء معالجة لبية/عصب؟ */
 export function isEndoProcedure(name: string | undefined): boolean {
-  return !!name && RX.endo.test(name);
+  return matches("endo", name);
 }
 
 /** أنواع المريض التي يوحي بها اسم إجراء واحد (الأطفال لا تُستنتج من الاسم: تحتاج العمر) */
 export function procedureTypes(name: string | undefined): PatientTypeKey[] {
   if (!name) return [];
-  return (["ortho", "crowns", "implant", "endo"] as const).filter((k) => RX[k].test(name));
+  return (["ortho", "crowns", "implant", "endo"] as const).filter((k) => matches(k, name));
 }
 
 export type DetectInput = {
@@ -76,17 +103,15 @@ export function detectTypes(i: DetectInput): PatientTypeKey[] {
   for (const s of i.sessions) if (s.patientId === pid) texts.push(s.procedure);
   for (const a of i.appointments) if (a.patientId === pid && a.status !== "cancelled") texts.push(a.procedure);
   for (const l of i.labOrders) if (l.patientId === pid) texts.push(l.work);
-  const hit = (k: keyof typeof RX) => texts.some((t) => RX[k].test(t));
+  const hit = (k: keyof typeof RX) => texts.some((t) => matches(k, t));
   const teeth = Object.values(p.teeth ?? {});
 
   const out: PatientTypeKey[] = [];
   if (i.orthoCases.some((o) => o.patientId === pid) || hit("ortho")) out.push("ortho");
   if (i.labOrders.some((l) => l.patientId === pid) || hit("crowns") || teeth.includes("crown")) out.push("crowns");
   if (hit("implant") || teeth.includes("implant")) out.push("implant");
-  // العصب: وجود بند/جلسة عصب ما دام ليس كل بنود الخطة منجزة (أو لا خطة)
-  const endoOpen = i.plans.some((pl) => pl.patientId === pid && pl.items.some((it) => !it.done && RX.endo.test(it.procedure)));
-  const endoSessions = i.sessions.some((s) => s.patientId === pid && RX.endo.test(s.procedure));
-  if (endoOpen || (endoSessions && !i.plans.some((pl) => pl.patientId === pid && pl.items.length && pl.items.every((it) => it.done)))) out.push("endo");
+  // العصب: أي أثر لمعالجة لبية (بند خطة منجز أو لا، جلسة، موعد، أو سنّ معلَّم «عصب») يفتح القسم؛ حالته (✓ تم الحشو النهائي) تُطوى في ملخّصه
+  if (hit("endo") || teeth.includes("rct")) out.push("endo");
   if (p.birthYear && (i.nowYear ?? new Date().getFullYear()) - p.birthYear < 13) out.push("pedo");
   return out;
 }
@@ -126,7 +151,7 @@ export function orthoNextVisit(lastVisitISO: string, weeks = 5): { date: string;
 export function lastOrthoVisit(oc: OrthoCase | undefined, sessions: ClinicSession[], patientId: string): string | undefined {
   const dates = [
     ...(oc?.visits.map((v) => v.date) ?? []),
-    ...sessions.filter((s) => s.patientId === patientId && RX.ortho.test(s.procedure)).map((s) => s.date),
+    ...sessions.filter((s) => s.patientId === patientId && matches("ortho", s.procedure)).map((s) => s.date),
   ].sort();
   return dates[dates.length - 1];
 }
@@ -169,7 +194,7 @@ export function implantFollowUps(surgeryISO: string): { date: string; procedure:
 export function lastImplantSurgery(sessions: ClinicSession[], patientId: string): string | undefined {
   const d = sessions
     // الجراحة فقط: مراحل ما بعدها (طبعة/اندماج/تركيب/متابعة) لا تُعدّ تاريخ جراحة جديدًا
-    .filter((s) => s.patientId === patientId && RX.implant.test(s.procedure) && !IMPLANT_NON_SURGERY.test(s.procedure))
+    .filter((s) => s.patientId === patientId && matches("implant", s.procedure) && !IMPLANT_NON_SURGERY.test(s.procedure))
     .map((s) => s.date)
     .sort();
   return d[d.length - 1];
@@ -196,7 +221,7 @@ export function pedoReminderDate(sessions: ClinicSession[], patientId: string, t
 
 /** جلسات العصب المسجلة وهل وصل الحشو النهائي (جلسة تحوي «حشو نهائي/حشوة نهائية») */
 export function endoProgress(sessions: ClinicSession[], patientId: string): { count: number; finalDone: boolean } {
-  const s = sessions.filter((x) => x.patientId === patientId && RX.endo.test(x.procedure));
+  const s = sessions.filter((x) => x.patientId === patientId && matches("endo", x.procedure));
   const finalDone = sessions.some((x) => x.patientId === patientId && /حشو(ة)? نهائي|final/i.test(`${x.procedure} ${x.notes ?? ""}`));
   return { count: s.length, finalDone };
 }
@@ -211,7 +236,7 @@ export const ENDO_STEPS: { key: string; label: string; session: string; rx: RegE
 
 /** تقدّم العصب بالخطوات: الخطوة المنجزة تعني أن ما قبلها أُنجز ضمنًا. `next` أول خطوة لم تُنجز، وnull عند الاكتمال */
 export function endoSteps(sessions: ClinicSession[], patientId: string): { steps: { key: string; label: string; session: string; done: boolean }[]; doneCount: number; next: { key: string; label: string; session: string } | null } {
-  const mine = sessions.filter((x) => x.patientId === patientId && RX.endo.test(x.procedure));
+  const mine = sessions.filter((x) => x.patientId === patientId && matches("endo", x.procedure));
   const hit = ENDO_STEPS.map((st) => mine.some((x) => st.rx.test(`${x.procedure} ${x.notes ?? ""}`)));
   const last = hit.lastIndexOf(true);
   const steps = ENDO_STEPS.map((st, i) => ({ key: st.key, label: st.label, session: st.session, done: i <= last }));
@@ -235,12 +260,12 @@ export function endoStalled(
   today: string,
   days = ENDO_STALL_DAYS,
 ): { days: number; last: string; step: string | null } | null {
-  const mine = sessions.filter((x) => x.patientId === patientId && RX.endo.test(x.procedure));
+  const mine = sessions.filter((x) => x.patientId === patientId && matches("endo", x.procedure));
   if (!mine.length || endoProgress(sessions, patientId).finalDone) return null;
   const last = mine.map((x) => x.date).sort().pop()!;
   const gap = dayGap(last, today);
   if (gap < days) return null;
-  const booked = appointments.some((a) => a.patientId === patientId && a.status === "scheduled" && a.date >= today && (RX.endo.test(a.procedure) || !!a.extra?.endo));
+  const booked = appointments.some((a) => a.patientId === patientId && a.status === "scheduled" && a.date >= today && (matches("endo", a.procedure) || !!a.extra?.endo));
   if (booked) return null;
   const done = endoSteps(sessions, patientId).steps.filter((x) => x.done);
   return { days: gap, last, step: done.length ? done[done.length - 1].label : null };
@@ -263,7 +288,7 @@ export function crownSuggestion(i: {
 }): { date: string; tooth?: string } | null {
   const { patientId: pid, today } = i;
   const fin = i.sessions
-    .filter((x) => x.patientId === pid && RX.endo.test(x.procedure) && /حشو(ة)? نهائي|final/i.test(`${x.procedure} ${x.notes ?? ""}`))
+    .filter((x) => x.patientId === pid && matches("endo", x.procedure) && /حشو(ة)? نهائي|final/i.test(`${x.procedure} ${x.notes ?? ""}`))
     .sort((a, b) => (a.date < b.date ? -1 : 1))
     .pop();
   if (!fin) return null;
@@ -271,9 +296,9 @@ export function crownSuggestion(i: {
   if (age < 0 || age > (i.withinDays ?? 90)) return null;
   const sameTooth = (t?: string) => !fin.tooth || !t || t === fin.tooth;
   if (i.labOrders.some((l) => l.patientId === pid && l.sentOn >= fin.date && sameTooth(l.tooth))) return null;
-  if (i.sessions.some((x) => x.patientId === pid && x.date > fin.date && RX.crowns.test(x.procedure) && sameTooth(x.tooth))) return null;
+  if (i.sessions.some((x) => x.patientId === pid && x.date > fin.date && matches("crowns", x.procedure) && sameTooth(x.tooth))) return null;
   const booked = i.appointments.some(
-    (a) => a.patientId === pid && a.status === "scheduled" && a.date >= today && (RX.crowns.test(a.procedure) || !!a.extra?.crowns) && (!fin.tooth || !a.teeth?.length || a.teeth.includes(fin.tooth)),
+    (a) => a.patientId === pid && a.status === "scheduled" && a.date >= today && (matches("crowns", a.procedure) || !!a.extra?.crowns) && (!fin.tooth || !a.teeth?.length || a.teeth.includes(fin.tooth)),
   );
   if (booked) return null;
   return { date: fin.date, ...(fin.tooth ? { tooth: fin.tooth } : null) };
@@ -324,7 +349,7 @@ export function planAutoAppointments(i: {
   if (types.includes("ortho")) {
     const last = lastOrthoVisit(i.orthoCase, mine, p.id);
     const tag = last ? orthoTag(last) : "";
-    const hasFuture = upcoming.some((a) => RX.ortho.test(a.procedure));
+    const hasFuture = upcoming.some((a) => matches("ortho", a.procedure));
     if (last && !done.has(tag) && !hasFuture) {
       const suggested = orthoNextVisit(last).date;
       out.push({ tag, date: suggested < today ? addDays(today, 7) : suggested, procedure: "تقويم - مراجعة", durationMin: 20, notes: `${AUTO_NOTE} ${tag}` });

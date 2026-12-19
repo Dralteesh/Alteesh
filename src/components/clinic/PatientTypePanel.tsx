@@ -748,7 +748,7 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
 
       <Pressable onPress={() => setEditing((v) => !v)} hitSlop={8} className="flex-row items-center gap-1 self-start px-1 py-2 mt-1">
         <Ionicons name={editing ? "checkmark" : "options-outline"} size={14} color={Clr.mute} />
-        <Text className="text-xs text-muted">{editing ? "تم" : types.length ? "تعديل الأقسام" : "لا أقسام خاصة بعد • إضافة قسم"}</Text>
+        <Text className="text-xs text-muted">{editing ? "تم" : "تعديل الأقسام"}</Text>
       </Pressable>
     </View>
   );
