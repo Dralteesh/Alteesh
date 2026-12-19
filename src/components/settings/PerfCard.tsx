@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { SectionHeader } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
+import { nativeCryptoStatus } from "@/lib/nativeCrypto";
 import { clearPerf, perfRecord, usePerfEntries } from "@/lib/perf";
 import { useClinic } from "@/store/useClinic";
 
@@ -39,6 +40,7 @@ export function PerfCard() {
         <Text className="text-xs text-muted mb-2 leading-5">
           عدد المرضى الآن: {patients}. افتح الرئيسية وتبويب العيادة وقائمة المرضى واكتب في البحث ثم ارجع هنا. الأزمنة بالميلي ثانية (الأحدث أولًا).
         </Text>
+        <Text className="text-xs text-muted mb-2">التشفير: {nativeCryptoStatus()}</Text>
         {entries.length ? (
           entries.map((e) => (
             <View key={e.id} className="flex-row justify-between py-1">

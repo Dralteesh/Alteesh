@@ -1,5 +1,6 @@
 import CryptoJS from "crypto-js";
 import { xchacha20poly1305 } from "@noble/ciphers/chacha.js";
+import { xchachaToChacha } from "@/lib/hchacha";
 
 /**
  * تسريع native اختياري عبر react-native-quick-crypto لـ PBKDF2 وXChaCha20-Poly1305.
@@ -9,7 +10,9 @@ import { xchacha20poly1305 } from "@noble/ciphers/chacha.js";
 type Q = any;
 let q: Q | null | undefined; // undefined: لم تُفحص بعد، null: معطّلة
 let pbkdfOk = false;
-let aeadOk = false;
+/** "x": xchacha20-poly1305 الأصلي (يلزمه libsodium مفعَّلًا) • "c": chacha20-poly1305 الأصلي (OpenSSL) بمفتاح HChaCha20 الفرعي، والناتج مطابق بايتًا ببايت • null: JS */
+let aeadMode: "x" | "c" | null = null;
+let loadErr = "";
 
 const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 const fromHex = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (x) => parseInt(x, 16));
@@ -24,9 +27,13 @@ function rawPbkdf2(q: Q, password: string, saltHex: string, iter: number): strin
   return toHex(new Uint8Array(out));
 }
 
-function rawAead(q: Q, enc: boolean, key: Uint8Array, nonce: Uint8Array, aad: Uint8Array, data: Uint8Array): Uint8Array {
+function rawAead(q: Q, mode: "x" | "c", enc: boolean, key0: Uint8Array, nonce0: Uint8Array, aad: Uint8Array, data: Uint8Array): Uint8Array {
+  let key = key0;
+  let nonce = nonce0;
+  if (mode === "c") ({ key, nonce } = xchachaToChacha(key0, nonce0));
+  const alg = mode === "c" ? "chacha20-poly1305" : "xchacha20-poly1305";
   if (enc) {
-    const c = q.createCipheriv("xchacha20-poly1305", buf(q, key), buf(q, nonce), { authTagLength: 16 });
+    const c = q.createCipheriv(alg, buf(q, key), buf(q, nonce), { authTagLength: 16 });
     c.setAAD(buf(q, aad));
     const a = new Uint8Array(c.update(buf(q, data)));
     const b = new Uint8Array(c.final());
@@ -39,7 +46,7 @@ function rawAead(q: Q, enc: boolean, key: Uint8Array, nonce: Uint8Array, aad: Ui
   }
   const ct = data.subarray(0, data.length - 16);
   const tag = data.subarray(data.length - 16);
-  const d = q.createDecipheriv("xchacha20-poly1305", buf(q, key), buf(q, nonce), { authTagLength: 16 });
+  const d = q.createDecipheriv(alg, buf(q, key), buf(q, nonce), { authTagLength: 16 });
   d.setAAD(buf(q, aad));
   d.setAuthTag(buf(q, tag));
   const a = new Uint8Array(d.update(buf(q, ct)));
@@ -69,17 +76,35 @@ function load(): Q | null {
       const aad = new Uint8Array([0x65, 0x6e, 0x63, 0x32]);
       const pt = new Uint8Array(1000).map((_, i) => (i * 7) & 255);
       const ref = xchacha20poly1305(key, nonce, aad).encrypt(pt);
-      const mine = rawAead(lib, true, key, nonce, aad, pt);
-      const back = rawAead(lib, false, key, nonce, aad, ref);
-      aeadOk = toHex(mine) === toHex(ref) && toHex(back) === toHex(pt);
+      // نجرّب الأصلي المباشر أولًا ثم المكافئ عبر chacha20-poly1305؛ أيهما طابق مرجع noble ذهابًا وإيابًا يُعتمد
+      for (const mode of ["x", "c"] as const) {
+        try {
+          const mine = rawAead(lib, mode, true, key, nonce, aad, pt);
+          const back = rawAead(lib, mode, false, key, nonce, aad, ref);
+          if (toHex(mine) === toHex(ref) && toHex(back) === toHex(pt)) {
+            aeadMode = mode;
+            break;
+          }
+        } catch (e) {
+          loadErr = `${mode}: ${(e as Error)?.message ?? e}`.slice(0, 80);
+        }
+      }
     } catch {
-      aeadOk = false;
+      aeadMode = null;
     }
-    q = pbkdfOk || aeadOk ? lib : null;
-  } catch {
+    q = pbkdfOk || aeadMode ? lib : null;
+  } catch (e) {
     q = null;
+    loadErr = `load: ${(e as Error)?.message ?? e}`.slice(0, 80);
   }
   return q;
+}
+
+/** حالة المحرك الأصلي للتشخيص فقط (تظهر في «قياس الأداء») */
+export function nativeCryptoStatus(): string {
+  const l = load();
+  if (!l) return `غير مفعّل${loadErr ? ` (${loadErr})` : ""}`;
+  return `PBKDF2 ${pbkdfOk ? "أصلي" : "JS"} • AEAD ${aeadMode === "x" ? "أصلي XChaCha" : aeadMode === "c" ? "أصلي ChaCha+HChaCha" : "JS"}${loadErr ? ` (${loadErr})` : ""}`;
 }
 
 /** PBKDF2-SHA256 → 32 بايت كـ hex، أو null إن لم يتوفر native سليم */
@@ -98,9 +123,9 @@ export const nativePbkdf2Available = () => !!load() && pbkdfOk;
 /** XChaCha20-Poly1305 native؛ null إن لم يتوفر أو فشل (يرجع المستدعي إلى noble ليقرر) */
 export function nativeAead(enc: boolean, key: Uint8Array, nonce: Uint8Array, aad: Uint8Array, data: Uint8Array): Uint8Array | null {
   const l = load();
-  if (!l || !aeadOk) return null;
+  if (!l || !aeadMode) return null;
   try {
-    return rawAead(l, enc, key, nonce, aad, data);
+    return rawAead(l, aeadMode, enc, key, nonce, aad, data);
   } catch {
     return null;
   }
