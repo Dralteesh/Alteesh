@@ -11,6 +11,7 @@ import { todayISO } from "@/lib/dates";
 import { initial } from "@/lib/format";
 import { absentLabel, type NeedRow } from "@/lib/needs";
 import { whatsappLink } from "@/lib/phone";
+import { waPhone, waName } from "@/lib/guardian";
 import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
 
@@ -34,11 +35,11 @@ export function bookParams(r: NeedRow): Record<string, string> {
 
 /** رسالة واتساب «نودّ ترتيب موعدك»؛ وللمُدخل يدويًا تُعلَّم «تمت مراسلته». مشتركة بين القائمة والجدول */
 export function needsWhatsapp(r: NeedRow, clinicName: string | undefined, setWaitStatus: (id: string, s: "notified") => void): void {
-  if (!r.patient.phone) return;
+  if (!waPhone(r.patient)) return;
   if (r.waitId) setWaitStatus(r.waitId, "notified");
   const what = `${r.procedure}${r.teeth.length ? ` (سن ${r.teeth.join("،")})` : ""}`;
   Linking.openURL(
-    whatsappLink(r.patient.phone, `السلام عليكم ${r.patient.name}، نودّ ترتيب موعدك القادم: ${what}. متى يناسبك؟${clinicName ? ` — ${clinicName}` : ""}`),
+    whatsappLink(waPhone(r.patient)!, `السلام عليكم ${waName(r.patient)}، نودّ ترتيب موعدك القادم: ${what}. متى يناسبك؟${clinicName ? ` — ${clinicName}` : ""}`),
   );
 }
 
@@ -94,7 +95,7 @@ export function NeedsList({ rows, compact }: { rows: NeedRow[]; compact?: boolea
             {compact ? null : (
               <View className="flex-row flex-wrap gap-2 mt-3">
                 <Chip label="احجز" icon="calendar" color={green} selected onPress={() => router.push({ pathname: "/clinic/appointment-form", params: bookParams(r) })} />
-                {r.patient.phone ? <Chip label="واتساب" icon="logo-whatsapp" color={Clr.good} onPress={() => whatsapp(r)} /> : null}
+                {waPhone(r.patient) ? <Chip label="واتساب" icon="logo-whatsapp" color={Clr.good} onPress={() => whatsapp(r)} /> : null}
                 {r.waitId ? <Chip label="إسقاط" icon="close" onPress={() => setWaitStatus(r.waitId!, "dropped")} /> : null}
               </View>
             )}

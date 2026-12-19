@@ -5,6 +5,7 @@ import { TagPills } from "@/components/clinic/TagPills";
 import type { PatientList, PFilter } from "@/components/clinic/hub/usePatientList";
 import { BS, toneAt } from "@/design/bento";
 import { telLink, whatsappLink } from "@/lib/phone";
+import { waPhone } from "@/lib/guardian";
 import { fmtMoneyP } from "@/lib/privacy";
 
 const FILTERS: { value: PFilter; label: string }[] = [
@@ -55,10 +56,10 @@ export function PatientsTabBento({ list, balanceById, rwPat, currency }: Props) 
                   <BSub tone={tone} numberOfLines={1}>{bal > 0 ? `عليه ${fmtMoneyP(bal, currency)}` : "لا متبقٍ"}</BSub>
                   {p.medicalAlerts ? <BPill label="تنبيه طبي" tone="bad" /> : null}
                   {p.tags?.length ? <TagPills tags={p.tags} /> : null}
-                  {p.phone ? (
+                  {waPhone(p) ? (
                     <BActions>
-                      <BBtn label="واتساب" variant="good" onPress={() => Linking.openURL(whatsappLink(p.phone!, ""))} />
-                      <BBtn icon="call-outline" variant="soft" flex={false} accessibilityLabel="اتصال" onPress={() => Linking.openURL(telLink(p.phone!))} />
+                      <BBtn label="واتساب" variant="good" onPress={() => Linking.openURL(whatsappLink(waPhone(p)!, ""))} />
+                      <BBtn icon="call-outline" variant="soft" flex={false} accessibilityLabel="اتصال" onPress={() => Linking.openURL(telLink(waPhone(p)!))} />
                     </BActions>
                   ) : (
                     <BSub tone={tone} size={12}>بدون هاتف</BSub>

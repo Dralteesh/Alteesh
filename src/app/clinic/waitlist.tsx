@@ -24,6 +24,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { fmtDateShort, fmtTime } from "@/lib/dates";
 import { initial } from "@/lib/format";
 import { whatsappLink } from "@/lib/phone";
+import { waPhone, waName } from "@/lib/guardian";
 import { PART_LABEL } from "@/lib/waitlist";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
@@ -202,7 +203,7 @@ function WaitlistClassic() {
                           router.push({ pathname: "/clinic/appointment-form", params });
                         }}
                       />
-                      {p?.phone ? (
+                      {waPhone(p) ? (
                         <Chip
                           label="واتساب"
                           icon="logo-whatsapp"
@@ -210,7 +211,7 @@ function WaitlistClassic() {
                           onPress={() => {
                             setWaitStatus(w.id, "notified");
                             Linking.openURL(
-                              whatsappLink(p.phone!, waText("waitlist", { name: p.name, clinic: clinicName })),
+                              whatsappLink(waPhone(p)!, waText("waitlist", { name: waName(p), clinic: clinicName })),
                             );
                           }}
                         />

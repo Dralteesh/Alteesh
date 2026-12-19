@@ -28,6 +28,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { addDays, fmtDateFull, fmtTime, todayISO } from "@/lib/dates";
 import { appointmentsOn, recallCandidates } from "@/lib/followups";
 import { whatsappLink } from "@/lib/phone";
+import { waPhone, waName } from "@/lib/guardian";
 import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 import { waText } from "@/lib/waText";
@@ -150,39 +151,39 @@ export default function FollowupsScreen() {
   const sendReminder = (id: string) => {
     const a = appointments.find((x) => x.id === id);
     const p = a && pat(a.patientId);
-    if (!a || !p?.phone) return;
+    if (!a || !waPhone(p)) return;
     const text = waText("reminder", { name: p.name, date: a.date, time: a.startTime, procedure: a.procedure, clinic: clinicName });
     updateAppointment(a.id, { remindedAt: Date.now() });
-    open(whatsappLink(p.phone, text));
+    open(whatsappLink(waPhone(p)!, text));
   };
 
   /** رابط للمريض: ينشئ الرابط على الخادم ثم يفتح واتساب برسالة فيها الرابط */
   const sendLink = async (id: string) => {
     const a = appointments.find((x) => x.id === id);
     const p = a && pat(a.patientId);
-    if (!a || !p?.phone) return;
+    if (!a || !waPhone(p)) return;
     const url = await createLink(a, p, clinicName, clinicPhone);
     if (!url) return toast("تعذّر إنشاء الرابط. يلزم إنترنت وحساب مسجَّل.", "warn");
     updateAppointment(a.id, { remindedAt: Date.now() });
-    open(whatsappLink(p.phone, linkMessage({ name: p.name, clinic: clinicName, date: a.date, time: a.startTime, url })));
+    open(whatsappLink(waPhone(p)!, linkMessage({ name: waName(p), clinic: clinicName, date: a.date, time: a.startTime, url })));
     loadLinks();
   };
 
   const sendRecall = (id: string) => {
     const p = pat(id);
-    if (!p?.phone) return;
+    if (!waPhone(p)) return;
     const text = waText("recall", { name: p.name, clinic: clinicName });
     updatePatient(p.id, { recalledAt: Date.now() });
-    open(whatsappLink(p.phone, text));
+    open(whatsappLink(waPhone(p)!, text));
   };
 
   const nextUnsent = () => {
-    const a = appts.find((x) => !x.remindedAt && pat(x.patientId)?.phone);
+    const a = appts.find((x) => !x.remindedAt && waPhone(pat(x.patientId)));
     if (!a) return toast("لا مواعيد أخرى تنتظر التذكير.", "warn");
     sendReminder(a.id);
   };
 
-  const pending = appts.filter((a) => !a.remindedAt && pat(a.patientId)?.phone).length;
+  const pending = appts.filter((a) => !a.remindedAt && waPhone(pat(a.patientId))).length;
 
   return (
     <Screen
@@ -227,7 +228,7 @@ export default function FollowupsScreen() {
                   canBook={canBook}
                   canRules={canRules}
                   onBook={(d) => router.push({ pathname: "/clinic/appointment-form", params: { patientId: d.patient.id, procedure: d.rule.label, date: d.due > todayISO() ? d.due : todayISO() } })}
-                  onWhatsapp={(d) => open(whatsappLink(d.patient.phone!, `السلام عليكم ${d.patient.name}، حان موعد ${d.rule.label}. يسعدنا ترتيب موعد يناسبك.${sign}`))}
+                  onWhatsapp={(d) => open(whatsappLink(waPhone(d.patient)!, `السلام عليكم ${waName(d.patient)}، حان موعد ${d.rule.label}. يسعدنا ترتيب موعد يناسبك.${sign}`))}
                   onSnooze={(d) => patchRule(d.patient, d.rule.id, { anchor: addDays(todayISO(), 7 - d.rule.everyDays) })}
                 />
               ) : (
@@ -239,7 +240,7 @@ export default function FollowupsScreen() {
                     <BPill tone={d.daysLeft < 0 ? "bad" : "info"} label={d.daysLeft < 0 ? `متأخر ${-d.daysLeft} يومًا` : d.daysLeft === 0 ? "مستحق اليوم" : `بعد ${d.daysLeft} أيام`} />
                     <BActions>
                       {canBook && !d.hasUpcoming ? <BBtn label="احجز" onPress={() => router.push({ pathname: "/clinic/appointment-form", params: { patientId: d.patient.id, procedure: d.rule.label, date: d.due > todayISO() ? d.due : todayISO() } })} /> : null}
-                      {d.patient.phone ? <BBtn label="واتساب" variant="good" onPress={() => open(whatsappLink(d.patient.phone!, `السلام عليكم ${d.patient.name}، حان موعد ${d.rule.label}. يسعدنا ترتيب موعد يناسبك.${sign}`))} /> : null}
+                      {waPhone(d.patient) ? <BBtn label="واتساب" variant="good" onPress={() => open(whatsappLink(waPhone(d.patient)!, `السلام عليكم ${waName(d.patient)}، حان موعد ${d.rule.label}. يسعدنا ترتيب موعد يناسبك.${sign}`))} /> : null}
                       {canRules ? <BBtn label="تأجيل أسبوع" variant="soft" onPress={() => patchRule(d.patient, d.rule.id, { anchor: addDays(todayISO(), 7 - d.rule.everyDays) })} /> : null}
                     </BActions>
                   </BTile>
@@ -272,12 +273,12 @@ export default function FollowupsScreen() {
                           onPress={() => router.push({ pathname: "/clinic/appointment-form", params: { patientId: d.patient.id, procedure: d.rule.label, date: d.due > todayISO() ? d.due : todayISO() } })}
                         />
                       ) : null}
-                      {d.patient.phone ? (
+                      {waPhone(d.patient) ? (
                         <Chip
                           label="واتساب"
                           icon="logo-whatsapp"
                           color={Clr.good}
-                          onPress={() => open(whatsappLink(d.patient.phone!, `السلام عليكم ${d.patient.name}، حان موعد ${d.rule.label}. يسعدنا ترتيب موعد يناسبك.${sign}`))}
+                          onPress={() => open(whatsappLink(waPhone(d.patient)!, `السلام عليكم ${waName(d.patient)}، حان موعد ${d.rule.label}. يسعدنا ترتيب موعد يناسبك.${sign}`))}
                         />
                       ) : null}
                       {canRules ? <Chip label="تأجيل أسبوع" icon="time-outline" onPress={() => patchRule(d.patient, d.rule.id, { anchor: addDays(todayISO(), 7 - d.rule.everyDays) })} /> : null}
@@ -406,7 +407,7 @@ export default function FollowupsScreen() {
                   <BTile key={a.id} tone={tone}>
                     <BTileHead tone={tone} icon="calendar-clock" label={`${fmtTime(a.startTime)} • ${a.procedure}`} />
                     <BBig tone={tone}>{p?.name ?? "—"}</BBig>
-                    {!p?.phone ? <BPill tone="bad" label="لا رقم هاتف" /> : null}
+                    {!waPhone(p) ? <BPill tone="bad" label="لا رقم هاتف" /> : null}
                     {st.kind !== "none" ? (
                       <BPill
                         tone={st.kind === "confirmed" ? "good" : st.kind === "change" ? "warn" : "gray"}
@@ -415,8 +416,8 @@ export default function FollowupsScreen() {
                     ) : null}
                     {a.remindedAt ? <BSub tone={tone} size={12}>✓ فُتحت المحادثة</BSub> : null}
                     <BActions>
-                      <BBtn label="واتساب" variant="good" disabled={!p?.phone} onPress={() => sendReminder(a.id)} />
-                      {canBook ? <BBtn label="رابط للمريض" variant="soft" disabled={!p?.phone} onPress={() => sendLink(a.id)} /> : null}
+                      <BBtn label="واتساب" variant="good" disabled={!waPhone(p)} onPress={() => sendReminder(a.id)} />
+                      {canBook ? <BBtn label="رابط للمريض" variant="soft" disabled={!waPhone(p)} onPress={() => sendLink(a.id)} /> : null}
                     </BActions>
                   </BTile>
                 );
@@ -429,7 +430,7 @@ export default function FollowupsScreen() {
                       <Text className="text-sm text-muted">
                         {fmtTime(a.startTime)} • {a.procedure}
                       </Text>
-                      {!p?.phone ? <Text className="text-xs text-red-600">لا رقم هاتف</Text> : null}
+                      {!waPhone(p) ? <Text className="text-xs text-red-600">لا رقم هاتف</Text> : null}
                       {(() => {
                         const st = linkStatus(links[a.id]);
                         if (st.kind === "none") return null;
@@ -458,22 +459,22 @@ export default function FollowupsScreen() {
                     ) : null}
                     {canBook ? (
                       <Pressable
-                        disabled={!p?.phone}
+                        disabled={!waPhone(p)}
                         onPress={() => sendLink(a.id)}
                         accessibilityLabel="إرسال رابط للمريض"
                         className="w-10 h-10 rounded-full items-center justify-center me-2"
-                        style={{ backgroundColor: p?.phone ? TYPE_META.private.soft : Clr.bgSoft }}
+                        style={{ backgroundColor: waPhone(p) ? TYPE_META.private.soft : Clr.bgSoft }}
                       >
-                        <Ionicons name="link" size={20} color={p?.phone ? green : Clr.faint} />
+                        <Ionicons name="link" size={20} color={waPhone(p) ? green : Clr.faint} />
                       </Pressable>
                     ) : null}
                     <Pressable
-                      disabled={!p?.phone}
+                      disabled={!waPhone(p)}
                       onPress={() => sendReminder(a.id)}
                       className="w-10 h-10 rounded-full items-center justify-center"
-                      style={{ backgroundColor: p?.phone ? TYPE_META.private.soft : Clr.bgSoft }}
+                      style={{ backgroundColor: waPhone(p) ? TYPE_META.private.soft : Clr.bgSoft }}
                     >
-                      <Ionicons name="logo-whatsapp" size={20} color={p?.phone ? green : Clr.faint} />
+                      <Ionicons name="logo-whatsapp" size={20} color={waPhone(p) ? green : Clr.faint} />
                     </Pressable>
                   </View>
                 </Card>

@@ -24,6 +24,7 @@ import { useChairNow } from "@/hooks/useChairNow";
 import { actWithUndo, setApptStatusWithUndo } from "@/lib/undoDelete";
 import { addDays, fmtTime, toISO, toMinutes } from "@/lib/dates";
 import { whatsappLink } from "@/lib/phone";
+import { waPhone, waName } from "@/lib/guardian";
 import { fmtMoney } from "@/lib/format";
 import { fmtMoneyP, useHideMoney } from "@/lib/privacy";
 import { itemNet } from "@/lib/planFinance";
@@ -221,7 +222,7 @@ export function TodayFlow() {
     const noShow = canAppt && open ? { label: "لم يحضر", icon: "close-circle-outline" as const, run: () => setStatus(a.id, "no_show") } : null;
     const postpone = canAppt && open ? { label: "تأجيل", icon: "time-outline" as const, run: () => postponeAppt(a) } : null;
     const payAct = canPay ? { label: "دفع", icon: "cash-outline" as const, run: () => openPay(a.id) } : null;
-    const call = p?.phone ? { label: "اتصال", icon: "call-outline" as const, run: () => Linking.openURL(`tel:${p.phone}`) } : null;
+    const call = waPhone(p) ? { label: "اتصال", icon: "call-outline" as const, run: () => Linking.openURL(`tel:${waPhone(p)}`) } : null;
     const file = p ? { label: "الملف", icon: "person-outline" as const, run: () => router.push({ pathname: "/clinic/patient/[id]", params: { id: p.id } }) } : null;
     const primary = arrive ?? begin ?? done ?? (owes && (a.status === "done" || (open && !canAppt)) ? payAct : null) ?? file;
     const rest = [arrive, begin, done, noShow, postpone, payAct, call, file].filter((x) => x !== null && x !== primary);
@@ -269,8 +270,8 @@ export function TodayFlow() {
                   : a.status === "arrived"
                     ? { label: "إنهاء", icon: "checkmark-done", color: STATUS_META.done.hex, onPress: () => finish(a.id) }
                     : undefined;
-            const callAct: SwipeAction | undefined = p?.phone
-              ? { label: "اتصال", icon: "call-outline", color: Clr.accent, onPress: () => Linking.openURL(`tel:${p.phone}`) }
+            const callAct: SwipeAction | undefined = waPhone(p)
+              ? { label: "اتصال", icon: "call-outline", color: Clr.accent, onPress: () => Linking.openURL(`tel:${waPhone(p)}`) }
               : undefined;
             const { primary, rest } = actionsFor(a);
             const prep = prepById.get(a.id);
@@ -399,8 +400,8 @@ export function TodayFlow() {
                 sub={`${fmtTime(a.startTime)} • ${a.procedure}${missingShort(prepById.get(a.id)?.missing ?? []) ? ` • ${missingShort(prepById.get(a.id)?.missing ?? [])}` : ""}`}
                 last={i === next.length - 1}
                 trailing={
-                  p?.phone ? (
-                    <BBtn label="واتساب" variant="good" flex={false} onPress={() => Linking.openURL(whatsappLink(p.phone!, waText("confirm", { name: p.name, date: a.date, time: a.startTime, clinic: clinicName })))} />
+                  waPhone(p) ? (
+                    <BBtn label="واتساب" variant="good" flex={false} onPress={() => Linking.openURL(whatsappLink(waPhone(p)!, waText("confirm", { name: waName(p), date: a.date, time: a.startTime, clinic: clinicName })))} />
                   ) : (
                     <BPill label="لا رقم" />
                   )
@@ -426,8 +427,8 @@ export function TodayFlow() {
                     <Text className="text-xs text-muted">{fmtTime(a.startTime)} • {a.procedure}</Text>
                     {missingShort(prepById.get(a.id)?.missing ?? []) ? <Text className="text-xs" style={{ color: Clr.warnInk }}>{missingShort(prepById.get(a.id)?.missing ?? [])}</Text> : null}
                   </View>
-                  {p?.phone ? (
-                    <Chip label="واتساب" icon="logo-whatsapp" color={Clr.good} onPress={() => Linking.openURL(whatsappLink(p.phone!, waText("confirm", { name: p.name, date: a.date, time: a.startTime, clinic: clinicName })))} />
+                  {waPhone(p) ? (
+                    <Chip label="واتساب" icon="logo-whatsapp" color={Clr.good} onPress={() => Linking.openURL(whatsappLink(waPhone(p)!, waText("confirm", { name: waName(p), date: a.date, time: a.startTime, clinic: clinicName })))} />
                   ) : (
                     <Text className="text-xs text-muted">لا رقم</Text>
                   )}

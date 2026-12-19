@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { whatsappLink } from "@/lib/phone";
+import { guardianLine, waPhone, waName } from "@/lib/guardian";
 import { Text } from "@/components/ui/Text";
 import { usePatientTypes } from "@/hooks/usePatientTypes";
 import { planSummary } from "@/lib/clinicLink";
@@ -53,19 +54,27 @@ export function PatientStatusHeader({ patientId }: { patientId: string }) {
 
   return (
     <Card className="mt-3">
+      {patient && guardianLine(patient) ? (
+        <View className="flex-row items-center gap-1.5 mb-2">
+          <Ionicons name="people-outline" size={14} color={Clr.mute} />
+          <Text className="text-xs text-muted flex-1" numberOfLines={1}>
+            {guardianLine(patient)}
+          </Text>
+        </View>
+      ) : null}
       <View className="flex-row gap-2">
         {cell("calendar-outline", "الموعد القادم", next ? `${fmtDateShort(next.date)} ${fmtTime(next.startTime)}` : "لا يوجد", next ? Clr.info : Clr.warn)}
         {cell("clipboard-outline", "المتبقي من الخطة", sum.open ? `${sum.open} بند • ${fmtMoney(sum.openCost, currency)}` : "لا بنود مفتوحة", Clr.teal)}
         {cell("wallet-outline", "الرصيد", bal.balance > 0 ? fmtMoney(bal.balance, currency) : "مسدَّد", bal.balance > 0 ? Clr.bad : Clr.good)}
       </View>
-      {bal.balance > 0 && patient?.phone ? (
+      {bal.balance > 0 && waPhone(patient) ? (
         <View className="flex-row mt-2">
           <Chip
             label="تذكير واتساب بالمتبقي"
             icon="logo-whatsapp"
             color={Clr.good}
             onPress={() =>
-              Linking.openURL(whatsappLink(patient.phone!, waText("balance", { name: patient.name, amount: fmtMoney(bal.balance, currency), clinic: clinicName })))
+              Linking.openURL(whatsappLink(waPhone(patient)!, waText("balance", { name: waName(patient), amount: fmtMoney(bal.balance, currency), clinic: clinicName })))
             }
           />
         </View>

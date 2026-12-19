@@ -17,6 +17,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { addDays, toISO } from "@/lib/dates";
 import { fmtMoney } from "@/lib/format";
 import { whatsappLink } from "@/lib/phone";
+import { waPhone, waName } from "@/lib/guardian";
 import { patientBalance, useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 import { waText } from "@/lib/waText";
@@ -106,11 +107,11 @@ function DailyCloseClassic() {
               <View className="flex-row items-center justify-between">
                 <Text w="semi" className="flex-1" numberOfLines={1}>{p?.name ?? "مريض"}</Text>
                 <Text w="bold" className="text-lg" style={{ color: Clr.bad, minWidth: 96, textAlign: "right" }}>{fmtMoney(o.bal, currency)}</Text>
-                {p?.phone ? (
+                {waPhone(p) ? (
                   <IconButton
                     icon="logo-whatsapp"
                     label="تذكير واتساب بالمتبقي"
-                    onPress={() => Linking.openURL(whatsappLink(p.phone!, waText("balance", { name: p.name, amount: fmtMoney(o.bal, currency), clinic: clinicName })))}
+                    onPress={() => Linking.openURL(whatsappLink(waPhone(p)!, waText("balance", { name: waName(p), amount: fmtMoney(o.bal, currency), clinic: clinicName })))}
                   />
                 ) : null}
               </View>

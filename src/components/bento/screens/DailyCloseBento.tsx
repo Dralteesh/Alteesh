@@ -8,6 +8,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { addDays, toISO } from "@/lib/dates";
 import { fmtMoney } from "@/lib/format";
 import { whatsappLink } from "@/lib/phone";
+import { waPhone, waName } from "@/lib/guardian";
 import { waText } from "@/lib/waText";
 import { patientBalance, useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
@@ -120,13 +121,13 @@ export function DailyCloseBento() {
                 value={fmtMoney(o.bal, currency)}
                 last={i === d.owing.length - 1}
                 trailing={
-                  p?.phone ? (
+                  waPhone(p) ? (
                     <BBtn
                       icon="logo-whatsapp"
                       variant="good"
                       flex={false}
                       accessibilityLabel="تذكير واتساب بالمتبقي"
-                      onPress={() => Linking.openURL(whatsappLink(p.phone!, waText("balance", { name: p.name, amount: fmtMoney(o.bal, currency), clinic: clinicName })))}
+                      onPress={() => Linking.openURL(whatsappLink(waPhone(p)!, waText("balance", { name: waName(p), amount: fmtMoney(o.bal, currency), clinic: clinicName })))}
                     />
                   ) : undefined
                 }

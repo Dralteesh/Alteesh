@@ -24,6 +24,7 @@ import { parseTags, tagColor } from "@/lib/tags";
 import type { AlertFlag } from "@/types";
 import { useClinic } from "@/store/useClinic";
 import { pickContact } from "@/lib/nativeExtras";
+import { RELATIONS, isChild } from "@/lib/guardian";
 import { useClinicBento } from "@/hooks/useBento";
 
 
@@ -48,6 +49,10 @@ function PatientFormScreen() {
   const [notes, setNotes] = useState(existing?.notes ?? "");
   const [tags, setTags] = useState(existing?.tags?.join("، ") ?? "");
   const [tried, setTried] = useState(false);
+  // مرافق الطفل (د2)
+  const [gName, setGName] = useState(existing?.guardianName ?? "");
+  const [gPhone, setGPhone] = useState(existing?.guardianPhone ?? "");
+  const [gRel, setGRel] = useState(existing?.guardianRelation ?? "");
 
   // مسودة مشفّرة للمريض الجديد: تُستعاد عند الفتح وتُحفظ أثناء الكتابة وتُمسح بعد الحفظ
   const draft = usePatientDraft((s) => s.draft);
@@ -75,6 +80,7 @@ function PatientFormScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name, phone, gender, birthYear, alerts, flags, notes, tags]);
   const insets = useSafeAreaInsets();
+  const childNow = isChild({ birthYear: Number(toWesternDigits(birthYear)) || undefined });
   const allPatients = useClinic((s) => s.patients);
   const known = [...new Set(allPatients.flatMap((p) => p.tags ?? []))].slice(0, 12);
 
@@ -97,6 +103,9 @@ function PatientFormScreen() {
       alertFlags: flags.length ? flags : undefined,
       notes: notes.trim() || undefined,
       tags: parseTags(tags).length ? parseTags(tags) : undefined,
+      guardianName: gName.trim() || undefined,
+      guardianPhone: gPhone.trim() || undefined,
+      guardianRelation: gRel.trim() || undefined,
     };
     if (existing) {
       updatePatient(existing.id, payload);
@@ -180,6 +189,20 @@ function PatientFormScreen() {
           </View>
         </FieldRow>
       </Card>
+
+      {childNow || gName.trim() || gPhone.trim() ? (
+        <Section title="مرافق الطفل (ولي الأمر)" badge={gName.trim() || gPhone.trim() ? "مسجّل" : "فارغ"} defaultOpen={childNow || !!gName.trim() || !!gPhone.trim()}>
+          <Field label="اسم ولي الأمر" value={gName} onChangeText={setGName} placeholder="مثال: أحمد" />
+          <FieldRow label="الصلة">
+            <View className="flex-row flex-wrap gap-2">
+              {RELATIONS.map((r) => (
+                <Chip key={r} label={r} selected={gRel === r} color={TYPE_META.private.hex} onPress={() => setGRel(gRel === r ? "" : r)} />
+              ))}
+            </View>
+          </FieldRow>
+          <Field label="هاتف ولي الأمر" value={gPhone} onChangeText={setGPhone} placeholder="09xxxxxxxx" keyboardType="phone-pad" hint="واتساب والاتصال يذهبان إليه ما دام المريض طفلًا (أقل من 13) أو بلا رقم خاص، والموافقة يوقّعها هو" />
+        </Section>
+      ) : null}
 
       <Section
         title="التنبيهات الطبية والوسوم والملاحظات"

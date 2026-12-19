@@ -8,6 +8,7 @@ import { Text } from "@/components/ui/Text";
 import { BRIDGE_COLOR, ODONTO_PAPER, TOOTH_MARKS, TOOTH_STATUS } from "@/constants/clinic";
 import { SHOW_TOOTH_NUMBERS } from "@/constants/toothShapes";
 import { type Dentition, defaultDentition, navOrder, toothName } from "@/lib/odontogram";
+import { dentitionByAge } from "@/lib/patientType";
 import { TM_CENTER_X, frameOf, placedShape, type PlacedShape } from "@/lib/toothmap";
 import type { ToothMark, ToothStatus } from "@/types";
 
@@ -17,7 +18,7 @@ type Props = {
   onSelect: (tooth: string) => void;
   /** دائمة | لبنية. إن لم تُمرَّر يُحسب الافتراضي من السجلات/العمر ويُدار داخليًا */
   dentition?: Dentition;
-  onDentitionChange?: (d: Dentition) => void;
+  onDentitionChange?: (d: Dentition | undefined) => void;
   /** سنة ميلاد المريض لتحديد الوضع الافتراضي */
   birthYear?: number;
   /** علامات الرسم على الأسنان */
@@ -40,6 +41,8 @@ const TOOTH_BOTTOM = "#E6DFCB";
 const SOFT = "rgba(30,58,79,0.08)";
 
 /** مخطط الأسنان (FDI): أسنان Toothmap الواقعية على بطاقة فاتحة، مع علامات وجسور. اضغط قرب سن لتحديده */
+const DENT_LABEL: Record<Dentition, string> = { permanent: "دائمة", mixed: "مختلطة", primary: "لبنية" };
+
 export function Odontogram({ teeth, selected, onSelect, dentition: dentProp, onDentitionChange, birthYear, marks, bridges, onBridgesChange, highlight }: Props) {
   const [boxW, setW] = useState(340);
   const { height: winH } = useWindowDimensions();
@@ -250,7 +253,24 @@ export function Odontogram({ teeth, selected, onSelect, dentition: dentProp, onD
           <Seg id="primary" label="لبنية" />
         </View>
       </View>
-      <Text style={{ color: MUTED, fontSize: 11, paddingHorizontal: 18, marginTop: 2 }}>يمين المريض على اليسار</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, marginTop: 2 }}>
+        <Text style={{ color: MUTED, fontSize: 11 }}>يمين المريض على اليسار</Text>
+        {onDentitionChange && birthYear && dentProp && dentProp !== dentitionByAge(birthYear) ? (
+          <Pressable
+            onPress={() => {
+              setOwn(null);
+              setDraft([]);
+              onDentitionChange(undefined);
+            }}
+            hitSlop={8}
+            accessibilityLabel="عودة إلى المخطط التلقائي حسب العمر"
+          >
+            <Text w="semi" style={{ color: INK, fontSize: 11 }}>
+              ↺ تلقائي حسب العمر ({DENT_LABEL[dentitionByAge(birthYear)]})
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
 
       <View style={{ direction: "ltr", marginTop: 6 }}>
         <Pressable

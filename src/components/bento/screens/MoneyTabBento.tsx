@@ -10,6 +10,7 @@ import { BS } from "@/design/bento";
 import { usePlanDebts } from "@/hooks/usePlanDebts";
 import { fmtDateShort, toISO } from "@/lib/dates";
 import { whatsappLink } from "@/lib/phone";
+import { waPhone, waName } from "@/lib/guardian";
 import { fmtMoneyP } from "@/lib/privacy";
 import { waText } from "@/lib/waText";
 import { useClinic } from "@/store/useClinic";
@@ -72,13 +73,13 @@ export function MoneyTabBento({ byId, balances, totalDebt, currency, onPay, onEd
               onPress={() => router.push({ pathname: "/clinic/patient/[id]", params: { id: p.id } })}
               trailing={
                 <View style={{ flexDirection: "row", gap: 6 }}>
-                  {p.phone ? (
+                  {waPhone(p) ? (
                     <BBtn
                       label="تذكير"
                       variant="good"
                       flex={false}
                       accessibilityLabel="تذكير واتساب بالمتبقي"
-                      onPress={() => Linking.openURL(whatsappLink(p.phone!, waText("balance", { name: p.name, amount: money(balance) })))}
+                      onPress={() => Linking.openURL(whatsappLink(waPhone(p)!, waText("balance", { name: waName(p), amount: money(balance) })))}
                     />
                   ) : null}
                   <BBtn label="دفعة" flex={false} accessibilityLabel="تسجيل دفعة" onPress={() => onPay(p.id)} />

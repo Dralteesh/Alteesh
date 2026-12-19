@@ -51,6 +51,7 @@ import { LabWarranty } from "@/components/clinic/LabWarranty";
 import { useLabAdvance } from "@/hooks/useLabAdvance";
 import { LAB_FLOW, LAB_STEP_SHORT, labSpecText, labStep } from "@/lib/labFlow";
 import { EndoCanalsSheet } from "@/components/clinic/EndoCanalsSheet";
+import { EndoXrayGallery } from "@/components/clinic/EndoXrayGallery";
 import { measuredTeeth, toothCanalsLine } from "@/lib/endoCanals";
 import { coopHistory } from "@/lib/pedoCare";
 import { durationLine, orthoDuration, orthoQuickVisit, orthoState } from "@/lib/orthoCare";
@@ -74,6 +75,7 @@ import { SignaturePad } from "@/components/ui/SignaturePad";
 import { ImplantPlanBlock } from "@/components/clinic/ImplantPlanBlock";
 import { useSettings } from "@/store/useSettings";
 import { whatsappLink } from "@/lib/phone";
+import { consentSigner, waPhone, waName } from "@/lib/guardian";
 import { uid } from "@/lib/id";
 import { toast } from "@/store/useToast";
 
@@ -383,8 +385,8 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
             <Action label={os.wire ? `زيارة تفعيل (${os.wire})` : "زيارة تفعيل"} icon="flash-outline" onPress={() => bookOrtho(false)} />
             {os.progress?.next ? <Action label={`تبديل السلك إلى ${os.progress.next}`} icon="arrow-up-outline" onPress={() => bookOrtho(true)} /> : null}
             {can("clinic_dental_exams", true) ? <Action label="صور التقويم (خطوات موجّهة)" icon="camera-outline" onPress={() => { setOrthoSetUsed(true); setOrthoSetOpen(true); }} /> : null}
-            {patient.phone ? <Action label="تذكير المطاطات (واتساب)" icon="logo-whatsapp" onPress={() => Linking.openURL(whatsappLink(patient.phone!, waText("orthoElastics", { name: patient.name, elastics: os.elastics })))} /> : null}
-            {patient.phone ? <Action label="تذكير المحافظ (واتساب)" icon="logo-whatsapp" onPress={() => Linking.openURL(whatsappLink(patient.phone!, waText("orthoRetainer", { name: patient.name })))} /> : null}
+            {waPhone(patient) ? <Action label="تذكير المطاطات (واتساب)" icon="logo-whatsapp" onPress={() => Linking.openURL(whatsappLink(waPhone(patient)!, waText("orthoElastics", { name: waName(patient), elastics: os.elastics })))} /> : null}
+            {waPhone(patient) ? <Action label="تذكير المحافظ (واتساب)" icon="logo-whatsapp" onPress={() => Linking.openURL(whatsappLink(waPhone(patient)!, waText("orthoRetainer", { name: waName(patient) })))} /> : null}
             <Action label="إعدادات التقويم" icon="settings-outline" onPress={() => router.push({ pathname: "/clinic/ortho", params: { patientId } } as never)} />
             {next ? <Action label="حجز الزيارة" icon="calendar-outline" onPress={() => book("تقويم - مراجعة", next.date < today ? undefined : next.date)} /> : null}
           </View>
@@ -478,11 +480,11 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
                   </Text>
                 </View>
               ) : null}
-              {patient.phone ? (
+              {waPhone(patient) ? (
                 <Action
                   label="إرسال تعليمات ما بعد الجراحة (واتساب)"
                   icon="logo-whatsapp"
-                  onPress={() => Linking.openURL(whatsappLink(patient.phone!, implantAftercareText({ name: patient.name, clinic: clinicName, doctor: doctorName })))}
+                  onPress={() => Linking.openURL(whatsappLink(waPhone(patient)!, implantAftercareText({ name: waName(patient), clinic: clinicName, doctor: doctorName })))}
                 />
               ) : (
                 <Line>أضف رقم هاتف المريض ليُرسَل له نص تعليمات ما بعد الجراحة بواتساب.</Line>
@@ -631,6 +633,14 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
             ))}
           </View>
         ) : null}
+        <EndoXrayGallery
+          photos={allPhotos}
+          patientId={patientId}
+          onOpen={(pr) => {
+            setCompareUsed(true);
+            setPair(pr);
+          }}
+        />
         <View className="flex-row flex-wrap gap-2">
           <Action label={measured.length ? "تعديل قياسات الأقنية" : "قياسات الأقنية"} icon="resize-outline" onPress={() => setCanalsFor(lastTooth ?? measured[0] ?? "")} />
           <Action label="موعد جلسة" icon="calendar-outline" onPress={() => book("معالجة لبية")} />
@@ -722,7 +732,7 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
       {types.includes("implant") ? (
         <SignaturePad
           visible={!!signingId}
-          title={`توقيع ${patient.name}`}
+          title={`توقيع ${consentSigner(patient).isGuardian ? consentSigner(patient).label + " " + consentSigner(patient).name : patient.name}`}
           onCancel={() => setSigningId(null)}
           onSave={(sig) => {
             if (signingId) updateConsent(signingId, { signature: sig, signed: true, date: today });

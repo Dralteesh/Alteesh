@@ -19,6 +19,7 @@ import { Text } from "@/components/ui/Text";
 import { STATUS_META } from "@/constants/clinic";
 import { addDays, fmtDateFull, fmtDateShort, fmtTime, minutesToTime, toMinutes } from "@/lib/dates";
 import { whatsappLink } from "@/lib/phone";
+import { waPhone } from "@/lib/guardian";
 import { setApptStatusWithUndo } from "@/lib/undoDelete";
 import { useClinic } from "@/store/useClinic";
 import { type Appointment, type AppointmentStatus, type Patient } from "@/types";
@@ -78,9 +79,9 @@ function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs
   const bento = useClinicBento();
 
   const remind = (a: Appointment, p?: Patient) => {
-    if (!p?.phone) return;
+    if (!waPhone(p)) return;
     const text = waText("reminder", { name: p.name, date: a.date, time: a.startTime, procedure: a.procedure });
-    Linking.openURL(whatsappLink(p.phone, text));
+    Linking.openURL(whatsappLink(waPhone(p)!, text));
   };
 
   const postpone = (a: Appointment) => {
@@ -174,13 +175,13 @@ function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs
                 <BSub tone={tone}>{a.procedure}</BSub>
                 <BPill label={STATUS_META[a.status].label} tone={PILL[a.status]} />
                 {p ? <MedicalAlertBar patient={p} compact /> : null}
-                {rwAppt || p?.phone ? (
+                {rwAppt || waPhone(p) ? (
                   <BActions style={{ flexWrap: "wrap" }}>
                     {rwAppt
                       ? actions.map((x) => <BChip key={x.status} label={x.label} selected={a.status === x.status} onPress={() => toggle(a, x.status)} />)
                       : null}
                     {rwAppt ? <BBtn label="تأجيل" icon="time-outline" variant="soft" flex={false} onPress={() => postpone(a)} /> : null}
-                    {p?.phone ? <BBtn label="واتساب" variant="good" flex={false} onPress={() => remind(a, p)} /> : null}
+                    {waPhone(p) ? <BBtn label="واتساب" variant="good" flex={false} onPress={() => remind(a, p)} /> : null}
                   </BActions>
                 ) : null}
                 <FreeSlotBanner appt={a} />
@@ -269,7 +270,7 @@ function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs
                   />
                 ))}
                 {rwAppt ? <Chip label="تأجيل" icon="time-outline" onPress={() => postpone(a)} /> : null}
-                {p?.phone ? (
+                {waPhone(p) ? (
                   <Chip label="واتساب" icon="logo-whatsapp" color={Clr.good} onPress={() => remind(a, p)} />
                 ) : null}
               </View>

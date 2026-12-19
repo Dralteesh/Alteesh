@@ -17,6 +17,7 @@ import { fmtTime, relativeDay, toISO } from "@/lib/dates";
 import { useClinicBento } from "@/hooks/useBento";
 import { BActions, BBig, BBtn, BHeadLink, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import { telLink, whatsappLink } from "@/lib/phone";
+import { waPhone, waName } from "@/lib/guardian";
 import { EditMoneySheet, type MoneyTarget } from "@/components/clinic/EditMoneySheet";
 import { activeTypes } from "@/lib/patientType";
 import { addableFiles, suggestFiles } from "@/lib/fileSuggest";
@@ -216,12 +217,12 @@ export function PatientView({ id, embedded, onGone }: Props) {
           <BTileHead tone="navy" icon="patient-tooth" label={nextAppt ? `الموعد القادم • ${relativeDay(nextAppt.date)} ${fmtTime(nextAppt.startTime)}` : "لا موعد قادم"} />
           <BBig tone="navy">{nextAppt ? nextAppt.procedure : patient.phone || "بدون هاتف"}</BBig>
           {nextAppt && patient.phone ? <BSub tone="navy">{patient.phone}</BSub> : null}
-          {patient.phone || rwAppt ? (
+          {waPhone(patient) || rwAppt ? (
             <BActions>
-              {patient.phone ? (
+              {waPhone(patient) ? (
                 <>
-                  <BBtn label="واتساب" variant="good" onPress={() => Linking.openURL(whatsappLink(patient.phone!, `السلام عليكم ${patient.name}`))} />
-                  <BBtn label="اتصال" variant="soft" onPress={() => Linking.openURL(telLink(patient.phone!))} />
+                  <BBtn label="واتساب" variant="good" onPress={() => Linking.openURL(whatsappLink(waPhone(patient)!, `السلام عليكم ${waName(patient)}`))} />
+                  <BBtn label="اتصال" variant="soft" onPress={() => Linking.openURL(telLink(waPhone(patient)!))} />
                 </>
               ) : null}
               {rwAppt ? <BBtn label="موعد" variant="inverse" onPress={() => router.push({ pathname: "/clinic/appointment-form", params: { patientId: patient.id } })} /> : null}
@@ -230,10 +231,10 @@ export function PatientView({ id, embedded, onGone }: Props) {
         </BTile>
       ) : (
       <View className="flex-row gap-2 mb-4">
-        {patient.phone ? (
+        {waPhone(patient) ? (
           <>
             <View className="flex-1">
-              <Button label="اتصال" icon="call" variant="soft" type="hospital" onPress={() => Linking.openURL(telLink(patient.phone!))} />
+              <Button label="اتصال" icon="call" variant="soft" type="hospital" onPress={() => Linking.openURL(telLink(waPhone(patient)!))} />
             </View>
             <View className="flex-1">
               <Button
@@ -241,7 +242,7 @@ export function PatientView({ id, embedded, onGone }: Props) {
                 icon="logo-whatsapp"
                 variant="soft"
                 type="private"
-                onPress={() => Linking.openURL(whatsappLink(patient.phone!, `السلام عليكم ${patient.name}`))}
+                onPress={() => Linking.openURL(whatsappLink(waPhone(patient)!, `السلام عليكم ${waName(patient)}`))}
               />
             </View>
           </>

@@ -11,6 +11,7 @@ import { fmtDateFull, fmtTime, toISO } from "@/lib/dates";
 import { lastVisit } from "@/lib/followups";
 import { fmtMoney } from "@/lib/format";
 import { telLink, whatsappLink } from "@/lib/phone";
+import { waPhone, waName } from "@/lib/guardian";
 import { patientBalance, useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 
@@ -71,8 +72,8 @@ export function PatientPanel({ id }: { id: string }) {
   const full = () => router.push({ pathname: "/clinic/patient/[id]", params: { id: patient.id } } as never);
 
   const actions: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; off?: boolean }[] = [
-    { icon: "call-outline", label: "اتصال", off: !patient.phone, onPress: () => patient.phone && Linking.openURL(telLink(patient.phone)) },
-    { icon: "chatbubble-ellipses-outline", label: "رسالة", off: !patient.phone, onPress: () => patient.phone && Linking.openURL(whatsappLink(patient.phone, `مرحبًا ${patient.name}`)) },
+    { icon: "call-outline", label: "اتصال", off: !waPhone(patient), onPress: () => waPhone(patient) && Linking.openURL(telLink(waPhone(patient)!)) },
+    { icon: "chatbubble-ellipses-outline", label: "رسالة", off: !waPhone(patient), onPress: () => waPhone(patient) && Linking.openURL(whatsappLink(waPhone(patient)!, `مرحبًا ${waName(patient)}`)) },
     { icon: "calendar-outline", label: "حجز", onPress: () => router.push({ pathname: "/clinic/appointment-form", params: { patientId: patient.id } } as never) },
     { icon: "create-outline", label: "تعديل", onPress: () => router.push({ pathname: "/clinic/patient-form", params: { id: patient.id } } as never) },
   ];

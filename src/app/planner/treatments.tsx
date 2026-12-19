@@ -12,6 +12,7 @@ import { useLayout } from "@/hooks/useLayout";
 import { useProcedures } from "@/hooks/useProcedures";
 import { recallCandidates } from "@/lib/followups";
 import { whatsappLink } from "@/lib/phone";
+import { waPhone, waName } from "@/lib/guardian";
 import { useClinic } from "@/store/useClinic";
 import { usePlanner } from "@/store/usePlanner";
 import type { ProcedureDef } from "@/types";
@@ -104,9 +105,9 @@ export default function PlannerTreatments() {
               hitSlop={8}
               accessibilityLabel="مراسلة"
               onPress={() => {
-                if (!r.patient.phone) return;
+                if (!waPhone(r.patient)) return;
                 updatePatient(r.patient.id, { recalledAt: Date.now() });
-                Linking.openURL(whatsappLink(r.patient.phone, `مرحبًا ${r.patient.name}، حان وقت مراجعتك الدورية. هل نحجز لك موعدًا؟`));
+                Linking.openURL(whatsappLink(waPhone(r.patient)!, `مرحبًا ${waName(r.patient)}، حان وقت مراجعتك الدورية. هل نحجز لك موعدًا؟`));
               }}
             >
               <Ionicons name="logo-whatsapp" size={24} color={PL.good} />

@@ -11,6 +11,7 @@ import { DateField } from "@/components/pickers";
 import { PhotoCropper } from "@/components/clinic/photos/PhotoCropper";
 import { fmtDateShort, todayISO } from "@/lib/dates";
 import { editPending, savePhoto } from "@/lib/patientPhotos";
+import { XRAY_CAPTIONS, XRAY_STAGES } from "@/lib/endoXray";
 import { PHOTO_KINDS, type PatientPhoto, type PhotoCrop, type PhotoCropRect, type PhotoKind, type PhotoRotation } from "@/lib/photoModel";
 import { toast } from "@/store/useToast";
 import { usePatientPhotos } from "@/store/usePatientPhotos";
@@ -169,6 +170,13 @@ export function PhotoFormSheet({ visible, onClose, patientId, sessions, pending,
 
       <DateField label="تاريخ الصورة" value={takenAt} onChange={(v) => v && setTakenAt(v)} />
       <Field label="السن (اختياري)" value={tooth} onChangeText={(t) => setTooth(t.replace(/[^0-9]/g, "").slice(0, 2))} keyboardType="number-pad" placeholder="مثال: 16" />
+      {kind === "xray" ? (
+        <View className="flex-row flex-wrap gap-2 mb-2">
+          {XRAY_STAGES.map((s) => (
+            <Chip key={s.key} label={s.label} selected={caption === XRAY_CAPTIONS[s.key]} onPress={() => setCaption(caption === XRAY_CAPTIONS[s.key] ? "" : XRAY_CAPTIONS[s.key])} />
+          ))}
+        </View>
+      ) : null}
       <Field label="تعليق (اختياري)" value={caption} onChangeText={setCaption} maxLength={200} placeholder="مثال: قبل الحشو" />
 
       <Text w="semi" className="mt-1 mb-2">ربط بجلسة (اختياري)</Text>

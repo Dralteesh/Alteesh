@@ -17,6 +17,7 @@ import { SignaturePad } from "@/components/ui/SignaturePad";
 import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { CONSENT_TEMPLATES, fillConsent } from "@/lib/consents";
+import { consentSigner } from "@/lib/guardian";
 import { fmtDateShort, todayISO } from "@/lib/dates";
 import { sharePdf } from "@/lib/pdf";
 import { consentHtml, type DocCtx } from "@/lib/pdfHtml";
@@ -151,7 +152,7 @@ function ConsentsScreen() {
 
       <SignaturePad
         visible={!!signingId}
-        title={`توقيع ${patient.name}`}
+        title={`توقيع ${consentSigner(patient).isGuardian ? consentSigner(patient).label + " " + consentSigner(patient).name : patient.name}`}
         onCancel={() => setSigningId(null)}
         onSave={(sig) => {
           if (signingId) update(signingId, { signature: sig, signed: true });

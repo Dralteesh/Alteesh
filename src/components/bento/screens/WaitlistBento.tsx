@@ -25,6 +25,7 @@ import { fmtDateShort, fmtTime } from "@/lib/dates";
 import { initial } from "@/lib/format";
 import { patientMatches } from "@/lib/patientSearch";
 import { whatsappLink } from "@/lib/phone";
+import { waPhone, waName } from "@/lib/guardian";
 import { absentLabel, type NeedKind, type NeedRow } from "@/lib/needs";
 import { deleteWithUndo } from "@/lib/undoDelete";
 import { PART_LABEL } from "@/lib/waitlist";
@@ -131,11 +132,11 @@ export function WaitlistBento() {
 
   /** واتساب لصف احتياج (نفس نص الكلاسيكي) */
   const whatsapp = (r: NeedRow) => {
-    if (!r.patient.phone) return;
+    if (!waPhone(r.patient)) return;
     if (r.waitId) setWaitStatus(r.waitId, "notified");
     const what = `${r.procedure}${r.teeth.length ? ` (سن ${r.teeth.join("،")})` : ""}`;
     Linking.openURL(
-      whatsappLink(r.patient.phone, `السلام عليكم ${r.patient.name}، نودّ ترتيب موعدك القادم: ${what}. متى يناسبك؟${clinicName ? ` — ${clinicName}` : ""}`),
+      whatsappLink(waPhone(r.patient)!, `السلام عليكم ${waName(r.patient)}، نودّ ترتيب موعدك القادم: ${what}. متى يناسبك؟${clinicName ? ` — ${clinicName}` : ""}`),
     );
   };
 
@@ -173,7 +174,7 @@ export function WaitlistBento() {
           </View>
           <BActions>
             <BBtn label="احجز" icon="calendar" onPress={() => router.push({ pathname: "/clinic/appointment-form", params: bookParams(r) })} />
-            {r.patient.phone ? <BBtn label="واتساب" icon="logo-whatsapp" variant="good" onPress={() => whatsapp(r)} /> : null}
+            {waPhone(r.patient) ? <BBtn label="واتساب" icon="logo-whatsapp" variant="good" onPress={() => whatsapp(r)} /> : null}
             {r.waitId ? <BBtn label="إسقاط" icon="close" variant="soft" onPress={() => setWaitStatus(r.waitId!, "dropped")} /> : null}
           </BActions>
         </View>

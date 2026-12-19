@@ -13,6 +13,7 @@ import { initial } from "@/lib/format";
 import { fmtMoneyP } from "@/lib/privacy";
 import { inputAlign } from "@/lib/rtl";
 import { telLink, whatsappLink } from "@/lib/phone";
+import { waPhone } from "@/lib/guardian";
 import { SwipeRow, type SwipeAction } from "@/components/ui/SwipeRow";
 import type { PatientList } from "./usePatientList";
 import { useClinicBento } from "@/hooks/useBento";
@@ -93,11 +94,11 @@ function PatientsTabClassic({ list, balanceById, rwPat, currency }: Props) {
       ) : (
         filteredPatients.slice(0, shown).map((p) => {
           const bal = balanceById.get(p.id) ?? 0;
-          const callAct: SwipeAction | undefined = p.phone
-            ? { label: "اتصال", icon: "call-outline", color: Clr.accent, onPress: () => Linking.openURL(telLink(p.phone!)) }
+          const callAct: SwipeAction | undefined = waPhone(p)
+            ? { label: "اتصال", icon: "call-outline", color: Clr.accent, onPress: () => Linking.openURL(telLink(waPhone(p)!)) }
             : undefined;
-          const waAct: SwipeAction | undefined = p.phone
-            ? { label: "واتساب", icon: "logo-whatsapp", color: "#25A244", onPress: () => Linking.openURL(whatsappLink(p.phone!, "")) }
+          const waAct: SwipeAction | undefined = waPhone(p)
+            ? { label: "واتساب", icon: "logo-whatsapp", color: "#25A244", onPress: () => Linking.openURL(whatsappLink(waPhone(p)!, "")) }
             : undefined;
           return (
             <View key={p.id} className="mb-2">

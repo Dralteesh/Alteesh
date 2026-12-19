@@ -8,6 +8,7 @@ import { Text } from "@/components/ui/Text";
 import { PL } from "@/design/planner";
 import { toISO } from "@/lib/dates";
 import { whatsappLink } from "@/lib/phone";
+import { waPhone, waName } from "@/lib/guardian";
 import { PART_LABEL, waitersForDay, type WaitCandidate } from "@/lib/waitlist";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
@@ -53,11 +54,11 @@ export function WaitlistBanner({ day }: { day: string }) {
           {c.entry.procedure} • {c.entry.time ? c.entry.time : PART_LABEL[c.entry.part]}
         </Text>
       </View>
-      {c.patient.phone ? (
+      {waPhone(c.patient) ? (
         <Pressable
           hitSlop={8}
           accessibilityLabel="واتساب"
-          onPress={() => Linking.openURL(whatsappLink(c.patient.phone!, `السلام عليكم ${c.patient.name}، هل ما زلت ترغب بموعد؟`))}
+          onPress={() => Linking.openURL(whatsappLink(waPhone(c.patient)!, `السلام عليكم ${waName(c.patient)}، هل ما زلت ترغب بموعد؟`))}
         >
           <Ionicons name="logo-whatsapp" size={22} color={PL.good} />
         </Pressable>

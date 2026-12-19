@@ -11,6 +11,7 @@ import { BS } from "@/design/bento";
 import { addDays, fmtDateShort, todayISO } from "@/lib/dates";
 import { fmtMoney, parseAmount, toWesternDigits } from "@/lib/format";
 import { whatsappLink } from "@/lib/phone";
+import { waPhone, waName } from "@/lib/guardian";
 import { waText } from "@/lib/waText";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
@@ -202,12 +203,12 @@ export function InstallmentsBento({ buildItems }: { buildItems: BuildItems }) {
                 );
               })}
               <View style={{ flexDirection: "row", gap: 6, paddingVertical: 8 }}>
-                {late.length && pt?.phone ? (
+                {late.length && waPhone(pt) ? (
                   <BBtn
                     label="تذكير واتساب"
                     icon="logo-whatsapp"
                     variant="good"
-                    onPress={() => Linking.openURL(whatsappLink(pt.phone!, waText("installment", { name: pt.name, amount: fmtMoney(lateSum, currency), clinic: clinicName })))}
+                    onPress={() => Linking.openURL(whatsappLink(waPhone(pt)!, waText("installment", { name: waName(pt), amount: fmtMoney(lateSum, currency), clinic: clinicName })))}
                   />
                 ) : null}
                 <BBtn

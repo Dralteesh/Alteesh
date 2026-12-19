@@ -7,6 +7,7 @@ import { TYPE_META } from "@/constants/shiftTypes";
 import { Clr } from "@/design/ui";
 import { fmtMoneyP } from "@/lib/privacy";
 import { whatsappLink } from "@/lib/phone";
+import { waPhone, waName } from "@/lib/guardian";
 import { waText } from "@/lib/waText";
 import type { Patient } from "@/types";
 
@@ -26,12 +27,12 @@ export function DebtorsTable({ rows, currency, onOpen, onPay }: Props) {
       render: (d) => (
         <View className="flex-row items-center gap-2">
           <Chip label="دفعة" icon="cash-outline" color={green} onPress={() => onPay(d.patient.id)} />
-          {d.patient.phone ? (
+          {waPhone(d.patient) ? (
             <Chip
               label="تذكير"
               icon="logo-whatsapp"
               color={Clr.good}
-              onPress={() => Linking.openURL(whatsappLink(d.patient.phone!, waText("balance", { name: d.patient.name, amount: fmtMoneyP(d.balance, currency) })))}
+              onPress={() => Linking.openURL(whatsappLink(waPhone(d.patient)!, waText("balance", { name: waName(d.patient), amount: fmtMoneyP(d.balance, currency) })))}
             />
           ) : null}
         </View>

@@ -1,4 +1,5 @@
 import { signatureSvg, type Signature } from "@/lib/signature";
+import { consentSigner } from "@/lib/guardian";
 import type { ClinicSession, Patient, Payment, Prescription } from "@/types";
 import { fmtDateFull } from "@/lib/dates";
 import { itemTeeth } from "@/lib/clinicLink";
@@ -383,7 +384,7 @@ ${o.reason ? `<p><b>${bl(ctx, "التشخيص/السبب", "Diagnosis/Reason")}:
 /** نموذج موافقة مستنيرة مع مكان توقيع المريض والطبيب */
 export function consentHtml(ctx: DocCtx, patient: Patient, title: string, body: string, signature?: Signature | null): string {
   const html = `${patientBlock(ctx, patient)}<div class="body">${nl2br(body)}</div>
-<div class="sigrow"><div class="sigline">${signatureSvg(signature)}${bl(ctx, "توقيع المريض / الولي", "Patient / guardian signature")}<br/>${esc(patient.name)}</div>
+<div class="sigrow"><div class="sigline">${signatureSvg(signature)}${bl(ctx, "توقيع المريض / الولي", "Patient / guardian signature")}<br/>${esc(consentSigner(patient).isGuardian ? `${consentSigner(patient).label}: ${consentSigner(patient).name}` : patient.name)}</div>
 <div class="stamp">${ctx.stamp ? `<img src="${esc(ctx.stamp)}" alt=""/>` : bl(ctx, "الختم", "Stamp")}</div>
 <div class="sigline">${bl(ctx, "الطبيب", "Doctor")}<br/>${doctorLine(ctx) || "&nbsp;"}</div></div>`;
   return page(ctx, "CN", { ar: title, en: "Informed consent" }, html, { signature: false });

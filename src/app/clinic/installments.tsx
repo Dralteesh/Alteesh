@@ -23,6 +23,7 @@ import { addDays, fmtDateShort, todayISO } from "@/lib/dates";
 import { fmtMoney, parseAmount, toWesternDigits } from "@/lib/format";
 import { uid } from "@/lib/id";
 import { whatsappLink } from "@/lib/phone";
+import { waPhone, waName } from "@/lib/guardian";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
@@ -180,14 +181,14 @@ function InstallmentsClassic() {
                 })}
               </View>
               <View className="flex-row flex-wrap gap-2 mt-3">
-                {late.length && pt?.phone ? (
+                {late.length && waPhone(pt) ? (
                   <Chip
                     label="تذكير واتساب"
                     icon="logo-whatsapp"
                     color={Clr.good}
                     onPress={() =>
                       Linking.openURL(
-                        whatsappLink(pt.phone!, waText("installment", { name: pt.name, amount: fmtMoney(late.reduce((a, i) => a + i.amount, 0), currency), clinic: clinicName })),
+                        whatsappLink(waPhone(pt)!, waText("installment", { name: waName(pt), amount: fmtMoney(late.reduce((a, i) => a + i.amount, 0), currency), clinic: clinicName })),
                       )
                     }
                   />

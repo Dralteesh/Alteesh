@@ -8,6 +8,7 @@ import { toISO } from "@/lib/dates";
 import { fmtMoney } from "@/lib/format";
 import { fmtMoneyP } from "@/lib/privacy";
 import { whatsappLink } from "@/lib/phone";
+import { waPhone } from "@/lib/guardian";
 import { sharePdf } from "@/lib/pdf";
 import { statementHtml, type DocCtx } from "@/lib/pdfHtml";
 import { useClinic } from "@/store/useClinic";
@@ -28,9 +29,9 @@ export function PlanSummaryCard({ patient, bal, fin, plansTotal, currency }: Pro
   const [pdfBusy, setPdfBusy] = useState(false);
 
   const remindWhatsapp = () => {
-    if (!patient.phone) return notify("أضف رقم المريض من ملفه.");
+    if (!waPhone(patient)) return notify("أضف رقم المريض من ملفه.");
     const txt = waText("balance", { name: patient.name, amount: fmtMoney(bal.balance, currency), clinic: clinicName });
-    Linking.openURL(whatsappLink(patient.phone, txt));
+    Linking.openURL(whatsappLink(waPhone(patient)!, txt));
   };
 
   const shareStatement = async () => {

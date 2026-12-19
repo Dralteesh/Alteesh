@@ -1,4 +1,5 @@
 import type { Patient } from "@/types";
+import { consentSigner } from "@/lib/guardian";
 
 export type ConsentTemplate = { id: string; title: string; text: string };
 
@@ -59,7 +60,10 @@ export const CONSENT_TEMPLATES: ConsentTemplate[] = [
 
 export function fillConsent(t: ConsentTemplate, p: Patient, ctx: { clinic: string; doctor: string }): string {
   const doctor = ctx.doctor ? `د. ${ctx.doctor.replace(/^د\.?\s*/, "")}` : "الطبيب المعالج";
-  return t.text
+  // د2: طفل له ولي أمر مسجّل → الموافقة يوقّعها ولي الأمر نيابةً عنه
+  const who = consentSigner(p);
+  const lead = who.isGuardian ? `أنا ${who.label}: ${who.name}، أوقّع هذه الموافقة نيابةً عن الطفل ${p.name}.\n\n` : "";
+  return lead + t.text
     .replace(/\{name\}/g, p.name)
     .replace(/\{clinic\}/g, ctx.clinic || "العيادة")
     .replace(/\{doctor\}/g, doctor)

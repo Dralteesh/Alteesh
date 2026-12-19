@@ -8,6 +8,7 @@ import { Text } from "@/components/ui/Text";
 import { fmtDateShort, toISO } from "@/lib/dates";
 import { fmtMoneyP } from "@/lib/privacy";
 import { whatsappLink } from "@/lib/phone";
+import { waPhone } from "@/lib/guardian";
 import { IconButton } from "@/components/ui/Button";
 import { useClinic } from "@/store/useClinic";
 import { usePlanDebts } from "@/hooks/usePlanDebts";
@@ -93,14 +94,14 @@ function MoneyTabClassic({ byId, balances, totalDebt, currency, onPay, onEditMon
                 {fmtMoneyP(d.balance, currency)}
               </Text>
             </PressableScale>
-            {d.patient.phone ? (
+            {waPhone(d.patient) ? (
               <IconButton
                 icon="logo-whatsapp"
                 label="تذكير واتساب بالمتبقي"
                 onPress={() =>
                   Linking.openURL(
                     whatsappLink(
-                      d.patient.phone!,
+                      waPhone(d.patient)!,
                       waText("balance", { name: d.patient.name, amount: fmtMoneyP(d.balance, currency) }),
                     ),
                   )

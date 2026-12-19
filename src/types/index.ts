@@ -174,6 +174,11 @@ export type Patient = {
   phone?: string;
   birthYear?: number;
   gender?: "male" | "female";
+  /** مرافق الطفل (د2): ولي الأمر. اختياري؛ يُستعمل لواتساب والاتصال وتوقيع الموافقة حين يكون المريض طفلًا */
+  guardianName?: string;
+  guardianPhone?: string;
+  /** صلة القرابة (أب، أم...) */
+  guardianRelation?: string;
   /** قيد المعالجة أم أنهى العلاج */
   status: "active" | "finished";
   /** رقم الملف الورقي/القديم (من البرنامج السابق) */
