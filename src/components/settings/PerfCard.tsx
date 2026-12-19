@@ -5,15 +5,23 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { SectionHeader } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
-import { nativeCryptoStatus } from "@/lib/nativeCrypto";
+import { nativeCryptoStatus, nativePbkdf2Available, nativePbkdf2Hex } from "@/lib/nativeCrypto";
 import { clearPerf, perfRecord, usePerfEntries } from "@/lib/perf";
 import { useClinic } from "@/store/useClinic";
 
-/** يقيس زمن PBKDF2-SHA256 (كما في تشفير النسخة الاحتياطية) بعدد تكرارات معيّن، ويسجّله. قياس فقط: لا يحفظ ولا يشفّر شيئًا */
-function benchKdf(iter: number) {
+/** يقيس زمن PBKDF2-SHA256 (كما في تشفير النسخة الاحتياطية)، مسار JS (CryptoJS) أو الأصلي، ويسجّله. قياس فقط: لا يحفظ ولا يشفّر شيئًا */
+function benchKdf(iter: number, native: boolean) {
+  const salt = "00112233445566778899aabbccddeeff";
   const t = Date.now();
-  CryptoJS.PBKDF2("benchmark", CryptoJS.enc.Hex.parse("00112233445566778899aabbccddeeff"), { keySize: 8, iterations: iter, hasher: CryptoJS.algo.SHA256 });
-  perfRecord(`قياس PBKDF2 × ${iter}`, Date.now() - t, "تشفير النسخة");
+  if (native) {
+    if (!nativePbkdf2Hex("benchmark", salt, iter)) {
+      perfRecord(`قياس PBKDF2 أصلي × ${iter}`, Date.now() - t, "فشل");
+      return;
+    }
+  } else {
+    CryptoJS.PBKDF2("benchmark", CryptoJS.enc.Hex.parse(salt), { keySize: 8, iterations: iter, hasher: CryptoJS.algo.SHA256 });
+  }
+  perfRecord(`قياس PBKDF2 ${native ? "أصلي" : "JS"} × ${iter}`, Date.now() - t, "تشفير النسخة");
 }
 
 /** قياس الأداء (للمطوّر): يظهر بعد ضغط مطوّل على عنوان «النسخة الاحتياطية». الأزمنة بالميلي ثانية */
@@ -26,8 +34,11 @@ export function PerfCard() {
     // تأخير بسيط ليظهر «جارٍ القياس» قبل أن يشغل الحساب الواجهة
     setTimeout(() => {
       try {
-        benchKdf(10_000);
-        benchKdf(30_000);
+        benchKdf(10_000, false);
+        if (nativePbkdf2Available()) {
+          benchKdf(10_000, true);
+          benchKdf(600_000, true);
+        }
       } finally {
         setBusy(false);
       }
