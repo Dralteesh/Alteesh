@@ -65,7 +65,7 @@ export const tableLabel = (t: string) => TABLES[t] ?? t;
 const FIELDS: Record<string, string> = {
   name: "الاسم", phone: "الهاتف", birthYear: "سنة الميلاد", gender: "الجنس", status: "الحالة", fileNumber: "رقم الملف",
   medicalAlerts: "تنبيهات طبية", alertFlags: "التنبيهات المصنّفة", tags: "الوسوم", notes: "ملاحظات", note: "ملاحظة",
-  teeth: "مخطط الأسنان", toothNotes: "ملاحظات الأسنان", date: "التاريخ", startTime: "وقت البدء", durationMin: "المدة (دقيقة)",
+  teeth: "مخطط الأسنان", toothNotes: "ملاحظات الأسنان", endoCanals: "قياسات الأقنية", date: "التاريخ", startTime: "وقت البدء", durationMin: "المدة (دقيقة)",
   procedure: "الإجراء", amount: "المبلغ", cost: "التكلفة", title: "العنوان", done: "منجز", dueDate: "تاريخ الاستحقاق",
   patientId: "المريض", planId: "الخطة", dentition: "نوع الأسنان",
 };

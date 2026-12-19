@@ -27,8 +27,12 @@ import { fmtDateShort, toISO } from "@/lib/dates";
 import {
   ALL_TYPE_KEYS,
   PATIENT_TYPES,
+  CROWN_PREP_PROCEDURE,
+  crownSuggestion,
   endoProgress,
   endoSteps,
+  endoStalled,
+  isEndoProcedure,
   lastOrthoVisit,
   needsFittingBooking,
   orthoNextVisit,
@@ -42,6 +46,8 @@ import type { LabStatus } from "@/types/extras";
 import { LabWarranty } from "@/components/clinic/LabWarranty";
 import { useLabAdvance } from "@/hooks/useLabAdvance";
 import { LAB_FLOW, LAB_STEP_SHORT, labSpecText, labStep } from "@/lib/labFlow";
+import { EndoCanalsSheet } from "@/components/clinic/EndoCanalsSheet";
+import { measuredTeeth, toothCanalsLine } from "@/lib/endoCanals";
 
 const LAB_STEPS: { key: LabStatus; label: string }[] = LAB_FLOW.map((key) => ({ key, label: LAB_STEP_SHORT[key] }));
 
@@ -184,6 +190,8 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
   const advance = useLabAdvance();
   const { detected, types } = useSmartPatient(patientId);
   const [editing, setEditing] = useState(false);
+  // نافذة قياسات الأقنية (هـ2): السنّ الابتدائي فيها (اختياري)
+  const [canalsFor, setCanalsFor] = useState<string | null>(null);
   const today = toISO(new Date());
   // صور قبل/بعد المرتبطة بالنمط (تُلتقط من «إنهاء الزيارة»): مقارنة جنبًا إلى جنب من قسم النمط نفسه
   const allPhotos = usePatientPhotos((s) => s.photos);
@@ -223,8 +231,11 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
     if (err) Alert.alert("PDF", err);
   };
 
-  const book = (procedure: string, date?: string) =>
-    router.push({ pathname: "/clinic/appointment-form", params: { patientId, procedure, ...(date ? { date } : {}) } } as never);
+  const book = (procedure: string, date?: string, more?: { teeth?: string; extra?: string }) =>
+    router.push({ pathname: "/clinic/appointment-form", params: { patientId, procedure, ...(date ? { date } : {}), ...(more?.teeth ? { teeth: more.teeth } : {}), ...(more?.extra ? { extra: more.extra } : {}) } } as never);
+
+  /** هـ4: حجز تحضير التاج بعد الحشو النهائي (السنّ ومرحلة «تحضير وطبعة» جاهزان في النموذج) */
+  const bookCrownPrep = (tooth?: string) => book(CROWN_PREP_PROCEDURE, undefined, { teeth: tooth, extra: JSON.stringify({ crowns: { stage: "تحضير وطبعة" } }) });
 
   const body = (t: PatientTypeKey): ReactNode => {
     if (t === "ortho") {
@@ -313,29 +324,68 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
     }
     const e = endoProgress(sessions, patientId);
     const es = endoSteps(sessions, patientId);
+    const stalled = endoStalled(sessions, appointments, patientId, today);
+    const crown = crownSuggestion({ sessions, appointments, labOrders, patientId, today });
+    const measured = measuredTeeth(patient.endoCanals);
+    // آخر جلسة عصب لها سنّ: يُقترح لنافذة القياسات
+    const lastTooth = [...sessions].filter((x) => x.patientId === patientId && x.tooth && isEndoProcedure(x.procedure)).sort((a, b) => (a.date < b.date ? 1 : -1))[0]?.tooth;
+    const onNext = () => {
+      const nx = es.next!;
+      Alert.alert(nx.label, `تسجيل جلسة «${nx.session}» اليوم؟`, [
+        { text: "إلغاء", style: "cancel" },
+        {
+          text: "تسجيل",
+          onPress: () => {
+            addSession({ patientId, date: today, procedure: nx.session, cost: 0, ...(lastTooth ? { tooth: lastTooth } : {}) });
+            // هـ4: بعد الحشو النهائي يُقترح التاج وحجز تحضيره
+            if (nx.key === "final") {
+              Alert.alert("هل يحتاج السنّ تاجًا؟", "بعد الحشو النهائي للعصب يُنصح بتغطية السنّ بتاج في أغلب الحالات. تحجز تحضير التاج الآن؟", [
+                { text: "لاحقًا", style: "cancel" },
+                { text: "احجز تحضير التاج", onPress: () => bookCrownPrep(lastTooth) },
+              ]);
+            }
+          },
+        },
+      ]);
+    };
     return (
       <>
         <Line>جلسات العصب المسجّلة: {e.count} • الخطوات {es.doneCount}/{es.steps.length}</Line>
+        {stalled ? (
+          <View className="rounded-xl p-2 mb-2" style={{ backgroundColor: Clr.badBg }}>
+            <Text w="semi" className="text-xs" style={{ color: Clr.bad }}>
+              ⚠ لم يكتمل العلاج: مضى {stalled.days} يومًا على آخر جلسة ({fmtDateShort(stalled.last)}){stalled.step ? ` وآخر خطوة «${stalled.step}»` : ""} ولا موعد قادم.
+            </Text>
+          </View>
+        ) : null}
         <View className="flex-row flex-wrap gap-2 mb-1">
           {es.steps.map((st) => (
             <Pill key={st.key} label={st.label} hex={Clr.warn} on={st.done} />
           ))}
         </View>
-        {es.next ? (
-          <Action
-            label={`الخطوة التالية: ${es.next.label}`}
-            icon="arrow-forward-circle-outline"
-            onPress={() =>
-              Alert.alert(es.next!.label, `تسجيل جلسة «${es.next!.session}» اليوم؟`, [
-                { text: "إلغاء", style: "cancel" },
-                { text: "تسجيل", onPress: () => addSession({ patientId, date: today, procedure: es.next!.session, cost: 0 }) },
-              ])
-            }
-          />
-        ) : (
-          <Line>✓ اكتملت خطوات العصب</Line>
-        )}
-        <Action label="موعد جلسة" icon="calendar-outline" onPress={() => book("معالجة لبية")} />
+        {es.next ? <Action label={`الخطوة التالية: ${es.next.label}`} icon="arrow-forward-circle-outline" onPress={onNext} /> : <Line>✓ اكتملت خطوات العصب</Line>}
+        {crown ? (
+          <View className="rounded-xl p-2 mt-2 mb-1" style={{ backgroundColor: Clr.bgSoft }}>
+            <Text className="text-xs text-muted">
+              تم الحشو النهائي في {fmtDateShort(crown.date)}{crown.tooth ? ` (سن ${crown.tooth})` : ""} ولا تاج ولا موعد له بعد.
+            </Text>
+            <Action label="احجز تحضير التاج" icon="ribbon-outline" onPress={() => bookCrownPrep(crown.tooth)} />
+          </View>
+        ) : null}
+        {measured.length ? (
+          <View className="mt-2">
+            <Text w="semi" className="text-xs mb-0.5">
+              قياسات الأقنية
+            </Text>
+            {measured.map((t) => (
+              <Line key={t}>{toothCanalsLine(t, patient.endoCanals![t])}</Line>
+            ))}
+          </View>
+        ) : null}
+        <View className="flex-row flex-wrap gap-2">
+          <Action label={measured.length ? "تعديل قياسات الأقنية" : "قياسات الأقنية"} icon="resize-outline" onPress={() => setCanalsFor(lastTooth ?? measured[0] ?? "")} />
+          <Action label="موعد جلسة" icon="calendar-outline" onPress={() => book("معالجة لبية")} />
+        </View>
       </>
     );
   };
@@ -375,7 +425,9 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
       return f ? { summary: `الفلورايد/السدّ: ${fmtDateShort(f.date)}`, open: true } : { summary: "تذكير الفلورايد كل 6 أشهر", open: false };
     }
     const e = endoProgress(sessions, patientId);
-    if (e.finalDone) return { summary: "✓ تم الحشو النهائي", open: false };
+    const st = endoStalled(sessions, appointments, patientId, today);
+    if (st) return { summary: `لم يكتمل: ${st.days} يومًا منذ آخر جلسة`, open: true };
+    if (e.finalDone) return crownSuggestion({ sessions, appointments, labOrders, patientId, today }) ? { summary: "تم الحشو النهائي، التاج لم يُحجز", open: true } : { summary: "✓ تم الحشو النهائي", open: false };
     return { summary: e.count ? `${e.count} جلسة، قيد المتابعة` : "لا جلسات عصب بعد", open: e.count > 0 };
   };
 
@@ -412,6 +464,8 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
           </View>
         </Card>
       ) : null}
+
+      {canalsFor !== null ? <EndoCanalsSheet patientId={patientId} visible initialTooth={canalsFor} onClose={() => setCanalsFor(null)} /> : null}
 
       {compareUsed ? <PhotoCompare pair={pair} all={patientPhotos} onClose={() => setPair(null)} onChange={setPair} /> : null}
 

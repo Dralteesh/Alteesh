@@ -1,5 +1,5 @@
 /** نوع المريض الذكي: دوال نقية (قابلة للاختبار) لا تعتمد على React ولا على المخازن */
-import { addDays } from "@/lib/dates";
+import { addDays, fromISO } from "@/lib/dates";
 import type { Appointment, ClinicSession, Patient, TreatmentPlan } from "@/types";
 import type { LabOrder, OrthoCase } from "@/types/extras";
 import { labHasPiece } from "@/lib/labFlow";
@@ -217,6 +217,66 @@ export function endoSteps(sessions: ClinicSession[], patientId: string): { steps
   const steps = ENDO_STEPS.map((st, i) => ({ key: st.key, label: st.label, session: st.session, done: i <= last }));
   const nxt = steps.find((x) => !x.done) ?? null;
   return { steps, doneCount: steps.filter((x) => x.done).length, next: nxt ? { key: nxt.key, label: nxt.label, session: nxt.session } : null };
+}
+
+/** هـ3: مدة (بالأيام) بعد آخر جلسة عصب يُعدّ العلاج بعدها متوقفًا (حشو مؤقت طال) */
+export const ENDO_STALL_DAYS = 14;
+
+const dayGap = (a: string, b: string) => Math.round((fromISO(b).getTime() - fromISO(a).getTime()) / 86_400_000);
+
+/**
+ * هـ3: علاج عصب بدأ ولم يكتمل ومضى على آخر جلسة فيه أسبوعان فأكثر ولا موعد عصب قادم.
+ * `step` اسم آخر خطوة أُنجزت (مثل «حشو مؤقت») أو null إن لم تُعرف.
+ */
+export function endoStalled(
+  sessions: ClinicSession[],
+  appointments: Appointment[],
+  patientId: string,
+  today: string,
+  days = ENDO_STALL_DAYS,
+): { days: number; last: string; step: string | null } | null {
+  const mine = sessions.filter((x) => x.patientId === patientId && RX.endo.test(x.procedure));
+  if (!mine.length || endoProgress(sessions, patientId).finalDone) return null;
+  const last = mine.map((x) => x.date).sort().pop()!;
+  const gap = dayGap(last, today);
+  if (gap < days) return null;
+  const booked = appointments.some((a) => a.patientId === patientId && a.status === "scheduled" && a.date >= today && (RX.endo.test(a.procedure) || !!a.extra?.endo));
+  if (booked) return null;
+  const done = endoSteps(sessions, patientId).steps.filter((x) => x.done);
+  return { days: gap, last, step: done.length ? done[done.length - 1].label : null };
+}
+
+/** اسم موعد تحضير التاج الذي يُقترح بعد الحشو النهائي للعصب (يوافق مرحلة «تحضير وطبعة») */
+export const CROWN_PREP_PROCEDURE = "تاج - تحضير وطبعة";
+
+/**
+ * هـ4: بعد تسجيل الحشو النهائي لعصب (خلال `withinDays` يومًا) يُقترح التاج إن لم يظهر له أثر:
+ * لا طلب مخبر لاحق (للسن نفسه إن عُرف)، ولا موعد تاج قادم، ولا جلسة تاج بعده. يرجع تاريخ الحشو والسنّ.
+ */
+export function crownSuggestion(i: {
+  sessions: ClinicSession[];
+  appointments: Appointment[];
+  labOrders: LabOrder[];
+  patientId: string;
+  today: string;
+  withinDays?: number;
+}): { date: string; tooth?: string } | null {
+  const { patientId: pid, today } = i;
+  const fin = i.sessions
+    .filter((x) => x.patientId === pid && RX.endo.test(x.procedure) && /حشو(ة)? نهائي|final/i.test(`${x.procedure} ${x.notes ?? ""}`))
+    .sort((a, b) => (a.date < b.date ? -1 : 1))
+    .pop();
+  if (!fin) return null;
+  const age = dayGap(fin.date, today);
+  if (age < 0 || age > (i.withinDays ?? 90)) return null;
+  const sameTooth = (t?: string) => !fin.tooth || !t || t === fin.tooth;
+  if (i.labOrders.some((l) => l.patientId === pid && l.sentOn >= fin.date && sameTooth(l.tooth))) return null;
+  if (i.sessions.some((x) => x.patientId === pid && x.date > fin.date && RX.crowns.test(x.procedure) && sameTooth(x.tooth))) return null;
+  const booked = i.appointments.some(
+    (a) => a.patientId === pid && a.status === "scheduled" && a.date >= today && (RX.crowns.test(a.procedure) || !!a.extra?.crowns) && (!fin.tooth || !a.teeth?.length || a.teeth.includes(fin.tooth)),
+  );
+  if (booked) return null;
+  return { date: fin.date, ...(fin.tooth ? { tooth: fin.tooth } : null) };
 }
 
 /** عند الانتقال إلى «وصل» (قطعة جديدة عند الطبيب) ولا موعد قادم للمريض: يُقترح حجز التركيب */

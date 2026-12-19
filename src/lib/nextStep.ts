@@ -3,7 +3,7 @@
  * الترتيب بالأهم: عمل مخبر وصل ← مخبر متأخر ← بنود خطة بلا موعد ← زيارة تقويم مستحقة ← جلسة عصب غير مكتملة ← لا موعد قادم.
  * لا تنشئ شيئًا: الزر يفتح نموذج الموعد معبّأً أو يفتح الشاشة المناسبة، والطبيب يؤكد.
  */
-import { lastOrthoVisit, needsFittingBooking, orthoNextVisit, overdueLabOrders, endoProgress, type PatientTypeKey } from "@/lib/patientType";
+import { lastOrthoVisit, needsFittingBooking, orthoNextVisit, overdueLabOrders, endoProgress, endoStalled, type PatientTypeKey } from "@/lib/patientType";
 import type { Appointment, ClinicSession } from "@/types";
 import type { LabOrder, OrthoCase } from "@/types/extras";
 
@@ -56,7 +56,8 @@ export function nextStep(i: NextStepInput): NextStep | null {
   if (i.types.includes("endo")) {
     const e = endoProgress(i.sessions, i.patientId);
     if (e.count > 0 && !e.finalDone && !upcoming.some((a) => ENDO_APPT.test(a.procedure))) {
-      return { id: "endo", label: "احجز جلسة العصب", hint: `${e.count} جلسة، الحشو النهائي لم يُسجَّل`, icon: "calendar-outline", action: { kind: "book", procedure: "معالجة لبية" } };
+      const stalled = endoStalled(i.sessions, i.appointments, i.patientId, i.today);
+      return { id: "endo", label: "احجز جلسة العصب", hint: stalled ? `مضى ${stalled.days} يومًا على آخر جلسة عصب` : `${e.count} جلسة، الحشو النهائي لم يُسجَّل`, icon: "calendar-outline", action: { kind: "book", procedure: "معالجة لبية" } };
     }
   }
 

@@ -11,6 +11,7 @@ import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { ALL_TYPE_KEYS, PATIENT_TYPES, toggleTypePatch, type PatientTypeKey } from "@/lib/patientType";
 import { toISO } from "@/lib/dates";
+import { suggestCanalsText } from "@/lib/endoCanals";
 import { CROWN_STAGES, ENDO_STAGES, IMPLANT_STAGES, ORTHO_WORKS, PEDO_WORKS, remembered, typeTemplate } from "@/lib/typeVisit";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
@@ -41,6 +42,8 @@ export function ApptTypeSettings({ patient, types, detected, extra, onExtra, onP
   const memOrtho = useMemo(() => remembered(appointments, "ortho", patient.id), [appointments, patient.id]);
   const memImplant = useMemo(() => remembered(appointments, "implant", patient.id), [appointments, patient.id]);
   const memEndo = useMemo(() => remembered(appointments, "endo", patient.id), [appointments, patient.id]);
+  // هـ2: قياسات الأقنية المحفوظة للأسنان المختارة في الموعد (تُقترح بنقرة)
+  const canalsSug = useMemo(() => suggestCanalsText(patient.endoCanals, teeth), [patient.endoCanals, teeth]);
   const templates = useMemo(() => types.map((k) => typeTemplate(k, appointments, patient.id)), [types, appointments, patient.id]);
 
   const toggle = (k: PatientTypeKey) =>
@@ -183,7 +186,10 @@ export function ApptTypeSettings({ patient, types, detected, extra, onExtra, onP
             })}
           </FieldRow>
           <Field label="القنوات / الطول العامل (اختياري)" value={extra.endo?.canals ?? ""} onChangeText={(v) => set("endo", { ...extra.endo, canals: v || undefined })} />
-          {memRow(m("endo").hex, [!extra.endo?.canals && !!memEndo.canals && { label: `آخر مرة: ${memEndo.canals}`, apply: () => set("endo", { ...extra.endo, canals: memEndo.canals }) }])}
+          {memRow(m("endo").hex, [
+            !extra.endo?.canals && !!canalsSug && { label: `قياسات محفوظة: ${canalsSug}`, apply: () => set("endo", { ...extra.endo, canals: canalsSug! }) },
+            !extra.endo?.canals && !canalsSug && !!memEndo.canals && { label: `آخر مرة: ${memEndo.canals}`, apply: () => set("endo", { ...extra.endo, canals: memEndo.canals }) },
+          ])}
         </View>
       ) : null}
 

@@ -156,6 +156,12 @@ export type AlertFlag =
 /** مبلغ بعملة أجنبية: الحقل amount في الكيان يبقى بعملة العيادة الأساسية، وهذا يحفظ أصل المبلغ وسعر الصرف وقت التسجيل */
 export type ForeignAmount = { currency: "USD"; amount: number; rate: number };
 
+/** قناة واحدة من سنّ معالَج لبيًا: الاسم (MB، DB، P...)، الطول العامل بالمليمتر، والمبرد/الملف الرئيسي (اختياري) */
+export type EndoCanal = { name: string; wl?: string; file?: string };
+
+/** قياسات أقنية سنّ واحد وتاريخ آخر تسجيل (YYYY-MM-DD) */
+export type EndoCanalRec = { canals: EndoCanal[]; on: string };
+
 export type Patient = {
   id: string;
   name: string;
@@ -186,6 +192,8 @@ export type Patient = {
   teeth: Record<string, ToothStatus>;
   /** ملاحظة سريرية لكل سن (FDI -> نص). غير المذكور = بلا ملاحظة */
   toothNotes?: Record<string, string>;
+  /** قياسات أقنية العصب لكل سن (FDI -> القنوات). اختياري؛ غير المذكور = لا قياسات */
+  endoCanals?: Record<string, EndoCanalRec>;
   /** علامات رسم على الأسنان (FDI -> علامات). غير المذكور = بلا علامات */
   toothMarks?: Record<string, ToothMark[]>;
   /** جسور/تجبير: كل جسر قائمة أسنان مرتّبة (FDI) */
