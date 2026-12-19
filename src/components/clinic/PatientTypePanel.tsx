@@ -99,7 +99,7 @@ function Action({ label, icon, onPress }: { label: string; icon: keyof typeof Io
 
 /**
  * أنواع المريض (تُكتشف تلقائيًا ويمكن تعديلها يدويًا) + الأقسام الخاصة بكل نوع.
- * الأقسام غير المنطبقة تبقى تحت «المزيد» ولا تُحذف.
+ * بلا تبويب «نوع المريض»: يظهر قسم لكل نوع فعّال (يُكتشف من إجراءاته أو عمره)، ويمكن إضافة/إخفاء قسم يدويًا من «تعديل الأقسام».
  */
 export function PatientTypePanel({ patientId }: { patientId: string }) {
   const router = useRouter();
@@ -113,7 +113,6 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
   const updateLab = useExtras((s) => s.updateLab);
   const { detected, types } = useSmartPatient(patientId);
   const [editing, setEditing] = useState(false);
-  const [more, setMore] = useState(false);
   const today = toISO(new Date());
 
   const myLabs = useMemo(() => labOrders.filter((l) => l.patientId === patientId), [labOrders, patientId]);
@@ -259,23 +258,20 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
     return { summary: e.count ? `${e.count} جلسة، قيد المتابعة` : "لا جلسات عصب بعد", open: e.count > 0 };
   };
 
-  const rest = ALL_TYPE_KEYS.filter((k) => !types.includes(k));
-
   return (
-    <View className="mb-3">
-      <View className="flex-row flex-wrap items-center gap-2">
-        {types.map((k) => (
-          <Pill key={k} label={PATIENT_TYPES[k].label} hex={PATIENT_TYPES[k].hex} on />
-        ))}
-        <Pressable onPress={() => setEditing((v) => !v)} hitSlop={8} className="flex-row items-center gap-1 px-2 py-1">
-          <Ionicons name={editing ? "checkmark" : "pricetag-outline"} size={14} color={Clr.mute} />
-          <Text className="text-xs text-muted">{editing ? "تم" : "تعديل الأنواع"}</Text>
-        </Pressable>
-      </View>
+    <View className="mb-1">
+      {types.map((k) => {
+        const m = metaOf(k);
+        return (
+          <Section key={k} type={k} summary={m.summary} defaultOpen={m.open}>
+            {body(k)}
+          </Section>
+        );
+      })}
 
       {editing ? (
-        <Card className="mt-2">
-          <Text className="text-xs text-muted mb-2">يُكتشف النوع تلقائيًا من الخطط والجلسات وطلبات المخبر. اضغط للإضافة أو الإزالة يدويًا (لا تُحذف أي بيانات).</Text>
+        <Card className="mt-3">
+          <Text className="text-xs text-muted mb-2">تظهر الأقسام تلقائيًا من إجراءات المريض (تقويم، زرع، عصب، تاج...) ومن عمره (أطفال). اضغط لإضافة قسم أو إخفائه يدويًا (لا تُحذف أي بيانات).</Text>
           <View className="flex-row flex-wrap gap-2">
             {ALL_TYPE_KEYS.map((k) => (
               <Pill
@@ -290,32 +286,10 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
         </Card>
       ) : null}
 
-      {types.map((k) => {
-        const m = metaOf(k);
-        return (
-          <Section key={k} type={k} summary={m.summary} defaultOpen={m.open}>
-            {body(k)}
-          </Section>
-        );
-      })}
-
-      {rest.length ? (
-        <>
-          <Pressable onPress={() => setMore((v) => !v)} className="flex-row items-center gap-1.5 mt-3 self-start">
-            <Ionicons name={more ? "chevron-up" : "chevron-down"} size={16} color={Clr.soft} />
-            <Text w="semi" className="text-sm" style={{ color: Clr.soft }}>
-              المزيد
-            </Text>
-          </Pressable>
-          {more
-            ? rest.map((k) => (
-                <Section key={k} type={k}>
-                  {body(k)}
-                </Section>
-              ))
-            : null}
-        </>
-      ) : null}
+      <Pressable onPress={() => setEditing((v) => !v)} hitSlop={8} className="flex-row items-center gap-1 self-start px-1 py-2 mt-1">
+        <Ionicons name={editing ? "checkmark" : "options-outline"} size={14} color={Clr.mute} />
+        <Text className="text-xs text-muted">{editing ? "تم" : types.length ? "تعديل الأقسام" : "لا أقسام خاصة بعد • إضافة قسم"}</Text>
+      </Pressable>
     </View>
   );
 }

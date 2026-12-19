@@ -5,6 +5,7 @@ import { Pressable } from "@/components/ui/Press";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { PatientStatusHeader } from "@/components/clinic/PatientStatusHeader";
 import { PatientTypePanel } from "@/components/clinic/PatientTypePanel";
+import { NextStepBar } from "@/components/clinic/NextStepBar";
 import { openItems } from "@/lib/clinicLink";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -68,6 +69,7 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
     <View className="mt-4">
       {/* 1) الملخص: ما تحتاجه كل زيارة */}
       <PatientStatusHeader patientId={patient.id} />
+      {rwAppt ? <NextStepBar patient={patient} onBookPlan={bookPlan} /> : null}
       {bento ? (
         <View style={{ marginTop: 8, gap: 8 }}>
           <BGrid>
@@ -177,11 +179,8 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
       )}
 
       {/* 2) التفاصيل: أقسام تُطوى (لا شيء محذوف) */}
-      {rwPat ? (
-        <CollapsibleSection title="نوع المريض وإجراءاته" summary="التقويم، الزرع، الأطفال وغيرها" defaultOpen>
-          <PatientTypePanel patientId={patient.id} />
-        </CollapsibleSection>
-      ) : null}
+      {/* أقسام التقويم/الزرع/العصب/التيجان/الأطفال تظهر وحدها بحسب إجراءات المريض وعمره، بلا تبويب «نوع المريض» */}
+      {rwPat ? <PatientTypePanel patientId={patient.id} /> : null}
 
       <CollapsibleSection title="المواعيد" summary={apptSummary}>
         {appts.length === 0 ? (
