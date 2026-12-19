@@ -9,6 +9,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { CATALOG, RX_SETS, ageFromBirthYear, regimenFor } from "@/lib/rxCatalog";
 import { buildSet, lineFor, patientCtx, reviewLines, type LineChoice, type RxIssue } from "@/lib/rxSafety";
 import { appendNotes, applyRxTemplate } from "@/lib/templates";
+import { PedoDoseCalc } from "@/components/clinic/PedoDoseCalc";
 import { toast } from "@/store/useToast";
 import type { Patient, PrescriptionLine } from "@/types";
 
@@ -43,6 +44,7 @@ export function RxAssist({ patient, lines, onLines, notes, onNotes, color }: Pro
   useTheme();
   const [showAll, setShowAll] = useState(false);
   const [msgs, setMsgs] = useState<string[]>([]);
+  const [calc, setCalc] = useState(false);
   const age = ageFromBirthYear(patient.birthYear);
   const review = useMemo(() => reviewLines(lines, patient), [lines, patient]);
 
@@ -144,6 +146,13 @@ export function RxAssist({ patient, lines, onLines, notes, onNotes, color }: Pro
           )}
         </View>
       ))}
+
+      {age !== undefined && age < 13 ? (
+        <>
+          <Chip label="حاسبة جرعة بالوزن (ملغ/كغ)" selected={false} color={color} onPress={() => setCalc(true)} />
+          <PedoDoseCalc patient={patient} visible={calc} onClose={() => setCalc(false)} onAdd={(l) => onLines([...lines, l])} />
+        </>
+      ) : null}
 
       <Text className="text-xs text-muted">
         اقتراحات مساعدة: الجرعات تقريبية حسب العمر، تحقّق من الوزن والمستحضر المتوفر، والقرار للطبيب. اكتب أدوية المريض في «التنبيهات الطبية» ليفحصها التطبيق.

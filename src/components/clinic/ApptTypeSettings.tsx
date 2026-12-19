@@ -170,6 +170,9 @@ export function ApptTypeSettings({ patient, types, detected, extra, onExtra, onP
               <Field label="القياس" value={extra.implant?.size ?? ""} onChangeText={(v) => set("implant", { ...extra.implant, size: v || undefined })} placeholder="4.1×10" />
             </View>
           </View>
+          {extra.implant?.stage === "جراحة" ? (
+            <Field label="رقم الدفعة Lot (للتتبّع)" value={extra.implant?.lot ?? ""} onChangeText={(v) => set("implant", { ...extra.implant, lot: v || undefined })} />
+          ) : null}
           {memRow(m("implant").hex, [
             !extra.implant?.system && !!memImplant.system && { label: `آخر نظام: ${memImplant.system}`, apply: () => set("implant", { ...extra.implant, system: memImplant.system }) },
             !extra.implant?.size && !!memImplant.size && { label: `آخر قياس: ${memImplant.size}`, apply: () => set("implant", { ...extra.implant, size: memImplant.size }) },

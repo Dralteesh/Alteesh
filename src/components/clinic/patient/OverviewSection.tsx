@@ -34,12 +34,14 @@ type Props = {
   hasOrtho: boolean;
   hasPerio: boolean;
   hasLab: boolean;
+  /** يوجد ملف مناسب لإجراءات المريض يمكن إضافته (وإلا يُخفى الزر) */
+  canAddFile: boolean;
   toothCount: number;
   onAddFile: () => void;
   onDelete: () => void;
 };
 
-export function OverviewSection({ patient, money, currency, appts, nextAppt, rwPat, rwAppt, hasOrtho, hasPerio, hasLab, toothCount, onAddFile, onDelete }: Props) {
+export function OverviewSection({ patient, money, currency, appts, nextAppt, rwPat, rwAppt, hasOrtho, hasPerio, hasLab, canAddFile, toothCount, onAddFile, onDelete }: Props) {
   const router = useRouter();
   const bento = useClinicBento();
   const allPlans = useClinic((s) => s.plans);
@@ -90,7 +92,7 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
                 <BBig size={16}>{x.l}</BBig>
               </BTile>
             ))}
-            {rwPat && files.length < 3 ? (
+            {rwPat && canAddFile ? (
               <BTile span={3} tone="light" onPress={onAddFile} accessibilityLabel="إضافة ملف">
                 <BTileHead icon="patient-plus" label="التقويم واللثة والمخبر" />
                 <BBig size={16}>إضافة ملف</BBig>
@@ -172,7 +174,7 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
               onPress={() => router.push({ pathname: x.h as never, params: { patientId: patient.id } })}
             />
           ))}
-        {rwPat && !(hasOrtho && hasPerio && hasLab) ? <Chip label="إضافة ملف" icon="add" color={Clr.mute} onPress={onAddFile} /> : null}
+        {rwPat && canAddFile ? <Chip label="إضافة ملف" icon="add" color={Clr.mute} onPress={onAddFile} /> : null}
       </View>
 
       </>

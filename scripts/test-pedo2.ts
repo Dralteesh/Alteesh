@@ -84,7 +84,7 @@ eq("رقم غير صالح لا ينهار", rewardFor({ name: "س", visitNo: 0 
 // ───── دليل الميزات
 const g = GUIDE_ITEMS.filter((i) => i.since === 16);
 eq("ثلاثة بنود since=16", g.map((i) => i.id), ["pedo-coop", "pedo-fluoride-visit", "pedo-reward"]);
-ok("GUIDE_VERSION = 16", GUIDE_VERSION === 16);
+ok("GUIDE_VERSION ≥ 16", GUIDE_VERSION >= 16);
 ok("البنود الجديدة بلا أسماء ملفات", g.every((i) => !/\.(ts|tsx)\b|src\//.test(JSON.stringify(i))));
 
 // ───── التركيب

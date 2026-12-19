@@ -33,6 +33,7 @@ import {
   endoSteps,
   endoStalled,
   isEndoProcedure,
+  lastImplantSurgery,
   lastOrthoVisit,
   needsFittingBooking,
   orthoNextVisit,
@@ -49,6 +50,7 @@ import { LAB_FLOW, LAB_STEP_SHORT, labSpecText, labStep } from "@/lib/labFlow";
 import { EndoCanalsSheet } from "@/components/clinic/EndoCanalsSheet";
 import { measuredTeeth, toothCanalsLine } from "@/lib/endoCanals";
 import { coopHistory } from "@/lib/pedoCare";
+import { implantRecords, implantTimeline, recordLine, type Timeline } from "@/lib/implantRecord";
 
 const LAB_STEPS: { key: LabStatus; label: string }[] = LAB_FLOW.map((key) => ({ key, label: LAB_STEP_SHORT[key] }));
 
@@ -150,6 +152,40 @@ function Section({ type, children, summary, defaultOpen = true }: { type: Patien
         </View>
       )}
     </Animated.View>
+  );
+}
+
+/** الخط الزمني لمراحل الزرع (ج1): مرحلة منتهية ✓، محجوزة، القادمة بتاريخ متوقع، وما بعدها */
+function ImplantTimelineView({ tl, hex }: { tl: Timeline; hex: string }) {
+  return (
+    <View className="mb-2" style={{ gap: 4 }}>
+      <Text w="semi" className="text-xs mb-1">
+        مراحل الزرع
+      </Text>
+      {tl.steps.map((st) => {
+        const done = st.state === "done";
+        const icon = done ? "checkmark-circle" : st.state === "booked" ? "calendar" : st.state === "next" ? "radio-button-on" : "ellipse-outline";
+        const color = st.overdue ? Clr.bad : done || st.state === "booked" ? hex : st.state === "next" ? Clr.text2 : Clr.mute;
+        return (
+          <View key={st.stage} className="flex-row items-center gap-2">
+            <Ionicons name={icon} size={16} color={color} />
+            <Text className="text-sm flex-1" style={{ color }}>
+              {st.stage}
+            </Text>
+            <Text className="text-xs" style={{ color }}>
+              {st.state === "booked" ? "محجوز " : st.expected ? "متوقع " : ""}
+              {fmtDateShort(st.date)}
+              {st.overdue ? " • متأخر" : ""}
+            </Text>
+          </View>
+        );
+      })}
+      {tl.waiting ? (
+        <Text className="text-xs text-muted">
+          {tl.waiting.daysLeft > 0 ? `انتظار الالتحام: متبقٍ ${tl.waiting.daysLeft} يومًا (حتى ${fmtDateShort(tl.waiting.until)})` : "انتهت مدة الالتحام المتوقعة، احجز كشف الاندماج."}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 
@@ -297,8 +333,23 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
     }
     if (t === "implant") {
       const f = upcoming.filter((a) => /زرع|implant/i.test(a.procedure));
+      const tl = implantTimeline(appointments, patientId, today, lastImplantSurgery(sessions, patientId));
+      const recs = implantRecords(appointments, patientId);
       return (
         <>
+          {tl ? <ImplantTimelineView tl={tl} hex={PATIENT_TYPES.implant.hex} /> : null}
+          {recs.length ? (
+            <View className="mb-2" style={{ gap: 2 }}>
+              <Text w="semi" className="text-xs mb-1">
+                سجل الزرعات
+              </Text>
+              {recs.map((r) => (
+                <Line key={r.date + recordLine(r)}>
+                  {fmtDateShort(r.date)} — {recordLine(r) || "بلا تفاصيل (أضف النظام والقياس والـLot في موعد الجراحة)"}
+                </Line>
+              ))}
+            </View>
+          ) : null}
           {f.length === 0 ? (
             <Line>تُنشأ مواعيد المتابعة تلقائيًا (أسبوع، أسبوعان، 3 أشهر، 6 أشهر) بعد تسجيل جلسة الزرع.</Line>
           ) : (
@@ -423,6 +474,9 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
     }
     if (t === "implant") {
       const n = upcoming.filter((a) => /زرع|implant/i.test(a.procedure)).length;
+      const tl0 = implantTimeline(appointments, patientId, today, lastImplantSurgery(sessions, patientId));
+      const nx = tl0?.steps.find((x) => x.state === "next" || x.state === "booked");
+      if (nx) return { summary: `${nx.stage}: ${nx.state === "booked" ? "محجوز" : nx.overdue ? "متأخر" : "متوقع"} ${fmtDateShort(nx.date)}`, open: true };
       return n ? { summary: `${n} موعد متابعة قادم`, open: true } : { summary: "لا مواعيد متابعة بعد", open: false };
     }
     if (t === "pedo") {

@@ -18,6 +18,8 @@ import { useClinicBento } from "@/hooks/useBento";
 import { BActions, BBig, BBtn, BHeadLink, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import { telLink, whatsappLink } from "@/lib/phone";
 import { EditMoneySheet, type MoneyTarget } from "@/components/clinic/EditMoneySheet";
+import { activeTypes } from "@/lib/patientType";
+import { addableFiles, suggestFiles } from "@/lib/fileSuggest";
 import { AddFileSheet } from "@/components/clinic/patient/AddFileSheet";
 import { OverviewSection } from "@/components/clinic/patient/OverviewSection";
 import { PaymentSheet } from "@/components/clinic/patient/PaymentSheet";
@@ -85,6 +87,18 @@ export function PatientView({ id, embedded, onGone }: Props) {
   const hasOrtho = orthoCases.some((o) => o.patientId === id);
   const hasPerio = perioCharts.some((o) => o.patientId === id);
   const hasLab = labOrders.some((o) => o.patientId === id);
+  const allPlansForFiles = useClinic((s) => s.plans);
+  // زر «إضافة ملف» يظهر فقط لملف يناسب إجراءات هذا المريض (تقويم/تيجان/زرع/لثة) ولا يملكه بعد
+  const addable = useMemo(() => {
+    const p = patients.find((x) => x.id === id);
+    if (!p) return { ortho: false, perio: false, lab: false };
+    const mySessions = allSessions.filter((x) => x.patientId === id);
+    const myAppts = appointments.filter((x) => x.patientId === id);
+    const types = activeTypes({ patient: p, plans: allPlansForFiles, sessions: allSessions, appointments, labOrders, orthoCases });
+    const procs = [...mySessions.map((x) => x.procedure), ...myAppts.map((x) => x.procedure)];
+    return addableFiles(suggestFiles(types, procs), { ortho: hasOrtho, perio: hasPerio, lab: hasLab });
+  }, [patients, id, allSessions, appointments, allPlansForFiles, labOrders, orthoCases, hasOrtho, hasPerio, hasLab]);
+  const canAddFile = addable.ortho || addable.perio || addable.lab;
   const [tooth, setToothSel] = useState<string | undefined>();
 
   const [sessionOpen, setSessionOpen] = useState(false);
@@ -267,6 +281,7 @@ export function PatientView({ id, embedded, onGone }: Props) {
             hasOrtho={hasOrtho}
             hasPerio={hasPerio}
             hasLab={hasLab}
+            canAddFile={canAddFile}
             toothCount={toothCount}
             onAddFile={() => setAddFile(true)}
             onDelete={confirmDelete}
@@ -320,7 +335,7 @@ export function PatientView({ id, embedded, onGone }: Props) {
 
       <SessionSheet patientId={patient.id} visible={sessionOpen} onClose={() => setSessionOpen(false)} prefill={prefill} />
       <PaymentSheet patientId={patient.id} visible={payOpen} onClose={() => setPayOpen(false)} />
-      <AddFileSheet patientId={patient.id} visible={addFile} onClose={() => setAddFile(false)} hasOrtho={hasOrtho} hasPerio={hasPerio} hasLab={hasLab} can={can} />
+      <AddFileSheet patientId={patient.id} visible={addFile} onClose={() => setAddFile(false)} hasOrtho={!addable.ortho} hasPerio={!addable.perio} hasLab={!addable.lab} can={can} />
       <EditMoneySheet target={editMoney} onClose={() => setEditMoney(null)} />
     </Screen>
   );

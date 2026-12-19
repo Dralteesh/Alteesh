@@ -220,7 +220,7 @@ export type FollowUpRule = {
 /** حقول خاصة بنوع المريض تُحفظ مع الموعد (تُملأ في نموذج الموعد وتُستعمل عند إنهاء الزيارة) */
 export type ApptExtra = {
   ortho?: { work?: string; wire?: string; elastics?: string; nextWeeks?: number };
-  implant?: { stage?: string; system?: string; size?: string };
+  implant?: { stage?: string; system?: string; size?: string; /** رقم دفعة الزرعة (Lot) لتتبّع المواد */ lot?: string };
   endo?: { stage?: string; canals?: string };
   crowns?: { stage?: string; labOrderId?: string };
   /** coop: تعاون الطفل في الزيارة (1 رفض قاطع … 4 قبول تام) */
