@@ -22,8 +22,10 @@ import { TYPE_META } from "@/constants/shiftTypes";
 import { useProcedures } from "@/hooks/useProcedures";
 import { useTheme } from "@/hooks/useTheme";
 import { uid } from "@/lib/id";
+import { cleanQty, setSupplyQty, toggleSupply } from "@/lib/supplies";
+import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
-import type { ProcedureDef, ProcedureIcon } from "@/types";
+import type { ProcedureDef, ProcedureIcon, ProcedureSupply } from "@/types";
 import { useClinicBento } from "@/hooks/useBento";
 import { BBtn } from "@/components/bento/kit";
 import { B } from "@/design/bento";
@@ -40,7 +42,7 @@ const IONICONS = [
   "cube-outline", "funnel-outline", "brush-outline", "magnet-outline", "scan-outline", "locate-outline",
 ];
 
-type Form = { id: string; isNew: boolean; name: string; minutes: string; keywords: string; icon: ProcedureIcon; consent?: string };
+type Form = { id: string; isNew: boolean; name: string; minutes: string; keywords: string; icon: ProcedureIcon; consent?: string; supplies?: ProcedureSupply[] };
 
 type RowProps = {
   item: ProcedureDef;
@@ -104,7 +106,7 @@ function Row({ item, index, count, activeIdx, overIdx, dragY, onReorder, onEdit,
             <Text w="semi" numberOfLines={1}>
               {item.name}
             </Text>
-            <Text className="text-xs text-muted">{item.minutes} دقيقة{item.consentTemplateId ? " • تتطلب موافقة" : ""}</Text>
+            <Text className="text-xs text-muted">{item.minutes} دقيقة{item.consentTemplateId ? " • تتطلب موافقة" : ""}{item.supplies?.length ? ` • ${item.supplies.length} مواد` : ""}</Text>
           </View>
         </Pressable>
         <Pressable onPress={onDelete} hitSlop={8} className={bento ? "items-center justify-center" : "w-9 h-10 items-center justify-center"} style={bento ? { width: 44, height: 44 } : undefined} accessibilityLabel="حذف">
@@ -122,6 +124,7 @@ export default function ProceduresScreen() {
   const update = useSettings((s) => s.update);
   const list = useProcedures();
   const hex = TYPE_META.private.hex;
+  const inventory = useClinic((s) => s.inventory);
   const [form, setForm] = useState<Form | null>(null);
   const [tab, setTab] = useState<"asset" | "ionicon" | "image">("asset");
   const activeIdx = useSharedValue(-1);
@@ -156,11 +159,11 @@ export default function ProceduresScreen() {
 
   const openNew = () => {
     setTab("asset");
-    setForm({ id: uid(), isNew: true, name: "", minutes: "30", keywords: "", icon: { kind: "asset", key: "exam" }, consent: undefined });
+    setForm({ id: uid(), isNew: true, name: "", minutes: "30", keywords: "", icon: { kind: "asset", key: "exam" }, consent: undefined, supplies: undefined });
   };
   const openEdit = (p: ProcedureDef) => {
     setTab(p.icon.kind);
-    setForm({ id: p.id, isNew: false, name: p.name, minutes: String(p.minutes), keywords: p.keywords.join("، "), icon: p.icon, consent: p.consentTemplateId });
+    setForm({ id: p.id, isNew: false, name: p.name, minutes: String(p.minutes), keywords: p.keywords.join("، "), icon: p.icon, consent: p.consentTemplateId, supplies: p.supplies });
   };
 
   const submit = () => {
@@ -174,7 +177,7 @@ export default function ProceduresScreen() {
       .split(/[,،\n]/)
       .map((k) => k.trim())
       .filter(Boolean);
-    const def: ProcedureDef = { id: form.id, name, minutes, icon: form.icon, keywords, ...(form.consent ? { consentTemplateId: form.consent } : {}) };
+    const def: ProcedureDef = { id: form.id, name, minutes, icon: form.icon, keywords, ...(form.consent ? { consentTemplateId: form.consent } : {}), ...(form.supplies?.length ? { supplies: form.supplies } : {}) };
     save(form.isNew ? [...list, def] : list.map((p) => (p.id === form.id ? def : p)));
     setForm(null);
   };
@@ -251,6 +254,36 @@ export default function ProceduresScreen() {
                   <Chip key={t.id} label={t.title} selected={form.consent === t.id} color={hex} onPress={() => setForm({ ...form, consent: form.consent === t.id ? undefined : t.id })} />
                 ))}
               </View>
+            </FieldRow>
+            <FieldRow label="المواد المستهلكة (تُخصم من المخزون عند إنهاء الزيارة)">
+              {inventory.filter((i) => i.active).length ? (
+                <View className="mb-3">
+                  <View className="flex-row flex-wrap gap-2 mb-2">
+                    {inventory.filter((i) => i.active).map((i) => (
+                      <Chip key={i.id} label={i.name} selected={!!form.supplies?.some((s) => s.itemId === i.id)} color={hex} onPress={() => setForm({ ...form, supplies: toggleSupply(form.supplies, i.id) })} />
+                    ))}
+                  </View>
+                  {(form.supplies ?? []).map((s) => {
+                    const it = inventory.find((i) => i.id === s.itemId);
+                    if (!it) return null;
+                    return (
+                      <View key={s.itemId} className="flex-row items-center gap-2 py-1">
+                        <Text className="flex-1" numberOfLines={1}>{it.name} ({it.unit})</Text>
+                        <Pressable onPress={() => setForm({ ...form, supplies: setSupplyQty(form.supplies, s.itemId, cleanQty(s.qty - 1)) })} hitSlop={8} className="w-9 h-9 rounded-xl items-center justify-center" style={{ backgroundColor: Clr.bgSoft }} accessibilityLabel="أنقص">
+                          <Ionicons name="remove" size={20} color={Clr.text2} />
+                        </Pressable>
+                        <Text w="bold" className="w-10 text-center">{s.qty}</Text>
+                        <Pressable onPress={() => setForm({ ...form, supplies: setSupplyQty(form.supplies, s.itemId, s.qty + 1) })} hitSlop={8} className="w-9 h-9 rounded-xl items-center justify-center" style={{ backgroundColor: Clr.bgSoft }} accessibilityLabel="زد">
+                          <Ionicons name="add" size={20} color={Clr.text2} />
+                        </Pressable>
+                      </View>
+                    );
+                  })}
+                  <Text className="text-xs text-muted mt-1">الكمية لكل سنّ؛ الزيارة بعدة أسنان تضرب فيها.</Text>
+                </View>
+              ) : (
+                <Text className="text-xs text-muted mb-3">أضف مواد في «المخزون» أولًا لتربطها بالإجراء.</Text>
+              )}
             </FieldRow>
             <FieldRow label="الأيقونة">
               <View className="flex-row gap-2 mb-3">

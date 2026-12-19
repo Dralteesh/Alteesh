@@ -32,6 +32,8 @@ import { PedoReward } from "@/components/clinic/PedoReward";
 import { typeFollowUps, visitNoteHint, visitTypes } from "@/lib/typeVisit";
 import { dueOrthoInstallment, isOrthoVisit } from "@/lib/orthoCare";
 import { dueInstallmentForPlan, listPriceSuggestion } from "@/lib/visitLink";
+import { SUPPLY_NOTE_PREFIX, supplyDeductions, visitSupplies } from "@/lib/supplies";
+import { useProcedures } from "@/hooks/useProcedures";
 import { useExtras } from "@/store/useExtras";
 import type { ApptExtra, TreatmentPlan } from "@/types";
 import { patientBalance, useClinic } from "@/store/useClinic";
@@ -72,6 +74,10 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
   // د4: ربط أحدث دورة تعقيم صالحة بجلسة هذه الزيارة (معلَّم مسبقًا إن وُجدت دورة مناسبة)
   const cycles = useExtras((s) => s.sterilization);
   const [linkCycle, setLinkCycle] = useState(true);
+  // د3: المواد المستهلكة للإجراء تُخصم من المخزون عند الإنهاء (يُستثنى ما يُلغى تعليمه)
+  const procList = useProcedures();
+  const inventory = useClinic((s) => s.inventory);
+  const [skipSupply, setSkipSupply] = useState<Set<string>>(new Set());
   // د3: تعاون الطفل في هذه الزيارة (1–4) • د5: مكافأة الطفل بعد الإنهاء
   const [coop, setCoopLevel] = useState<number | undefined>(undefined);
   const [reward, setReward] = useState<Reward | null>(null);
@@ -111,6 +117,7 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
     setNote("");
     setPayInst(false);
     setLinkCycle(true);
+    setSkipSupply(new Set());
     setCoopLevel(undefined);
     setPair(null);
     money.reset();
@@ -134,6 +141,11 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
     [patient, appt, appointments, sessions, followUpSuggestions],
   );
   const cycleSuggestion = useMemo(() => (appt && can("clinic_sterilization", true) ? suggestCycleForVisit(cycles, appt.date) : undefined), [appt, cycles, can]);
+  const canStock = can("clinic_inventory", true);
+  const supplyLines = useMemo(
+    () => (appt && canStock ? visitSupplies({ procedure: appt.procedure, teethCount: appt.teeth?.length, list: procList, inventory }) : []),
+    [appt, canStock, procList, inventory],
+  );
   // ج3: لا متابعة دورية ولا نمطية ← اقترح أقرب بند مفتوح من الخطة (لم يُنجَز الآن ولا يغطّيه موعد قادم)
   const planFollowUp = useMemo(
     () =>
@@ -235,6 +247,13 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
       const vid = st.appointments.find((a) => a.id === appt.id)?.sessionId;
       const sid = vid && st.sessions.some((x) => x.id === vid) ? vid : newSessionIdsFor(sessionsBefore, st.sessions, patient.id)[0];
       if (sid) useExtras.getState().updateCycle(cycleSuggestion.id, { sessionId: sid });
+    }
+    // د3: خصم المواد المستهلكة من المخزون وختمها بمعرّف الزيارة (لا يُخصم إن لم يُنهَ الموعد فعلًا)
+    if (supplyLines.length && useClinic.getState().appointments.find((a) => a.id === appt.id)?.visitDone) {
+      const vid = useClinic.getState().appointments.find((a) => a.id === appt.id)?.sessionId;
+      for (const d of supplyDeductions(supplyLines, skipSupply)) useClinic.getState().moveStock(d.itemId, "out", d.qty, `${SUPPLY_NOTE_PREFIX}${appt.procedure}`, vid);
+      const lacking = supplyLines.filter((l) => l.short > 0 && !skipSupply.has(l.itemId));
+      if (lacking.length) toast(`نقص في المخزون: ${lacking.map((l) => l.name).join("، ")}`, "warn");
     }
     // د3: يُحفظ التعاون في إعدادات الموعد بعد الإنهاء (لا يمس بقية حقول النمط)
     if (kid && coop) {
@@ -397,6 +416,35 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
             </View>
           ))}
           {chair ? null : <Text className="text-xs text-muted">يفتح نموذج الموعد بالتاريخ والمرحلة المقترحين؛ عدّل الوقت واحفظ. أو أنهِ الزيارة دون حجز.</Text>}
+        </View>
+      ) : null}
+
+      {supplyLines.length ? (
+        <View className="mb-2">
+          <Text w="semi" className="text-sm mb-1">المواد المستهلكة (تُخصم من المخزون)</Text>
+          {supplyLines.map((l) => {
+            const on = !skipSupply.has(l.itemId);
+            return (
+              <Pressable
+                key={l.itemId}
+                onPress={() =>
+                  setSkipSupply((s) => {
+                    const n = new Set(s);
+                    if (n.has(l.itemId)) n.delete(l.itemId);
+                    else n.add(l.itemId);
+                    return n;
+                  })
+                }
+                className="flex-row items-center gap-3 py-2 border-t border-line"
+              >
+                <Ionicons name={on ? "checkbox" : "square-outline"} size={chair ? 32 : 22} color={on ? green : Clr.faint} />
+                <View className="flex-1">
+                  <Text w="semi" className={chair ? "text-lg" : ""}>{l.name} ×{l.qty} {l.unit}</Text>
+                  <Text className="text-xs text-muted">{l.short > 0 ? `المتاح ${l.available} فقط — يُخصم المتاح ويُنبَّه للنقص` : `المتاح ${l.available}`}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
         </View>
       ) : null}
 

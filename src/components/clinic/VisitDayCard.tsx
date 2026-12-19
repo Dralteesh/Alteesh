@@ -8,6 +8,7 @@ import { Text } from "@/components/ui/Text";
 import { useRole } from "@/hooks/useRole";
 import { fmtMoney } from "@/lib/format";
 import { photoKindLabel } from "@/lib/photoModel";
+import { billedSessionIds, preselectFromVisit } from "@/lib/invoiceLink";
 import { dayHasMore, photoCounts, visitDay, visitGroups, visitRefOf, type VisitRef, type VisitSees } from "@/lib/visitLink";
 import { useSettings } from "@/store/useSettings";
 import { useClinic } from "@/store/useClinic";
@@ -87,6 +88,7 @@ export function VisitDayContent({ vref }: { vref: VisitRef }) {
   const stockMoves = useClinic((s) => s.stockMoves);
   const inventory = useClinic((s) => s.inventory);
   const labOrders = useExtras((s) => s.labOrders);
+  const invoices = useExtras((s) => s.invoices);
   const consents = useExtras((s) => s.consents);
   const exams = useExtras((s) => s.dentalExams);
   const cycles = useExtras((s) => s.sterilization);
@@ -132,6 +134,8 @@ export function VisitDayContent({ vref }: { vref: VisitRef }) {
   const itemName = (id: string) => inventory.find((i) => i.id === id)?.name ?? "مادة";
   const approx = (a: boolean) => (a ? "تقريبي" : undefined);
   const pc = photoCounts(v.photos);
+  // و1: جلسات هذه الزيارة غير المفوتَرة (لمن يملك صلاحية الفواتير)
+  const unbilled = can("clinic_invoices", true) ? preselectFromVisit(v.sessions.map((s) => s.id), sessions, pid, billedSessionIds(invoices)) : [];
 
   if (!dayHasMore(v) && v.sessions.length <= 1)
     return <Text style={{ fontSize: 12, color: Clr.mute, paddingVertical: 4 }}>لا شيء آخر مسجَّل لهذه الزيارة.</Text>;
@@ -145,6 +149,9 @@ export function VisitDayContent({ vref }: { vref: VisitRef }) {
       {v.sessions.map((s) => (
         <Line key={s.id} icon="medkit-outline" text={`${s.procedure}${s.tooth ? ` • سن ${s.tooth}` : ""}${sees.money ? ` • ${fmtMoney(s.cost, currency)}` : ""}`} />
       ))}
+      {unbilled.length ? (
+        <Line icon="receipt-outline" text={`فاتورة الزيارة (${unbilled.length} ${unbilled.length === 1 ? "بند" : "بنود"} غير مفوتَر)`} go={() => router.push({ pathname: "/clinic/invoices", params: { patientId: pid, sessionIds: unbilled.join(",") } } as never)} />
+      ) : null}
       {v.payments.map((p) => (
         <Line key={p.id} icon="cash-outline" text={`${p.refund ? "استرداد" : "دفعة"} ${fmtMoney(p.amount, currency)}${p.note ? ` • ${p.note}` : ""}`} tag={approx(p.approx)} go={file} />
       ))}

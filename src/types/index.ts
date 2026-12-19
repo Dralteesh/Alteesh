@@ -624,4 +624,9 @@ export type ProcedureDef = {
   keywords: string[];
   /** نموذج الموافقة المستنيرة المطلوب قبل هذا الإجراء (معرّف قالب في lib/consents)، اختياري — خطة الربط د1 */
   consentTemplateId?: string;
+  /** المواد المستهلكة لوحدة العمل (سنّ واحد)، تُخصم من المخزون عند إنهاء الزيارة — خطة الربط د3 */
+  supplies?: ProcedureSupply[];
 };
+
+/** مادة مخزون يستهلكها الإجراء: الكمية لكل سنّ (أو لكل زيارة بلا أسنان) */
+export type ProcedureSupply = { itemId: string; qty: number };

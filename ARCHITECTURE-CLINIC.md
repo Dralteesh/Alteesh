@@ -191,3 +191,10 @@
 - **البطاقة (ب1):** `visitDay(ref, data, sees)` تجمع ما في الزيارة بالربط الدقيق ثم التقريبي؛ التعقيم والمخزون دقيقان فقط (لا مريض لهما). الواجهة `VisitDayCard.tsx` (`useVisitGroups` + `VisitDayToggle`) في `SessionsSection` و`PatientSessionsBento`.
 - **اقتراح الدفعة (ج2):** `listPriceSuggestion` و`dueInstallmentForPlan` تغذّيان أزرار `VisitSheet` (تملأ المقبوض فقط).
 
+
+
+## خطة الربط، المرحلة 4 (2026-12-20)
+- `lib/supplies.ts`: مواد الإجراء (`ProcedureDef.supplies`، كمية لكل سنّ) وخصمها من المخزون عند إنهاء الزيارة (`moveStock(..., sessionId)`).
+- `lib/invoiceLink.ts`: الفاتورة من الجلسات المنجزة (سعر قبل الخصم + خصم البنود في «الحسم»)؛ يستعملها `invoices.tsx` وbento، وزر «فاتورة الزيارة» في `VisitDayCard`.
+- `lib/itemStatement.ts` + `PlanStatementSheet`: كشف حساب كل بند (فوق `patientPlanFinance`).
+- `lib/dayPrep.ts`: `linkStatus` يكمّل سطر الموعد من الروابط (بند اليوم، المخبر بالمعرّف، موافقة الكتالوج، نقص المواد)؛ و`startGaps` لتنبيه «بدء الزيارة».

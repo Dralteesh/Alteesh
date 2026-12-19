@@ -74,7 +74,7 @@ type ClinicState = {
   addInventoryItem: (i: Omit<InventoryItem, "id" | "createdAt" | "active">) => void;
   updateInventoryItem: (id: string, patch: Partial<InventoryItem>) => void;
   /** يسجّل حركة ويحدّث كمية المادة: in يزيد، out ينقص (لا يقل عن 0)، adjust يضبط الكمية */
-  moveStock: (itemId: string, kind: StockMoveKind, quantity: number, note?: string) => void;
+  moveStock: (itemId: string, kind: StockMoveKind, quantity: number, note?: string, sessionId?: string) => void;
   removeInventoryItem: (id: string) => void;
 
   addExpense: (e: Omit<Expense, "id" | "createdAt">) => void;
@@ -210,13 +210,13 @@ export const useClinic = create<ClinicState>()(
         })),
       updateInventoryItem: (id, patch) =>
         set((s) => ({ inventory: s.inventory.map((i) => (i.id === id ? { ...i, ...patch } : i)) })),
-      moveStock: (itemId, kind, quantity, note) =>
+      moveStock: (itemId, kind, quantity, note, sessionId) =>
         set((s) => {
           const item = s.inventory.find((i) => i.id === itemId);
           if (!item || !Number.isFinite(quantity) || quantity < 0) return {};
           const after =
             kind === "in" ? item.quantity + quantity : kind === "out" ? Math.max(0, item.quantity - quantity) : quantity;
-          const move: StockMove = { id: uid(), itemId, kind, quantity, after, note, createdAt: Date.now() };
+          const move: StockMove = { id: uid(), itemId, kind, quantity, after, note, ...(sessionId ? { sessionId } : {}), createdAt: Date.now() };
           return {
             inventory: s.inventory.map((i) => (i.id === itemId ? { ...i, quantity: after } : i)),
             stockMoves: [move, ...s.stockMoves],

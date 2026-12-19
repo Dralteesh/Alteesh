@@ -26,13 +26,14 @@ import { patientBalance, useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
 import { toast } from "@/store/useToast";
+import { billedSessionIds, invoiceDraft, preselectFromPlan, preselectFromVisit } from "@/lib/invoiceLink";
 import type { Invoice, InvoiceLine } from "@/types/extras";
 
 const sumOf = (lines: InvoiceLine[], discount: number) => Math.max(0, lines.reduce((a, l) => a + l.qty * l.price, 0) - discount);
 
 /** الفواتير بشكل bento: ترويسة بعدد الفواتير وإجماليها، قائمة بطاقة واحدة، وزر «+ فاتورة جديدة» */
 export function InvoicesBento() {
-  const params = useLocalSearchParams<{ patientId?: string; planId?: string }>();
+  const params = useLocalSearchParams<{ patientId?: string; planId?: string; sessionIds?: string }>();
   const invoices = useExtras((s) => s.invoices);
   const addInvoice = useExtras((s) => s.addInvoice);
   const removeInvoice = useExtras((s) => s.removeInvoice);
@@ -55,17 +56,26 @@ export function InvoicesBento() {
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const billed = useMemo(() => new Set(invoices.flatMap((i) => i.sessionIds)), [invoices]);
+  const billed = useMemo(() => billedSessionIds(invoices), [invoices]);
   const free = useMemo(
     () => (pid ? sessions.filter((s) => s.patientId === pid && !billed.has(s.id)).sort((a, b) => (a.date < b.date ? -1 : 1)) : []),
     [sessions, pid, billed],
   );
   // قادمٌ من «فاتورة» في خطة علاج: نحدّد جلسات بنودها المنجزة وغير المفوتَرة
   useEffect(() => {
+    // ز1/و1: قادمٌ من «فاتورة الزيارة» (جلسات الزيارة غير المفوتَرة)
+    if (params.sessionIds && params.patientId) {
+      const ids = preselectFromVisit(params.sessionIds.split(",").filter(Boolean), sessions, params.patientId, billed);
+      if (!ids.length) return;
+      setPicked(ids);
+      setNotes("فاتورة زيارة");
+      setOpen(true);
+      return;
+    }
     if (!params.planId) return;
     const pl = treatPlans.find((x) => x.id === params.planId);
     if (!pl) return;
-    setPicked(pl.items.filter((i) => i.done && i.sessionId && !billed.has(i.sessionId)).map((i) => i.sessionId as string));
+    setPicked(preselectFromPlan(pl, sessions, billed));
     setNotes(`خطة العلاج: ${pl.title}`);
     setOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -76,11 +86,11 @@ export function InvoicesBento() {
   );
   const listTotal = useMemo(() => list.reduce((a, i) => a + sumOf(i.lines, i.discount), 0), [list]);
 
-  const sessionLines: InvoiceLine[] = free
-    .filter((s) => picked.includes(s.id))
-    .map((s) => ({ id: s.id, desc: `${s.procedure}${s.tooth ? ` (سن ${s.tooth})` : ""} — ${fmtDateShort(s.date)}`, qty: 1, price: s.cost }));
+  const draft = useMemo(() => invoiceDraft(free.filter((s) => picked.includes(s.id)), treatPlans), [free, picked, treatPlans]);
+  const sessionLines: InvoiceLine[] = draft.lines;
   const lines = [...sessionLines, ...manual];
-  const disc = Math.max(0, parseAmount(toWesternDigits(discount)) || 0);
+  // الحسم الكلي = خصم بنود الخطة المربوطة بالجلسات المختارة + الحسم اليدوي
+  const disc = draft.itemDiscount + Math.max(0, parseAmount(toWesternDigits(discount)) || 0);
 
   const reset = () => {
     setPicked([]);
@@ -196,6 +206,7 @@ export function InvoicesBento() {
       <View style={{ height: 12 }} />
       <Field label={`حسم (${currency})`} value={discount} onChangeText={setDiscount} keyboardType="numeric" placeholder="0" />
       <DictateField label="ملاحظات" value={notes} onChangeText={setNotes} multiline />
+      {draft.itemDiscount > 0 ? <Text style={{ fontSize: 12, color: B.muted, marginBottom: 4 }}>يشمل خصم بنود الخطة {fmtMoney(draft.itemDiscount, currency)}{draft.discountNotes.length ? ` (${draft.discountNotes.join("، ")})` : ""}</Text> : null}
       <Text w="bold" style={{ color: B.ink, marginBottom: 8 }}>
         الصافي: {fmtMoney(sumOf(lines, disc), currency)}
       </Text>

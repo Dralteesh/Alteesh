@@ -7,10 +7,13 @@
  */
 import { CONSENT_TEMPLATES } from "@/lib/consents";
 import { ALL_TYPE_KEYS, PATIENT_TYPES, procedureTypes, type PatientTypeKey } from "@/lib/patientType";
-import type { Appointment, Patient } from "@/types";
+import type { Appointment, InventoryItem, Patient, ProcedureDef, TreatmentPlan } from "@/types";
 import type { ConsentRecord, LabOrder } from "@/types/extras";
 import { labHasPiece } from "@/lib/labFlow";
 import { coopLabel, isCoop } from "@/lib/pedoCare";
+import { labStateOfItem } from "@/lib/labLink";
+import { supplySummary, visitSupplies } from "@/lib/supplies";
+import { consentToAsk, visitPull } from "@/lib/visitLink";
 
 /** مواعيد مفتوحة فقط تُجهَّز لها الأشياء (المنتهي والملغى والغائب لا تحتاج) */
 export const isOpenAppt = (a: Pick<Appointment, "status">) => a.status === "scheduled" || a.status === "arrived";
@@ -136,9 +139,14 @@ export type PrepInput = {
   nowYear?: number;
   /** د3: تعاون الطفل في آخر زيارة مسجّلة (1–4)، لسطر التهيئة قبل الموعد */
   coop?: number;
+  /** ح1 (خطة الربط): الخطط وكتالوج الإجراءات يكمّلان السطر بروابط البنود (المخبر بالمعرّف، موافقة الكتالوج، بنود الزيارة) */
+  plans?: TreatmentPlan[];
+  procedures?: ProcedureDef[];
+  /** مخزون العيادة لمن يملك صلاحيته فقط (لتنبيه نقص مواد الإجراء) */
+  inventory?: InventoryItem[];
 };
 
-export type MissingKind = "consent" | "xray" | "balance" | "lab";
+export type MissingKind = "consent" | "xray" | "balance" | "lab" | "stock";
 export type Missing = { kind: MissingKind; label: string; detail?: string; amount?: number };
 
 export type DayPrep = { types: PatientTypeKey[]; line: string | null; missing: Missing[] };
@@ -167,12 +175,66 @@ export function dayPrep(i: PrepInput): DayPrep {
   if (i.balance !== undefined && i.balance > 0) missing.push({ kind: "balance", label: "دفعة مستحقة", amount: i.balance });
   if (lab && lab.kind !== "received" && isFittingVisit(a)) missing.push({ kind: "lab", label: "قطعة مخبر لم تصل", detail: lab.work });
 
+  // ح1: ما تضيفه روابط الخطة والكتالوج والمخزون (يُكمّل ما سبق ولا يكرّر نوعًا موجودًا)
+  if (i.plans && i.procedures) linkStatus(i, i.plans, i.procedures, parts, missing);
+
   return { types, line: parts.length ? parts.join(" • ") : null, missing };
 }
 
+const hasKind = (m: Missing[], k: MissingKind) => m.some((x) => x.kind === k);
+
+/**
+ * ح1: سطر حالة الموعد من الروابط (دوال نقية):
+ *  - «بنود اليوم»: بنود الخطة المفتوحة المربوطة بالموعد (أو المطابقة بالإجراء والسنّ).
+ *  - المخبر: طلب مربوط ببند الزيارة بالمعرّف ← «المخبر (تاج): وصل ✓/عند المخبر/متأخر»؛ ولم يصل ← «قطعة مخبر لم تصل».
+ *  - الموافقة: ما يطلبه كتالوج الإجراءات (د1) ولم يوقَّع، إن لم يُذكر نقص موافقة من قبل.
+ *  - المواد: نقص مخزون لمواد الإجراء (د3) لمن يملك صلاحية المخزون.
+ */
+function linkStatus(i: PrepInput, plans: TreatmentPlan[], procedures: ProcedureDef[], parts: string[], missing: Missing[]): void {
+  const a = i.appt;
+  const pull = visitPull(a, plans);
+  const open = pull.itemIds
+    .map((id) => plans.flatMap((p) => p.items).find((x) => x.id === id))
+    .filter((x): x is NonNullable<typeof x> => !!x && !x.done);
+  if (open.length) parts.push(open.length === 1 ? `بند اليوم: ${open[0].procedure}` : `بنود اليوم: ${open.length}`);
+
+  // الطلب المربوط ببند الزيارة بالمعرّف أدق من التقدير بنوع المريض، فيحلّ محلّ سطر «المخبر:» القديم
+  const states = open.map((x) => ({ x, s: labStateOfItem(x.id, i.labOrders, i.today) })).filter((r) => !!r.s);
+  if (states.length) {
+    const pending = states.find((r) => r.s && !labHasPiece(r.s.status) && r.s.status !== "fitted");
+    const first = pending ?? states[0];
+    const s = first.s!;
+    for (let n = parts.length - 1; n >= 0; n--) if (parts[n].startsWith("المخبر:")) parts.splice(n, 1);
+    parts.push(pending ? `المخبر (${first.x.procedure}): ${s.late ? "متأخر" : s.label}` : `المخبر (${first.x.procedure}): ${s.label} ✓`);
+    if (pending && !hasKind(missing, "lab")) missing.push({ kind: "lab", label: "قطعة مخبر لم تصل", detail: pending.x.procedure });
+  }
+
+  if (i.consentsInUse && !hasKind(missing, "consent")) {
+    const ask = consentToAsk(a.procedure, a.patientId, i.consents, procedures);
+    if (ask) {
+      missing.push({ kind: "consent", label: "موافقة غير موقّعة", detail: ask.template.title });
+      if (!parts.some((p) => p.startsWith("الموافقة:"))) parts.push("الموافقة: غير موقّعة");
+    }
+  }
+
+  if (i.inventory) {
+    const short = visitSupplies({ procedure: a.procedure, teethCount: a.teeth?.length, list: procedures, inventory: i.inventory }).filter((l) => l.short > 0);
+    if (short.length) missing.push({ kind: "stock", label: "مواد ناقصة", detail: supplySummary(short) });
+  }
+}
+
+/**
+ * ح2: ما يُنبَّه إليه قبل «بدء الزيارة»: كل النواقص عدا الموافقة (لها سؤالها الخاص د2) وعدا الرصيد (معلومة لا نقص يمنع البدء).
+ * لا يمنع البدء أبدًا؛ الطبيب يقرر.
+ */
+export const startGaps = (m: Missing[] | undefined): Missing[] => (m ?? []).filter((x) => x.kind !== "consent" && x.kind !== "balance");
+
+/** نص تنبيه بدء الزيارة: «أشعة غير مرفقة، قطعة مخبر لم تصل (تاج)» */
+export const gapsText = (m: Missing[]): string => m.map((x) => (x.detail ? `${x.label} (${x.detail})` : x.label)).join("، ");
+
 /** «ناقص: موافقة، أشعة»: نص قصير للقوائم الضيقة (مثل تأكيد مواعيد الغد) */
 export function missingShort(m: Missing[]): string {
-  const short: Record<MissingKind, string> = { consent: "موافقة", xray: "أشعة", balance: "دفعة", lab: "قطعة المخبر" };
+  const short: Record<MissingKind, string> = { consent: "موافقة", xray: "أشعة", balance: "دفعة", lab: "قطعة المخبر", stock: "مواد" };
   return m.length ? `ناقص: ${m.map((x) => short[x.kind]).join("، ")}` : "";
 }
 

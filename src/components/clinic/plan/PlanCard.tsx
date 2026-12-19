@@ -1,5 +1,6 @@
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
+import { useState } from "react";
 import { Alert, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -18,6 +19,7 @@ import type { PlanFin } from "@/lib/planFinance";
 import type { Patient, TreatmentPlan } from "@/types";
 import type { CostEdit } from "./types";
 import { PlanItemRow } from "./PlanItemRow";
+import { PlanStatementSheet } from "./PlanStatementSheet";
 
 type Props = {
   plan: TreatmentPlan;
@@ -49,6 +51,7 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
   const labOrders = can("clinic_lab_orders") ? allLabs.filter((o) => o.patientId === patient.id && !!o.planItemId) : undefined;
   const addInstallPlan = useExtras((s) => s.addInstallPlan);
   const green = TYPE_META.private.hex;
+  const [statement, setStatement] = useState(false);
 
   const total = f?.net ?? 0;
   const done = plan.items.filter((i) => i.done);
@@ -113,7 +116,7 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
       >
         <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={16} color={Clr.accent} />
         <Text w="semi" className="text-sm" style={{ color: Clr.accent }}>
-          {expanded ? "إخفاء الإجراءات" : "المزيد: خصم، مصروف، تقسيط، حزمة، فاتورة"}
+          {expanded ? "إخفاء الإجراءات" : "المزيد: خصم، مصروف، تقسيط، حزمة، فاتورة، كشف البنود"}
         </Text>
       </Pressable>
       {expanded ? (
@@ -146,6 +149,7 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
           />
         ) : null}
         {canPlan ? <Button small label="حزمة" icon="gift-outline" variant="outline" onPress={onPackage} /> : null}
+        <Button small label="كشف البنود" icon="list-outline" variant="outline" onPress={() => setStatement(true)} />
         <Button small label="فاتورة" icon="receipt-outline" variant="outline" onPress={() => router.push({ pathname: "/clinic/invoices", params: { patientId: patient.id, planId: plan.id } } as never)} />
       </View>
       ) : null}
@@ -201,6 +205,7 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
         />
       </View>
       ) : null}
+      <PlanStatementSheet f={f} currency={currency} visible={statement} onClose={() => setStatement(false)} />
     </Card>
   );
 }

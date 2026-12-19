@@ -37,7 +37,7 @@ import { toneAt, toneStyle } from "@/design/bento";
 import { DayPrepInfo } from "@/components/clinic/DayPrepInfo";
 import { TypeBadge } from "@/components/clinic/TypeBadge";
 import { useTypeColors } from "@/hooks/useTypeColors";
-import { dayPrep, missingShort, xrayPatientIds, type DayPrep, type Missing } from "@/lib/dayPrep";
+import { dayPrep, gapsText, missingShort, startGaps, xrayPatientIds, type DayPrep, type Missing } from "@/lib/dayPrep";
 import { lastCoop } from "@/lib/pedoCare";
 import { typeHex } from "@/lib/typeColor";
 import { useExtras } from "@/store/useExtras";
@@ -97,6 +97,8 @@ export function TodayFlow() {
   const photos = usePatientPhotos((s) => s.photos);
   const seesLab = can("clinic_lab_orders");
   const seesConsents = can("clinic_consents");
+  const seesStock = can("clinic_inventory");
+  const inventory = useClinic((s) => s.inventory);
   const writesConsents = can("clinic_consents", true);
   const procedures = useProcedures();
 
@@ -136,11 +138,14 @@ export function TodayFlow() {
         today: ref,
         nowYear,
         coop: lastCoop(appointments, a.patientId),
+        plans,
+        procedures,
+        inventory: seesStock ? inventory : undefined,
       });
     for (const a of list) out.set(a.id, mk(a, today));
     for (const a of next) out.set(a.id, mk(a, tomorrow));
     return out;
-  }, [list, next, byId, labOrders, consents, photos.length, xrayIds, seesLab, seesConsents, seesMoney, sessions, payments, appointments, today, tomorrow]);
+  }, [list, next, byId, labOrders, consents, photos.length, xrayIds, seesLab, seesConsents, seesMoney, sessions, payments, appointments, today, tomorrow, plans, procedures, seesStock, inventory]);
   const costOf = (ids: string[] | undefined) =>
     plans.flatMap((p) => p.items).filter((i) => ids?.includes(i.id) && !i.done).reduce((a, i) => a + itemNet(i), 0);
   const expected = list.reduce((a, x) => a + costOf(x.planItemIds), 0);
@@ -189,7 +194,20 @@ export function TodayFlow() {
       actWithUndo("بدأت الزيارة", () => startAppt(id), () => updateAppt(id, prev));
       success();
     };
-    // د2: الإجراء يتطلب موافقة (من الكتالوج) ولم تُوقَّع ← اسأل قبل البدء. الزيارة تبدأ أولًا ليُختم النموذج بمعرّفها.
+    // ح2: ما ينقص قبل البدء (أشعة، قطعة مخبر، مواد) ← تنبيه واحد؛ لا يمنع البدء أبدًا. الموافقة لها سؤالها (د2) بعده.
+    const gaps = startGaps(prepById.get(id)?.missing);
+    if (gaps.length) {
+      return Alert.alert("قبل بدء الزيارة", `ينقص: ${gapsText(gaps)}.`, [
+        { text: "إلغاء", style: "cancel" },
+        { text: "استكمل أولًا", onPress: () => onMissing(a, gaps[0]) },
+        { text: "ابدأ على أي حال", onPress: () => askConsent(a, go) },
+      ]);
+    }
+    askConsent(a, go);
+  };
+
+  /** د2: الإجراء يتطلب موافقة (من الكتالوج) ولم تُوقَّع ← اسأل قبل البدء. الزيارة تبدأ أولًا ليُختم النموذج بمعرّفها. */
+  const askConsent = (a: (typeof appointments)[number], go: () => void) => {
     const ask = writesConsents ? consentToAsk(a.procedure, a.patientId, consents, procedures) : undefined;
     if (!ask) return go();
     const open = () => {
@@ -255,6 +273,7 @@ export function TodayFlow() {
   const onMissing = (a: (typeof list)[number], m: Missing) => {
     if (m.kind === "consent") router.push({ pathname: "/clinic/consents", params: { patientId: a.patientId } } as never);
     else if (m.kind === "lab") router.push({ pathname: "/clinic/lab", params: { patientId: a.patientId } } as never);
+    else if (m.kind === "stock") router.push("/clinic/inventory" as never);
     else if (m.kind === "balance" && canPay) openPay(a.id);
     else router.push({ pathname: "/clinic/patient/[id]", params: { id: a.patientId } });
   };
