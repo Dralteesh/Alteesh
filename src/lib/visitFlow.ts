@@ -2,6 +2,7 @@
  * إنهاء الزيارة (مسار واحد يربط الموعد بالخطة والجلسات والدفعات وملف التقويم والمراحل التالية).
  * يقرأ المخازن مباشرة (getState) لأنه يُستدعى من أحداث الواجهة لا من render.
  */
+import { isImplantPlan } from "@/lib/implantPlan";
 import { itemTeeth } from "@/lib/clinicLink";
 import { planVisit, type NextProposal, type VisitOptions, type VisitResult } from "@/lib/visitPlan";
 import { nextStepAfter } from "@/lib/workflows";
@@ -17,8 +18,11 @@ export function proposalsFor(itemIds: string[], doneOn: string): NextProposal[] 
   const out: NextProposal[] = [];
   const seen = new Set<string>();
   for (const id of itemIds) {
-    const item = plans.flatMap((p) => p.items).find((i) => i.id === id);
+    const owner = plans.find((p) => p.items.some((i) => i.id === id));
+    const item = owner?.items.find((i) => i.id === id);
     if (!item) continue;
+    // خطة الزرع المالية المرحلية (implant3) مراحلها كلها في الخطة أصلًا فلا تُقترح مراحل مكرّرة
+    if (owner && isImplantPlan(owner)) continue;
     const step = nextStepAfter(item, doneOn);
     if (!step) continue;
     const teeth = itemTeeth(item);

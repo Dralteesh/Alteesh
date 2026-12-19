@@ -21,6 +21,7 @@ import { pairBeforeAfter, photosOf, type PatientPhoto, type PhotoKind } from "@/
 import { usePatientPhotos } from "@/store/usePatientPhotos";
 import { fmtDateShort, todayISO } from "@/lib/dates";
 import { fmtMoney } from "@/lib/format";
+import { isImplantPlan, releasedDue, stageItemForAppt } from "@/lib/implantPlan";
 import { completeVisit, proposalsFor, type NextProposal } from "@/lib/visitFlow";
 import { followUpsAfterVisit, periodLabel, ruleMatches } from "@/lib/periodic";
 import { PATIENT_TYPES } from "@/lib/patientType";
@@ -71,6 +72,9 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
   // البنود المفتوحة: المرتبطة بالموعد أولًا ثم بقية بنود المريض
   const { linkedOpen, otherOpen } = useMemo(() => {
     const linked = new Set(appt?.planItemIds ?? []);
+    // implant3: مرحلة الزرع في هذا الموعد تُعلَّم تلقائيًا من خطة الزرع المالية
+    const stageItem = appt ? stageItemForAppt(plans, appt) : undefined;
+    if (stageItem) linked.add(stageItem.id);
     const lo: { id: string; label: string; cost: number }[] = [];
     const oo: { id: string; label: string; cost: number }[] = [];
     for (const pl of plans) {
@@ -83,7 +87,7 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
       }
     }
     return { linkedOpen: lo, otherOpen: oo };
-  }, [plans, appt?.planItemIds, appt?.patientId]);
+  }, [plans, appt]);
 
   useEffect(() => {
     if (!apptId) return;
@@ -348,6 +352,9 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
       {chargeNow > 0 || (target && target.remaining > 0) ? (
         <View className="flex-row flex-wrap gap-2 mb-2">
           {chargeNow > 0 ? <Chip label={`كلفة الزيارة ${fmtMoney(chargeNow, currency)}`} onPress={() => suggest(chargeNow)} /> : null}
+          {target && isImplantPlan(target.plan) && releasedDue(target, [...checked]) > 0 ? (
+            <Chip label={`مستحق مراحل الزرع ${fmtMoney(releasedDue(target, [...checked]), currency)}`} color={green} onPress={() => suggest(releasedDue(target, [...checked]))} />
+          ) : null}
           {target && target.remaining > 0 ? <Chip label={`متبقي «${target.plan.title}» ${fmtMoney(target.remaining, currency)}`} color={green} onPress={() => suggest(target.remaining)} /> : null}
         </View>
       ) : null}

@@ -67,6 +67,7 @@ import {
   type ImplantLab,
 } from "@/lib/implantCare";
 import { SignaturePad } from "@/components/ui/SignaturePad";
+import { ImplantPlanBlock } from "@/components/clinic/ImplantPlanBlock";
 import { useSettings } from "@/store/useSettings";
 import { whatsappLink } from "@/lib/phone";
 import { uid } from "@/lib/id";
@@ -424,6 +425,7 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
               ))}
             </View>
           ) : null}
+          {can("clinic_payments") ? <ImplantPlanBlock patientId={patientId} tooth={tooth} hex={PATIENT_TYPES.implant.hex} /> : null}
           {surgery ? (
             <View className="mb-2">
               {after !== undefined ? (
