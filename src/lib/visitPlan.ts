@@ -7,7 +7,7 @@ import { toISO } from "@/lib/dates";
 import { uid } from "@/lib/id";
 import type { NextStep } from "@/lib/workflows";
 import type { Appointment, ForeignAmount, PlanItem, TreatmentPlan } from "@/types";
-import type { OrthoCase, PriceItem } from "@/types/extras";
+import type { InstallPlan, OrthoCase, PriceItem } from "@/types/extras";
 
 export type NextProposal = { fromItemId: string; step: NextStep; teeth: string[] };
 
@@ -35,6 +35,11 @@ export type VisitOptions = {
   paymentNote?: string;
   /** خطة العلاج التي تُسجَّل عليها الدفعة */
   paymentPlanId?: string;
+  /**
+   * ب5: تسديد قسط من خطة تقسيط المريض في هذه الزيارة (بسؤال واحد في ورقة الإنهاء).
+   * إن أُدخل مبلغ مقبوض يدويًا فهو الذي يُسجَّل ويُهمل القسط، لئلا يُحسب المبلغ مرتين.
+   */
+  installment?: { planId: string; itemId: string };
   /** المراحل التالية المقبولة */
   accept?: NextProposal[];
   date?: string;
@@ -48,6 +53,8 @@ export type VisitState = {
   orthoCases: OrthoCase[];
   priceList: PriceItem[];
   usdRate: number;
+  /** خطط التقسيط (اختياري: غيابها يعني لا أقساط) */
+  installPlans?: InstallPlan[];
 };
 
 export type VisitPlan = {
@@ -59,6 +66,8 @@ export type VisitPlan = {
   /** جلسة بلا تكلفة عند غياب بنود وتوفر إعدادات نوع */
   session?: { patientId: string; date: string; procedure: string; tooth?: string; notes: string; cost: number };
   payment?: { patientId: string; date: string; amount: number; foreign?: ForeignAmount; note: string; planId?: string; apptId: string };
+  /** القسط الذي يُعلَّم مسدَّدًا بعد تسجيل الدفعة (تُربط به لاحقًا للتراجع) */
+  installment?: { planId: string; itemId: string; paidOn: string };
   nextItems?: { patientId: string; items: Omit<PlanItem, "id" | "done" | "sessionId">[] };
   apptPatch: Partial<Appointment>;
   result: VisitResult;
@@ -120,6 +129,17 @@ export function planVisit(state: VisitState, apptId: string, opt: VisitOptions, 
     };
   }
 
+  // 3ب) قسط التقسيط: يُسجَّل كدفعة ويُعلَّم مسدَّدًا، بشرط أن يخص مريض الموعد ولم يُسدَّد قبلًا
+  let installment: VisitPlan["installment"];
+  if (opt.installment && !payment) {
+    const ip = state.installPlans?.find((p) => p.id === opt.installment!.planId && p.patientId === appt.patientId);
+    const it = ip?.items.find((i) => i.id === opt.installment!.itemId);
+    if (ip && it && !it.paidOn && it.amount > 0) {
+      payment = { patientId: appt.patientId, date, amount: it.amount, note: `قسط: ${ip.title}`, planId: ip.treatmentPlanId, apptId: appt.id };
+      installment = { planId: ip.id, itemId: it.id, paidOn: date };
+    }
+  }
+
   // 4) المراحل التالية المقبولة
   let nextItems: VisitPlan["nextItems"];
   if (opt.accept?.length) {
@@ -138,6 +158,7 @@ export function planVisit(state: VisitState, apptId: string, opt: VisitOptions, 
     ortho,
     session,
     payment,
+    installment,
     nextItems,
     apptPatch: { status: "done", visitDone: true, ...(note ? { notes: appendNote(appt.notes, note) } : {}) },
     result: { completed: complete.length, payment: payment?.amount ?? 0, nextAdded: nextItems?.items.length ?? 0 },

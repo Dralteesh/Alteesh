@@ -96,7 +96,7 @@ export function groupByDate(list: PatientPhoto[]): { date: string; items: Patien
 
 /**
  * مقارنات قبل/بعد مقترحة تلقائيًا. لكل صورة «بعد» نبحث عن «قبل» غير مستعملة، الأقدم منها أو بتاريخها:
- * (1) نفس الجلسة، ثم (2) نفس الزيارة، ثم (3) نفس السن، ثم (4) لا مطابقة (لا نخمّن بلا سبب). كل «قبل» تُستعمل مرة واحدة.
+ * (1) نفس الجلسة، ثم (2) نفس الزيارة، ثم (3) نفس السن، ثم (4) نفس زاوية صور التقويم (الوجه الأمامي مع الوجه الأمامي...)، ثم (5) لا مطابقة (لا نخمّن بلا سبب). كل «قبل» تُستعمل مرة واحدة.
  */
 export function pairBeforeAfter(list: PatientPhoto[]): { before: PatientPhoto; after: PatientPhoto }[] {
   const befores = list.filter((p) => p.kind === "before");
@@ -109,7 +109,9 @@ export function pairBeforeAfter(list: PatientPhoto[]): { before: PatientPhoto; a
     const bySession = after.sessionId ? latest(befores.filter((b) => ok(b) && b.sessionId === after.sessionId)) : undefined;
     const byAppt = after.apptId ? latest(befores.filter((b) => ok(b) && b.apptId === after.apptId)) : undefined;
     const byTooth = after.tooth ? latest(befores.filter((b) => ok(b) && !!b.tooth && b.tooth === after.tooth)) : undefined;
-    const before = bySession ?? byAppt ?? byTooth;
+    // صور التقويم الموجّهة: الزاوية نفسها (التسمية في الوصف) من النمط نفسه
+    const byView = after.type === "ortho" && after.caption ? latest(befores.filter((b) => ok(b) && b.type === "ortho" && b.caption === after.caption)) : undefined;
+    const before = bySession ?? byAppt ?? byTooth ?? byView;
     if (before) {
       used.add(before.id);
       pairs.push({ before, after });

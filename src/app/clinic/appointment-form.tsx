@@ -59,6 +59,8 @@ function AppointmentFormScreen() {
     teeth?: string;
     /** إعدادات النمط (JSON) تُملأ مسبقًا، مثل المرحلة التالية المقترحة عند إنهاء الزيارة */
     extra?: string;
+    /** ملاحظات الموعد تُملأ مسبقًا (مثل تذكير آخر زيارة تقويم) */
+    notes?: string;
   }>();
 
   const patients = useClinic((s) => s.patients);
@@ -81,7 +83,7 @@ function AppointmentFormScreen() {
   const [startTime, setStartTime] = useState<string | undefined>(existing?.startTime ?? params.startTime);
   const [duration, setDuration] = useState(existing?.durationMin ?? 30);
   const [procedure, setProcedure] = useState(existing?.procedure ?? params.procedure ?? "كشف واستشارة");
-  const [notes, setNotes] = useState(existing?.notes ?? "");
+  const [notes, setNotes] = useState(existing?.notes ?? params.notes ?? "");
   const [status, setStatus] = useState<AppointmentStatus>(existing?.status ?? "scheduled");
   const [pickOpen, setPickOpen] = useState(false);
   // بعد أول محاولة حفظ ناقصة: نبرز الحقول الناقصة بإطار أحمر
@@ -100,7 +102,7 @@ function AppointmentFormScreen() {
   const clearDraft = useApptDraft((s) => s.clearDraft);
   useApptDraftSync({
     existing: !!existing,
-    plain: !existing && !params.patientId && !params.planItemIds && !params.teeth && !params.date && !params.procedure && !params.waitId && !params.extra,
+    plain: !existing && !params.patientId && !params.planItemIds && !params.teeth && !params.date && !params.procedure && !params.waitId && !params.extra && !params.notes,
     snapshot: { patientId, date, startTime, duration, procedure, notes, status, teeth, linked, extra, planChoice, costs },
     onRestore: (d) => {
       setPatientId(d.patientId);

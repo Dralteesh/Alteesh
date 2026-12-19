@@ -13,6 +13,7 @@ import { ALL_TYPE_KEYS, PATIENT_TYPES, toggleTypePatch, type PatientTypeKey } fr
 import { toISO } from "@/lib/dates";
 import { suggestCanalsText } from "@/lib/endoCanals";
 import { coopHint } from "@/lib/pedoCare";
+import { WIRE_SEQUENCE, wireProgress } from "@/lib/orthoCare";
 import { CROWN_STAGES, ENDO_STAGES, IMPLANT_STAGES, ORTHO_WORKS, PEDO_WORKS, remembered, typeTemplate } from "@/lib/typeVisit";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
@@ -136,7 +137,9 @@ export function ApptTypeSettings({ patient, types, detected, extra, onExtra, onP
           </FieldRow>
           <Field label="السلك (اختياري)" value={extra.ortho?.wire ?? ""} onChangeText={(v) => set("ortho", { ...extra.ortho, wire: v || undefined })} placeholder="مثال: .016 NiTi" />
           <Field label="المطاطات (اختياري)" value={extra.ortho?.elastics ?? ""} onChangeText={(v) => set("ortho", { ...extra.ortho, elastics: v || undefined })} placeholder="مثال: صنف II يمين" />
+          <FieldRow label="تسلسل الأسلاك">{chips(WIRE_SEQUENCE, WIRE_SEQUENCE.find((w) => w === extra.ortho?.wire), m("ortho").hex, (v) => set("ortho", { ...extra.ortho, wire: v || undefined }))}</FieldRow>
           {memRow(m("ortho").hex, [
+            !!memOrtho.wire && !!wireProgress(memOrtho.wire)?.next && extra.ortho?.wire !== wireProgress(memOrtho.wire)?.next && { label: `السلك التالي: ${wireProgress(memOrtho.wire)!.next}`, apply: () => set("ortho", { ...extra.ortho, wire: wireProgress(memOrtho.wire)!.next }) },
             !extra.ortho?.wire && !!memOrtho.wire && { label: `آخر سلك: ${memOrtho.wire}`, apply: () => set("ortho", { ...extra.ortho, wire: memOrtho.wire }) },
             !extra.ortho?.elastics && !!memOrtho.elastics && { label: `آخر مطاطات: ${memOrtho.elastics}`, apply: () => set("ortho", { ...extra.ortho, elastics: memOrtho.elastics }) },
             !extra.ortho?.nextWeeks && !!memOrtho.nextWeeks && { label: `آخر فترة: ${memOrtho.nextWeeks} أسابيع`, apply: () => set("ortho", { ...extra.ortho, nextWeeks: memOrtho.nextWeeks }) },

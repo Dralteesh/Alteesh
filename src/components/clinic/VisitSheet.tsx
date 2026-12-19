@@ -28,6 +28,8 @@ import { PATIENT_TYPES } from "@/lib/patientType";
 import { COOP_LEVELS, childVisitNumber, coopHint, isChild, rewardFor, setCoop, type Reward } from "@/lib/pedoCare";
 import { PedoReward } from "@/components/clinic/PedoReward";
 import { typeFollowUps, visitNoteHint, visitTypes } from "@/lib/typeVisit";
+import { dueOrthoInstallment, isOrthoVisit } from "@/lib/orthoCare";
+import { useExtras } from "@/store/useExtras";
 import type { ApptExtra } from "@/types";
 import { patientBalance, useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
@@ -58,6 +60,9 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
   const [accepted, setAccepted] = useState<Set<string>>(new Set());
   // ملاحظة الزيارة (كتابة أو إملاء) وصور قبل/بعد الملتقطة من داخل الزيارة (أ12، أ13)
   const [note, setNote] = useState("");
+  // ب5: تسديد قسط التقويم المستحق في هذه الزيارة (سؤال واحد)
+  const installPlans = useExtras((s) => s.installPlans);
+  const [payInst, setPayInst] = useState(false);
   // د3: تعاون الطفل في هذه الزيارة (1–4) • د5: مكافأة الطفل بعد الإنهاء
   const [coop, setCoopLevel] = useState<number | undefined>(undefined);
   const [reward, setReward] = useState<Reward | null>(null);
@@ -93,6 +98,7 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
     if (!apptId) return;
     setChecked(new Set(linkedOpen.map((x) => x.id)));
     setNote("");
+    setPayInst(false);
     setCoopLevel(undefined);
     setPair(null);
     money.reset();
@@ -142,6 +148,10 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
     money.setText(String(Math.max(0, Math.round(v))));
   };
 
+  // ب5: يُسأل عن القسط في زيارة التقويم فقط، ولمن يملك كتابة المدفوعات، وما لم يُكتب مبلغ مقبوض يدويًا
+  const dueInst = isOrthoVisit(appt) && can("clinic_payments", true) ? dueOrthoInstallment(installPlans, patient.id, todayISO()) : undefined;
+  const instOn = !!dueInst && payInst && !money.text.trim();
+
   const vTypes = visitTypes(appt, patient.birthYear);
   // طفل: أقل من 13 أو زيارة أطفال (فلورايد/سدّ/إعدادات أطفال)
   const kid = isChild(patient.birthYear) || vTypes.includes("pedo");
@@ -190,7 +200,7 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
       pay = r;
     }
     const visitNo = kid ? childVisitNumber(appointments, patient.id, appt.id) : 0;
-    completeVisit(appt.id, { itemIds: [...checked], note, payment: pay, paymentPlanId: pay ? target?.plan.id : undefined, accept: proposals.filter((p) => accepted.has(pKey(p))) });
+    completeVisit(appt.id, { itemIds: [...checked], note, payment: pay, paymentPlanId: pay ? target?.plan.id : undefined, installment: instOn && dueInst ? { planId: dueInst.plan.id, itemId: dueInst.item.id } : undefined, accept: proposals.filter((p) => accepted.has(pKey(p))) });
     // د3: يُحفظ التعاون في إعدادات الموعد بعد الإنهاء (لا يمس بقية حقول النمط)
     if (kid && coop) {
       const cur = useClinic.getState().appointments.find((a) => a.id === appt.id);
@@ -348,6 +358,19 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
         </View>
       ) : null}
 
+      {dueInst ? (
+        <Pressable onPress={() => setPayInst((v) => !v)} className={`flex-row items-center gap-3 py-2 mb-2 border-t border-b border-line ${money.text.trim() ? "opacity-40" : ""}`} disabled={!!money.text.trim()}>
+          <Ionicons name={instOn ? "checkbox" : "square-outline"} size={chair ? 32 : 22} color={instOn ? green : Clr.faint} />
+          <View className="flex-1">
+            <Text w="semi" className={chair ? "text-lg" : ""}>
+              دفع المريض قسط التقويم {fmtMoney(dueInst.item.amount, currency)}؟
+            </Text>
+            <Text className="text-xs text-muted">
+              {dueInst.late ? "متأخر" : "مستحق"} {fmtDateShort(dueInst.item.due)} • «{dueInst.plan.title}»{money.text.trim() ? " • مبلغ مكتوب أدناه يغني عنه" : ""}
+            </Text>
+          </View>
+        </Pressable>
+      ) : null}
       <MoneyField label="المقبوض الآن (اختياري)" m={money} />
       {chargeNow > 0 || (target && target.remaining > 0) ? (
         <View className="flex-row flex-wrap gap-2 mb-2">

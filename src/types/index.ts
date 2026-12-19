@@ -162,6 +162,12 @@ export type EndoCanal = { name: string; wl?: string; file?: string };
 /** قياسات أقنية سنّ واحد وتاريخ آخر تسجيل (YYYY-MM-DD) */
 export type EndoCanalRec = { canals: EndoCanal[]; on: string };
 
+/**
+ * تتبّع بزوغ الأسنان (د7). `shed`: سنّ لبني سقط في هذا التاريخ (وحالته السابقة `prev` للتراجع)،
+ * `erupted`: سنّ دائم بزغ في هذا التاريخ. اختياري، فالبيانات القديمة تعمل كما هي.
+ */
+export type ToothEruption = { kind: "shed" | "erupted"; on: string; prev?: ToothStatus };
+
 export type Patient = {
   id: string;
   name: string;
@@ -192,6 +198,8 @@ export type Patient = {
   teeth: Record<string, ToothStatus>;
   /** ملاحظة سريرية لكل سن (FDI -> نص). غير المذكور = بلا ملاحظة */
   toothNotes?: Record<string, string>;
+  /** سقوط الأسنان اللبنية وبزوغ الدائمة (FDI -> السجل). غير المذكور = لم يُسجَّل */
+  eruption?: Record<string, ToothEruption>;
   /** قياسات أقنية العصب لكل سن (FDI -> القنوات). اختياري؛ غير المذكور = لا قياسات */
   endoCanals?: Record<string, EndoCanalRec>;
   /** علامات رسم على الأسنان (FDI -> علامات). غير المذكور = بلا علامات */

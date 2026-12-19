@@ -14,6 +14,9 @@ import { mix } from "@/lib/color";
 import { isDark } from "@/lib/themeMode";
 import { useRole } from "@/hooks/useRole";
 import { PhotoCompare } from "@/components/clinic/photos/PhotoViewer";
+import { OrthoPhotoSet } from "@/components/clinic/photos/OrthoPhotoSet";
+import { orthoSetLine, orthoSetSummaries } from "@/lib/orthoPhotos";
+import { waText } from "@/lib/waText";
 import { pairBeforeAfter, photosOf, photosOfType, type PatientPhoto } from "@/lib/photoModel";
 import { usePatientPhotos } from "@/store/usePatientPhotos";
 import { useSmartPatient } from "@/hooks/useSmartPatient";
@@ -50,6 +53,7 @@ import { LAB_FLOW, LAB_STEP_SHORT, labSpecText, labStep } from "@/lib/labFlow";
 import { EndoCanalsSheet } from "@/components/clinic/EndoCanalsSheet";
 import { measuredTeeth, toothCanalsLine } from "@/lib/endoCanals";
 import { coopHistory } from "@/lib/pedoCare";
+import { durationLine, orthoDuration, orthoQuickVisit, orthoState } from "@/lib/orthoCare";
 import { implantRecords, implantSurgeryDate, implantTimeline, recordLine, type Timeline } from "@/lib/implantRecord";
 import {
   PIECE_LABEL,
@@ -261,6 +265,9 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
   // صور قبل/بعد المرتبطة بالنمط (تُلتقط من «إنهاء الزيارة»): مقارنة جنبًا إلى جنب من قسم النمط نفسه
   const allPhotos = usePatientPhotos((s) => s.photos);
   const [pair, setPair] = useState<[PatientPhoto, PatientPhoto] | null>(null);
+  // ب7: نافذة صور التقويم الموجّهة (لا تُركَّب قبل أول فتح)
+  const [orthoSetOpen, setOrthoSetOpen] = useState(false);
+  const [orthoSetUsed, setOrthoSetUsed] = useState(false);
   // نافذة المقارنة وقائمة صور المريض لا تُبنى قبل أول فتح لها (ثم تبقى مركّبة ليبقى انتقال الإغلاق كما كان)
   const [compareUsed, setCompareUsed] = useState(false);
   const patientPhotos = useMemo(() => (compareUsed ? photosOf(allPhotos, patientId) : []), [compareUsed, allPhotos, patientId]);
@@ -296,8 +303,14 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
     if (err) Alert.alert("PDF", err);
   };
 
-  const book = (procedure: string, date?: string, more?: { teeth?: string; extra?: string }) =>
-    router.push({ pathname: "/clinic/appointment-form", params: { patientId, procedure, ...(date ? { date } : {}), ...(more?.teeth ? { teeth: more.teeth } : {}), ...(more?.extra ? { extra: more.extra } : {}) } } as never);
+  const book = (procedure: string, date?: string, more?: { teeth?: string; extra?: string; notes?: string }) =>
+    router.push({ pathname: "/clinic/appointment-form", params: { patientId, procedure, ...(date ? { date } : {}), ...(more?.teeth ? { teeth: more.teeth } : {}), ...(more?.extra ? { extra: more.extra } : {}), ...(more?.notes ? { notes: more.notes } : {}) } } as never);
+
+  /** ب1/ب2: زيارة تقويم جاهزة (السلك والمطاط والفترة وملاحظة آخر زيارة) تُفتح في نموذج الموعد للتأكيد */
+  const bookOrtho = (upgrade: boolean) => {
+    const q = orthoQuickVisit({ oc: orthoCase, appts: appointments, sessions, patientId, today, upgrade });
+    book(q.procedure, q.date, { extra: JSON.stringify(q.extra), notes: q.notes });
+  };
 
   /** هـ4: حجز تحضير التاج بعد الحشو النهائي (السنّ ومرحلة «تحضير وطبعة» جاهزان في النموذج) */
   const bookCrownPrep = (tooth?: string) => book(CROWN_PREP_PROCEDURE, undefined, { teeth: tooth, extra: JSON.stringify({ crowns: { stage: "تحضير وطبعة" } }) });
@@ -328,6 +341,8 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
     if (t === "ortho") {
       const last = lastOrthoVisit(orthoCase, sessions, patientId);
       const next = last ? orthoNextVisit(last) : undefined;
+      const os = orthoState(orthoCase, appointments, patientId);
+      const dur = orthoDuration({ oc: orthoCase, appts: appointments, patientId, today });
       return (
         <>
           <Line>التصنيف: {orthoCase?.angleClass ?? "—"} • الجهاز: {orthoCase?.appliance || "—"}</Line>
@@ -341,7 +356,35 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
           ) : (
             <Line>تُقترح الزيارة القادمة تلقائيًا بعد تسجيل أول زيارة تقويم.</Line>
           )}
+          {dur ? (
+            dur.late ? (
+              <View className="rounded-xl p-2 mb-1" style={{ backgroundColor: Clr.badBg }}>
+                <Text w="semi" className="text-xs" style={{ color: Clr.bad }}>
+                  ⚠ {durationLine(dur)}
+                </Text>
+              </View>
+            ) : (
+              <Line>{durationLine(dur)}</Line>
+            )
+          ) : null}
+          {os.progress ? (
+            <Line>
+              السلك الحالي: {os.progress.current}
+              {os.progress.step ? ` (${os.progress.step} من ${os.progress.total})` : ""}
+              {os.progress.next ? ` • التالي: ${os.progress.next}` : os.progress.last ? " • آخر التسلسل" : ""}
+            </Line>
+          ) : null}
+          {os.elastics ? <Line>المطاطات: {os.elastics}</Line> : null}
+          {os.note ? <Line>ملاحظة آخر زيارة: {os.note}</Line> : null}
+          {orthoSetSummaries(allPhotos, patientId).map((x) => (
+            <Line key={x.stage}>صور التقويم — {orthoSetLine(x, fmtDateShort)}</Line>
+          ))}
           <View className="flex-row flex-wrap gap-2">
+            <Action label={os.wire ? `زيارة تفعيل (${os.wire})` : "زيارة تفعيل"} icon="flash-outline" onPress={() => bookOrtho(false)} />
+            {os.progress?.next ? <Action label={`تبديل السلك إلى ${os.progress.next}`} icon="arrow-up-outline" onPress={() => bookOrtho(true)} /> : null}
+            {can("clinic_dental_exams", true) ? <Action label="صور التقويم (خطوات موجّهة)" icon="camera-outline" onPress={() => { setOrthoSetUsed(true); setOrthoSetOpen(true); }} /> : null}
+            {patient.phone ? <Action label="تذكير المطاطات (واتساب)" icon="logo-whatsapp" onPress={() => Linking.openURL(whatsappLink(patient.phone!, waText("orthoElastics", { name: patient.name, elastics: os.elastics })))} /> : null}
+            {patient.phone ? <Action label="تذكير المحافظ (واتساب)" icon="logo-whatsapp" onPress={() => Linking.openURL(whatsappLink(patient.phone!, waText("orthoRetainer", { name: patient.name })))} /> : null}
             <Action label="إعدادات التقويم" icon="settings-outline" onPress={() => router.push({ pathname: "/clinic/ortho", params: { patientId } } as never)} />
             {next ? <Action label="حجز الزيارة" icon="calendar-outline" onPress={() => book("تقويم - مراجعة", next.date < today ? undefined : next.date)} /> : null}
           </View>
@@ -690,6 +733,7 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
 
       {canalsFor !== null ? <EndoCanalsSheet patientId={patientId} visible initialTooth={canalsFor} onClose={() => setCanalsFor(null)} /> : null}
 
+      {orthoSetUsed ? <OrthoPhotoSet visible={orthoSetOpen} onClose={() => setOrthoSetOpen(false)} patientId={patientId} patientName={patient.name} /> : null}
       {compareUsed ? <PhotoCompare pair={pair} all={patientPhotos} onClose={() => setPair(null)} onChange={setPair} /> : null}
 
       <Pressable onPress={() => setEditing((v) => !v)} hitSlop={8} className="flex-row items-center gap-1 self-start px-1 py-2 mt-1">

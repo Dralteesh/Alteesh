@@ -5,6 +5,10 @@ import { ToothPanel } from "@/components/clinic/ToothPanel";
 import { SectionHeader } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
 import { TOOTH_STATUS } from "@/constants/clinic";
+import { EruptionCard } from "@/components/clinic/EruptionCard";
+import { toISO } from "@/lib/dates";
+import { isShed, markErupted, markShed, showEruption, undoErupted, undoShed } from "@/lib/eruption";
+import { effectiveDentition } from "@/lib/patientType";
 import { useClinic } from "@/store/useClinic";
 import { useClinicBento } from "@/hooks/useBento";
 import { BBig, BGrid, BSectionTitle, BSub, BTile, BTileHead } from "@/components/bento/kit";
@@ -62,6 +66,11 @@ export function TeethSection({ patient, sessions, rwPat, tooth, onSelectTooth, o
             updatePatient(patient.id, { toothNotes: notes });
           }}
           onAddSession={() => onAddSession(tooth)}
+          onEruption={(action) => {
+            const on = toISO(new Date());
+            const patch = action === "shed" ? markShed(patient, tooth, on) : action === "undoShed" ? undoShed(patient, tooth) : action === "erupted" ? markErupted(patient, tooth, on) : undoErupted(patient, tooth);
+            if (patch) updatePatient(patient.id, patch);
+          }}
         />
       ) : (
         bento ? (
@@ -79,6 +88,8 @@ export function TeethSection({ patient, sessions, rwPat, tooth, onSelectTooth, o
         )
       )}
 
+      {showEruption(patient, effectiveDentition(patient)) ? <EruptionCard patient={patient} today={toISO(new Date())} onPick={onSelectTooth} /> : null}
+
       <AffectedTeethTable patient={patient} onPick={onSelectTooth} />
 
       {toothCount > 0 && bento ? (
@@ -87,7 +98,7 @@ export function TeethSection({ patient, sessions, rwPat, tooth, onSelectTooth, o
           <BGrid>
             {(Object.keys(TOOTH_STATUS) as ToothStatus[]).map((st, i) => {
               const list = Object.entries(patient.teeth)
-                .filter(([, v]) => v === st)
+                .filter(([k, v]) => v === st && !isShed(patient, k))
                 .map(([k]) => k);
               if (list.length === 0) return null;
               return (
@@ -109,7 +120,7 @@ export function TeethSection({ patient, sessions, rwPat, tooth, onSelectTooth, o
           <View className="flex-row flex-wrap gap-2">
             {(Object.keys(TOOTH_STATUS) as ToothStatus[]).map((s) => {
               const list = Object.entries(patient.teeth)
-                .filter(([, v]) => v === s)
+                .filter(([k, v]) => v === s && !isShed(patient, k))
                 .map(([k]) => k);
               if (list.length === 0) return null;
               return (

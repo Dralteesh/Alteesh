@@ -6,9 +6,9 @@ import { fmtDateFull, fmtTime } from "@/lib/dates";
  *  - [ نص {المتغيّر} ]: مقطع اختياري، يُحذف كله إن كان أحد متغيّراته فارغًا (مثل اسم العيادة غير المعبّأ).
  * النصوص الافتراضية مطابقة حرفيًا لما كان مكتوبًا في الكود، فلا يتغيّر شيء حتى يعدّل المستخدم قالبًا.
  */
-export type WaTemplateId = "reminder" | "confirm" | "balance" | "recall" | "installment" | "slot" | "waitlist";
+export type WaTemplateId = "reminder" | "confirm" | "balance" | "recall" | "installment" | "slot" | "waitlist" | "orthoElastics" | "orthoRetainer";
 
-export const WA_VARS = ["الاسم", "التاريخ", "الوقت", "الإجراء", "المبلغ", "العيادة"] as const;
+export const WA_VARS = ["الاسم", "التاريخ", "الوقت", "الإجراء", "المبلغ", "العيادة", "المطاط"] as const;
 export type WaVarName = (typeof WA_VARS)[number];
 
 export type WaTemplateDef = { label: string; hint: string; vars: WaVarName[]; text: string };
@@ -50,6 +50,18 @@ export const WA_TEMPLATES: Record<WaTemplateId, WaTemplateDef> = {
     vars: ["الاسم", "المبلغ", "العيادة"],
     text: "السلام عليكم {الاسم}، تذكير بقسط مستحق بقيمة {المبلغ}[ لدى {العيادة}]. شكرًا لك.",
   },
+  orthoElastics: {
+    label: "تذكير مطاطات التقويم",
+    hint: "من قسم «تقويم» في ملف المريض",
+    vars: ["الاسم", "المطاط", "العيادة"],
+    text: "السلام عليكم {الاسم}، تذكير بمطاطات التقويم[ ({المطاط})]: ارتدِها طوال اليوم كما أوصاك الطبيب، وبدّلها بأخرى جديدة يوميًا. إن نفدت عندك أو انقطع منها شيء فمرّ علينا لنعطيك غيرها[ — {العيادة}].",
+  },
+  orthoRetainer: {
+    label: "تذكير المحافظ بعد التقويم",
+    hint: "من قسم «تقويم» في ملف المريض",
+    vars: ["الاسم", "العيادة"],
+    text: "السلام عليكم {الاسم}، تذكير بارتداء المحافظ (الريتينر) بالمدة التي أوصاك بها الطبيب، لأن الأسنان تميل للرجوع إن تركتها. انزعها عند الأكل والتفريش واحفظها في علبتها بعيدًا عن الحرارة. إن ضاعت أو انكسرت فتواصل معنا فورًا[ — {العيادة}].",
+  },
   recall: {
     label: "استدعاء فحص دوري",
     hint: "من متابعات المرضى",
@@ -62,7 +74,7 @@ export const WA_TEMPLATE_IDS = Object.keys(WA_TEMPLATES) as WaTemplateId[];
 export const WA_MAX_LEN = 1000;
 
 /** قيم المتغيّرات الخام (التاريخ ISO والوقت HH:mm يُنسَّقان هنا) */
-export type WaVars = { name?: string; date?: string; time?: string; procedure?: string; amount?: string; clinic?: string };
+export type WaVars = { name?: string; date?: string; time?: string; procedure?: string; amount?: string; clinic?: string; elastics?: string };
 
 export function waVarValues(v: WaVars): Record<WaVarName, string> {
   return {
@@ -72,6 +84,7 @@ export function waVarValues(v: WaVars): Record<WaVarName, string> {
     الإجراء: v.procedure ?? "",
     المبلغ: v.amount ?? "",
     العيادة: v.clinic ?? "",
+    المطاط: v.elastics ?? "",
   };
 }
 
@@ -102,4 +115,4 @@ export function unknownVars(tpl: string): string[] {
 }
 
 /** أمثلة للمعاينة في شاشة التعديل */
-export const WA_SAMPLE: WaVars = { name: "أحمد", date: "2026-12-14", time: "10:30", procedure: "حشوة", amount: "150,000 ل.س", clinic: "عيادة النور" };
+export const WA_SAMPLE: WaVars = { name: "أحمد", date: "2026-12-14", time: "10:30", procedure: "حشوة", amount: "150,000 ل.س", clinic: "عيادة النور", elastics: "3/16 مثلث" };

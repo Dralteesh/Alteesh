@@ -55,7 +55,7 @@ for (const id of WA_TEMPLATE_IDS) {
   const out = renderWa(id, undefined, WA_SAMPLE);
   eq(`2 ${id}: المعاينة بلا أقواس متبقية`, /[{}\[\]]/.test(out), false);
 }
-eq("2 قائمة المتغيّرات", [...WA_VARS], ["الاسم", "التاريخ", "الوقت", "الإجراء", "المبلغ", "العيادة"]);
+eq("2 قائمة المتغيّرات", [...WA_VARS], ["الاسم", "التاريخ", "الوقت", "الإجراء", "المبلغ", "العيادة", "المطاط"]);
 
 // 3) الحساسية
 const hit = (flags: never[], drug: string) => drugAllergyConflicts(flags, drug).length > 0;

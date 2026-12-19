@@ -14,6 +14,7 @@ import { ODONTO_BG, TOOTH_MARKS, TOOTH_STATUS } from "@/constants/clinic";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { fmtDateShort } from "@/lib/dates";
 import { toothName } from "@/lib/odontogram";
+import { eruptRange, isPermanentCode, isPrimaryCode, isShed, predecessorOf, rangeText, shedRange, successorOf } from "@/lib/eruption";
 import { placedShape } from "@/lib/toothmap";
 import type { ClinicSession, Patient, ToothMark, ToothStatus } from "@/types";
 
@@ -27,6 +28,8 @@ type Props = {
   onToggleMark: (mark: ToothMark) => void;
   onSaveNote: (note: string) => void;
   onAddSession: () => void;
+  /** د7: تسجيل سقوط السنّ اللبني/بزوغ الدائم أو التراجع عنهما. غيابه يُخفي أزرار التسجيل فقط */
+  onEruption?: (action: "shed" | "undoShed" | "erupted" | "undoErupted") => void;
   /** قراءة فقط (المساعد): تُخفى أدوات تغيير الحالة والعلامات وإضافة علاج وتعديل الملاحظة */
   readOnly?: boolean;
 };
@@ -63,9 +66,11 @@ function ToothArt({ code, status }: { code: string; status?: ToothStatus }) {
 }
 
 /** لوح تفاصيل السن: حالته، سجل علاجاته، وملاحظته السريرية */
-export function ToothPanel({ patient, tooth, sessions, onSetStatus, onToggleMark, onSaveNote, onAddSession, readOnly }: Props) {
+export function ToothPanel({ patient, tooth, sessions, onSetStatus, onToggleMark, onSaveNote, onAddSession, onEruption, readOnly }: Props) {
   const status = patient.teeth[tooth];
   const meta = status ? TOOTH_STATUS[status] : null;
+  const shed = isShed(patient, tooth);
+  const eruptRec = patient.eruption?.[tooth];
   const history = sessions.filter((x) => x.tooth === tooth); // مرتّبة مسبقًا: الأحدث أولًا
   const last = history[0];
   const savedNote = patient.toothNotes?.[tooth] ?? "";
@@ -102,8 +107,8 @@ export function ToothPanel({ patient, tooth, sessions, onSetStatus, onToggleMark
             </Text>
             <View className="mt-2 rounded-2xl p-3" style={{ backgroundColor: PALE, borderWidth: 1, borderColor: LINE }}>
               <Text className="text-xs text-muted">الحالة</Text>
-              <Text w="bold" style={{ color: meta ? meta.hex : Clr.good }}>
-                {meta ? meta.label : "سليم"}
+              <Text w="bold" style={{ color: shed ? Clr.mute : meta ? meta.hex : Clr.good }}>
+                {shed ? "سقط (سنّ لبني)" : meta ? meta.label : "سليم"}
               </Text>
               <View style={{ height: 1, backgroundColor: LINE, marginVertical: 6 }} />
               <Text className="text-xs text-muted">آخر علاج</Text>
@@ -114,6 +119,43 @@ export function ToothPanel({ patient, tooth, sessions, onSetStatus, onToggleMark
           </View>
         </View>
       </Card>
+
+      {/* د7: سقوط الأسنان اللبنية وبزوغ الدائمة */}
+      {isPrimaryCode(tooth) || isPermanentCode(tooth) ? (
+        <View className="mt-3 rounded-2xl p-3" style={{ backgroundColor: PALE, borderWidth: 1, borderColor: LINE }}>
+          <Text w="bold" className="mb-1" style={{ color: BLUE }}>
+            بزوغ الأسنان
+          </Text>
+          {isPrimaryCode(tooth) ? (
+            <>
+              <Text className="text-sm" style={{ color: Clr.soft }}>
+                {shed ? `سقط في ${fmtDateShort(patient.eruption![tooth].on)}. يظهر فارغًا في مخطط اللبنية، ويُنتظر بزوغ السنّ ${successorOf(tooth)}.` : `يسقط عادةً في عمر ${rangeText(shedRange(tooth)!)} (متوسط تقريبي).`}
+              </Text>
+              {onEruption && !readOnly ? (
+                <Pressable onPress={() => onEruption(shed ? "undoShed" : "shed")} className="self-start mt-2 rounded-full px-4 py-2" style={{ backgroundColor: shed ? Clr.surface : BLUE, borderWidth: 1, borderColor: shed ? LINE : BLUE, minHeight: 40, justifyContent: "center" }}>
+                  <Text w="semi" className="text-sm" style={{ color: shed ? Clr.ink : Clr.white }}>
+                    {shed ? "تراجع: لم يسقط" : "سقط هذا السنّ"}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <Text className="text-sm" style={{ color: Clr.soft }}>
+                {eruptRec?.kind === "erupted" ? `بزغ في ${fmtDateShort(eruptRec.on)}.` : `يبزغ عادةً في عمر ${rangeText(eruptRange(tooth)!)} (متوسط تقريبي).`}
+                {predecessorOf(tooth) ? ` يخلف السنّ اللبني ${predecessorOf(tooth)}.` : " لا سنّ لبني قبله."}
+              </Text>
+              {onEruption && !readOnly ? (
+                <Pressable onPress={() => onEruption(eruptRec?.kind === "erupted" ? "undoErupted" : "erupted")} className="self-start mt-2 rounded-full px-4 py-2" style={{ backgroundColor: eruptRec?.kind === "erupted" ? Clr.surface : BLUE, borderWidth: 1, borderColor: eruptRec?.kind === "erupted" ? LINE : BLUE, minHeight: 40, justifyContent: "center" }}>
+                  <Text w="semi" className="text-sm" style={{ color: eruptRec?.kind === "erupted" ? Clr.ink : Clr.white }}>
+                    {eruptRec?.kind === "erupted" ? "تراجع: لم يبزغ" : "بزغ هذا السنّ"}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </>
+          )}
+        </View>
+      ) : null}
 
       {!readOnly ? <>
       {/* تغيير الحالة */}

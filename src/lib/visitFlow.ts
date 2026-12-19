@@ -38,7 +38,7 @@ export function completeVisit(apptId: string, opt: VisitOptions): VisitResult {
   const clinic = useClinic.getState();
   const ox = useExtras.getState();
   const plan = planVisit(
-    { appointments: clinic.appointments, plans: clinic.plans, orthoCases: ox.orthoCases, priceList: ox.priceList, usdRate: useSettings.getState().usdRate },
+    { appointments: clinic.appointments, plans: clinic.plans, orthoCases: ox.orthoCases, priceList: ox.priceList, usdRate: useSettings.getState().usdRate, installPlans: ox.installPlans },
     apptId,
     opt,
   );
@@ -48,7 +48,15 @@ export function completeVisit(apptId: string, opt: VisitOptions): VisitResult {
   for (const c of plan.complete) useClinic.getState().completePlanItem(c.planId, c.itemId, plan.date, c.note);
   if (plan.ortho) useExtras.getState().saveOrtho(plan.ortho.patientId, { visits: plan.ortho.visits });
   if (plan.session) useClinic.getState().addSession(plan.session);
+  const paymentsBefore = plan.installment ? new Set(useClinic.getState().payments.map((p) => p.id)) : undefined;
   if (plan.payment) useClinic.getState().addPayment(plan.payment);
+  // ب5: علّم القسط مسدَّدًا وربطه بالدفعة الجديدة (لتراجع شاشة الأقساط يحذفها معه)
+  if (plan.installment) {
+    const inst = plan.installment;
+    const paymentId = useClinic.getState().payments.find((p) => p.apptId === apptId && !paymentsBefore!.has(p.id))?.id;
+    const ip = useExtras.getState().installPlans.find((p) => p.id === inst.planId);
+    if (ip) useExtras.getState().updateInstallPlan(ip.id, { items: ip.items.map((i) => (i.id === inst.itemId ? { ...i, paidOn: inst.paidOn, paymentId } : i)) });
+  }
   if (plan.nextItems) useClinic.getState().addPlanItems(plan.nextItems.patientId, plan.nextItems.items);
   useClinic.getState().updateAppointment(apptId, plan.apptPatch);
   return plan.result;

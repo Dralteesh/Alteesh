@@ -7,6 +7,7 @@ import { Text } from "@/components/ui/Text";
 import { BRIDGE_COLOR, ODONTO_BG, TOOTH_MARKS, TOOTH_STATUS } from "@/constants/clinic";
 import { permanentOf } from "@/lib/toothmap";
 import { toothName } from "@/lib/odontogram";
+import { isShed } from "@/lib/eruption";
 import type { Patient } from "@/types";
 
 const LINE = "#D3E6F7";
@@ -25,7 +26,8 @@ function buildRows(p: Patient): Row[] {
       const b = bi >= 0 ? p.bridges![bi] : undefined;
       return {
         code,
-        status: p.teeth[code],
+        // سنّ لبني سقط طبيعيًا لا يُعدّ «مفقودًا» في قائمة الأسنان المصابة
+        status: isShed(p, code) ? undefined : p.teeth[code],
         marks: p.toothMarks?.[code] ?? [],
         bridge: b ? `${b[0]}–${b[b.length - 1]}` : undefined,
         note: p.toothNotes?.[code],
