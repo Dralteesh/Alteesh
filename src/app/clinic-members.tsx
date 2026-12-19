@@ -7,7 +7,9 @@ import { Chip } from "@/components/ui/Chip";
 import { Field } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
-import { ACTION_LABEL, createInvite, joinClinic, listAudit, listMembers, orgError, removeMember, renameClinic, ROLE_LABEL, tableLabel, useOrg, type AuditRow, type ClinicRole, type Member } from "@/lib/clinicOrg";
+import { ACTION_LABEL, createInvite, joinClinic, listAudit, listMemberGrants, listMembers, orgError, removeMember, renameClinic, ROLE_LABEL, setMemberGrants, tableLabel, useOrg, type AuditRow, type ClinicRole, type Member } from "@/lib/clinicOrg";
+import { MemberPermsSheet } from "@/components/clinic/MemberPermsSheet";
+import type { Grants } from "@/lib/permissions";
 import { runSync, switchClinic } from "@/lib/syncRunner";
 import { useAuth } from "@/store/useAuth";
 import { useClinicBento } from "@/hooks/useBento";
@@ -18,8 +20,10 @@ type InviteRole = Exclude<ClinicRole, "owner">;
 const INVITE_ROLES: { id: InviteRole; label: string; hint: string }[] = [
   { id: "doctor", label: "طبيب", hint: "كل الصلاحيات عدا إدارة الأعضاء" },
   { id: "secretary", label: "سكرتارية", hint: "مواعيد ومرضى ودفعات، بلا البيانات الطبية" },
+  { id: "nurse", label: "ممرضة", hint: "تعدّل المرضى والجلسات والفحوص والتعقيم والمخزون وترى المواعيد والوصفات، بلا المال" },
   { id: "assistant", label: "مساعد", hint: "قراءة المواعيد والمرضى فقط" },
 ];
+const NO_GRANTS: Grants = {};
 
 export default function ClinicMembersScreen() {
   const bento = useClinicBento();
@@ -37,6 +41,11 @@ export default function ClinicMembersScreen() {
   const [joinCode, setJoinCode] = useState("");
   const [audit, setAudit] = useState<AuditRow[] | null>(null);
   const [newName, setNewName] = useState("");
+  // صلاحيات قابلة للتعديل (المالك): تخصيص كل عضو، وتخصيص مسبق لرمز الدعوة
+  const [grantsMap, setGrantsMap] = useState<Record<string, Grants>>({});
+  const [editing, setEditing] = useState<Member | null>(null);
+  const [inviteGrants, setInviteGrants] = useState<Grants>(NO_GRANTS);
+  const [invitePerms, setInvitePerms] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!userId) return;
@@ -45,6 +54,8 @@ export default function ClinicMembersScreen() {
       await useOrg.getState().load(userId, true);
       const a = useOrg.getState().active();
       setMembers(a ? await listMembers(a.id) : []);
+      // التخصيصات: للمالك فقط، وفشلها (قبل تطبيق 0022) لا يمنع بقية الشاشة
+      setGrantsMap(a?.role === "owner" ? await listMemberGrants(a.id).catch(() => ({})) : {});
     } catch (e) {
       Alert.alert("تعذّر التحميل", orgError(e));
     } finally {
@@ -70,13 +81,63 @@ export default function ClinicMembersScreen() {
   const makeInvite = async () => {
     setBusy(true);
     try {
-      setCode(await createInvite(active.id, inviteRole));
+      setCode(await createInvite(active.id, inviteRole, 7, inviteGrants));
     } catch (e) {
       Alert.alert("تعذّر إنشاء الدعوة", orgError(e));
     } finally {
       setBusy(false);
     }
   };
+
+  const pickInviteRole = (r: InviteRole) => {
+    setInviteRole(r);
+    setInviteGrants(NO_GRANTS); // التخصيص المسبق يخص قالب دور بعينه
+    setCode(null);
+  };
+
+  const saveGrants = async (g: Grants) => {
+    if (!editing) return;
+    setBusy(true);
+    try {
+      await setMemberGrants(active.id, editing.uid, g);
+      setEditing(null);
+      await refresh();
+      toast("حُفظت الصلاحيات", "success");
+    } catch (e) {
+      Alert.alert("تعذّر حفظ الصلاحيات", orgError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const permsSheets = (
+    <>
+      <MemberPermsSheet
+        visible={!!editing}
+        onClose={() => setEditing(null)}
+        title={`صلاحيات ${editing?.name || editing?.email || "العضو"}`}
+        role={(editing?.role ?? "assistant") as Exclude<ClinicRole, "owner">}
+        initial={(editing && grantsMap[editing.uid]) || NO_GRANTS}
+        busy={busy}
+        onSave={saveGrants}
+      />
+      <MemberPermsSheet
+        visible={invitePerms}
+        onClose={() => setInvitePerms(false)}
+        title={`صلاحيات الدعوة (${ROLE_LABEL[inviteRole]})`}
+        role={inviteRole}
+        initial={inviteGrants}
+        saveLabel="اعتماد التخصيص"
+        onSave={(g) => {
+          setInviteGrants(g);
+          setInvitePerms(false);
+          setCode(null);
+        }}
+      />
+    </>
+  );
+  const inviteCustomCount = Object.keys(inviteGrants).length;
+  const canEditPerms = (m: Member) => isOwner && m.role !== "owner";
 
   const showAudit = async () => {
     setBusy(true);
@@ -193,11 +254,14 @@ export default function ClinicMembersScreen() {
             <BListRow
               key={m.uid}
               title={`${m.name || m.email || "عضو"}${m.uid === userId ? " (أنت)" : ""}`}
-              sub={`${ROLE_LABEL[m.role]}${m.email && m.name ? ` · ${m.email}` : ""}`}
+              sub={`${ROLE_LABEL[m.role]}${grantsMap[m.uid] && Object.keys(grantsMap[m.uid]).length ? " · صلاحيات مخصَّصة" : ""}${m.email && m.name ? ` · ${m.email}` : ""}`}
               last={i === members.length - 1}
               trailing={
                 m.role !== "owner" && (isOwner || m.uid === userId) ? (
-                  <BBtn label={m.uid === userId ? "مغادرة" : "إزالة"} variant="bad" flex={false} disabled={busy} onPress={() => confirmRemove(m)} />
+                  <View style={{ flexDirection: "row", gap: 6 }}>
+                    {canEditPerms(m) ? <BBtn label="الصلاحيات" variant="outline" flex={false} disabled={busy} onPress={() => setEditing(m)} /> : null}
+                    <BBtn label={m.uid === userId ? "مغادرة" : "إزالة"} variant="bad" flex={false} disabled={busy} onPress={() => confirmRemove(m)} />
+                  </View>
                 ) : undefined
               }
             />
@@ -210,12 +274,13 @@ export default function ClinicMembersScreen() {
             <BTile tone="beige">
               <BChipRow>
                 {INVITE_ROLES.map((r) => (
-                  <BChip key={r.id} label={r.label} selected={inviteRole === r.id} onPress={() => setInviteRole(r.id)} />
+                  <BChip key={r.id} label={r.label} selected={inviteRole === r.id} onPress={() => pickInviteRole(r.id)} />
                 ))}
               </BChipRow>
               <BSub tone="beige" size={12}>
                 {INVITE_ROLES.find((r) => r.id === inviteRole)?.hint}
               </BSub>
+              <BBtn label={inviteCustomCount ? `تخصيص الصلاحيات مسبقًا (${inviteCustomCount})` : "تخصيص الصلاحيات مسبقًا (اختياري)"} variant="outline" flex={false} onPress={() => setInvitePerms(true)} />
               <BBtn label="إنشاء رمز دعوة (صالح 7 أيام)" icon="person-add" flex={false} disabled={busy} onPress={makeInvite} />
               {code ? (
                 <View style={{ alignItems: "center", gap: 6, marginTop: 4 }}>
@@ -261,6 +326,7 @@ export default function ClinicMembersScreen() {
         <Text style={{ fontSize: 12, color: B.muted, marginBottom: 16 }}>
           بيانات العيادة مشتركة بين أعضائها وتُستبدل على هذا الجهاز عند تبديل العيادة. مخطّطك الشخصي (المناوبات والصلاة والمنبّهات) يبقى لك وحدك.
         </Text>
+        {permsSheets}
       </Screen>
     );
   }
@@ -294,11 +360,15 @@ export default function ClinicMembersScreen() {
               <Text w="semi">{m.name || m.email || "عضو"}{m.uid === userId ? " (أنت)" : ""}</Text>
               <Text className="text-muted text-xs">
                 {ROLE_LABEL[m.role]}
+                {grantsMap[m.uid] && Object.keys(grantsMap[m.uid]).length ? " · صلاحيات مخصَّصة" : ""}
                 {m.email && m.name ? ` · ${m.email}` : ""}
               </Text>
             </View>
             {m.role !== "owner" && (isOwner || m.uid === userId) ? (
-              <Button small variant="danger" label={m.uid === userId ? "مغادرة" : "إزالة"} disabled={busy} onPress={() => confirmRemove(m)} />
+              <View className="flex-row gap-2">
+                {canEditPerms(m) ? <Button small variant="outline" label="الصلاحيات" disabled={busy} onPress={() => setEditing(m)} /> : null}
+                <Button small variant="danger" label={m.uid === userId ? "مغادرة" : "إزالة"} disabled={busy} onPress={() => confirmRemove(m)} />
+              </View>
             ) : null}
           </View>
         ))}
@@ -312,10 +382,16 @@ export default function ClinicMembersScreen() {
           <Card>
             <View className="flex-row flex-wrap gap-2 mb-2">
               {INVITE_ROLES.map((r) => (
-                <Chip key={r.id} label={r.label} selected={inviteRole === r.id} onPress={() => setInviteRole(r.id)} />
+                <Chip key={r.id} label={r.label} selected={inviteRole === r.id} onPress={() => pickInviteRole(r.id)} />
               ))}
             </View>
             <Text className="text-muted text-xs mb-3">{INVITE_ROLES.find((r) => r.id === inviteRole)?.hint}</Text>
+            <Button
+              label={inviteCustomCount ? `تخصيص الصلاحيات مسبقًا (${inviteCustomCount})` : "تخصيص الصلاحيات مسبقًا (اختياري)"}
+              variant="outline"
+              onPress={() => setInvitePerms(true)}
+            />
+            <View className="h-2" />
             <Button label="إنشاء رمز دعوة (صالح 7 أيام)" icon="person-add" disabled={busy} onPress={makeInvite} />
             {code ? (
               <View className="mt-3 items-center">
@@ -369,6 +445,7 @@ export default function ClinicMembersScreen() {
       <Text className="text-muted text-xs mt-3 mb-6">
         بيانات العيادة مشتركة بين أعضائها وتُستبدل على هذا الجهاز عند تبديل العيادة. مخطّطك الشخصي (المناوبات والصلاة والمنبّهات) يبقى لك وحدك.
       </Text>
+      {permsSheets}
     </Screen>
   );
 }

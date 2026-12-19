@@ -47,7 +47,7 @@ const isEditable = (t: EventTarget | null) => {
 export function DesktopShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { role } = useRole();
+  const { who: role } = useRole();
   const win = useWindowDimensions();
   const locked = useSyncExternalStore(lockedSignal.subscribe, lockedSignal.get);
   const hubTab = useSyncExternalStore(hubTabSignal.subscribe, hubTabSignal.get);

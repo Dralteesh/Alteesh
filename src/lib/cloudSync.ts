@@ -103,7 +103,7 @@ const settingsSlice: Slice = {
   },
 };
 
-const activeRole = () => useOrg.getState().active()?.role ?? null;
+const activeRole = () => useOrg.getState().active();
 
 /**
  * إعدادات العيادة المشتركة (الاسم، الشعار، الدوام، العملة، بيانات المستندات): صف واحد لكل عيادة.

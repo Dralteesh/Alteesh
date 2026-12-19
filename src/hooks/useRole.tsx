@@ -1,20 +1,24 @@
-import type { ComponentType } from "react";
+import { useMemo, type ComponentType } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { Button } from "@/components/ui/Button";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
 import { useOrg } from "@/lib/clinicOrg";
-import { canAccess } from "@/lib/permissions";
+import { canAccess, type Who } from "@/lib/permissions";
 
 /** دور المستخدم في العيادة النشطة (null = وضع محلي بلا قيود) */
 export function useRole() {
-  const role = useOrg((s) => s.clinics.find((c) => c.id === s.activeId)?.role ?? null);
+  const active = useOrg((s) => s.clinics.find((c) => c.id === s.activeId) ?? null);
+  const role = active?.role ?? null;
+  /** الدور مع تخصيصه: يُمرَّر إلى canAccess وما يبنى عليه (القوائم والبحث) */
+  const who = useMemo<Who>(() => (active ? { role: active.role, grants: active.grants } : null), [active]);
   return {
     role,
-    can: (table: string, write = false) => canAccess(role, table, write),
+    who,
+    can: (table: string, write = false) => canAccess(who, table, write),
     /** دور قراءة فقط في العمليات السريرية (المساعد): تُخفى أزرار الإضافة والتعديل والحذف. الخادم يرفض كتابته أصلًا */
-    readOnly: !canAccess(role, "clinic_patients", true),
+    readOnly: !canAccess(who, "clinic_patients", true),
   };
 }
 

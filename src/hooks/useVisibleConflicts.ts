@@ -7,5 +7,5 @@ import { useSyncConflicts } from "@/store/useSyncConflicts";
 export function useVisibleConflicts(): SyncConflict[] {
   const items = useSyncConflicts((s) => s.items);
   const active = useOrg((s) => s.active());
-  return items.filter((c) => (c.scope === null || c.scope === active?.id) && (!c.table.startsWith("clinic_") || canAccess(active?.role, c.table)));
+  return items.filter((c) => (c.scope === null || c.scope === active?.id) && (!c.table.startsWith("clinic_") || canAccess(active, c.table)));
 }

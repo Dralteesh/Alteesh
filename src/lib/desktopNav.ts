@@ -5,8 +5,7 @@
  * المبدأ: الاختصارات تُطابَق بمفتاح الجهاز الفعلي (event.code) لا بالحرف، فتعمل Ctrl+K
  * والكيبورد عربي. ولا تُستعمل Alt أبدًا: ضغطها وحدها تُظهر قائمة Planner المخفية (desktop/main.js).
  */
-import type { ClinicRole } from "./clinicOrg";
-import { canAccess, PATH_TABLE } from "./permissions";
+import { canAccess, PATH_TABLE, type Who } from "./permissions";
 import { patientMatches } from "./patientSearch";
 import { normAr } from "./smartParse/text";
 import { toISO } from "./dates";
@@ -67,7 +66,7 @@ export const MORE_SCREENS: NavItem[] = [
   { id: "search", label: "بحث شامل", icon: "search-outline", href: "/clinic/search", keys: "مواعيد مرضى" },
 ];
 
-export function navAllowed(item: NavItem, role: ClinicRole | null | undefined): boolean {
+export function navAllowed(item: NavItem, role: Who): boolean {
   const table = item.table ?? PATH_TABLE[item.href];
   return !table || canAccess(role, table);
 }
@@ -192,7 +191,7 @@ export type PaletteSection = { title: string; entries: PaletteEntry[] };
 export type PaletteRecent = { href: string; title: string; icon: string; params?: Record<string, string> };
 
 export type PaletteContext = {
-  role: ClinicRole | null | undefined;
+  role: Who;
   patients: { id: string; name: string; phone?: string; fileNumber?: string; tags?: string[]; status?: string }[];
   /** الأحدث أولًا؛ تُعرض في قسم «الأحدث» حين لا استعلام */
   recents?: PaletteRecent[];
@@ -267,14 +266,14 @@ function rank<T>(items: T[], s: (x: T) => number): T[] {
     .map((r) => r.x);
 }
 
-export function screenEntries(role: ClinicRole | null | undefined): PaletteEntry[] {
+export function screenEntries(role: Who): PaletteEntry[] {
   const navSpec = new Map(GLOBAL_SHORTCUTS.filter((d) => d.id.startsWith("nav:")).map((d) => [d.id.slice(4), d.spec]));
   return [...PINNED, ...SIDEBAR, SETTINGS, ...MORE_SCREENS]
     .filter((n) => navAllowed(n, role))
     .map((n) => ({ key: `screen:${n.id}`, kind: "screen" as const, label: n.label, icon: n.icon, href: n.href, params: n.params, spec: navSpec.get(n.id) }));
 }
 
-export function actionEntries(role: ClinicRole | null | undefined): PaletteEntry[] {
+export function actionEntries(role: Who): PaletteEntry[] {
   return ACTIONS.filter((a) => !a.table || canAccess(role, a.table, !!a.write)).map((a) => ({
     key: `action:${a.id}`,
     kind: "action" as const,
