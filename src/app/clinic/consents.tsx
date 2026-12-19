@@ -2,7 +2,7 @@ import { Clr } from "@/design/ui";
 import { deleteWithUndo } from "@/lib/undoDelete";
 import { buildDocCtx } from "@/lib/docCtx";
 import { Pressable } from "@/components/ui/Press";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -30,9 +30,10 @@ import { useClinicBento } from "@/hooks/useBento";
 import { BChip, BChipRow, BEmpty, BPill, BTile, BTileHead } from "@/components/bento/kit";
 import { B, toneAt } from "@/design/bento";
 
+import { visitStamp } from "@/lib/visitStamp";
 /** نماذج الموافقة المستنيرة: اختر نموذجًا، عدّل نصه، احفظه وصدّره PDF للتوقيع */
 function ConsentsScreen() {
-  const { patientId } = useLocalSearchParams<{ patientId: string }>();
+  const { patientId, template } = useLocalSearchParams<{ patientId: string; template?: string }>();
   const patient = useClinic((s) => s.patients.find((p) => p.id === patientId));
   const all = useExtras((s) => s.consents);
   const add = useExtras((s) => s.addConsent);
@@ -49,6 +50,15 @@ function ConsentsScreen() {
   const [draft, setDraft] = useState<{ templateId: string; title: string; body: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [signingId, setSigningId] = useState<string | null>(null);
+
+  // د2: «جهّز الموافقة» من بدء الزيارة يفتح مسودة القالب المطلوب مباشرة (مرة واحدة)
+  const preopened = useRef(false);
+  useEffect(() => {
+    if (preopened.current || !template || !patient) return;
+    const t = CONSENT_TEMPLATES.find((x) => x.id === template);
+    preopened.current = true;
+    if (t) setDraft({ templateId: t.id, title: t.title, body: fillConsent(t, patient, { clinic: clinicName, doctor: doctorName }) });
+  }, [template, patient, clinicName, doctorName]);
 
   if (!patient) return <Screen title="الموافقات" back><Text className="text-muted">المريض غير موجود.</Text></Screen>;
   const list = all.filter((c) => c.patientId === patient.id).sort((a, b) => b.createdAt - a.createdAt);
@@ -184,14 +194,14 @@ function ConsentsScreen() {
           type="private"
           onPress={() => {
             if (!draft) return;
-            add({ patientId: patient.id, templateId: draft.templateId, title: draft.title, body: draft.body, date: todayISO(), signed: false });
+            add({ patientId: patient.id, templateId: draft.templateId, title: draft.title, body: draft.body, date: todayISO(), signed: false, ...visitStamp(patient.id) });
             setDraft(null);
           }}
         />
         <View className="h-2" />
         <Button label="حفظ وتصدير PDF" icon="share-outline" variant="soft" type="private" onPress={() => {
           if (!draft) return;
-          add({ patientId: patient.id, templateId: draft.templateId, title: draft.title, body: draft.body, date: todayISO(), signed: false });
+          add({ patientId: patient.id, templateId: draft.templateId, title: draft.title, body: draft.body, date: todayISO(), signed: false, ...visitStamp(patient.id) });
           const d = draft;
           setDraft(null);
           print(d.title, d.body);

@@ -79,6 +79,7 @@ import { consentSigner, waPhone, waName } from "@/lib/guardian";
 import { uid } from "@/lib/id";
 import { toast } from "@/store/useToast";
 
+import { visitStamp } from "@/lib/visitStamp";
 const LAB_STEPS: { key: LabStatus; label: string }[] = LAB_FLOW.map((key) => ({ key, label: LAB_STEP_SHORT[key] }));
 
 function Pill({ label, hex, on, onPress }: { label: string; hex: string; on: boolean; onPress?: () => void }) {
@@ -323,7 +324,7 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
     if (!rec) {
       const d = implantConsentDraft(patient, { clinic: clinicName, doctor: doctorName });
       if (!d) return;
-      addConsent({ ...d, patientId, date: today, signed: false });
+      addConsent({ ...d, patientId, date: today, signed: false, ...visitStamp(patientId) });
       rec = implantConsentState(useExtras.getState().consents, patientId).record;
     }
     if (rec) setSigningId(rec.id);

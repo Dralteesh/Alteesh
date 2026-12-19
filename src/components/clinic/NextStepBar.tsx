@@ -38,6 +38,7 @@ export function NextStepBar({ patient, onBookPlan }: { patient: Patient; onBookP
       appointments,
       labOrders,
       orthoCase: orthoCases.find((o) => o.patientId === patient.id),
+      plans: plans.filter((p) => p.patientId === patient.id),
       openPlanItems: open.length,
       openPlanItemsScheduled: open.filter((x) => sched.has(x.item.id)).length,
       today,
@@ -50,7 +51,7 @@ export function NextStepBar({ patient, onBookPlan }: { patient: Patient; onBookP
     const a = step.action;
     if (a.kind === "plan") return onBookPlan();
     if (a.kind === "route") return router.push({ pathname: a.pathname as never, params: { patientId: patient.id } });
-    router.push({ pathname: "/clinic/appointment-form", params: { patientId: patient.id, ...(a.procedure ? { procedure: a.procedure } : {}), ...(a.date ? { date: a.date } : {}) } } as never);
+    router.push({ pathname: "/clinic/appointment-form", params: { patientId: patient.id, ...(a.procedure ? { procedure: a.procedure } : {}), ...(a.date ? { date: a.date } : {}), ...(a.teeth ? { teeth: a.teeth } : {}), ...(a.planItemIds ? { planItemIds: a.planItemIds } : {}) } } as never);
   };
 
   return (

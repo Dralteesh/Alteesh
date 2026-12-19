@@ -32,6 +32,7 @@ import type { PrescriptionLine } from "@/types";
 import { withAccess } from "@/hooks/useRole";
 import { withDrawer } from "@/components/ui/DrawerFrame";
 
+import { visitStamp } from "@/lib/visitStamp";
 /** وصفة جديدة: أدوية من الدليل أو إدخال حر، بعدة أسطر */
 function PrescriptionFormClassic() {
   useTheme();
@@ -90,7 +91,7 @@ function PrescriptionFormClassic() {
       return;
     }
     const commit = () => {
-      addPrescription({ patientId: patient.id, date, lines: clean, notes: notes.trim() || undefined });
+      addPrescription({ patientId: patient.id, date, lines: clean, notes: notes.trim() || undefined, ...visitStamp(patient.id, date) });
       router.back();
     };
     // تعارض حساسية مباشر: لا نحفظ بصمت، بل بتأكيد صريح من الطبيب

@@ -16,6 +16,7 @@ import { photoKindLabel, type PatientPhoto } from "@/lib/photoModel";
 import { toast } from "@/store/useToast";
 import type { ClinicSession } from "@/types";
 
+import { OpenVisitLink } from "@/components/clinic/OpenVisitLink";
 /** صورة كاملة مفكوكة التشفير: تُحمَّل عند الظهور */
 function FullImage({ photo, zoom }: { photo: PatientPhoto; zoom?: boolean }) {
   const [uri, setUri] = useState<string | null | undefined>(undefined);
@@ -91,6 +92,7 @@ export function PhotoViewer({ list, index, sessions, canWrite, onIndex, onCompar
               <Text style={{ color: "#cbd5e1" }} numberOfLines={3}>
                 {[photo.tooth ? `السن ${photo.tooth}` : null, session ? `جلسة: ${session.procedure}` : null, photo.caption].filter(Boolean).join(" · ") || "بلا وصف"}
               </Text>
+              <OpenVisitLink dark patientId={photo.patientId} sessionId={photo.sessionId} apptId={photo.apptId} onBefore={() => onIndex(null)} />
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <Pressable onPress={() => onIndex(at + 1)} disabled={at >= list.length - 1} accessibilityLabel="الأقدم" style={[darkBtn, { opacity: at >= list.length - 1 ? 0.3 : 1 }]}>
                   <Ionicons name="chevron-forward" size={22} color="#fff" />

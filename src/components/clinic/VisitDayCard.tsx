@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { View } from "react-native";
+import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
@@ -7,7 +8,7 @@ import { Text } from "@/components/ui/Text";
 import { useRole } from "@/hooks/useRole";
 import { fmtMoney } from "@/lib/format";
 import { photoKindLabel } from "@/lib/photoModel";
-import { dayHasMore, photoCounts, visitDay, visitGroups, visitRefOf, type VisitSees } from "@/lib/visitLink";
+import { dayHasMore, photoCounts, visitDay, visitGroups, visitRefOf, type VisitRef, type VisitSees } from "@/lib/visitLink";
 import { useSettings } from "@/store/useSettings";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
@@ -46,21 +47,38 @@ export function VisitDayToggle({ session, sessions, first }: { session: ClinicSe
   );
 }
 
-function Line({ icon, text, tag }: { icon: keyof typeof Ionicons.glyphMap; text: string; tag?: string }) {
-  return (
+function Line({ icon, text, tag, go }: { icon: keyof typeof Ionicons.glyphMap; text: string; tag?: string; go?: () => void }) {
+  const row = (
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, paddingVertical: 3 }}>
       <Ionicons name={icon} size={16} color={Clr.mute} style={{ marginTop: 2 }} />
       <Text style={{ flex: 1, fontSize: 13, lineHeight: 20 }}>
         {text}
         {tag ? <Text style={{ fontSize: 11, color: Clr.mute }}>{`  ${tag}`}</Text> : null}
       </Text>
+      {go ? <Ionicons name="chevron-back" size={14} color={Clr.mute} style={{ marginTop: 3 }} /> : null}
     </View>
+  );
+  return go ? (
+    <Pressable onPress={go} accessibilityRole="button" style={{ minHeight: 32 }}>
+      {row}
+    </Pressable>
+  ) : (
+    row
   );
 }
 
 /** يُبنى فقط عند الفتح: يقرأ المخازن ويجمع الزيارة */
 function VisitDayBody({ session, sessions }: { session: ClinicSession; sessions: ClinicSession[] }) {
+  const appointments = useClinic((s) => s.appointments);
+  const ref = useMemo(() => visitRefOf(session, sessions, appointments), [session, sessions, appointments]);
+  return <VisitDayContent vref={ref} />;
+}
+
+/** ز1/ز2: محتوى الزيارة (يُستعمل في بطاقة الجلسات وفي شاشة «الزيارة»). كل سطر يفتح مصدره */
+export function VisitDayContent({ vref }: { vref: VisitRef }) {
+  const router = useRouter();
   const { can } = useRole();
+  const sessions = useClinic((s) => s.sessions);
   const currency = useSettings((s) => s.currency);
   const appointments = useClinic((s) => s.appointments);
   const plans = useClinic((s) => s.plans);
@@ -86,8 +104,8 @@ function VisitDayBody({ session, sessions }: { session: ClinicSession; sessions:
   };
 
   const v = useMemo(() => {
-    const mine = <T extends { patientId: string }>(l: T[]) => l.filter((x) => x.patientId === session.patientId);
-    const ref = visitRefOf(session, sessions, appointments);
+    const mine = <T extends { patientId: string }>(l: T[]) => l.filter((x) => x.patientId === vref.patientId);
+    const ref = vref;
     return visitDay(
       ref,
       {
@@ -106,8 +124,11 @@ function VisitDayBody({ session, sessions }: { session: ClinicSession; sessions:
       sees,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, sessions, appointments, plans, payments, prescriptions, stockMoves, labOrders, consents, exams, cycles, photos]);
+  }, [vref, sessions, appointments, plans, payments, prescriptions, stockMoves, labOrders, consents, exams, cycles, photos]);
 
+  const pid = vref.patientId;
+  const to = (pathname: string) => () => router.push({ pathname, params: { patientId: pid } } as never);
+  const file = () => router.push({ pathname: "/clinic/patient/[id]", params: { id: pid } } as never);
   const itemName = (id: string) => inventory.find((i) => i.id === id)?.name ?? "مادة";
   const approx = (a: boolean) => (a ? "تقريبي" : undefined);
   const pc = photoCounts(v.photos);
@@ -125,32 +146,33 @@ function VisitDayBody({ session, sessions }: { session: ClinicSession; sessions:
         <Line key={s.id} icon="medkit-outline" text={`${s.procedure}${s.tooth ? ` • سن ${s.tooth}` : ""}${sees.money ? ` • ${fmtMoney(s.cost, currency)}` : ""}`} />
       ))}
       {v.payments.map((p) => (
-        <Line key={p.id} icon="cash-outline" text={`${p.refund ? "استرداد" : "دفعة"} ${fmtMoney(p.amount, currency)}${p.note ? ` • ${p.note}` : ""}`} tag={approx(p.approx)} />
+        <Line key={p.id} icon="cash-outline" text={`${p.refund ? "استرداد" : "دفعة"} ${fmtMoney(p.amount, currency)}${p.note ? ` • ${p.note}` : ""}`} tag={approx(p.approx)} go={file} />
       ))}
       {v.prescriptions.map((r) => (
-        <Line key={r.id} icon="document-text-outline" text={`وصفة: ${r.drugs.join("، ") || "—"}`} tag={approx(r.approx)} />
+        <Line key={r.id} icon="document-text-outline" text={`وصفة: ${r.drugs.join("، ") || "—"}`} tag={approx(r.approx)} go={file} />
       ))}
       {v.labs.map((o) => (
-        <Line key={o.id} icon="flask-outline" text={`مخبر: ${o.work}${o.tooth ? ` • سن ${o.tooth}` : ""}${o.event ? ` • ${o.event}` : ""}`} tag={approx(o.approx)} />
+        <Line key={o.id} icon="flask-outline" text={`مخبر: ${o.work}${o.tooth ? ` • سن ${o.tooth}` : ""}${o.event ? ` • ${o.event}` : ""}`} tag={approx(o.approx)} go={to("/clinic/lab")} />
       ))}
       {v.consents.map((c) => (
-        <Line key={c.id} icon="document-attach-outline" text={`موافقة: ${c.title} • ${c.signed ? "موقَّعة" : "غير موقَّعة"}`} tag={approx(c.approx)} />
+        <Line key={c.id} icon="document-attach-outline" text={`موافقة: ${c.title} • ${c.signed ? "موقَّعة" : "غير موقَّعة"}`} tag={approx(c.approx)} go={to("/clinic/consents")} />
       ))}
       {v.exams.map((e) => (
-        <Line key={e.id} icon="clipboard-outline" text={`فحص وتشخيص${e.diagnoses ? ` (${e.diagnoses})` : ""}`} tag={approx(e.approx)} />
+        <Line key={e.id} icon="clipboard-outline" text={`فحص وتشخيص${e.diagnoses ? ` (${e.diagnoses})` : ""}`} tag={approx(e.approx)} go={to("/clinic/exams")} />
       ))}
       {v.photos.length ? (
         <Line
           icon="images-outline"
           text={`صور: ${(Object.keys(pc) as (keyof typeof pc)[]).map((k) => `${photoKindLabel(k)} ${pc[k]}`).join(" • ")}`}
           tag={v.photos.every((p) => p.approx) ? "تقريبي" : undefined}
+          go={file}
         />
       ) : null}
       {v.cycles.map((c) => (
-        <Line key={c.id} icon="shield-checkmark-outline" text={`تعقيم: ${c.device}${c.passed ? "" : " • فشلت"}`} />
+        <Line key={c.id} icon="shield-checkmark-outline" text={`تعقيم: ${c.device}${c.passed ? "" : " • فشلت"}`} go={() => router.push("/clinic/sterilization" as never)} />
       ))}
       {v.stock.map((m) => (
-        <Line key={m.id} icon="cube-outline" text={`مخزون: ${itemName(m.itemId)} ${m.kind === "in" ? "+" : m.kind === "out" ? "−" : "="}${m.quantity}`} />
+        <Line key={m.id} icon="cube-outline" text={`مخزون: ${itemName(m.itemId)} ${m.kind === "in" ? "+" : m.kind === "out" ? "−" : "="}${m.quantity}`} go={() => router.push("/clinic/inventory" as never)} />
       ))}
       {v.approxCount ? <Text style={{ fontSize: 11, color: Clr.mute, marginTop: 2 }}>«تقريبي»: سجل قديم نُسب لهذه الزيارة لأنه لنفس المريض ونفس اليوم.</Text> : null}
     </View>

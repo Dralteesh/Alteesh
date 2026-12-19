@@ -9,6 +9,9 @@ import { TYPE_META } from "@/constants/shiftTypes";
 import { fmtMoneyP } from "@/lib/privacy";
 import { itemNet, PAY_COLOR, PAY_LABEL } from "@/lib/planFinance";
 import { useClinic } from "@/store/useClinic";
+import type { LabOrder } from "@/types/extras";
+import { labStateOfItem } from "@/lib/labLink";
+import { toISO } from "@/lib/dates";
 import type { PlanFin } from "@/lib/planFinance";
 import type { PlanItem, TreatmentPlan } from "@/types";
 import type { CostEdit } from "./types";
@@ -21,11 +24,13 @@ type Props = {
   patientId: string;
   currency: string;
   canPlan: boolean;
+  /** هـ3: طلبات مخبر المريض (فارغة لمن لا يملك صلاحية المخبر فلا تُعرض حالتها) */
+  labOrders?: LabOrder[];
   onDone: (planId: string, itemId: string) => void;
   onEditCost: (c: CostEdit) => void;
 };
 
-export function PlanItemRow({ plan, it, n, f, patientId, currency, canPlan, onDone, onEditCost }: Props) {
+export function PlanItemRow({ plan, it, n, f, patientId, currency, canPlan, labOrders, onDone, onEditCost }: Props) {
   const router = useRouter();
   const undoPlanItem = useClinic((s) => s.undoPlanItem);
   const removePlanItem = useClinic((s) => s.removePlanItem);
@@ -81,6 +86,24 @@ export function PlanItemRow({ plan, it, n, f, patientId, currency, canPlan, onDo
                 {st.status === "partial" ? ` ${fmtMoneyP(st.paid, currency)}` : ""}
               </Text>
             </View>
+          );
+        })()}
+        {(() => {
+          const lab = labOrders?.length ? labStateOfItem(it.id, labOrders, toISO(new Date())) : undefined;
+          if (!lab) return null;
+          return (
+            <Pressable
+              onPress={() => router.push({ pathname: "/clinic/lab", params: { patientId } } as never)}
+              hitSlop={6}
+              accessibilityRole="button"
+              className="self-start flex-row items-center gap-1 rounded-full px-2 py-0.5 mt-1"
+              style={{ backgroundColor: Clr.tint(lab.late ? "#FEE2E2" : "#E0F2FE") }}
+            >
+              <Ionicons name="flask-outline" size={12} color={lab.late ? Clr.bad : Clr.accent} />
+              <Text w="semi" className="text-[11px]" style={{ color: lab.late ? Clr.bad : Clr.accent }}>
+                المخبر: {lab.label}{lab.late ? " • متأخر" : ""}
+              </Text>
+            </Pressable>
           );
         })()}
       </View>

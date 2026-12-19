@@ -11,6 +11,7 @@ import { PHOTO_BACKUP_APP, PHOTO_BACKUP_VERSION, checkComplete, mergePlan, openP
 import { openWithDeviceKey, sealWithDeviceKey } from "@/lib/secureStore";
 import { useDevice } from "@/store/useDevice";
 import { usePatientPhotos } from "@/store/usePatientPhotos";
+import { visitStampWithAppt } from "@/lib/visitStamp";
 
 /**
  * صور المرضى على الهاتف. كل صورة ملفان في مجلد التطبيق الخاص، **مشفّران بمفتاح الجهاز** (Keystore، AES-256 + HMAC):
@@ -118,7 +119,9 @@ export async function editPending(src: { uri: string; width: number; height: num
 export type NewPhoto = { patientId: string; kind: PhotoKind; takenAt: string; sessionId?: string; apptId?: string; type?: PhotoType; tooth?: string; caption?: string };
 
 /** يصغّر الصورة ويشفّرها ويحفظها ويسجّل وصفها. يرمي رسالة عربية واضحة عند الفشل (ولا يُبقي ملفات ناقصة) */
-export async function savePhoto(src: { uri: string; width: number; height: number; temp: boolean }, meta: NewPhoto): Promise<PatientPhoto> {
+export async function savePhoto(src: { uri: string; width: number; height: number; temp: boolean }, rawMeta: NewPhoto): Promise<PatientPhoto> {
+  // ب2: صورة بلا ربط تُختم بالزيارة الجارية للمريض إن وُجدت
+  const meta: NewPhoto = rawMeta.sessionId || rawMeta.apptId ? rawMeta : { ...rawMeta, ...visitStampWithAppt(rawMeta.patientId) };
   const id = uid();
   let full: ImageManipulator.ImageResult | undefined;
   let thumb: ImageManipulator.ImageResult | undefined;

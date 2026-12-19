@@ -4,6 +4,7 @@ import { Alert, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useExtras } from "@/store/useExtras";
+import { useRole } from "@/hooks/useRole";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Text } from "@/components/ui/Text";
@@ -42,6 +43,10 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
   const payments = useClinic((s) => s.payments);
   const removePlan = useClinic((s) => s.removePlan);
   const installPlans = useExtras((s) => s.installPlans);
+  const allLabs = useExtras((s) => s.labOrders);
+  const { can } = useRole();
+  // هـ3: حالة المخبر لكل بند، لمن يملك صلاحية المخبر فقط
+  const labOrders = can("clinic_lab_orders") ? allLabs.filter((o) => o.patientId === patient.id && !!o.planItemId) : undefined;
   const addInstallPlan = useExtras((s) => s.addInstallPlan);
   const green = TYPE_META.private.hex;
 
@@ -183,7 +188,7 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
       ))}
 
       {plan.items.map((it, n) => (
-        <PlanItemRow key={it.id} plan={plan} it={it} n={n} f={f} patientId={patient.id} currency={currency} canPlan={canPlan} onDone={onDone} onEditCost={onEditCost} />
+        <PlanItemRow key={it.id} plan={plan} it={it} n={n} f={f} patientId={patient.id} currency={currency} canPlan={canPlan} labOrders={labOrders} onDone={onDone} onEditCost={onEditCost} />
       ))}
       {canPlan ? (
       <View className="mt-2">

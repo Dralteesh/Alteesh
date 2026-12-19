@@ -21,6 +21,7 @@ import type { ApptExtra, Patient } from "@/types";
 import { labHasPiece } from "@/lib/labFlow";
 import { autoLabLink } from "@/lib/labLink";
 
+import { visitStamp } from "@/lib/visitStamp";
 export { CROWN_STAGES, ENDO_STAGES, IMPLANT_STAGES, ORTHO_WORKS, PEDO_WORKS };
 
 type Props = {
@@ -79,6 +80,7 @@ export function ApptTypeSettings({ patient, types, detected, extra, onExtra, onP
     const work = extra.crowns?.stage === "تركيب نهائي" ? "تاج" : "تاج زركون";
     addLab({
       patientId: patient.id,
+      ...visitStamp(patient.id),
       work,
       tooth: teeth[0],
       sentOn: toISO(new Date()),

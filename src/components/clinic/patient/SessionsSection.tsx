@@ -23,6 +23,7 @@ import type { MoneyTarget } from "@/components/clinic/EditMoneySheet";
 import type { ClinicSession, Patient, Prescription } from "@/types";
 import type { PatientMoney } from "./types";
 
+import { OpenVisitLink } from "@/components/clinic/OpenVisitLink";
 type Props = {
   patient: Patient;
   money: PatientMoney;
@@ -166,6 +167,7 @@ export function SessionsSection({ patient, money, currency, sessions, prescripti
                     </View>
                   ))}
                   {rx.notes ? <Text className="text-sm mt-1">ملاحظات: {rx.notes}</Text> : null}
+                  <OpenVisitLink patientId={patient.id} sessionId={rx.sessionId} />
                 </Card>
               ))
             )}

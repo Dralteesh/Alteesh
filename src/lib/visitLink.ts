@@ -10,8 +10,10 @@
  * في كل هذه الأقسام، وسيبقى «شبحًا» إن غادر المريض دون إنهاء. لذلك يُحجز المعرّف على الموعد، ويصير معرّف أول جلسة
  * تُنشأ عند الإنهاء، وما يُسجَّل في الأثناء يحمل المعرّف نفسه.
  */
-import type { Appointment, ClinicSession, Payment, PlanItem, Prescription, StockMove, TreatmentPlan } from "@/types";
+import type { Appointment, ClinicSession, Payment, PlanItem, Prescription, ProcedureDef, StockMove, TreatmentPlan } from "@/types";
 import type { ConsentRecord, DentalExam, InstallPlan, LabOrder, PriceItem, SterilCycle } from "@/types/extras";
+import type { ConsentTemplate } from "@/lib/consents";
+import { requiredConsent } from "@/lib/procedures";
 import type { PatientPhoto, PhotoKind } from "@/lib/photoModel";
 import { startPatch } from "@/lib/chairTime";
 import { itemTeeth, priceForProcedure } from "@/lib/clinicLink";
@@ -50,6 +52,34 @@ export function visitPull(
   const items = ids.map((id) => all.find((i) => i.id === id)).filter((x): x is PlanItem => !!x);
   const teeth = appt.teeth?.length ? [...appt.teeth] : [...new Set(items.flatMap(itemTeeth))];
   return { procedure: appt.procedure, teeth, itemIds: ids };
+}
+
+// ───────────────────────────── ب2: الزيارة المفتوحة (لختم ما يُسجَّل أثناءها)
+
+/**
+ * الزيارة الجارية للمريض: موعد وصل وبدأ مؤقته ولم تنتهِ وله معرّف زيارة محجوز (أ2).
+ * أكثر من زيارة جارية لنفس المريض ← لا ختم (لا تخمين). تُستعمل لختم الوصفة والمخبر والموافقة والفحص والصور.
+ */
+export function openVisitOf(patientId: string, appts: Pick<Appointment, "id" | "patientId" | "date" | "status" | "startedAt" | "visitDone" | "sessionId">[]): { apptId: string; visitId: string; date: string } | undefined {
+  const open = appts.filter((a) => a.patientId === patientId && a.status === "arrived" && !!a.startedAt && !a.visitDone && !!a.sessionId);
+  return open.length === 1 ? { apptId: open[0].id, visitId: open[0].sessionId as string, date: open[0].date } : undefined;
+}
+
+// ───────────────────────────── د2: اقتراح الموافقة عند بدء الزيارة
+
+export type ConsentAsk = { template: ConsentTemplate; state: "none" | "pending"; record?: ConsentRecord };
+
+/**
+ * الموافقة التي يُسأل عنها عند «بدء الزيارة»: ما يطلبه كتالوج الإجراءات لهذا الموعد (د1) ولم يوقّعه المريض.
+ * موقَّعة (في أي تاريخ) ← لا سؤال. محفوظة غير موقَّعة ← `pending` (تُفتح للتوقيع). لا شيء ← `none` (تُنشأ من القالب).
+ * إجراء بلا موافقة في الكتالوج ← undefined. الموعد لا يُعدَّل أبدًا؛ هذا سؤال فقط.
+ */
+export function consentToAsk(procedure: string | undefined, patientId: string, consents: ConsentRecord[], list: ProcedureDef[]): ConsentAsk | undefined {
+  const template = requiredConsent(procedure, list);
+  if (!template) return undefined;
+  const mine = consents.filter((c) => c.patientId === patientId && c.templateId === template.id).sort((a, b) => b.createdAt - a.createdAt);
+  if (mine.some((c) => c.signed)) return undefined;
+  return mine[0] ? { template, state: "pending", record: mine[0] } : { template, state: "none" };
 }
 
 // ───────────────────────────── أ3: ربط القديم تقريبًا
@@ -107,6 +137,14 @@ export function visitGroups(sessions: ClinicSession[], appts: Appointment[]): Ma
     seen.add(key);
   }
   return out;
+}
+
+/** ز1: مرجع زيارة من معرّفاتها (موعد أو معرّف زيارة محجوز أو جلسة)، أو undefined إن لم تُوجد */
+export function visitRefById(patientId: string, ids: { apptId?: string; visitId?: string }, sessions: ClinicSession[], appts: Appointment[]): VisitRef | undefined {
+  const a = appts.find((x) => x.patientId === patientId && ((ids.apptId && x.id === ids.apptId) || (ids.visitId && x.sessionId === ids.visitId)));
+  if (a) return visitRefOfAppt(a, sessions, appts);
+  const s = ids.visitId ? sessions.find((x) => x.patientId === patientId && x.id === ids.visitId) : undefined;
+  return s ? visitRefOf(s, sessions, appts) : undefined;
 }
 
 // ───────────────────────────── ب1: بطاقة «ما حدث اليوم»

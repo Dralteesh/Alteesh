@@ -12,6 +12,7 @@ import type { MoneyTarget } from "@/components/clinic/EditMoneySheet";
 import type { Patient, Payment } from "@/types";
 import type { PatientMoney } from "@/components/clinic/patient/types";
 
+import { OpenVisitLink } from "@/components/clinic/OpenVisitLink";
 type Props = {
   patient: Patient;
   money: PatientMoney;
@@ -73,6 +74,7 @@ export function PatientPaymentsBento({ patient, money, currency, payments, onPay
                   <Text numberOfLines={2} style={{ fontSize: 13, color: B.muted, lineHeight: 20 }}>
                     {sub}
                   </Text>
+                  <OpenVisitLink patientId={p.patientId} sessionId={p.sessionId} apptId={p.apptId} />
                 </View>
                 <Pressable
                   onPress={() => onEditMoney({ kind: "payment", id: p.id })}

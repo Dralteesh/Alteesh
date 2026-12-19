@@ -19,6 +19,7 @@ import type { MoneyTarget } from "@/components/clinic/EditMoneySheet";
 import type { ClinicSession, Patient, Payment } from "@/types";
 import type { PatientMoney } from "./types";
 
+import { OpenVisitLink } from "@/components/clinic/OpenVisitLink";
 type Props = {
   patient: Patient;
   money: PatientMoney;
@@ -97,6 +98,7 @@ export function PaymentsSection({ patient, money, currency, sessions, payments, 
                   <Ionicons name="create-outline" size={19} color={Clr.mute} />
                 </Pressable>
               </View>
+              <OpenVisitLink patientId={p.patientId} sessionId={p.sessionId} apptId={p.apptId} />
             </Card>
           ))
         )}

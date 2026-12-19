@@ -42,4 +42,5 @@ export const PATH_TABLE: Record<string, string> = {
   "/clinic/templates": "clinic_sessions",
   "/clinic/reports": "clinic_payments",
   "/clinic/daily-close": "clinic_payments",
+  "/clinic/visit": "clinic_sessions",
 };

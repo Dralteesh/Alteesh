@@ -16,6 +16,7 @@ import type { MoneyTarget } from "@/components/clinic/EditMoneySheet";
 import type { ClinicSession, Patient, Prescription } from "@/types";
 import type { PatientMoney } from "@/components/clinic/patient/types";
 
+import { OpenVisitLink } from "@/components/clinic/OpenVisitLink";
 type Props = {
   patient: Patient;
   money: PatientMoney;
@@ -153,6 +154,7 @@ export function PatientSessionsBento({ patient, money, currency, sessions, presc
                 {rx.notes ? (
                   <Text style={{ fontSize: 13, color: B.ink, lineHeight: 20, paddingVertical: 6 }}>ملاحظات: {rx.notes}</Text>
                 ) : null}
+              <OpenVisitLink patientId={patient.id} sessionId={rx.sessionId} />
               </BListCard>
             ))
           )}

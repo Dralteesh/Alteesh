@@ -19,6 +19,7 @@ import { useSettings } from "@/store/useSettings";
 import { toast } from "@/store/useToast";
 import type { PrescriptionLine } from "@/types";
 
+import { visitStamp } from "@/lib/visitStamp";
 /** وصفة جديدة بشكل bento: قوالب، دليل أدوية، أسطر دواء وجرعة، فحص الحساسية قبل الحفظ */
 export function RxBento() {
   useTheme();
@@ -76,7 +77,7 @@ export function RxBento() {
       return;
     }
     const commit = () => {
-      addPrescription({ patientId: patient.id, date, lines: clean, notes: notes.trim() || undefined });
+      addPrescription({ patientId: patient.id, date, lines: clean, notes: notes.trim() || undefined, ...visitStamp(patient.id, date) });
       router.back();
     };
     // تعارض حساسية مباشر: لا نحفظ بصمت، بل بتأكيد صريح من الطبيب

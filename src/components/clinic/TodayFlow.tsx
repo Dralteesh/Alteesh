@@ -1,6 +1,6 @@
 import { Clr } from "@/design/ui";
 import { useMemo, useState } from "react";
-import { Linking, View } from "react-native";
+import { Alert, Linking, View } from "react-native";
 import { useRouter } from "expo-router";
 import { MoneyField, useMoneyInput } from "@/components/MoneyField";
 import { TodayMascot, type TodayMood } from "@/components/clinic/TodayMascot";
@@ -44,6 +44,8 @@ import { useExtras } from "@/store/useExtras";
 import { usePatientPhotos } from "@/store/usePatientPhotos";
 import { LateLabCard } from "@/components/clinic/LateLabCard";
 import { overdueLabOrders } from "@/lib/patientType";
+import { useProcedures } from "@/hooks/useProcedures";
+import { consentToAsk } from "@/lib/visitLink";
 
 /** ملخص اليوم للترويسة: عدد المنتهي ومجموع المتوقع (نفس حساب التدفق) */
 export function useTodaySummary() {
@@ -95,6 +97,8 @@ export function TodayFlow() {
   const photos = usePatientPhotos((s) => s.photos);
   const seesLab = can("clinic_lab_orders");
   const seesConsents = can("clinic_consents");
+  const writesConsents = can("clinic_consents", true);
+  const procedures = useProcedures();
 
   const list = useMemo(
     () =>
@@ -181,8 +185,26 @@ export function TodayFlow() {
     const a = appointments.find((x) => x.id === id);
     if (!a) return;
     const prev = { status: a.status, startedAt: a.startedAt, sessionId: a.sessionId };
-    actWithUndo("بدأت الزيارة", () => startAppt(id), () => updateAppt(id, prev));
-    success();
+    const go = () => {
+      actWithUndo("بدأت الزيارة", () => startAppt(id), () => updateAppt(id, prev));
+      success();
+    };
+    // د2: الإجراء يتطلب موافقة (من الكتالوج) ولم تُوقَّع ← اسأل قبل البدء. الزيارة تبدأ أولًا ليُختم النموذج بمعرّفها.
+    const ask = writesConsents ? consentToAsk(a.procedure, a.patientId, consents, procedures) : undefined;
+    if (!ask) return go();
+    const open = () => {
+      go();
+      router.push({ pathname: "/clinic/consents", params: { patientId: a.patientId, ...(ask.state === "none" ? { template: ask.template.id } : {}) } } as never);
+    };
+    Alert.alert(
+      "موافقة مطلوبة",
+      ask.state === "pending" ? `«${ask.template.title}» محفوظة لكنها غير موقَّعة. توقّع الآن قبل «${a.procedure}»؟` : `«${a.procedure}» يتطلب «${ask.template.title}» ولم تُسجَّل. تجهّزها الآن؟`,
+      [
+        { text: "إلغاء", style: "cancel" },
+        { text: "ابدأ دون موافقة", onPress: go },
+        { text: ask.state === "pending" ? "افتح للتوقيع" : "جهّز الموافقة", onPress: open },
+      ],
+    );
   };
 
   const pay = () => {

@@ -29,6 +29,7 @@ import type { LabLink } from "@/lib/labLink";
 import { LabWarranty } from "@/components/clinic/LabWarranty";
 import { useLabAdvance } from "@/hooks/useLabAdvance";
 
+import { visitStamp } from "@/lib/visitStamp";
 const STATUS = LAB_STATUS_LABEL;
 const STATUS_TONE: Record<LabStatus, BPillTone> = { impression: "gray", sent: "info", received: "good", trial: "good", fitted: "gray" };
 const NEXT_LABEL = LAB_NEXT_LABEL;
@@ -103,6 +104,7 @@ export function LabBento() {
     const c = cost.trim() ? parseAmount(toWesternDigits(cost)) : undefined;
     addLab({
       patientId: pid,
+      ...visitStamp(pid),
       work: work.trim(),
       tooth: tooth.trim() || undefined,
       material: material.trim() || undefined,

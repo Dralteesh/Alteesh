@@ -4,6 +4,7 @@
  * لا ربط قسري: الطلبات القديمة بلا حقول تعمل كما كانت، ويُلتقط بند مطابق بالسنّ عند الحاجة فقط.
  */
 import { itemTeeth, openItems, type OpenItem } from "@/lib/clinicLink";
+import { LAB_STATUS_LABEL, labAtLab } from "@/lib/labFlow";
 import { procedureTypes } from "@/lib/patientType";
 import type { PlanItem, TreatmentPlan } from "@/types";
 import type { LabOrder } from "@/types/extras";
@@ -66,4 +67,18 @@ export function labFitParams(order: Pick<LabOrder, "patientId" | "planItemId" | 
   const hit = labPlanItem(order, plans);
   const teeth = order.tooth?.trim() ? toothList(order.tooth).join(",") || order.tooth.trim() : hit ? itemTeeth(hit.item).join(",") : "";
   return { ...(teeth ? { teeth } : null), ...(hit ? { planItemIds: hit.item.id } : null) };
+}
+
+/**
+ * هـ3: حالة المخبر لبند خطة: أحدث طلب مربوط به بالمعرّف فقط (لا تخمين بالسنّ).
+ * `late`: عند المخبر وتجاوز موعد التسليم. بلا طلب مربوط ← undefined (فلا شيء يُعرض).
+ */
+export function labStateOfItem(
+  itemId: string,
+  orders: Pick<LabOrder, "id" | "planItemId" | "status" | "dueOn" | "createdAt" | "work">[],
+  today: string,
+): { orderId: string; label: string; status: LabOrder["status"]; late: boolean } | undefined {
+  const o = orders.filter((x) => x.planItemId === itemId).sort((a, b) => b.createdAt - a.createdAt)[0];
+  if (!o) return undefined;
+  return { orderId: o.id, label: LAB_STATUS_LABEL[o.status] ?? o.status, status: o.status, late: labAtLab(o.status) && !!o.dueOn && o.dueOn < today };
 }

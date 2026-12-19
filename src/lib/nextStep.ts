@@ -4,11 +4,12 @@
  * لا تنشئ شيئًا: الزر يفتح نموذج الموعد معبّأً أو يفتح الشاشة المناسبة، والطبيب يؤكد.
  */
 import { lastOrthoVisit, needsFittingBooking, orthoNextVisit, overdueLabOrders, endoProgress, endoStalled, type PatientTypeKey } from "@/lib/patientType";
-import type { Appointment, ClinicSession } from "@/types";
+import type { Appointment, ClinicSession, TreatmentPlan } from "@/types";
+import { labFitParams } from "@/lib/labLink";
 import type { LabOrder, OrthoCase } from "@/types/extras";
 
 export type NextStepAction =
-  | { kind: "book"; procedure?: string; date?: string }
+  | { kind: "book"; procedure?: string; date?: string; teeth?: string; planItemIds?: string }
   | { kind: "plan" }
   | { kind: "route"; pathname: string };
 
@@ -25,6 +26,8 @@ export type NextStepInput = {
   openPlanItems: number;
   /** بنود الخطة غير المنفّذة المرتبطة بموعد مجدول قادم (لا تُقترح من جديد) */
   openPlanItemsScheduled?: number;
+  /** ز3: خطط المريض، ليحمل «احجز التركيب» السنّ وبند الخطة من طلب المخبر (اختياري) */
+  plans?: TreatmentPlan[];
   today: string;
 };
 
@@ -35,8 +38,12 @@ export function nextStep(i: NextStepInput): NextStep | null {
   const upcoming = mine.filter((a) => a.status === "scheduled" && a.date >= i.today);
   const labs = i.labOrders.filter((l) => l.patientId === i.patientId);
 
+  // ز3: زيارة جارية (وصل وبدأ ولم ينتهِ): أنهِها أولًا، فكل ما سُجّل فيها مربوط بها
+  const open = mine.find((a) => a.status === "arrived" && !!a.startedAt && !a.visitDone);
+  if (open) return { id: "visit-open", label: "أنهِ الزيارة الجارية", hint: `«${open.procedure}» على الكرسي الآن`, icon: "play-circle-outline", action: { kind: "route", pathname: "/clinic/today" } };
+
   const fit = labs.find((o) => needsFittingBooking(o, i.appointments, i.today));
-  if (fit) return { id: "lab-fit", label: "احجز موعد التركيب", hint: `وصل «${fit.work}»`, icon: "calendar-outline", action: { kind: "book", procedure: "تاج / جسر" } };
+  if (fit) return { id: "lab-fit", label: "احجز موعد التركيب", hint: `وصل «${fit.work}»`, icon: "calendar-outline", action: { kind: "book", procedure: "تاج / جسر", ...(i.plans ? labFitParams(fit, i.plans) : {}) } };
 
   const late = overdueLabOrders(labs, i.patientId, i.today)[0];
   if (late) return { id: "lab-late", label: "تابع المخبر", hint: `«${late.order.work}» متأخر ${late.daysLate} يوم`, icon: "construct-outline", action: { kind: "route", pathname: "/clinic/lab" } };

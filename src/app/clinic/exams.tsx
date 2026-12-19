@@ -27,6 +27,7 @@ import { useClinicBento } from "@/hooks/useBento";
 import { BChip, BEmpty, BListCard, BListRow, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import { B, toneAt } from "@/design/bento";
 
+import { visitStamp } from "@/lib/visitStamp";
 const label = (s: string) => (s === "healthy" ? "سليم" : (TOOTH_STATUS as Record<string, { label: string }>)[s]?.label ?? s);
 
 /** الفحوصات: لقطة لحالة الأسنان مع تشخيصات ICD-10، ومقارنة فحصين */
@@ -218,7 +219,7 @@ function ExamsScreen() {
           onPress={() => {
             const teeth: Record<string, string> = {};
             for (const [k, v] of Object.entries(patient.teeth)) teeth[k] = v as string;
-            addExam({ patientId: patient.id, date: todayISO(), teeth, diagnoses: dx, notes: notes.trim() || undefined });
+            addExam({ patientId: patient.id, date: todayISO(), teeth, diagnoses: dx, notes: notes.trim() || undefined, ...visitStamp(patient.id) });
             setOpen(false);
           }}
         />
