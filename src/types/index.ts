@@ -223,7 +223,8 @@ export type ApptExtra = {
   implant?: { stage?: string; system?: string; size?: string };
   endo?: { stage?: string; canals?: string };
   crowns?: { stage?: string; labOrderId?: string };
-  pedo?: { work?: string };
+  /** coop: تعاون الطفل في الزيارة (1 رفض قاطع … 4 قبول تام) */
+  pedo?: { work?: string; coop?: 1 | 2 | 3 | 4 };
 };
 
 export type AppointmentStatus =

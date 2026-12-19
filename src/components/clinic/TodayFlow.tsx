@@ -37,6 +37,7 @@ import { DayPrepInfo } from "@/components/clinic/DayPrepInfo";
 import { TypeBadge } from "@/components/clinic/TypeBadge";
 import { useTypeColors } from "@/hooks/useTypeColors";
 import { dayPrep, missingShort, xrayPatientIds, type DayPrep, type Missing } from "@/lib/dayPrep";
+import { lastCoop } from "@/lib/pedoCare";
 import { typeHex } from "@/lib/typeColor";
 import { useExtras } from "@/store/useExtras";
 import { usePatientPhotos } from "@/store/usePatientPhotos";
@@ -129,11 +130,12 @@ export function TodayFlow() {
         balance: seesMoney ? patientBalance(a.patientId, sessions, payments).balance : undefined,
         today: ref,
         nowYear,
+        coop: lastCoop(appointments, a.patientId),
       });
     for (const a of list) out.set(a.id, mk(a, today));
     for (const a of next) out.set(a.id, mk(a, tomorrow));
     return out;
-  }, [list, next, byId, labOrders, consents, photos.length, xrayIds, seesLab, seesConsents, seesMoney, sessions, payments, today, tomorrow]);
+  }, [list, next, byId, labOrders, consents, photos.length, xrayIds, seesLab, seesConsents, seesMoney, sessions, payments, appointments, today, tomorrow]);
   const costOf = (ids: string[] | undefined) =>
     plans.flatMap((p) => p.items).filter((i) => ids?.includes(i.id) && !i.done).reduce((a, i) => a + itemNet(i), 0);
   const expected = list.reduce((a, x) => a + costOf(x.planItemIds), 0);

@@ -6,7 +6,8 @@
  */
 import { addDays } from "@/lib/dates";
 import { ALL_TYPE_KEYS, procedureTypes, type PatientTypeKey } from "@/lib/patientType";
-import type { Appointment, ApptExtra } from "@/types";
+import { fluorideSuggestion, isChild } from "@/lib/pedoCare";
+import type { Appointment, ApptExtra, ClinicSession } from "@/types";
 
 export const ORTHO_WORKS = ["تبديل سلك", "ربط", "تفعيل", "تركيب جهاز", "إزالة براكيت", "جهاز تثبيت"];
 export const IMPLANT_STAGES = ["جراحة", "كشف اندماج", "طبعة", "تركيب دعامة", "تركيب تاج", "متابعة"];
@@ -152,9 +153,11 @@ export function visitTypes(appt: Appointment, birthYear: number | undefined, now
  * المتابعة المقترحة بعد زيارة نمط: تقويم (بعد 4–6 أسابيع)، مراحل الزرع/العصب/التيجان، فلورايد كل 6 أشهر.
  * لا يُقترح شيء إن وُجد للمريض موعد قادم من النمط نفسه. جراحة الزرع تُحجز متابعاتها تلقائيًا (لا اقتراح هنا).
  */
-export function typeFollowUps(i: { appt: Appointment; birthYear?: number; appts: Appointment[]; today: string; nowYear?: number }): TypeFollowUp[] {
+export function typeFollowUps(i: { appt: Appointment; birthYear?: number; appts: Appointment[]; today: string; nowYear?: number; sessions?: ClinicSession[] }): TypeFollowUp[] {
   const { appt, today } = i;
-  const types = visitTypes(appt, i.birthYear, i.nowYear);
+  // د4: أي زيارة لطفل (أقل من 13) تقترح الفلورايد/السدّ ولو كانت لإجراء آخر
+  const base = visitTypes(appt, i.birthYear, i.nowYear);
+  const types = isChild(i.birthYear, i.nowYear) ? ALL_TYPE_KEYS.filter((k) => k === "pedo" || base.includes(k)) : base;
   const hasFuture = (t: PatientTypeKey) =>
     i.appts.some(
       (a) =>
@@ -183,7 +186,8 @@ export function typeFollowUps(i: { appt: Appointment; birthYear?: number; appts:
       const stageExtra: ApptExtra = t === "implant" ? { implant: { stage: next.stage } } : t === "endo" ? { endo: { stage: next.stage } } : { crowns: { stage: next.stage } };
       out.push({ key: t, type: t, procedure: `${prefix} - ${next.stage}`, due: later(addDays(appt.date, next.days), today), hint: `المرحلة التالية بعد ${next.days} يومًا`, extra: stageExtra });
     } else if (t === "pedo") {
-      out.push({ key: "pedo", type: t, procedure: "فلورايد وسدّ وقائي", due: later(addDays(appt.date, 180), today), hint: "بعد 6 أشهر", extra: { pedo: { work: "فلورايد" } } });
+      const fl = fluorideSuggestion({ appt, sessions: i.sessions ?? [], today });
+      out.push({ key: "pedo", type: t, procedure: "فلورايد وسدّ وقائي", due: fl.due, hint: fl.hint, extra: { pedo: { work: "فلورايد" } } });
     }
   }
   return out;

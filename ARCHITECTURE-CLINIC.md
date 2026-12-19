@@ -33,7 +33,7 @@
 | `ClinicSession` | `patientId, date, procedure, tooth?, cost, notes` — تُنشأ عند إنجاز بند أو إضافة يدوية |
 | `Payment` | `patientId, date, amount, foreign? (دولار), note, planId? (الخطة المدفوع لها)` |
 | `FollowUpRule` | `id, label, everyDays, matchSource? (regex نصًا), anchor, active` |
-| `ApptExtra` | `ortho{work,wire,elastics,nextWeeks}, implant{stage,system,size}, endo{stage,canals}, crowns{stage}, pedo{work}` |
+| `ApptExtra` | `ortho{work,wire,elastics,nextWeeks}, implant{stage,system,size}, endo{stage,canals}, crowns{stage}, pedo{work,coop}` (`coop` تعاون الطفل 1–4) |
 | `extras.ts` | `LabOrder`, `OrthoCase{visits[]}`, `WaitEntry`, `PriceItem` (قائمة الأسعار) وغيرها |
 
 الحقول **الجديدة** (بخط عريض) كلها اختيارية → البيانات القديمة تعمل كما هي. أسنان البند الجديد: **سنّ واحد لكل بند** (لحساب سعره وإنجازه منفردًا). الأسنان بترقيم **FDI** نصًا (`"16"`).
@@ -52,6 +52,7 @@
 | **`workflows.ts`** | مسارات العلاج `FLOWS` (زرع، عصب، تاج، تقويم) و`nextStepAfter(item, doneOn)` ← المرحلة التالية وتاريخها |
 | **`needs.ts`** | `computeNeeds(...)` ← «يحتاجون موعدًا» (نافذة 7/14/30 يومًا) |
 | **`periodic.ts`** | `dueFollowUps(...)` و`followUpsAfterVisit(...)` وقوالب القواعد `RULE_TEMPLATES` و`periodLabel` |
+| **`pedoCare.ts`** | رعاية الأطفال: `coopHistory/coopHint/lastCoop/setCoop` (سجل التعاون)، `fluorideSuggestion` (فلورايد كل 6 أشهر من آخر فلورايد/سدّ، تستعمله `typeFollowUps`)، `childVisitNumber/rewardFor` (مكافأة الطفل بعد الإنهاء، تعرضها `PedoReward.tsx`) |
 | **`visitFlow.ts`** | `completeVisit(apptId, opts)` و`proposalsFor(...)` — يقرأ المخازن عبر `getState()` |
 | **`migrateClinic.ts`** | ترحيل لمرة واحدة بنسخة احتياطية قبله |
 | `planWizard.ts`, `autoSlot.ts`, `conflicts.ts`, `currency.ts`, `dates.ts` | معالج خطة العصب، إيجاد وقت فارغ، تعارض المواعيد، العملات، التواريخ |

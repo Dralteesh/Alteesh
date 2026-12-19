@@ -10,6 +10,7 @@ import { ALL_TYPE_KEYS, PATIENT_TYPES, procedureTypes, type PatientTypeKey } fro
 import type { Appointment, Patient } from "@/types";
 import type { ConsentRecord, LabOrder } from "@/types/extras";
 import { labHasPiece } from "@/lib/labFlow";
+import { coopLabel, isCoop } from "@/lib/pedoCare";
 
 /** مواعيد مفتوحة فقط تُجهَّز لها الأشياء (المنتهي والملغى والغائب لا تحتاج) */
 export const isOpenAppt = (a: Pick<Appointment, "status">) => a.status === "scheduled" || a.status === "arrived";
@@ -133,6 +134,8 @@ export type PrepInput = {
   balance?: number;
   today: string;
   nowYear?: number;
+  /** د3: تعاون الطفل في آخر زيارة مسجّلة (1–4)، لسطر التهيئة قبل الموعد */
+  coop?: number;
 };
 
 export type MissingKind = "consent" | "xray" | "balance" | "lab";
@@ -155,6 +158,7 @@ export function dayPrep(i: PrepInput): DayPrep {
   const kit = kitText(types, a);
   if (kit) parts.push(kit);
   if (lab) parts.push(lab.kind === "received" ? "المخبر: وصل ✓" : lab.kind === "late" ? `المخبر: متأخر ${lab.daysLate} يوم` : "المخبر: لم يصل بعد");
+  if (types.includes("pedo") && isCoop(i.coop)) parts.push(`تعاون الطفل آخر مرة: ${i.coop}/4 (${coopLabel(i.coop)})`);
   if (cons.needed.length && i.consentsInUse) parts.push(cons.missing.length ? "الموافقة: غير موقّعة" : "الموافقة: موقّعة ✓");
 
   const missing: Missing[] = [];

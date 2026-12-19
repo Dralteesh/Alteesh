@@ -12,6 +12,7 @@ import { TYPE_META } from "@/constants/shiftTypes";
 import { ALL_TYPE_KEYS, PATIENT_TYPES, toggleTypePatch, type PatientTypeKey } from "@/lib/patientType";
 import { toISO } from "@/lib/dates";
 import { suggestCanalsText } from "@/lib/endoCanals";
+import { coopHint } from "@/lib/pedoCare";
 import { CROWN_STAGES, ENDO_STAGES, IMPLANT_STAGES, ORTHO_WORKS, PEDO_WORKS, remembered, typeTemplate } from "@/lib/typeVisit";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
@@ -38,6 +39,8 @@ export function ApptTypeSettings({ patient, types, detected, extra, onExtra, onP
   const addLab = useExtras((s) => s.addLab);
   const myLabs = labOrders.filter((l) => l.patientId === patient.id && l.status !== "fitted");
   const appointments = useClinic((s) => s.appointments);
+  // د3: تعاون الطفل في آخر زيارة، يظهر عند حجز موعد جديد له
+  const coopLine = types.includes("pedo") ? coopHint(appointments, patient.id) : null;
   // آخر اختيارات الطبيب وقوالب الزيارة: مشتقّة من المواعيد المنجزة (بلا تخزين جديد)
   const memOrtho = useMemo(() => remembered(appointments, "ortho", patient.id), [appointments, patient.id]);
   const memImplant = useMemo(() => remembered(appointments, "implant", patient.id), [appointments, patient.id]);
@@ -236,6 +239,7 @@ export function ApptTypeSettings({ patient, types, detected, extra, onExtra, onP
               if (v === "فلورايد" || v === "سدّ وقائي") onProcedure("فلورايد وسدّ وقائي", 20);
             })}
           </FieldRow>
+          {coopLine ? <Text className="text-xs text-muted mt-2">{coopLine}</Text> : null}
         </View>
       ) : null}
     </Card>

@@ -24,6 +24,8 @@ import { fmtMoney } from "@/lib/format";
 import { completeVisit, proposalsFor, type NextProposal } from "@/lib/visitFlow";
 import { followUpsAfterVisit, periodLabel, ruleMatches } from "@/lib/periodic";
 import { PATIENT_TYPES } from "@/lib/patientType";
+import { COOP_LEVELS, childVisitNumber, coopHint, isChild, rewardFor, setCoop, type Reward } from "@/lib/pedoCare";
+import { PedoReward } from "@/components/clinic/PedoReward";
 import { typeFollowUps, visitNoteHint, visitTypes } from "@/lib/typeVisit";
 import type { ApptExtra } from "@/types";
 import { patientBalance, useClinic } from "@/store/useClinic";
@@ -55,6 +57,9 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
   const [accepted, setAccepted] = useState<Set<string>>(new Set());
   // ملاحظة الزيارة (كتابة أو إملاء) وصور قبل/بعد الملتقطة من داخل الزيارة (أ12، أ13)
   const [note, setNote] = useState("");
+  // د3: تعاون الطفل في هذه الزيارة (1–4) • د5: مكافأة الطفل بعد الإنهاء
+  const [coop, setCoopLevel] = useState<number | undefined>(undefined);
+  const [reward, setReward] = useState<Reward | null>(null);
   const { can } = useRole();
   const canPhotos = can("clinic_dental_exams", true);
   const allPhotos = usePatientPhotos((s) => s.photos);
@@ -84,6 +89,7 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
     if (!apptId) return;
     setChecked(new Set(linkedOpen.map((x) => x.id)));
     setNote("");
+    setCoopLevel(undefined);
     setPair(null);
     money.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -99,17 +105,23 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
   const typeSuggestions = useMemo(
     () =>
       patient && appt
-        ? typeFollowUps({ appt, birthYear: patient.birthYear, appts: appointments, today: todayISO() }).filter(
+        ? typeFollowUps({ appt, birthYear: patient.birthYear, appts: appointments, today: todayISO(), sessions }).filter(
             (tf) => !followUpSuggestions.some((f) => ruleMatches(f.rule, tf.procedure)),
           )
         : [],
-    [patient, appt, appointments, followUpSuggestions],
+    [patient, appt, appointments, sessions, followUpSuggestions],
   );
   useEffect(() => {
     setAccepted(new Set(proposals.map(pKey)));
   }, [proposals]);
 
-  if (!appt || !patient) return <Sheet visible={false} onClose={onClose}>{null}</Sheet>;
+  if (!appt || !patient)
+    return (
+      <>
+        <Sheet visible={false} onClose={onClose}>{null}</Sheet>
+        <PedoReward reward={reward} onClose={() => setReward(null)} />
+      </>
+    );
 
   const bal = patientBalance(patient.id, sessions, payments);
   const all = [...linkedOpen, ...otherOpen];
@@ -127,6 +139,9 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
   };
 
   const vTypes = visitTypes(appt, patient.birthYear);
+  // طفل: أقل من 13 أو زيارة أطفال (فلورايد/سدّ/إعدادات أطفال)
+  const kid = isChild(patient.birthYear) || vTypes.includes("pedo");
+  const coopPrev = kid ? coopHint(appointments.filter((a) => a.id !== appt.id), patient.id) : null;
   const nBefore = visitPhotos.filter((p) => p.kind === "before").length;
   const nAfter = visitPhotos.filter((p) => p.kind === "after").length;
 
@@ -170,8 +185,15 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
       if (!r) return toast(money.cur === "usd" ? "اكتب مبلغًا وسعر الدولار." : "اكتب مبلغًا أكبر من صفر.", "warn");
       pay = r;
     }
+    const visitNo = kid ? childVisitNumber(appointments, patient.id, appt.id) : 0;
     completeVisit(appt.id, { itemIds: [...checked], note, payment: pay, paymentPlanId: pay ? target?.plan.id : undefined, accept: proposals.filter((p) => accepted.has(pKey(p))) });
+    // د3: يُحفظ التعاون في إعدادات الموعد بعد الإنهاء (لا يمس بقية حقول النمط)
+    if (kid && coop) {
+      const cur = useClinic.getState().appointments.find((a) => a.id === appt.id);
+      useClinic.getState().updateAppointment(appt.id, { extra: setCoop(cur?.extra ?? appt.extra, coop) });
+    }
     onClose();
+    if (kid) setReward(rewardFor({ name: patient.name, visitNo, coop }));
     if (book) {
       router.push({
         pathname: "/clinic/appointment-form",
@@ -191,6 +213,7 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
   );
 
   return (
+    <>
     <Sheet visible={!!apptId} onClose={onClose} title="إنهاء الزيارة">
       <Text w="bold" className={chair ? "text-xl" : ""}>{patient.name}</Text>
       <Text className={chair ? "text-base text-muted mb-2" : "text-xs text-muted mb-2"}>
@@ -291,6 +314,18 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
         </View>
       ) : null}
 
+      {kid ? (
+        <View className="mb-2">
+          <Text w="semi" className="text-sm mb-1">تعاون الطفل اليوم (اختياري)</Text>
+          <View className="flex-row flex-wrap gap-2">
+            {COOP_LEVELS.map((c) => (
+              <Chip key={c.v} label={`${c.v} • ${c.label}`} selected={coop === c.v} color={PATIENT_TYPES.pedo.hex} onPress={() => setCoopLevel(coop === c.v ? undefined : c.v)} />
+            ))}
+          </View>
+          {coopPrev && !chair ? <Text className="text-xs text-muted mt-1">{coopPrev}</Text> : null}
+        </View>
+      ) : null}
+
       {typeSuggestions.length ? (
         <View className="mb-2">
           <Text w="semi" className="text-sm mb-1">متابعة حسب النمط (اختياري)</Text>
@@ -323,6 +358,8 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
       <Button large={chair} label="إنهاء الزيارة" icon="checkmark-done" type="private" onPress={() => confirm()} />
       <PhotoCompare pair={pair} all={patientPhotos} onClose={() => setPair(null)} onChange={setPair} />
     </Sheet>
+    <PedoReward reward={reward} onClose={() => setReward(null)} />
+    </>
   );
 }
 

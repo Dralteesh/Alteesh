@@ -48,6 +48,7 @@ import { useLabAdvance } from "@/hooks/useLabAdvance";
 import { LAB_FLOW, LAB_STEP_SHORT, labSpecText, labStep } from "@/lib/labFlow";
 import { EndoCanalsSheet } from "@/components/clinic/EndoCanalsSheet";
 import { measuredTeeth, toothCanalsLine } from "@/lib/endoCanals";
+import { coopHistory } from "@/lib/pedoCare";
 
 const LAB_STEPS: { key: LabStatus; label: string }[] = LAB_FLOW.map((key) => ({ key, label: LAB_STEP_SHORT[key] }));
 
@@ -314,10 +315,14 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
     }
     if (t === "pedo") {
       const f = upcoming.find((a) => /فلورايد|سد|sealant/i.test(a.procedure));
+      const coop = coopHistory(appointments, patientId, 3);
       return (
         <>
           <Line>تذكير بالفلورايد والسدّ الوقائي كل 6 أشهر.</Line>
           <Line>{f ? `الموعد القادم: ${fmtDateShort(f.date)}` : "يُنشأ التذكير تلقائيًا بعد أول جلسة."}</Line>
+          <Line>
+            {coop.length ? `تعاون الطفل: ${coop.map((c) => `${fmtDateShort(c.date)} ${c.coop}/4`).join(" • ")}` : "سجّل تعاون الطفل (1–4) عند «إنهاء الزيارة» ليظهر لك قبل الموعد التالي."}
+          </Line>
           {f ? null : <Action label="حجز فلورايد/سدّ" icon="calendar-outline" onPress={() => book("فلورايد")} />}
         </>
       );
