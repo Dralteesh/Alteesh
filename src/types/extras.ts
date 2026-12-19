@@ -175,6 +175,8 @@ export type LabOrder = {
   warrantyUntil?: string;
   /** أجرة المخبر */
   cost?: number;
+  /** قطعة لزرعة (دعامة/تاج على زرعة): تظهر في قسم «زرع» بملف المريض (دفعة implant2، اختياري) */
+  forImplant?: boolean;
   paid: boolean;
   notes?: string;
   createdAt: number;

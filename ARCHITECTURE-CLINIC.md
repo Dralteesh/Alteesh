@@ -55,6 +55,7 @@
 | **`pedoCare.ts`** | رعاية الأطفال: `coopHistory/coopHint/lastCoop/setCoop` (سجل التعاون)، `fluorideSuggestion` (فلورايد كل 6 أشهر من آخر فلورايد/سدّ، تستعمله `typeFollowUps`)، `childVisitNumber/rewardFor` (مكافأة الطفل بعد الإنهاء، تعرضها `PedoReward.tsx`) |
 | **`pedoDose.ts`** | حاسبة جرعة الأطفال ملغ/كغ + العمر (`calcDose`, `estimateAgeMonths`, `weightSanity`)؛ جدول الأدوية في `pedoDoseData.ts` مربوط بمعرّفات `rxCatalog.ts` (غير مُراجَع طبيًا حتى يضبط الطبيب `PEDO_DOSE_REVIEWED`)، تعرضها `PedoDoseCalc.tsx` من `RxAssist` |
 | **`implantRecord.ts`** | خط الزرع الزمني `implantTimeline` وسجل الزرعات `implantRecords` (من المواعيد، بلا تخزين) |
+| **`implantCare.ts`** | دفعة implant2: حالة موافقة الزرع ومسودتها (`implantConsentState/Draft`)، نص تعليمات ما بعد الجراحة (`implantAftercareText`، بلا جرعات) ونافذة التذكير (`aftercareDays`)، طلبات المخبر الخاصة بالزرعة وتأخرها (`implantLabs`: `LabOrder.forImplant` اختياري أو اسم العمل: دعامة/زرع)، والمتابعة السنوية (`yearlyRuleOf/newYearlyRule/yearlyDue` فوق قالب `IMPLANT_YEARLY` في `periodic.ts`) |
 | **`visitFlow.ts`** | `completeVisit(apptId, opts)` و`proposalsFor(...)` — يقرأ المخازن عبر `getState()` |
 | **`migrateClinic.ts`** | ترحيل لمرة واحدة بنسخة احتياطية قبله |
 | `planWizard.ts`, `autoSlot.ts`, `conflicts.ts`, `currency.ts`, `dates.ts` | معالج خطة العصب، إيجاد وقت فارغ، تعارض المواعيد، العملات، التواريخ |

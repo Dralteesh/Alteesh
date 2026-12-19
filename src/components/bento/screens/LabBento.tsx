@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FlatList, Linking, ScrollView, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { DateField } from "@/components/pickers";
@@ -33,7 +33,7 @@ const NEXT_LABEL = LAB_NEXT_LABEL;
 
 /** طلبات المخبر بشكل bento: عدّاد ما عند المخبر وما وصل، شرائح التبويب والمتأخر، وبطاقة لكل طلب */
 export function LabBento() {
-  const params = useLocalSearchParams<{ patientId?: string }>();
+  const params = useLocalSearchParams<{ patientId?: string; work?: string; tooth?: string; implant?: string }>();
   const rw = useRole().can("clinic_lab_orders", true);
   const orders = useExtras((s) => s.labOrders);
   const addLab = useExtras((s) => s.addLab);
@@ -50,8 +50,10 @@ export function LabBento() {
   const [open, setOpen] = useState(false);
   const [lateOnly, setLateOnly] = useState(false);
   const [pid, setPid] = useState<string | undefined>(params.patientId);
-  const [work, setWork] = useState("");
-  const [tooth, setTooth] = useState("");
+  const [work, setWork] = useState(params.work ?? "");
+  const [tooth, setTooth] = useState(params.tooth ?? "");
+  // دفعة implant2: طلب قطعة زرعة من قسم «زرع» ← النموذج مفتوح ومملوء ومعلَّم للزرعة
+  const [forImplant, setForImplant] = useState(params.implant === "1");
   const [labName, setLabName] = useState("");
   const [labPhone, setLabPhone] = useState("");
   const [due, setDue] = useState<string | undefined>();
@@ -83,6 +85,10 @@ export function LabBento() {
     }
     setOpen(true);
   };
+  useEffect(() => {
+    if (params.work) openNew();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const asTable = useWideTable();
   const askRemove = (o: { id: string }) => deleteWithUndo(useExtras, "labOrders", o.id, () => removeLab(o.id), "حُذف طلب المختبر");
@@ -104,7 +110,9 @@ export function LabBento() {
       status: notSent ? "impression" : "sent",
       cost: c && c > 0 ? c : undefined,
       paid: false,
+      forImplant: forImplant || undefined,
     });
+    setForImplant(false);
     setOpen(false);
     setWork("");
     setTooth("");

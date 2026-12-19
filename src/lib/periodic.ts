@@ -8,9 +8,13 @@ import type { PatientTypeKey } from "@/lib/patientType";
 
 export type RuleTemplate = { label: string; everyDays: number; matchSource?: string; types?: PatientTypeKey[] };
 
+/** ج6: المتابعة السنوية للزرعة (عظم/لثة): تُعيد العدّاد أي زيارة زرع */
+export const IMPLANT_YEARLY: RuleTemplate = { label: "متابعة زرع سنوية (عظم/لثة)", everyDays: 365, matchSource: "زرع|implant", types: ["implant"] };
+
 export const RULE_TEMPLATES: RuleTemplate[] = [
   { label: "مراجعة تقويم", everyDays: 35, matchSource: "تقويم|ortho", types: ["ortho"] },
   { label: "مراجعة زرع", everyDays: 180, matchSource: "زرع|implant", types: ["implant"] },
+  IMPLANT_YEARLY,
   { label: "فلورايد وسدّ وقائي", everyDays: 180, matchSource: "فلورايد|سد|sealant", types: ["pedo"] },
   { label: "تنظيف وتلميع", everyDays: 180, matchSource: "تنظيف|تلميع|جير" },
   { label: "فحص دوري", everyDays: 180 },

@@ -1,7 +1,7 @@
 import { Clr, UI } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Alert, View } from "react-native";
+import { Alert, Linking, View } from "react-native";
 import { useRouter } from "expo-router";
 import Animated, { FadeIn, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
@@ -50,7 +50,27 @@ import { LAB_FLOW, LAB_STEP_SHORT, labSpecText, labStep } from "@/lib/labFlow";
 import { EndoCanalsSheet } from "@/components/clinic/EndoCanalsSheet";
 import { measuredTeeth, toothCanalsLine } from "@/lib/endoCanals";
 import { coopHistory } from "@/lib/pedoCare";
-import { implantRecords, implantTimeline, recordLine, type Timeline } from "@/lib/implantRecord";
+import { implantRecords, implantSurgeryDate, implantTimeline, recordLine, type Timeline } from "@/lib/implantRecord";
+import {
+  PIECE_LABEL,
+  aftercareDays,
+  bookStageFor,
+  implantAftercareText,
+  implantConsentDraft,
+  implantConsentState,
+  implantLabs,
+  lateImplantLabs,
+  newYearlyRule,
+  yearlyAnchor,
+  yearlyDue,
+  yearlyRuleOf,
+  type ImplantLab,
+} from "@/lib/implantCare";
+import { SignaturePad } from "@/components/ui/SignaturePad";
+import { useSettings } from "@/store/useSettings";
+import { whatsappLink } from "@/lib/phone";
+import { uid } from "@/lib/id";
+import { toast } from "@/store/useToast";
 
 const LAB_STEPS: { key: LabStatus; label: string }[] = LAB_FLOW.map((key) => ({ key, label: LAB_STEP_SHORT[key] }));
 
@@ -224,6 +244,13 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
   const labOrders = useExtras((s) => s.labOrders);
   const orthoCases = useExtras((s) => s.orthoCases);
   const updateLab = useExtras((s) => s.updateLab);
+  const consents = useExtras((s) => s.consents);
+  const addConsent = useExtras((s) => s.addConsent);
+  const updateConsent = useExtras((s) => s.updateConsent);
+  const clinicName = useSettings((s) => s.clinicName);
+  const doctorName = useSettings((s) => s.doctorName);
+  // ج3: موافقة الجراحة قيد التوقيع بالإصبع (معرّف سجل الموافقة)
+  const [signingId, setSigningId] = useState<string | null>(null);
   const advance = useLabAdvance();
   const { detected, types } = useSmartPatient(patientId);
   const [editing, setEditing] = useState(false);
@@ -273,6 +300,28 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
 
   /** هـ4: حجز تحضير التاج بعد الحشو النهائي (السنّ ومرحلة «تحضير وطبعة» جاهزان في النموذج) */
   const bookCrownPrep = (tooth?: string) => book(CROWN_PREP_PROCEDURE, undefined, { teeth: tooth, extra: JSON.stringify({ crowns: { stage: "تحضير وطبعة" } }) });
+
+  /** ج3: افتح لوحة التوقيع؛ إن لم تُحفظ موافقة زرع بعد فتُنشأ من القالب أولًا */
+  const signImplantConsent = () => {
+    let rec = implantConsentState(useExtras.getState().consents, patientId).record;
+    if (!rec) {
+      const d = implantConsentDraft(patient, { clinic: clinicName, doctor: doctorName });
+      if (!d) return;
+      addConsent({ ...d, patientId, date: today, signed: false });
+      rec = implantConsentState(useExtras.getState().consents, patientId).record;
+    }
+    if (rec) setSigningId(rec.id);
+  };
+
+  /** ج5: طلب قطعة من المخبر مملوء مسبقًا (يُعلَّم أنه للزرعة) */
+  const newImplantLab = (work: string, tooth?: string) =>
+    router.push({ pathname: "/clinic/lab", params: { patientId, work, implant: "1", ...(tooth ? { tooth } : {}) } } as never);
+
+  /** ج5: وصلت القطعة ← احجز مرحلة التركيب المناسبة (دعامة/تاج) */
+  const bookImplantPiece = (l: ImplantLab) => {
+    const stage = bookStageFor(l.piece);
+    book(`زرع - ${stage}`, undefined, { teeth: l.order.tooth, extra: JSON.stringify({ implant: { stage } }) });
+  };
 
   const body = (t: PatientTypeKey): ReactNode => {
     if (t === "ortho") {
@@ -333,10 +382,35 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
     }
     if (t === "implant") {
       const f = upcoming.filter((a) => /زرع|implant/i.test(a.procedure));
+      const surgery = implantSurgeryDate(appointments, patientId, lastImplantSurgery(sessions, patientId));
       const tl = implantTimeline(appointments, patientId, today, lastImplantSurgery(sessions, patientId));
       const recs = implantRecords(appointments, patientId);
+      const cons = implantConsentState(consents, patientId, surgery);
+      const labs = implantLabs(labOrders, appointments, patientId, today);
+      const lateLabs = lateImplantLabs(labs);
+      const after = aftercareDays(surgery, today);
+      const yRule = yearlyRuleOf(patient);
+      const yd = yRule ? yearlyDue(yRule, { appts: appointments, sessions, patientId, today }) : undefined;
+      const tooth = recs[0]?.teeth[0];
+      const canLab = can("clinic_lab_orders", true);
       return (
         <>
+          <View className="mb-2" style={{ gap: 2 }}>
+            <Text w="semi" className="text-xs mb-1">
+              موافقة الجراحة
+            </Text>
+            <Line>
+              {cons.state === "signed"
+                ? `✓ موقَّعة بتاريخ ${fmtDateShort(cons.record!.date)}${cons.afterSurgery ? " (بعد تاريخ الجراحة)" : ""}`
+                : cons.state === "pending"
+                  ? "محفوظة وبانتظار توقيع المريض."
+                  : "لم تُسجَّل موافقة زرع بعد."}
+            </Line>
+            {can("clinic_consents", true) && cons.state !== "signed" ? <Action label="وقّع موافقة الجراحة بالإصبع" icon="create-outline" onPress={signImplantConsent} /> : null}
+            {can("clinic_consents") && cons.state === "signed" ? (
+              <Action label="الموافقات (PDF)" icon="document-attach-outline" onPress={() => router.push({ pathname: "/clinic/consents", params: { patientId } } as never)} />
+            ) : null}
+          </View>
           {tl ? <ImplantTimelineView tl={tl} hex={PATIENT_TYPES.implant.hex} /> : null}
           {recs.length ? (
             <View className="mb-2" style={{ gap: 2 }}>
@@ -349,6 +423,80 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
                 </Line>
               ))}
             </View>
+          ) : null}
+          {surgery ? (
+            <View className="mb-2">
+              {after !== undefined ? (
+                <View className="rounded-xl p-2 mb-1" style={{ backgroundColor: Clr.warnBg }}>
+                  <Text w="semi" className="text-xs" style={{ color: Clr.warnInk }}>
+                    الجراحة {after === 0 ? "اليوم" : after === 1 ? "أمس" : "قبل يومين"}: أرسل للمريض تعليمات ما بعد الجراحة وتذكير الدواء الموصوف.
+                  </Text>
+                </View>
+              ) : null}
+              {patient.phone ? (
+                <Action
+                  label="إرسال تعليمات ما بعد الجراحة (واتساب)"
+                  icon="logo-whatsapp"
+                  onPress={() => Linking.openURL(whatsappLink(patient.phone!, implantAftercareText({ name: patient.name, clinic: clinicName, doctor: doctorName })))}
+                />
+              ) : (
+                <Line>أضف رقم هاتف المريض ليُرسَل له نص تعليمات ما بعد الجراحة بواتساب.</Line>
+              )}
+              <Text className="text-xs text-muted">النص عام وبلا جرعات، وتستطيع تعديله في واتساب قبل الإرسال.</Text>
+            </View>
+          ) : null}
+          {tl || labs.length ? (
+            <View className="mb-2">
+              <Text w="semi" className="text-xs mb-1">
+                مخبر الزرعة
+              </Text>
+              {lateLabs.map((l) => (
+                <View key={l.order.id} className="rounded-xl p-2 mb-2" style={{ backgroundColor: Clr.badBg }}>
+                  <Text w="semi" className="text-xs" style={{ color: Clr.bad }}>
+                    ⚠ تأخرت {PIECE_LABEL[l.piece]} «{l.order.work}» {l.daysLate} يوم عن موعدها{l.order.labName ? ` (${l.order.labName})` : ""}
+                  </Text>
+                </View>
+              ))}
+              {labs.length === 0 ? <Line>لا طلبات مخبر للزرعة بعد.</Line> : null}
+              {labs.map((l) => (
+                <View key={l.order.id} className="mb-2">
+                  <Text w="semi" className="text-sm">
+                    {l.order.work}
+                    {l.order.tooth ? ` • سن ${l.order.tooth}` : ""}
+                  </Text>
+                  {labSpecText(l.order) ? <Text className="text-xs text-muted">{labSpecText(l.order)}</Text> : null}
+                  <View className="flex-row flex-wrap gap-2 mt-1">
+                    {LAB_STEPS.map((st, idx) => (
+                      <Pill key={st.key} label={st.label} hex={Clr.warn} on={idx <= labStep(l.order.status)} onPress={() => advance(l.order, st.key)} />
+                    ))}
+                  </View>
+                  {l.needsBooking ? <Action label={`وصلت ال${PIECE_LABEL[l.piece]} — احجز موعد التركيب`} icon="calendar-outline" onPress={() => bookImplantPiece(l)} /> : null}
+                </View>
+              ))}
+              {canLab ? (
+                <View className="flex-row flex-wrap gap-2">
+                  <Action label="طلب دعامة من المخبر" icon="construct-outline" onPress={() => newImplantLab("دعامة زرع", tooth)} />
+                  <Action label="طلب تاج للزرعة" icon="construct-outline" onPress={() => newImplantLab("تاج على زرعة", tooth)} />
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+          {tl ? (
+            yRule && yd ? (
+              <Line>
+                المتابعة السنوية (عظم/لثة) مفعّلة — القادمة {fmtDateShort(yd.due)}
+                {yd.daysLeft < 0 ? " • متأخرة" : ""}
+              </Line>
+            ) : (
+              <Action
+                label="تفعيل المتابعة السنوية (عظم/لثة)"
+                icon="repeat-outline"
+                onPress={() => {
+                  updatePatient(patientId, { followUps: [...(patient.followUps ?? []), newYearlyRule(uid(), yearlyAnchor({ appts: appointments, sessions, patientId, today, surgeryDate: surgery }))] });
+                  toast("فُعّلت المتابعة السنوية للزرعة", "success");
+                }}
+              />
+            )
           ) : null}
           {f.length === 0 ? (
             <Line>تُنشأ مواعيد المتابعة تلقائيًا (أسبوع، أسبوعان، 3 أشهر، 6 أشهر) بعد تسجيل جلسة الزرع.</Line>
@@ -475,6 +623,8 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
     if (t === "implant") {
       const n = upcoming.filter((a) => /زرع|implant/i.test(a.procedure)).length;
       const tl0 = implantTimeline(appointments, patientId, today, lastImplantSurgery(sessions, patientId));
+      const lateImp = lateImplantLabs(implantLabs(labOrders, appointments, patientId, today)).length;
+      if (lateImp) return { summary: `${lateImp} قطعة زرع متأخرة عن المخبر`, open: true };
       const nx = tl0?.steps.find((x) => x.state === "next" || x.state === "booked");
       if (nx) return { summary: `${nx.stage}: ${nx.state === "booked" ? "محجوز" : nx.overdue ? "متأخر" : "متوقع"} ${fmtDateShort(nx.date)}`, open: true };
       return n ? { summary: `${n} موعد متابعة قادم`, open: true } : { summary: "لا مواعيد متابعة بعد", open: false };
@@ -522,6 +672,18 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
             ))}
           </View>
         </Card>
+      ) : null}
+
+      {types.includes("implant") ? (
+        <SignaturePad
+          visible={!!signingId}
+          title={`توقيع ${patient.name}`}
+          onCancel={() => setSigningId(null)}
+          onSave={(sig) => {
+            if (signingId) updateConsent(signingId, { signature: sig, signed: true, date: today });
+            setSigningId(null);
+          }}
+        />
       ) : null}
 
       {canalsFor !== null ? <EndoCanalsSheet patientId={patientId} visible initialTooth={canalsFor} onClose={() => setCanalsFor(null)} /> : null}
