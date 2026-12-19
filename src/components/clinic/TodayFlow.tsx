@@ -168,7 +168,7 @@ export function TodayFlow() {
   const finish = (id: string) => {
     const a = appointments.find((x) => x.id === id);
     if (!a) return;
-    if (visitNeedsSheet(a)) setVisitFor(id);
+    if (visitNeedsSheet(a, plans)) setVisitFor(id);
     else {
       setStatus(id, "done");
       success();
@@ -176,12 +176,12 @@ export function TodayFlow() {
     }
   };
 
-  /** «بدأ العلاج»: يبدأ المؤقت، ومعه «تراجع» إن كان بالغلط */
+  /** «بدء الزيارة»: يبدأ المؤقت ويحجز معرّف الزيارة، ومعه «تراجع» إن كان بالغلط */
   const start = (id: string) => {
     const a = appointments.find((x) => x.id === id);
     if (!a) return;
-    const prev = { status: a.status, startedAt: a.startedAt };
-    actWithUndo("بدأ العلاج", () => startAppt(id), () => updateAppt(id, prev));
+    const prev = { status: a.status, startedAt: a.startedAt, sessionId: a.sessionId };
+    actWithUndo("بدأت الزيارة", () => startAppt(id), () => updateAppt(id, prev));
     success();
   };
 
@@ -217,7 +217,7 @@ export function TodayFlow() {
     const open = a.status === "scheduled" || a.status === "arrived";
     const owes = patientBalance(a.patientId, sessions, payments).balance > 0;
     const arrive = canAppt && a.status === "scheduled" ? { label: "وصل", icon: "log-in-outline" as const, run: () => setStatus(a.id, "arrived") } : null;
-    const begin = canAppt && a.status === "arrived" && !a.startedAt && !a.visitDone ? { label: "بدأ العلاج", icon: "play-outline" as const, run: () => start(a.id) } : null;
+    const begin = canAppt && a.status === "arrived" && !a.startedAt && !a.visitDone ? { label: "بدء الزيارة", icon: "play-outline" as const, run: () => start(a.id) } : null;
     const done = canAppt && open ? { label: "إنهاء", icon: "checkmark-done" as const, run: () => finish(a.id) } : null;
     const noShow = canAppt && open ? { label: "لم يحضر", icon: "close-circle-outline" as const, run: () => setStatus(a.id, "no_show") } : null;
     const postpone = canAppt && open ? { label: "تأجيل", icon: "time-outline" as const, run: () => postponeAppt(a) } : null;
@@ -266,7 +266,7 @@ export function TodayFlow() {
               : a.status === "scheduled"
                 ? { label: "وصل", icon: "log-in-outline", color: STATUS_META.arrived.hex, onPress: () => setStatus(a.id, "arrived") }
                 : a.status === "arrived" && !a.startedAt && !a.visitDone
-                  ? { label: "بدأ", icon: "play-outline", color: STATUS_META.arrived.hex, onPress: () => start(a.id) }
+                  ? { label: "بدء", icon: "play-outline", color: STATUS_META.arrived.hex, onPress: () => start(a.id) }
                   : a.status === "arrived"
                     ? { label: "إنهاء", icon: "checkmark-done", color: STATUS_META.done.hex, onPress: () => finish(a.id) }
                     : undefined;

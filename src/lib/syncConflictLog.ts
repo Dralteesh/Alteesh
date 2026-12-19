@@ -67,7 +67,7 @@ const FIELDS: Record<string, string> = {
   medicalAlerts: "تنبيهات طبية", alertFlags: "التنبيهات المصنّفة", tags: "الوسوم", notes: "ملاحظات", note: "ملاحظة",
   teeth: "مخطط الأسنان", toothNotes: "ملاحظات الأسنان", endoCanals: "قياسات الأقنية", eruption: "بزوغ الأسنان", date: "التاريخ", startTime: "وقت البدء", durationMin: "المدة (دقيقة)",
   procedure: "الإجراء", amount: "المبلغ", cost: "التكلفة", title: "العنوان", done: "منجز", dueDate: "تاريخ الاستحقاق",
-  patientId: "المريض", planId: "الخطة", dentition: "نوع الأسنان",
+  patientId: "المريض", planId: "الخطة", dentition: "نوع الأسنان", sessionId: "الزيارة", appointmentId: "الموعد",
 };
 export const fieldLabel = (f: string) => FIELDS[f] ?? f;
 

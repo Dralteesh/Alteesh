@@ -5,6 +5,7 @@ import { B } from "@/design/bento";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { QuickSession } from "@/components/clinic/QuickSession";
+import { VisitDayToggle, useVisitGroups } from "@/components/clinic/VisitDayCard";
 import { BBig, BBtn, BChip, BChipRow, BEmpty, BGrid, BListCard, BSectionTitle, BTile, BTileHead } from "@/components/bento/kit";
 import { foreignLabel } from "@/lib/currency";
 import { fmtDateShort } from "@/lib/dates";
@@ -32,6 +33,7 @@ type Props = {
 export function PatientSessionsBento({ patient, money, currency, sessions, prescriptions, medical, onOpenSession, onEditMoney, onShareRx }: Props) {
   const router = useRouter();
   const removePrescription = useClinic((s) => s.removePrescription);
+  const groups = useVisitGroups(sessions);
   const go = (pathname: string) => router.push({ pathname: pathname as never, params: { patientId: patient.id } });
   const owes = money.balance > 0;
 
@@ -84,6 +86,7 @@ export function PatientSessionsBento({ patient, money, currency, sessions, presc
                     {s.notes}
                   </Text>
                 ) : null}
+                <VisitDayToggle session={s} sessions={sessions} first={!!groups.get(s.id)?.first} />
               </View>
               <View style={{ alignItems: "flex-end", gap: 2 }}>
                 <Text w="bold" numberOfLines={1} style={{ fontSize: 14, color: B.ink }}>

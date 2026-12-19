@@ -24,6 +24,8 @@ import { toast } from "@/store/useToast";
 import type { LabStatus } from "@/types/extras";
 import { LAB_NEXT_LABEL, LAB_STATUS_LABEL, labHasPiece, labNext, labOrderMessage, labSpecText } from "@/lib/labFlow";
 import { LabSpecFields } from "@/components/clinic/LabSpecFields";
+import { LabPlanLink } from "@/components/clinic/LabPlanLink";
+import type { LabLink } from "@/lib/labLink";
 import { LabWarranty } from "@/components/clinic/LabWarranty";
 import { useLabAdvance } from "@/hooks/useLabAdvance";
 
@@ -61,6 +63,8 @@ export function LabBento() {
   const [material, setMaterial] = useState("");
   const [shade, setShade] = useState("");
   const [notSent, setNotSent] = useState(false);
+  // هـ1: بند الخطة الذي يخدمه الطلب (اختياري)
+  const [link, setLink] = useState<LabLink | undefined>();
 
   // آخر مخبر استُعمل يُقترح تلقائيًا
   const lastLab = orders.find((o) => o.labName);
@@ -111,7 +115,9 @@ export function LabBento() {
       cost: c && c > 0 ? c : undefined,
       paid: false,
       forImplant: forImplant || undefined,
+      ...(link ?? {}),
     });
+    setLink(undefined);
     setForImplant(false);
     setOpen(false);
     setWork("");
@@ -128,6 +134,7 @@ export function LabBento() {
       <PatientPick value={pid} onChange={setPid} />
       <Field label="العمل المطلوب" value={work} onChangeText={setWork} placeholder="تاج زركون، طقم كامل..." />
       <Field label="رقم السن (اختياري)" value={tooth} onChangeText={setTooth} keyboardType="number-pad" />
+        <LabPlanLink patientId={pid} tooth={tooth} value={link} onChange={(l, t) => { setLink(l); if (t) setTooth(t); }} />
       <LabSpecFields material={material} shade={shade} onMaterial={setMaterial} onShade={setShade} />
       <Field label="اسم المخبر" value={labName} onChangeText={setLabName} />
       <Field label="هاتف المخبر" value={labPhone} onChangeText={setLabPhone} keyboardType="phone-pad" />

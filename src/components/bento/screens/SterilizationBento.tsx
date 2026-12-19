@@ -255,7 +255,7 @@ export function SterilizationBento() {
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: BS.touch }}>
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <Text w="bold" numberOfLines={1} style={{ fontSize: 15, color: B.ink, lineHeight: 22 }}>
-                          {c.kind === "spore" ? "اختبار بيولوجي" : c.load || "دورة تعقيم"} • {c.time}
+                          {c.kind === "spore" ? "اختبار بيولوجي" : c.load || "دورة تعقيم"} • {c.time}{c.sessionId ? " • مرتبطة بجلسة" : ""}
                         </Text>
                         <Text numberOfLines={2} style={{ fontSize: 13, color: B.muted, lineHeight: 20 }}>
                           {c.device}

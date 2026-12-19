@@ -2,8 +2,9 @@
  * تخطيط إنهاء الزيارة كدالة نقية: تأخذ لقطة من الحالة وتُرجع «ما يجب فعله» دون لمس أي مخزن.
  * visitFlow.completeVisit تنفّذ الخطة على المخازن. الفصل يسمح باختبار المنطق خارج التطبيق (scripts/test-visit.ts).
  */
-import { isPlanProcedure, priceForProcedure } from "@/lib/clinicLink";
-import { toISO } from "@/lib/dates";
+import { isPlanProcedure, itemTeeth, openItems, priceForProcedure, scheduledItemIds } from "@/lib/clinicLink";
+import { addDays, toISO } from "@/lib/dates";
+import { isImplantPlan } from "@/lib/implantPlan";
 import { uid } from "@/lib/id";
 import type { NextStep } from "@/lib/workflows";
 import type { Appointment, ForeignAmount, PlanItem, TreatmentPlan } from "@/types";
@@ -24,6 +25,51 @@ export function cleanVisitNote(s: string | undefined): string | undefined {
 export const appendNote = (base: string | undefined, add: string): string => (base?.trim() ? `${base.trimEnd()}\n${add}` : add);
 
 const appendNoteIf = (base: string, note: string | undefined): string => (note ? appendNote(base, note) : base);
+
+/**
+ * ج1: بنود الخطة المفتوحة التي تطابق موعدًا لم يُربط ببند (نفس الإجراء والسنّ) لتُعلَّم منجزة عند إنهاء الزيارة.
+ * موعد مربوط أصلًا (`planItemIds`) ← لا شيء (يُعالَج كما كان). بأسنان: كل سنّ يلتقط أول بند مطابق.
+ * بلا أسنان: بند وحيد بنفس الإجراء فقط (لا تخمين بين بنود متعددة).
+ */
+export function autoVisitItems(appt: Pick<Appointment, "patientId" | "procedure" | "teeth" | "planItemIds">, plans: TreatmentPlan[]): string[] {
+  if (appt.planItemIds?.length || !isPlanProcedure(appt.procedure)) return [];
+  const pool = openItems(plans, appt.patientId).filter((o) => o.item.procedure === appt.procedure);
+  if (!pool.length) return [];
+  if (!appt.teeth?.length) return pool.length === 1 ? [pool[0].item.id] : [];
+  const picked: string[] = [];
+  for (const t of appt.teeth) {
+    const hit = pool.find((o) => !picked.includes(o.item.id) && itemTeeth(o.item).includes(t));
+    if (hit) picked.push(hit.item.id);
+  }
+  return picked;
+}
+
+/** بعد كم يومًا من الزيارة يُقترح موعد المتابعة حين لا تاريخ مستهدف للبند */
+export const FOLLOWUP_DEFAULT_DAYS = 7;
+
+export type PlanFollowUp = { itemId: string; planId: string; procedure: string; teeth: string[]; due: string; /** هل التاريخ من «التاريخ المستهدف» للبند (وإلا الافتراضي) */ targeted: boolean };
+
+/**
+ * ج3: اقتراح موعد المتابعة من الخطة: أقرب بند مفتوح لم يُنجَز الآن ولا يغطّيه موعد قادم.
+ * الأقرب = أصغر تاريخ مستهدف، ثم ترتيب البند في الخطة. التاريخ = المستهدف إن كان بعد الزيارة، وإلا بعد أسبوع من الزيارة.
+ * خطط الزرع المالية المرحلية تُستثنى (مراحلها تُحجز من قسم الزرع).
+ */
+export function nextPlanFollowUp(
+  i: { plans: TreatmentPlan[]; appointments: Appointment[]; patientId: string; doneItemIds: string[]; visitDate: string; today: string },
+): PlanFollowUp | undefined {
+  const skip = new Set(i.doneItemIds);
+  const booked = scheduledItemIds(i.appointments, i.today);
+  const cands = openItems(i.plans, i.patientId)
+    .filter((o) => !skip.has(o.item.id) && !booked.has(o.item.id) && !isImplantPlan(o.plan))
+    .map((o, idx) => ({ o, idx }))
+    .sort((a, b) => (a.o.item.dueOn ?? "9999").localeCompare(b.o.item.dueOn ?? "9999") || a.idx - b.idx);
+  const hit = cands[0]?.o;
+  if (!hit) return undefined;
+  const earliest = addDays(i.visitDate, 1);
+  const targeted = !!hit.item.dueOn && hit.item.dueOn >= earliest;
+  const due = targeted ? hit.item.dueOn! : addDays(i.visitDate, FOLLOWUP_DEFAULT_DAYS);
+  return { itemId: hit.item.id, planId: hit.plan.id, procedure: hit.item.procedure, teeth: itemTeeth(hit.item), due, targeted };
+}
 
 export type VisitOptions = {
   /** ملاحظة الزيارة (إملاء أو كتابة): تُحفظ مع الموعد، وأول جلسة منجزة، وسجل زيارة التقويم، وجلسة النمط إن وُجدت */

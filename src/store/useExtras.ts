@@ -63,6 +63,7 @@ type ExtrasState = {
   removeWait: (id: string) => void;
 
   addCycle: (c: Omit<SterilCycle, "id" | "createdAt">) => void;
+  updateCycle: (id: string, patch: Partial<SterilCycle>) => void;
   removeCycle: (id: string) => void;
 
   resetAll: () => void;
@@ -140,6 +141,7 @@ export const useExtras = create<ExtrasState>()(
       removeWait: (id) => set((s) => ({ waitlist: s.waitlist.filter((x) => x.id !== id) })),
 
       addCycle: (c) => set((s) => ({ sterilization: [{ ...c, id: uid(), createdAt: Date.now() }, ...s.sterilization] })),
+      updateCycle: (id, patch) => set((s) => ({ sterilization: s.sterilization.map((x) => (x.id === id ? { ...x, ...patch } : x)) })),
       removeCycle: (id) => set((s) => ({ sterilization: s.sterilization.filter((x) => x.id !== id) })),
 
       resetAll: () => set({ priceList: [], packages: [], waitlist: [], sterilization: [], orthoCases: [], consents: [], installPlans: [], labOrders: [], perioCharts: [], dentalExams: [], invoices: [] }),

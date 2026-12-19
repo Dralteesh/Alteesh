@@ -4,6 +4,7 @@
  */
 import { isImplantPlan } from "@/lib/implantPlan";
 import { itemTeeth } from "@/lib/clinicLink";
+import { uid } from "@/lib/id";
 import { planVisit, type NextProposal, type VisitOptions, type VisitResult } from "@/lib/visitPlan";
 import { nextStepAfter } from "@/lib/workflows";
 import { useClinic } from "@/store/useClinic";
@@ -44,12 +45,17 @@ export function completeVisit(apptId: string, opt: VisitOptions): VisitResult {
   );
   if (!plan) return { completed: 0, payment: 0, nextAdded: 0 };
 
+  // أ2: معرّف الزيارة المحجوز عند «بدء الزيارة» (أو جديد إن أُنهيت بلا بدء) يصير معرّف أول جلسة تنشأ منها،
+  // وكل جلسة تحمل `appointmentId`. فكل ما سُجّل أثناء الزيارة بهذا المعرّف يجد جلسته عند الإنهاء.
+  const visitId = clinic.appointments.find((a) => a.id === apptId)?.sessionId ?? uid();
   // الترتيب كما كان: إنجاز البنود ← ملف التقويم ← جلسة النوع ← الدفعة ← المراحل التالية ← إغلاق الموعد
-  for (const c of plan.complete) useClinic.getState().completePlanItem(c.planId, c.itemId, plan.date, c.note);
+  plan.complete.forEach((c, n) =>
+    useClinic.getState().completePlanItem(c.planId, c.itemId, plan.date, c.note, { appointmentId: apptId, ...(n === 0 ? { sessionId: visitId } : {}) }),
+  );
   if (plan.ortho) useExtras.getState().saveOrtho(plan.ortho.patientId, { visits: plan.ortho.visits });
-  if (plan.session) useClinic.getState().addSession(plan.session);
+  if (plan.session) useClinic.getState().addSession({ ...plan.session, id: useClinic.getState().sessions.some((x) => x.id === visitId) ? undefined : visitId, appointmentId: apptId });
   const paymentsBefore = plan.installment ? new Set(useClinic.getState().payments.map((p) => p.id)) : undefined;
-  if (plan.payment) useClinic.getState().addPayment(plan.payment);
+  if (plan.payment) useClinic.getState().addPayment({ ...plan.payment, sessionId: visitId });
   // ب5: علّم القسط مسدَّدًا وربطه بالدفعة الجديدة (لتراجع شاشة الأقساط يحذفها معه)
   if (plan.installment) {
     const inst = plan.installment;
@@ -58,6 +64,6 @@ export function completeVisit(apptId: string, opt: VisitOptions): VisitResult {
     if (ip) useExtras.getState().updateInstallPlan(ip.id, { items: ip.items.map((i) => (i.id === inst.itemId ? { ...i, paidOn: inst.paidOn, paymentId } : i)) });
   }
   if (plan.nextItems) useClinic.getState().addPlanItems(plan.nextItems.patientId, plan.nextItems.items);
-  useClinic.getState().updateAppointment(apptId, plan.apptPatch);
+  useClinic.getState().updateAppointment(apptId, { ...plan.apptPatch, sessionId: visitId });
   return plan.result;
 }

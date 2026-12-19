@@ -180,7 +180,7 @@ function SterilizationClassic() {
                     </View>
                     <View className="flex-1">
                       <Text w="semi">
-                        {c.kind === "spore" ? "اختبار بيولوجي" : c.load || "دورة تعقيم"} • {c.time}
+                        {c.kind === "spore" ? "اختبار بيولوجي" : c.load || "دورة تعقيم"} • {c.time}{c.sessionId ? " • مرتبطة بجلسة" : ""}
                       </Text>
                       <Text className="text-sm text-muted">
                         {c.device}

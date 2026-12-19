@@ -75,6 +75,7 @@ export function DayTab(props: Props) {
 function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs, rwAppt, onVisit, columns }: Props & { columns: boolean }) {
   const router = useRouter();
   const setStatus = useClinic((s) => s.setAppointmentStatus);
+  const plans = useClinic((s) => s.plans);
   const agendaInput = useAgendaInput();
   const bento = useClinicBento();
 
@@ -93,7 +94,7 @@ function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs
   };
 
   const toggle = (a: Appointment, status: AppointmentStatus) => {
-    if (status === "done" && a.status !== "done" && visitNeedsSheet(a)) return onVisit(a.id);
+    if (status === "done" && a.status !== "done" && visitNeedsSheet(a, plans)) return onVisit(a.id);
     select();
     setStatus(a.id, a.status === status ? "scheduled" : status);
   };
@@ -263,7 +264,7 @@ function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs
                     selected={a.status === x.status}
                     color={STATUS_META[x.status].hex}
                     onPress={() => {
-                      if (x.status === "done" && a.status !== "done" && visitNeedsSheet(a)) return onVisit(a.id);
+                      if (x.status === "done" && a.status !== "done" && visitNeedsSheet(a, plans)) return onVisit(a.id);
                       select();
                       setStatus(a.id, a.status === x.status ? "scheduled" : x.status);
                     }}

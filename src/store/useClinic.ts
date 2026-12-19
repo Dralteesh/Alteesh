@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { startPatch, withChairStamp } from "@/lib/chairTime";
+import { withChairStamp } from "@/lib/chairTime";
+import { startVisitPatch } from "@/lib/visitLink";
 import { persist } from "zustand/middleware";
 import { uid } from "@/lib/id";
 import { itemNet } from "@/lib/planFinance";
@@ -25,7 +26,8 @@ type NewPatient = Omit<Patient, "id" | "createdAt" | "teeth" | "status"> &
   Partial<Pick<Patient, "status" | "teeth">>;
 type NewAppointment = Omit<Appointment, "id" | "createdAt" | "status"> &
   Partial<Pick<Appointment, "status">>;
-type NewSession = Omit<ClinicSession, "id" | "createdAt">;
+/** `id` اختياري: أول جلسة تنشأ من الزيارة تأخذ معرّف الزيارة المحجوز على الموعد (خطة الربط أ2) */
+type NewSession = Omit<ClinicSession, "id" | "createdAt"> & { id?: string };
 type NewPayment = Omit<Payment, "id" | "createdAt">;
 
 type ClinicState = {
@@ -49,7 +51,7 @@ type ClinicState = {
   addAppointment: (a: NewAppointment) => string;
   updateAppointment: (id: string, patch: Partial<Appointment>) => void;
   setAppointmentStatus: (id: string, status: AppointmentStatus) => void;
-  /** «بدأ العلاج»: وصل + بدء مؤقت الجلسة (انظر lib/chairTime.ts) */
+  /** «بدء الزيارة»: وصل + بدء مؤقت الجلسة + حجز معرّف الزيارة (انظر lib/chairTime.ts وlib/visitLink.ts) */
   startAppointment: (id: string) => void;
   removeAppointment: (id: string) => void;
 
@@ -88,7 +90,14 @@ type ClinicState = {
   patchPlanItem: (itemId: string, patch: Partial<Omit<PlanItem, "id">>) => void;
   removePlanItem: (planId: string, itemId: string) => void;
   /** إنجاز بند: يضع علامة تم وينشئ جلسة بنفس التكلفة (تدخل في حساب المريض) */
-  completePlanItem: (planId: string, itemId: string, date: string, /** ملاحظة الزيارة تُضاف لملاحظات الجلسة */ note?: string) => void;
+  completePlanItem: (
+    planId: string,
+    itemId: string,
+    date: string,
+    /** ملاحظة الزيارة تُضاف لملاحظات الجلسة */ note?: string,
+    /** ربط الجلسة بزيارتها: الموعد، ومعرّف الجلسة المحجوز (لأول بند فقط) — خطة الربط أ2 */
+    link?: { appointmentId?: string; sessionId?: string },
+  ) => void;
   /** تراجع عن الإنجاز: يحذف الجلسة المرتبطة */
   undoPlanItem: (planId: string, itemId: string) => void;
 
@@ -165,7 +174,7 @@ export const useClinic = create<ClinicState>()(
       startAppointment: (id) =>
         set((s) => ({
           appointments: s.appointments.map((a) => {
-            const p = a.id === id ? startPatch(a, Date.now()) : null;
+            const p = a.id === id ? startVisitPatch(a, Date.now()) : null;
             return p ? { ...a, ...p } : a;
           }),
         })),
@@ -173,7 +182,7 @@ export const useClinic = create<ClinicState>()(
         set((s) => ({ appointments: s.appointments.filter((a) => a.id !== id) })),
 
       addSession: (x) =>
-        set((s) => ({ sessions: [{ ...x, id: uid(), createdAt: Date.now() }, ...s.sessions] })),
+        set((s) => ({ sessions: [{ ...x, id: x.id ?? uid(), createdAt: Date.now() }, ...s.sessions] })),
       removeSession: (id) => set((s) => ({ sessions: s.sessions.filter((x) => x.id !== id) })),
       addPayment: (x) =>
         set((s) => ({ payments: [{ ...x, id: uid(), createdAt: Date.now() }, ...s.payments] })),
@@ -265,19 +274,22 @@ export const useClinic = create<ClinicState>()(
             p.id === planId ? { ...p, items: p.items.filter((i) => i.id !== itemId) } : p,
           ),
         })),
-      completePlanItem: (planId, itemId, date, note) =>
+      completePlanItem: (planId, itemId, date, note, link) =>
         set((s) => {
           const plan = s.plans.find((p) => p.id === planId);
           const item = plan?.items.find((i) => i.id === itemId);
           if (!plan || !item || item.done) return {};
+          // معرّف محجوز مستعمل مسبقًا (جلسة بنفس المعرّف موجودة) ← لا نكرّره، فيأخذ معرّفًا جديدًا
+          const reserved = link?.sessionId && !s.sessions.some((x) => x.id === link.sessionId) ? link.sessionId : undefined;
           const session: ClinicSession = {
-            id: uid(),
+            id: reserved ?? uid(),
             patientId: plan.patientId,
             date,
             procedure: item.procedure,
             tooth: item.tooth ?? (item.teeth?.length ? item.teeth.join("،") : undefined),
             notes: `من خطة العلاج: ${plan.title}${item.discount ? ` (بعد خصم ${item.discount}${item.discountNote ? ` — ${item.discountNote}` : ""})` : ""}${note ? `\n${note}` : ""}`,
             cost: itemNet(item),
+            ...(link?.appointmentId ? { appointmentId: link.appointmentId } : {}),
             createdAt: Date.now(),
           };
           return {

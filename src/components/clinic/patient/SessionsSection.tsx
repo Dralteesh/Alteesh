@@ -6,6 +6,7 @@ import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { QuickSession } from "@/components/clinic/QuickSession";
+import { VisitDayToggle, useVisitGroups } from "@/components/clinic/VisitDayCard";
 import { Button, IconButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
@@ -39,6 +40,7 @@ export function SessionsSection({ patient, money, currency, sessions, prescripti
   const bento = useClinicBento();
   const clinicName = useSettings((s) => s.clinicName);
   const removePrescription = useClinic((s) => s.removePrescription);
+  const groups = useVisitGroups(sessions);
 
   const shareRx = (rxId: string) => {
     const rx = prescriptions.find((r) => r.id === rxId);
@@ -107,6 +109,7 @@ export function SessionsSection({ patient, money, currency, sessions, prescripti
                     {s.tooth ? ` • السن ${s.tooth}` : ""}
                   </Text>
                   {s.notes ? <Text className="text-sm mt-1">{s.notes}</Text> : null}
+                  <VisitDayToggle session={s} sessions={sessions} first={!!groups.get(s.id)?.first} />
                 </View>
                 <View className="items-end gap-1">
                   <Text w="bold" className="text-hospital-ink">

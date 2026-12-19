@@ -23,14 +23,17 @@ import { fmtDateShort, todayISO } from "@/lib/dates";
 import { fmtMoney } from "@/lib/format";
 import { isImplantPlan, releasedDue, stageItemForAppt } from "@/lib/implantPlan";
 import { completeVisit, proposalsFor, type NextProposal } from "@/lib/visitFlow";
+import { autoVisitItems, FOLLOWUP_DEFAULT_DAYS, nextPlanFollowUp } from "@/lib/visitPlan";
+import { newSessionIdsFor, suggestCycleForVisit } from "@/lib/sterilization";
 import { followUpsAfterVisit, periodLabel, ruleMatches } from "@/lib/periodic";
 import { PATIENT_TYPES } from "@/lib/patientType";
 import { COOP_LEVELS, childVisitNumber, coopHint, isChild, rewardFor, setCoop, type Reward } from "@/lib/pedoCare";
 import { PedoReward } from "@/components/clinic/PedoReward";
 import { typeFollowUps, visitNoteHint, visitTypes } from "@/lib/typeVisit";
 import { dueOrthoInstallment, isOrthoVisit } from "@/lib/orthoCare";
+import { dueInstallmentForPlan, listPriceSuggestion } from "@/lib/visitLink";
 import { useExtras } from "@/store/useExtras";
-import type { ApptExtra } from "@/types";
+import type { ApptExtra, TreatmentPlan } from "@/types";
 import { patientBalance, useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 import { useUiPrefs } from "@/store/useUiPrefs";
@@ -62,7 +65,13 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
   const [note, setNote] = useState("");
   // ب5: تسديد قسط التقويم المستحق في هذه الزيارة (سؤال واحد)
   const installPlans = useExtras((s) => s.installPlans);
+  // ج2: سعر قائمة الأسعار وقسط الخطة كاقتراحات لمبلغ الدفعة
+  const priceList = useExtras((s) => s.priceList);
+  const usdRate = useSettings((s) => s.usdRate);
   const [payInst, setPayInst] = useState(false);
+  // د4: ربط أحدث دورة تعقيم صالحة بجلسة هذه الزيارة (معلَّم مسبقًا إن وُجدت دورة مناسبة)
+  const cycles = useExtras((s) => s.sterilization);
+  const [linkCycle, setLinkCycle] = useState(true);
   // د3: تعاون الطفل في هذه الزيارة (1–4) • د5: مكافأة الطفل بعد الإنهاء
   const [coop, setCoopLevel] = useState<number | undefined>(undefined);
   const [reward, setReward] = useState<Reward | null>(null);
@@ -77,6 +86,8 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
   // البنود المفتوحة: المرتبطة بالموعد أولًا ثم بقية بنود المريض
   const { linkedOpen, otherOpen } = useMemo(() => {
     const linked = new Set(appt?.planItemIds ?? []);
+    // ج1: موعد بلا ربط ← البنود المفتوحة المطابقة (الإجراء والسنّ) تُعلَّم مسبقًا كمنجزة
+    if (appt) for (const id of autoVisitItems(appt, plans)) linked.add(id);
     // implant3: مرحلة الزرع في هذا الموعد تُعلَّم تلقائيًا من خطة الزرع المالية
     const stageItem = appt ? stageItemForAppt(plans, appt) : undefined;
     if (stageItem) linked.add(stageItem.id);
@@ -99,6 +110,7 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
     setChecked(new Set(linkedOpen.map((x) => x.id)));
     setNote("");
     setPayInst(false);
+    setLinkCycle(true);
     setCoopLevel(undefined);
     setPair(null);
     money.reset();
@@ -120,6 +132,15 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
           )
         : [],
     [patient, appt, appointments, sessions, followUpSuggestions],
+  );
+  const cycleSuggestion = useMemo(() => (appt && can("clinic_sterilization", true) ? suggestCycleForVisit(cycles, appt.date) : undefined), [appt, cycles, can]);
+  // ج3: لا متابعة دورية ولا نمطية ← اقترح أقرب بند مفتوح من الخطة (لم يُنجَز الآن ولا يغطّيه موعد قادم)
+  const planFollowUp = useMemo(
+    () =>
+      appt && !followUpSuggestions.length && !typeSuggestions.length
+        ? nextPlanFollowUp({ plans, appointments, patientId: appt.patientId, doneItemIds: [...checked], visitDate: appt.date, today: todayISO() })
+        : undefined,
+    [appt, plans, appointments, checked, followUpSuggestions, typeSuggestions],
   );
   useEffect(() => {
     setAccepted(new Set(proposals.map(pKey)));
@@ -151,6 +172,11 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
   // ب5: يُسأل عن القسط في زيارة التقويم فقط، ولمن يملك كتابة المدفوعات، وما لم يُكتب مبلغ مقبوض يدويًا
   const dueInst = isOrthoVisit(appt) && can("clinic_payments", true) ? dueOrthoInstallment(installPlans, patient.id, todayISO()) : undefined;
   const instOn = !!dueInst && payInst && !money.text.trim();
+  // ج2: اقتراحان للمقبوض (لا يُسجَّل شيء بلا ضغط): سعر القائمة لزيارة بلا بنود خطة مكلَّفة، وقسط خطة التقسيط المربوطة بخطة العلاج الهدف.
+  // لا يُقترحان لزيارة التقويم (لها مسار القسط أعلاه) ولا لمن لا يكتب المدفوعات.
+  const canPayW = can("clinic_payments", true);
+  const listSug = canPayW && chargeNow === 0 && !isOrthoVisit(appt) ? listPriceSuggestion({ procedure: appt.procedure, teeth: appt.teeth, priceList, usdRate }) : undefined;
+  const planInst = canPayW && !isOrthoVisit(appt) ? dueInstallmentForPlan(installPlans, patient.id, target?.plan.id, todayISO()) : undefined;
 
   const vTypes = visitTypes(appt, patient.birthYear);
   // طفل: أقل من 13 أو زيارة أطفال (فلورايد/سدّ/إعدادات أطفال)
@@ -192,7 +218,7 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
       return n;
     });
 
-  const confirm = (book?: { procedure: string; date: string; extra?: ApptExtra }) => {
+  const confirm = (book?: { procedure: string; date: string; extra?: ApptExtra; planItemIds?: string[]; teeth?: string[] }) => {
     let pay: { amount: number; foreign?: import("@/types").ForeignAmount } | undefined;
     if (money.text.trim()) {
       const r = money.result();
@@ -200,7 +226,16 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
       pay = r;
     }
     const visitNo = kid ? childVisitNumber(appointments, patient.id, appt.id) : 0;
+    const sessionsBefore = new Set(useClinic.getState().sessions.map((x) => x.id));
     completeVisit(appt.id, { itemIds: [...checked], note, payment: pay, paymentPlanId: pay ? target?.plan.id : undefined, installment: instOn && dueInst ? { planId: dueInst.plan.id, itemId: dueInst.item.id } : undefined, accept: proposals.filter((p) => accepted.has(pKey(p))) });
+    // د4: الدورة تُربط بأول جلسة نشأت من الزيارة (زيارة بلا جلسة ← لا ربط)
+    if (cycleSuggestion && linkCycle) {
+      const st = useClinic.getState();
+      // أ2: الأفضل معرّف الزيارة نفسه (أول جلسة منها)؛ وإلا أول جلسة نشأت كما كان
+      const vid = st.appointments.find((a) => a.id === appt.id)?.sessionId;
+      const sid = vid && st.sessions.some((x) => x.id === vid) ? vid : newSessionIdsFor(sessionsBefore, st.sessions, patient.id)[0];
+      if (sid) useExtras.getState().updateCycle(cycleSuggestion.id, { sessionId: sid });
+    }
     // د3: يُحفظ التعاون في إعدادات الموعد بعد الإنهاء (لا يمس بقية حقول النمط)
     if (kid && coop) {
       const cur = useClinic.getState().appointments.find((a) => a.id === appt.id);
@@ -211,7 +246,14 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
     if (book) {
       router.push({
         pathname: "/clinic/appointment-form",
-        params: { patientId: patient.id, procedure: book.procedure, date: book.date, ...(book.extra ? { extra: JSON.stringify(book.extra) } : {}) },
+        params: {
+          patientId: patient.id,
+          procedure: book.procedure,
+          date: book.date,
+          ...(book.extra ? { extra: JSON.stringify(book.extra) } : {}),
+          ...(book.planItemIds?.length ? { planItemIds: book.planItemIds.join(",") } : {}),
+          ...(book.teeth?.length ? { teeth: book.teeth.join(",") } : {}),
+        },
       });
     }
   };
@@ -358,6 +400,37 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
         </View>
       ) : null}
 
+      {cycleSuggestion && all.some((x) => checked.has(x.id)) ? (
+        <Pressable onPress={() => setLinkCycle((v) => !v)} className="flex-row items-center gap-3 py-2 mb-2 border-t border-b border-line">
+          <Ionicons name={linkCycle ? "checkbox" : "square-outline"} size={chair ? 32 : 22} color={linkCycle ? green : Clr.faint} />
+          <View className="flex-1">
+            <Text w="semi" className={chair ? "text-lg" : ""}>ربط دورة التعقيم بهذه الجلسة</Text>
+            <Text className="text-xs text-muted">
+              {cycleSuggestion.device}{cycleSuggestion.load ? ` • ${cycleSuggestion.load}` : ""} • {fmtDateShort(cycleSuggestion.date)} {cycleSuggestion.time}
+            </Text>
+          </View>
+        </Pressable>
+      ) : null}
+
+      {planFollowUp ? (
+        <View className="mb-2">
+          <Text w="semi" className="text-sm mb-1">المتابعة التالية من الخطة (اختياري)</Text>
+          <View className="flex-row items-center gap-3 py-2 border-t border-line">
+            <View className="flex-1">
+              <Text w="semi">
+                {planFollowUp.procedure}
+                {planFollowUp.teeth.length ? ` • سن ${planFollowUp.teeth.join("،")}` : ""}
+              </Text>
+              <Text className="text-xs text-muted">
+                {planFollowUp.targeted ? "حسب التاريخ المستهدف" : `بعد ${FOLLOWUP_DEFAULT_DAYS} أيام من الزيارة`} • {fmtDateShort(planFollowUp.due)}
+              </Text>
+            </View>
+            <Button small={!chair} large={chair} label="إنهاء وحجز" onPress={() => confirm({ procedure: planFollowUp.procedure, date: planFollowUp.due, planItemIds: [planFollowUp.itemId], teeth: planFollowUp.teeth })} />
+          </View>
+          {chair ? null : <Text className="text-xs text-muted">يفتح نموذج الموعد ببند الخطة والسنّ والتاريخ المقترح؛ عدّل الوقت واحفظ. أو أنهِ الزيارة دون حجز.</Text>}
+        </View>
+      ) : null}
+
       {dueInst ? (
         <Pressable onPress={() => setPayInst((v) => !v)} className={`flex-row items-center gap-3 py-2 mb-2 border-t border-b border-line ${money.text.trim() ? "opacity-40" : ""}`} disabled={!!money.text.trim()}>
           <Ionicons name={instOn ? "checkbox" : "square-outline"} size={chair ? 32 : 22} color={instOn ? green : Clr.faint} />
@@ -372,9 +445,11 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
         </Pressable>
       ) : null}
       <MoneyField label="المقبوض الآن (اختياري)" m={money} />
-      {chargeNow > 0 || (target && target.remaining > 0) ? (
+      {chargeNow > 0 || listSug || planInst || (target && target.remaining > 0) ? (
         <View className="flex-row flex-wrap gap-2 mb-2">
           {chargeNow > 0 ? <Chip label={`كلفة الزيارة ${fmtMoney(chargeNow, currency)}`} onPress={() => suggest(chargeNow)} /> : null}
+          {listSug ? <Chip label={`سعر القائمة ${fmtMoney(listSug.total, currency)}${listSug.count > 1 ? ` (${listSug.count} أسنان)` : ""}`} onPress={() => suggest(listSug.total)} /> : null}
+          {planInst ? <Chip label={`قسط الخطة ${fmtMoney(planInst.item.amount, currency)}${planInst.late ? " • متأخر" : ""}`} color={green} onPress={() => suggest(planInst.item.amount)} /> : null}
           {target && isImplantPlan(target.plan) && releasedDue(target, [...checked]) > 0 ? (
             <Chip label={`مستحق مراحل الزرع ${fmtMoney(releasedDue(target, [...checked]), currency)}`} color={green} onPress={() => suggest(releasedDue(target, [...checked]))} />
           ) : null}
@@ -394,7 +469,9 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
 }
 
 /** هل يلزم عرض الورقة؟ (بنود مرتبطة أو إعدادات نوع) وإلا يكفي تغيير الحالة مباشرة */
-export function visitNeedsSheet(a: { planItemIds?: string[]; extra?: object; visitDone?: boolean }): boolean {
+export function visitNeedsSheet(a: { planItemIds?: string[]; extra?: object; visitDone?: boolean; patientId?: string; procedure?: string; teeth?: string[] }, plans?: TreatmentPlan[]): boolean {
   if (a.visitDone) return false;
-  return !!(a.planItemIds?.length || (a.extra && Object.keys(a.extra).length));
+  if (a.planItemIds?.length || (a.extra && Object.keys(a.extra).length)) return true;
+  // ج1: بند خطة مطابق بالإجراء والسنّ يلزم تعليمه منجزًا ← تظهر الورقة بدل إغلاق الموعد فقط
+  return !!(plans && a.patientId && a.procedure && autoVisitItems({ patientId: a.patientId, procedure: a.procedure, teeth: a.teeth }, plans).length);
 }

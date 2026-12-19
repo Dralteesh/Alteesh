@@ -4,12 +4,12 @@ import type { AppointmentStatus, ProcedureDef, ToothMark, ToothStatus } from "@/
 export const DEFAULT_PROCEDURES: ProcedureDef[] = [
   { id: "p-exam", name: "كشف واستشارة", minutes: 20, icon: { kind: "asset", key: "exam" }, keywords: ["كشف", "استشارة", "فحص", "معاينة", "تشخيص"] },
   { id: "p-filling", name: "حشوة", minutes: 45, icon: { kind: "asset", key: "filling" }, keywords: ["حشوة", "حشو", "ترميم", "تسوس", "نخر", "كومبوزيت", "املغم", "حشوه"] },
-  { id: "p-rct", name: "معالجة لبية", minutes: 60, icon: { kind: "asset", key: "rct" }, keywords: ["معالجة لبية", "لبية", "عصب", "سحب عصب", "قناة", "قنوات", "RCT", "علاج عصب"] },
-  { id: "p-extraction", name: "قلع", minutes: 30, icon: { kind: "asset", key: "extraction" }, keywords: ["قلع", "خلع", "استئصال", "ضرس عقل", "جراحة فموية"] },
+  { id: "p-rct", name: "معالجة لبية", minutes: 60, icon: { kind: "asset", key: "rct" }, keywords: ["معالجة لبية", "لبية", "عصب", "سحب عصب", "قناة", "قنوات", "RCT", "علاج عصب"], consentTemplateId: "endo" },
+  { id: "p-extraction", name: "قلع", minutes: 30, icon: { kind: "asset", key: "extraction" }, keywords: ["قلع", "خلع", "استئصال", "ضرس عقل", "جراحة فموية"], consentTemplateId: "extraction" },
   { id: "p-cleaning", name: "تنظيف وتلميع", minutes: 30, icon: { kind: "asset", key: "cleaning" }, keywords: ["تنظيف", "تلميع", "جير", "تقشير", "ازالة جير", "لثة"] },
   { id: "p-ortho", name: "تقويم - مراجعة", minutes: 20, icon: { kind: "asset", key: "ortho" }, keywords: ["تقويم", "مراجعة تقويم", "تفعيل تقويم", "اسلاك", "براكيت", "تقويم اسنان"] },
   { id: "p-crown", name: "تاج / جسر", minutes: 60, icon: { kind: "asset", key: "crown" }, keywords: ["تاج", "جسر", "تلبيسة", "تلبيس", "كراون", "قشرة", "فينير", "طقم", "تركيب"] },
-  { id: "p-implant", name: "زرع", minutes: 90, icon: { kind: "asset", key: "implant" }, keywords: ["زرع", "زرعة", "implant", "غرسة"] },
+  { id: "p-implant", name: "زرع", minutes: 90, icon: { kind: "asset", key: "implant" }, keywords: ["زرع", "زرعة", "implant", "غرسة"], consentTemplateId: "implant" },
   { id: "p-whitening", name: "تبييض", minutes: 60, icon: { kind: "asset", key: "whitening" }, keywords: ["تبييض", "تبيض", "بلييتش", "تفتيح"] },
   { id: "p-followup", name: "مراجعة", minutes: 15, icon: { kind: "asset", key: "followup" }, keywords: ["مراجعة", "متابعة", "اعادة", "فحص دوري"] },
 ];

@@ -23,7 +23,7 @@ export function SterilTable({ rows, today, canWrite, onRemove }: Props) {
   const meta = stateMeta();
   const columns: Column<SterilCycle>[] = [
     { key: "date", title: "التاريخ", width: 130, sort: (c) => `${c.date} ${c.time}`, firstDir: "desc", render: (c) => <Text className="text-sm" style={{ fontVariant: ["tabular-nums"] }}>{`${c.date === today ? "اليوم" : fmtDateShort(c.date)} • ${c.time}`}</Text> },
-    { key: "load", title: "النوع / الحمولة", flex: 1.6, sort: (c) => (c.kind === "spore" ? "اختبار بيولوجي" : c.load || "دورة تعقيم"), render: (c) => <Text w="semi" numberOfLines={1}>{c.kind === "spore" ? "اختبار بيولوجي" : c.load || "دورة تعقيم"}</Text> },
+    { key: "load", title: "النوع / الحمولة", flex: 1.6, sort: (c) => (c.kind === "spore" ? "اختبار بيولوجي" : c.load || "دورة تعقيم"), render: (c) => <Text w="semi" numberOfLines={1}>{(c.kind === "spore" ? "اختبار بيولوجي" : c.load || "دورة تعقيم") + (c.sessionId ? " • مرتبطة بجلسة" : "")}</Text> },
     { key: "device", title: "الجهاز", flex: 1, sort: (c) => c.device, render: (c) => <Text className="text-sm text-muted" numberOfLines={1}>{c.device}</Text> },
     { key: "cycle", title: "الحرارة / المدة", width: 120, sort: (c) => c.tempC, render: (c) => <Text className="text-sm" style={{ fontVariant: ["tabular-nums"] }}>{c.tempC ? `${c.tempC}°م${c.minutes ? ` / ${c.minutes} د` : ""}` : "—"}</Text> },
     { key: "expiry", title: "صالح حتى", width: 120, sort: (c) => cycleExpiry(c) ?? null, render: (c) => { const e = cycleExpiry(c); return <Text className="text-sm">{e ? fmtDateShort(e) : "—"}</Text>; } },

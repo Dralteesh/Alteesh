@@ -11,6 +11,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { ProcedureGlyph } from "@/components/clinic/ProcedureIcon";
 import { ImageTools } from "@/components/clinic/ProcedureImageSheet";
 import { Button } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
+import { CONSENT_TEMPLATES } from "@/lib/consents";
 import { Field, FieldRow } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { Sheet } from "@/components/ui/Sheet";
@@ -38,7 +40,7 @@ const IONICONS = [
   "cube-outline", "funnel-outline", "brush-outline", "magnet-outline", "scan-outline", "locate-outline",
 ];
 
-type Form = { id: string; isNew: boolean; name: string; minutes: string; keywords: string; icon: ProcedureIcon };
+type Form = { id: string; isNew: boolean; name: string; minutes: string; keywords: string; icon: ProcedureIcon; consent?: string };
 
 type RowProps = {
   item: ProcedureDef;
@@ -102,7 +104,7 @@ function Row({ item, index, count, activeIdx, overIdx, dragY, onReorder, onEdit,
             <Text w="semi" numberOfLines={1}>
               {item.name}
             </Text>
-            <Text className="text-xs text-muted">{item.minutes} دقيقة</Text>
+            <Text className="text-xs text-muted">{item.minutes} دقيقة{item.consentTemplateId ? " • تتطلب موافقة" : ""}</Text>
           </View>
         </Pressable>
         <Pressable onPress={onDelete} hitSlop={8} className={bento ? "items-center justify-center" : "w-9 h-10 items-center justify-center"} style={bento ? { width: 44, height: 44 } : undefined} accessibilityLabel="حذف">
@@ -154,11 +156,11 @@ export default function ProceduresScreen() {
 
   const openNew = () => {
     setTab("asset");
-    setForm({ id: uid(), isNew: true, name: "", minutes: "30", keywords: "", icon: { kind: "asset", key: "exam" } });
+    setForm({ id: uid(), isNew: true, name: "", minutes: "30", keywords: "", icon: { kind: "asset", key: "exam" }, consent: undefined });
   };
   const openEdit = (p: ProcedureDef) => {
     setTab(p.icon.kind);
-    setForm({ id: p.id, isNew: false, name: p.name, minutes: String(p.minutes), keywords: p.keywords.join("، "), icon: p.icon });
+    setForm({ id: p.id, isNew: false, name: p.name, minutes: String(p.minutes), keywords: p.keywords.join("، "), icon: p.icon, consent: p.consentTemplateId });
   };
 
   const submit = () => {
@@ -172,7 +174,7 @@ export default function ProceduresScreen() {
       .split(/[,،\n]/)
       .map((k) => k.trim())
       .filter(Boolean);
-    const def: ProcedureDef = { id: form.id, name, minutes, icon: form.icon, keywords };
+    const def: ProcedureDef = { id: form.id, name, minutes, icon: form.icon, keywords, ...(form.consent ? { consentTemplateId: form.consent } : {}) };
     save(form.isNew ? [...list, def] : list.map((p) => (p.id === form.id ? def : p)));
     setForm(null);
   };
@@ -243,6 +245,13 @@ export default function ProceduresScreen() {
               placeholder="عصب، لبية، RCT"
               multiline
             />
+            <FieldRow label="الموافقة المطلوبة قبل الإجراء (اختياري)">
+              <View className="flex-row flex-wrap gap-2 mb-3">
+                {CONSENT_TEMPLATES.map((t) => (
+                  <Chip key={t.id} label={t.title} selected={form.consent === t.id} color={hex} onPress={() => setForm({ ...form, consent: form.consent === t.id ? undefined : t.id })} />
+                ))}
+              </View>
+            </FieldRow>
             <FieldRow label="الأيقونة">
               <View className="flex-row gap-2 mb-3">
                 <Tab id="asset" label="أيقونات التطبيق" />

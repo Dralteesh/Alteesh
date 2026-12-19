@@ -54,3 +54,25 @@ export function logText(cycles: SterilCycle[], title = "سجل التعقيم"):
     }),
   ].join("\n");
 }
+
+// ---------------------------------------------------------------- ربط الدورة بالجلسة (خطة الربط د4)
+
+/**
+ * الدورة المقترحة لزيارة بتاريخ `date`: أحدث دورة ناجحة (لا اختبار بيولوجي) صالحة في ذلك اليوم ولم تُربط بجلسة بعد.
+ * الأحدث بالتاريخ ثم الوقت. لا دورة مناسبة ← undefined.
+ */
+export function suggestCycleForVisit(cycles: SterilCycle[], date: string): SterilCycle | undefined {
+  return cycles
+    .filter((c) => c.kind === "cycle" && !c.sessionId && c.date <= date && (cycleState(c, date) === "valid" || cycleState(c, date) === "expiring"))
+    .sort((a, b) => (a.date + a.time < b.date + b.time ? 1 : -1))[0];
+}
+
+/** الجلسات الجديدة التي نشأت لمريض بعد لقطة المعرّفات السابقة (أول واحدة تُربط بالدورة) */
+export function newSessionIdsFor(before: Set<string>, after: { id: string; patientId: string }[], patientId: string): string[] {
+  return after.filter((x) => x.patientId === patientId && !before.has(x.id)).map((x) => x.id);
+}
+
+/** الدورات المرتبطة بجلسة معيّنة (للعرض) */
+export function cyclesOfSession(cycles: SterilCycle[], sessionId: string): SterilCycle[] {
+  return cycles.filter((c) => c.sessionId === sessionId);
+}

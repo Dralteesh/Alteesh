@@ -273,6 +273,11 @@ export type Appointment = {
   startedAt?: number;
   /** لحظة إنهاء الجلسة (ms)؛ تُختم تلقائيًا عند الانتقال إلى «منتهٍ» لموعد بدأ */
   endedAt?: number;
+  /**
+   * معرّف الزيارة (خطة الربط أ2): يُحجز عند «بدء الزيارة» (أو عند الإنهاء إن لم تبدأ)، ويصير معرّف أول جلسة
+   * تنشأ من الزيارة؛ فكل ما يُسجَّل أثناءها يحمله في `sessionId` حتى قبل أن توجد الجلسة نفسها.
+   */
+  sessionId?: string;
 };
 
 /** جلسة علاجية مع تكلفتها */
@@ -286,6 +291,8 @@ export type ClinicSession = {
   cost: number;
   /** إن سُجّلت التكلفة بالدولار */
   foreign?: ForeignAmount;
+  /** الموعد الذي نشأت منه الجلسة عند إنهاء الزيارة (اختياري؛ القديم بلا ربط ويُربط تقريبًا بنفس المريض واليوم — خطة الربط أ2/أ3) */
+  appointmentId?: string;
   createdAt: number;
 };
 
@@ -303,6 +310,8 @@ export type Payment = {
   apptId?: string;
   /** استرداد لمريض: المبلغ سالب ويُحسب خصمًا من المقبوض وزيادة في رصيد المريض */
   refund?: boolean;
+  /** الجلسة (الزيارة) التي نشأ فيها السجل (اختياري؛ القديم بلا ربط) — خطة الربط أ1 */
+  sessionId?: string;
   createdAt: number;
 };
 
@@ -382,6 +391,8 @@ export type Prescription = {
   date: string;
   lines: PrescriptionLine[];
   notes?: string;
+  /** الجلسة (الزيارة) التي نشأ فيها السجل (اختياري؛ القديم بلا ربط) — خطة الربط أ1 */
+  sessionId?: string;
   createdAt: number;
 };
 
@@ -408,6 +419,8 @@ export type StockMove = {
   /** الكمية بعد الحركة (للسجل) */
   after: number;
   note?: string;
+  /** الجلسة (الزيارة) التي نشأ فيها السجل (اختياري؛ القديم بلا ربط) — خطة الربط أ1 */
+  sessionId?: string;
   createdAt: number;
 };
 
@@ -609,4 +622,6 @@ export type ProcedureDef = {
   icon: ProcedureIcon;
   /** كلمات تُطابق الأسماء الحرة (مثل: عصب، لبية، RCT) */
   keywords: string[];
+  /** نموذج الموافقة المستنيرة المطلوب قبل هذا الإجراء (معرّف قالب في lib/consents)، اختياري — خطة الربط د1 */
+  consentTemplateId?: string;
 };

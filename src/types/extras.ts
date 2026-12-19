@@ -64,6 +64,8 @@ export type SterilCycle = {
   /** مدة صلاحية الأدوات المعقّمة بالأيام */
   validDays: number;
   notes?: string;
+  /** الجلسة (الزيارة) التي نشأ فيها السجل (اختياري؛ القديم بلا ربط) — خطة الربط أ1 */
+  sessionId?: string;
   createdAt: number;
 };
 
@@ -120,6 +122,8 @@ export type ConsentRecord = {
   signed: boolean;
   /** توقيع المريض المرسوم على الشاشة (مسارات SVG) */
   signature?: { w: number; h: number; paths: string[] };
+  /** الجلسة (الزيارة) التي نشأ فيها السجل (اختياري؛ القديم بلا ربط) — خطة الربط أ1 */
+  sessionId?: string;
   createdAt: number;
 };
 
@@ -177,8 +181,13 @@ export type LabOrder = {
   cost?: number;
   /** قطعة لزرعة (دعامة/تاج على زرعة): تظهر في قسم «زرع» بملف المريض (دفعة implant2، اختياري) */
   forImplant?: boolean;
+  /** بند الخطة (والخطة) الذي يخدمه الطلب: يُملأ من بند التاج/الجسر، فيعرف المخبر والموعد أي بند يخصّان (خطة الربط هـ1) */
+  planId?: string;
+  planItemId?: string;
   paid: boolean;
   notes?: string;
+  /** الجلسة (الزيارة) التي نشأ فيها السجل (اختياري؛ القديم بلا ربط) — خطة الربط أ1 */
+  sessionId?: string;
   createdAt: number;
 };
 
@@ -215,6 +224,8 @@ export type DentalExam = {
   teeth: Record<string, string>;
   diagnoses: ExamDiagnosis[];
   notes?: string;
+  /** الجلسة (الزيارة) التي نشأ فيها السجل (اختياري؛ القديم بلا ربط) — خطة الربط أ1 */
+  sessionId?: string;
   createdAt: number;
 };
 

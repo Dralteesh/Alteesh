@@ -19,6 +19,7 @@ import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import type { ApptExtra, Patient } from "@/types";
 import { labHasPiece } from "@/lib/labFlow";
+import { autoLabLink } from "@/lib/labLink";
 
 export { CROWN_STAGES, ENDO_STAGES, IMPLANT_STAGES, ORTHO_WORKS, PEDO_WORKS };
 
@@ -84,6 +85,8 @@ export function ApptTypeSettings({ patient, types, detected, extra, onExtra, onP
       status: "sent",
       paid: false,
       notes: "أُنشئ من نموذج الموعد",
+      // هـ1: يحمل بند الخطة إن وُجد بند تاج/جسر وحيد مطابق للسنّ
+      ...autoLabLink(useClinic.getState().plans, patient.id, teeth[0]),
     });
     toast(`طُلب «${work}»${teeth[0] ? ` للسن ${teeth[0]}` : ""}. أكمل بياناته من شاشة المخبر.`, "success");
   };

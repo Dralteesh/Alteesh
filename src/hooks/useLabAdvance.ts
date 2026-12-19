@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import { Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { todayISO } from "@/lib/dates";
+import { labFitParams } from "@/lib/labLink";
 import { suggestsFitting } from "@/lib/patientType";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
@@ -28,7 +29,8 @@ export function useLabAdvance(): (o: LabOrder, next: LabStatus) => void {
               params: {
                 patientId: o.patientId,
                 procedure: "تاج / جسر - تركيب",
-                ...(o.tooth ? { teeth: o.tooth } : {}),
+                // هـ2: السنّ وبند الخطة المرتبط بالطلب (أو البند المطابق بالسنّ) ليُربط الموعد به
+                ...labFitParams(o, useClinic.getState().plans),
                 extra: JSON.stringify({ crowns: { stage: "تركيب", labOrderId: o.id } }),
               },
             } as never),

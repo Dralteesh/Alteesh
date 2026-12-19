@@ -173,3 +173,21 @@
 - `src/lib/typeColor.ts` + `useTypeColors`: ألوان الأنواع اختيارية (`useUiPrefs.typeColors`، مطفأة افتراضيًا). المصدر الوحيد للون هو `PATIENT_TYPES[k].hex`.
 - واجهة: `TodayFlow.tsx` (+ `TypeBadge` و`DayPrepInfo`)، ومقبض الموعد في `DaySchedule.tsx`، وحلقة `LastProcBadge` في قائمتي المرضى.
 - اختبار: `scripts/test-day-prep.ts`.
+
+## خطة الربط (دفعة المرحلة 1، 2026-12-20)
+
+عمود فقري اختياري: الخطة ← الموعد ← الجلسة ← ما تفرّع عنها. كل الحقول الجديدة اختيارية فلا ترحيل، والقديم يُربط تقريبًا فقط حين يتطابق بلا لبس.
+
+- **حقول `sessionId` (أ1):** في `Prescription` و`LabOrder` و`ConsentRecord` و`DentalExam` و`Payment` و`StockMove` و`SterilCycle` (والصور فيها الحقل أصلًا). المملوء فعلًا الآن: `SterilCycle.sessionId` فقط (د4).
+- **المخبر ← الخطة (هـ1، هـ2):** `LabOrder.planId/planItemId`. `lib/labLink.ts` (نقية): `labPlanCandidates` (بنود تاج/جسر/قشرة مفتوحة، المطابق للسنّ أولًا) • `autoLabLink` (ربط تلقائي بمرشّح وحيد) • `labPlanItem` (البند المربوط إن كان مفتوحًا وإلا بند تاج وحيد بنفس السنّ) • `labFitParams` (وسائط نموذج الموعد). الواجهة: `LabPlanLink` في نموذج الطلب (كلاسيكي وbento) والطلب السريع في `ApptTypeSettings`. `useLabAdvance` يمرّر `teeth` و`planItemIds` عند «احجز التركيب».
+- **إنهاء الزيارة (ج1، ج3):** `autoVisitItems(appt, plans)` في `visitPlan.ts` تعلّم مسبقًا البنود المطابقة (الإجراء + السنّ، أو بند وحيد بلا أسنان) لموعد غير مربوط، و`visitNeedsSheet(appt, plans)` يُظهر الورقة لها (DayTab وTodayFlow يمرّران الخطط). `nextPlanFollowUp` تقترح أقرب بند مفتوح لم يُنجَز الآن ولا يغطّيه موعد قادم (تُستثنى خطط الزرع المالية) بتاريخه المستهدف أو بعد `FOLLOWUP_DEFAULT_DAYS` (7) أيام؛ تظهر في `VisitSheet` فقط حين لا متابعة دورية ولا نمطية.
+- **الكتالوج (د1):** `ProcedureDef.consentTemplateId` (معرّف قالب في `lib/consents`)؛ الافتراضي لـ«معالجة لبية» و«قلع» و«زرع». `requiredConsent(name, list)` في `lib/procedures.ts`. محرر «تعديل الإجراءات» يختاره. لا أثر على الزيارة بعد (د2 لاحقًا).
+- **التعقيم (د4):** `suggestCycleForVisit` (أحدث دورة ناجحة صالحة ولم تُربط) و`newSessionIdsFor` في `lib/sterilization.ts`؛ `VisitSheet` يربطها بأول جلسة نشأت من الزيارة عبر `useExtras.updateCycle`. زيارة بلا جلسة ← لا ربط. كل دورة تُربط بجلسة واحدة.
+
+### المرحلة 2 (أ2، أ3، ب1، ج2)
+
+- **معرّف الزيارة (أ2):** `Appointment.sessionId` يُحجز عند «بدء الزيارة» (`startVisitPatch`) ويصير معرّف أول جلسة عند الإنهاء؛ `ClinicSession.appointmentId` يربط الجلسة بالموعد. لا جلسة فارغة عند البدء عمدًا (الجلسات تُقرأ كعمل منجز).
+- **القديم (أ3):** `approxAppt/apptOfSession/visitKeyOf/visitGroups` في `lib/visitLink.ts` (نقية): نفس المريض ونفس اليوم، بلا تخمين بين موعدين؛ للعرض فقط ولا تكتب.
+- **البطاقة (ب1):** `visitDay(ref, data, sees)` تجمع ما في الزيارة بالربط الدقيق ثم التقريبي؛ التعقيم والمخزون دقيقان فقط (لا مريض لهما). الواجهة `VisitDayCard.tsx` (`useVisitGroups` + `VisitDayToggle`) في `SessionsSection` و`PatientSessionsBento`.
+- **اقتراح الدفعة (ج2):** `listPriceSuggestion` و`dueInstallmentForPlan` تغذّيان أزرار `VisitSheet` (تملأ المقبوض فقط).
+
