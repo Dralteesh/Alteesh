@@ -77,7 +77,7 @@ eq("«قبل» بتاريخ لاحق لا يقترن", pairBeforeAfter([ph({ kin
 // ───── التركيب (حراس نصية)
 const panel = read("src/components/clinic/PatientTypePanel.tsx");
 ok("اللوحة: زر الصور بصلاحية الفحوص ونافذة كسولة", panel.includes('can("clinic_dental_exams", true)') && panel.includes("orthoSetUsed ? <OrthoPhotoSet"));
-ok("اللوحة: تذكيران بواتساب بشرط وجود الهاتف", panel.includes('waText("orthoElastics"') && panel.includes('waText("orthoRetainer"') && panel.includes("patient.phone ?"));
+ok("اللوحة: تذكيران بواتساب بشرط وجود الهاتف", panel.includes('waText("orthoElastics"') && panel.includes('waText("orthoRetainer"') && panel.includes("waPhone(patient) ?"));
 ok("اللوحة: الـhooks قبل الخروج المبكر", panel.indexOf("const [orthoSetOpen") < panel.indexOf("if (!patient) return null"));
 const comp = read("src/components/clinic/photos/OrthoPhotoSet.tsx");
 ok("النافذة تحفظ بنمط التقويم ووصف الزاوية وتنتقل للتالية", comp.includes('type: "ortho"') && comp.includes("caption: current.label") && comp.includes("setPick(null)"));

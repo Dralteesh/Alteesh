@@ -151,8 +151,8 @@ export default function FollowupsScreen() {
   const sendReminder = (id: string) => {
     const a = appointments.find((x) => x.id === id);
     const p = a && pat(a.patientId);
-    if (!a || !waPhone(p)) return;
-    const text = waText("reminder", { name: p.name, date: a.date, time: a.startTime, procedure: a.procedure, clinic: clinicName });
+    if (!a || !p || !waPhone(p)) return;
+    const text = waText("reminder", { name: waName(p), date: a.date, time: a.startTime, procedure: a.procedure, clinic: clinicName });
     updateAppointment(a.id, { remindedAt: Date.now() });
     open(whatsappLink(waPhone(p)!, text));
   };
@@ -161,7 +161,7 @@ export default function FollowupsScreen() {
   const sendLink = async (id: string) => {
     const a = appointments.find((x) => x.id === id);
     const p = a && pat(a.patientId);
-    if (!a || !waPhone(p)) return;
+    if (!a || !p || !waPhone(p)) return;
     const url = await createLink(a, p, clinicName, clinicPhone);
     if (!url) return toast("تعذّر إنشاء الرابط. يلزم إنترنت وحساب مسجَّل.", "warn");
     updateAppointment(a.id, { remindedAt: Date.now() });
@@ -171,8 +171,8 @@ export default function FollowupsScreen() {
 
   const sendRecall = (id: string) => {
     const p = pat(id);
-    if (!waPhone(p)) return;
-    const text = waText("recall", { name: p.name, clinic: clinicName });
+    if (!p || !waPhone(p)) return;
+    const text = waText("recall", { name: waName(p), clinic: clinicName });
     updatePatient(p.id, { recalledAt: Date.now() });
     open(whatsappLink(waPhone(p)!, text));
   };

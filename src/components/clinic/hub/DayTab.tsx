@@ -19,7 +19,7 @@ import { Text } from "@/components/ui/Text";
 import { STATUS_META } from "@/constants/clinic";
 import { addDays, fmtDateFull, fmtDateShort, fmtTime, minutesToTime, toMinutes } from "@/lib/dates";
 import { whatsappLink } from "@/lib/phone";
-import { waPhone } from "@/lib/guardian";
+import { waName, waPhone } from "@/lib/guardian";
 import { setApptStatusWithUndo } from "@/lib/undoDelete";
 import { useClinic } from "@/store/useClinic";
 import { type Appointment, type AppointmentStatus, type Patient } from "@/types";
@@ -79,8 +79,8 @@ function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs
   const bento = useClinicBento();
 
   const remind = (a: Appointment, p?: Patient) => {
-    if (!waPhone(p)) return;
-    const text = waText("reminder", { name: p.name, date: a.date, time: a.startTime, procedure: a.procedure });
+    if (!p || !waPhone(p)) return;
+    const text = waText("reminder", { name: waName(p), date: a.date, time: a.startTime, procedure: a.procedure });
     Linking.openURL(whatsappLink(waPhone(p)!, text));
   };
 

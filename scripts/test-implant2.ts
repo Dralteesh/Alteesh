@@ -116,7 +116,7 @@ ok("بند الدليل بلا أسماء ملفات", !!g && !/\.(ts|tsx)\b|src
 // ───── حراس الربط (الواجهة)
 const panel = read("src/components/clinic/PatientTypePanel.tsx");
 ok("القسم يفتح لوحة التوقيع ويحفظ التوقيع والتاريخ", /SignaturePad/.test(panel) && /updateConsent\(signingId, \{ signature: sig, signed: true, date: today \}\)/.test(panel));
-ok("القسم يرسل التعليمات بواتساب من رقم المريض", /implantAftercareText/.test(panel) && /whatsappLink\(patient\.phone!/.test(panel));
+ok("القسم يرسل التعليمات بواتساب من رقم المريض (أو ولي الأمر للطفل)", /implantAftercareText/.test(panel) && /whatsappLink\(waPhone\(patient\)!/.test(panel));
 ok("القسم يحجز مرحلة التركيب ويطلب قطعة من المخبر", /bookImplantPiece/.test(panel) && /\/clinic\/lab/.test(panel) && /implant: "1"/.test(panel));
 ok("القسم يفعّل المتابعة السنوية ويلخّص التأخر", /newYearlyRule\(uid\(\)/.test(panel) && /قطعة زرع متأخرة عن المخبر/.test(panel));
 for (const f of ["src/app/clinic/lab.tsx", "src/components/bento/screens/LabBento.tsx"]) {
