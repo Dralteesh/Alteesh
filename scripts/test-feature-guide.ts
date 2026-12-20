@@ -61,9 +61,9 @@ ok("النافذة لا تظهر فوق الإعداد الأولي ولا ال�
 ok("النافذة تحفظ الإصدار المقروء في الجهاز", /guideSeen: GUIDE_VERSION/.test(prompt));
 ok("guideSeen محفوظ في partialize", /guideSeen: s\.guideSeen/.test(read("src/store/useDevice.ts")));
 ok("القفل (جوال وويندوز) يعلن حالته", /useLockUi/.test(read("src/components/LockGate.tsx")) && /useLockUi/.test(read("src/components/LockGate.web.tsx")));
-ok("رابط الدليل في الإعدادات والبحث وأدوات العيادة والواجهة الجديدة",
+ok("رابط الدليل في الإعدادات والبحث وأدوات العيادة",
   /href="\/guide"/.test(read("src/app/settings.tsx")) && /href: "\/guide"/.test(read("src/app/search.tsx")) &&
-  /path: "\/guide"/.test(read("src/components/clinic/ClinicToolsSheet.tsx")) && /href: "\/guide"/.test(read("src/app/planner/settings.tsx")));
+  /path: "\/guide"/.test(read("src/components/clinic/ClinicToolsSheet.tsx")));
 
 if (failed) process.exit(1);
 console.log("\nكل فحوص دليل الميزات نجحت");

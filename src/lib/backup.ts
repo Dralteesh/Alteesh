@@ -3,7 +3,8 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import { decryptBackupText, encryptBackupText, isEncryptedBackupText, reencryptBackupText } from "@/lib/cryptoText";
 import { flushSecure, secureStateStorage } from "@/lib/secureStore";
-import { CLINIC_KEYS, EXTRAS_KEYS, PLANNER_KEYS, makeBackup, parseBackup, type Backup } from "@/lib/backupFormat";
+import { applyBackupWith } from "@/lib/backupApply";
+import { makeBackup, parseBackup, type Backup } from "@/lib/backupFormat";
 import { DEFAULT_SETTINGS, useSettings } from "@/store/useSettings";
 import { useAlarms } from "@/store/useAlarms";
 import { useClinic } from "@/store/useClinic";
@@ -91,32 +92,15 @@ export function decryptPicked(text: string, password: string): { backup?: Backup
 /** يستبدل بيانات الهاتف بمحتوى النسخة (المزامنة السحابية ستتبع الحالة الجديدة) */
 export function applyBackup(b: Backup) {
   // نسخة أمان تلقائية بالحالة الحالية قبل الاستبدال (للتراجع إن اخترت ملفًا خاطئًا): تُحفظ مشفّرة، لا كملف عادي
-  try {
-    secureStateStorage.setItem("dp.pre-restore-backup", JSON.stringify(snapshot()));
-  } catch {
-    // لا نمنع الاستعادة بسبب فشل نسخة الأمان
-  }
-  const planner: Record<string, unknown> = {};
-  for (const k of PLANNER_KEYS) planner[k] = b.data.planner[k];
-  usePlanner.setState(planner as never);
-
-  const clinic: Record<string, unknown> = {};
-  for (const k of CLINIC_KEYS) clinic[k] = b.data.clinic[k];
-  useClinic.setState(clinic as never);
-
-  const extras: Record<string, unknown> = {};
-  for (const k of EXTRAS_KEYS) extras[k] = b.data.extras[k];
-  useExtras.setState(extras as never);
-
-  // النسخ القديمة بلا سجلات نوم: لا نمسح ما في الهاتف
-  if (b.data.sleep) useSleep.setState({ logs: b.data.sleep as never });
-
-  // النسخ القديمة بلا أماكن: لا نمسح ما في الهاتف
-  if (b.data.places) usePlaces.setState({ places: b.data.places.places as never, tracks: b.data.places.tracks as never });
-
-  useAlarms.setState({ alarms: b.data.alarms as never });
-
-  const patch: Record<string, unknown> = {};
-  for (const k of Object.keys(DEFAULT_SETTINGS)) if (k in b.data.settings) patch[k] = b.data.settings[k];
-  useSettings.setState(patch as never);
+  applyBackupWith(b, {
+    saveSafety: () => secureStateStorage.setItem("dp.pre-restore-backup", JSON.stringify(snapshot())),
+    setPlanner: (p) => usePlanner.setState(p as never),
+    setClinic: (p) => useClinic.setState(p as never),
+    setExtras: (p) => useExtras.setState(p as never),
+    setSleep: (logs) => useSleep.setState({ logs: logs as never }),
+    setPlaces: (places, tracks) => usePlaces.setState({ places: places as never, tracks: tracks as never }),
+    setAlarms: (alarms) => useAlarms.setState({ alarms: alarms as never }),
+    setSettings: (p) => useSettings.setState(p as never),
+    settingKeys: Object.keys(DEFAULT_SETTINGS),
+  });
 }
