@@ -26,7 +26,7 @@
 | النوع | أهم الحقول |
 |---|---|
 | `Patient` | `id, name, phone, birthYear, status, teeth (حالة كل سن FDI), toothMarks, bridges, dentition, types (يدويًا), alerts, followUps?: FollowUpRule[]` |
-| `Appointment` | `patientId, date (YYYY-MM-DD), startTime, durationMin, procedure, status, notes, **planItemIds?**, **teeth?**, **extra?: ApptExtra**, **visitDone?**, **startedAt?/endedAt?** (مؤقت الجلسة؛ `lib/chairTime.ts`) |
+| `Appointment` | `patientId, date (YYYY-MM-DD), startTime, durationMin, procedure, status, notes, **planItemIds?**, **teeth?**, **extra?: ApptExtra**, **visitDone?**, **startedAt?/endedAt?** (مؤقت الجلسة؛ `lib/chairTime.ts`), **confirmedAt?/confirmAskedAt?** («مؤكد»/«أُرسل»؛ `lib/apptConfirm.ts`) |
 | `TreatmentPlan` | `patientId, title, items: PlanItem[]` |
 | `PlanItem` | `procedure, tooth? (قديم، نص), **teeth?: string[]**, cost, **discount?, discountNote?**, done, sessionId?, **dueOn?**, **flow?: {id, step}**` |
 | `Expense` / `InstallPlan` | `Expense.planId?` (مصروف على خطة)، `InstallPlan.treatmentPlanId?` (تقسيط خطة علاج) |
@@ -220,3 +220,19 @@
 - **المنطق النقي** `lib/diagnosis.ts`: `makeRecord` (بند السن يحتاج سنًّا، العام يتجاهل الأسنان، الخيار من خيارات البند فقط)، `planItemsFor` (بند لكل سن بالإجراء المقترح وسعر القائمة، ويتخطى البند المفتوح المطابق، والكشف/التنظيف لا ينشئ بندًا)، `sortRecords`, `recordLabel`, `parseOptions`.
 - **الواجهة** `clinic/diagnosis?patientId=`: مخطط الأسنان بتحديد متعدد (`highlight`) + اختيار التشخيص والدرجة + ملاحظة، وسجل بزر «إنشاء بنود خطة» (يعلّم السجل `planned`) وحذف. المدخل: شريحة «سجل التشخيصات» في قسم «الفحص والتخطيط» بملف المريض (لمن يرى الأقسام الطبية). لم تُضَف بعد لنسخة Bento. الشاشة الأقدم `clinic/exams` (فحص ICD-10) تبقى كما هي.
 - الاختبار: `scripts/test-phase2.ts`.
+
+## المرحلة 3: قوالب الخطط و«مؤكد»
+- **قوالب الخطط** (`lib/planTemplates.ts` نقية، مختبَرة في `scripts/test-phase3.ts`): `PlanTemplate {id, name, items:[{procedure, teeth?, cost}]}` في `Settings.planTemplates` (شخصية كقوالب الجلسات والوصفات: ليست من `CLINIC_SETTING_KEYS` فتُزامَن مع `user_settings`). لا تحمل خصمًا ولا حالة إنجاز ولا مراحل (`flow/dueOn`)، فهذه تخص مريضًا بعينه.
+  - **حفظ**: «المزيد ← حفظ كقالب» في `PlanCard` ← `SaveTemplateSheet` (مع «تراجع»). **إدارة** (إعادة تسمية/حذف) في `clinic/templates.tsx` لمن يملك `clinic_treatment_plans`.
+  - **تطبيق** (`ApplyTemplateSheet`، زر «خطة من قالب» في `clinic/plan.tsx`): ينشئ **خطة جديدة دائمًا** (لا يُلصق في خطة قائمة). `itemsFromTemplate` سنّ لكل بند؛ التكلفة المحفوظة تغلب والصفر يؤخذ من قائمة الأسعار.
+  - **جاهزة بالنطاق**: `archItems(scope, procedure, patient, ...)` — «الفم كاملاً/العلوي/السفلي» × إجراء يختاره الطبيب ← بند لكل سنّ بسعر قائمة الأسعار. رحى العقل مستبعدة افتراضيًا (خيار تضمين)، السنّ `missing` في المخطط يُتخطّى ويُبلَّغ به، اللبنية بأسنانها (20)، **المختلطة ترجع null** (لا نخمّن ما بزغ؛ يحدّد الطبيب يدويًا). لا محتوى طبي مفروض.
+- **«مؤكد» للموعد** (`lib/apptConfirm.ts` نقية): **ليست قيمة جديدة في `AppointmentStatus`** — 44 موضعًا يقرأ `scheduled` (needs، conflicts، clinicLink، الربط…) وإضافتها كانت ستُخفي المواعيد المؤكدة منها. سابقتها «بدأ العلاج» (`chairTime.ts`): علامة `confirmedAt` فوق «مجدول»، يعرضها `statusMetaOf(a)` (+`CONFIRMED_META` في `constants/clinic.ts`) في TodayFlow وDaySchedule وDayTab وDayColumns وملف المريض.
+  - **فتح واتساب ≠ تأكيد المريض**: زر واتساب في «تأكيد مواعيد الغد» يختم `confirmAskedAt` («أُرسل») فقط؛ و«أكّد» (بيد السكرتير بعد ردّ المريض) يختم `confirmedAt`؛ «إلغاء» يمسحهما.
+  - **التغيير يمسح التأكيد**: `updateAppointment` يمرّر الرقعة عبر `withConfirmReset` فتغيير التاريخ أو الوقت يمسح العلامتين (كان لموعد آخر). لا ترحيل: الحقلان اختياريان.
+
+
+## المرحلة 6: التقارير والمالية
+- **المنطق النقي** `lib/reportBreakdown.ts` (مختبَر في `scripts/test-phase6.ts`): `filterByDoctor(data, filter)` يقصر المرضى والجلسات والدفعات والمواعيد والخطط على مرضى طبيب (`DoctorFilter` من `lib/doctors.ts`)، والمصاريف على مصاريف خططه فقط (العامة بلا `planId` تُستبعد عند اختيار طبيب). `planStatusReport(plans)` ← عدد/قيمة (صافي بعد الخصم)/منجز لكل حالة عبر `planStatus` (الحالة المشتقّة لا المحفوظة). `currencySummary(data, range)` ← سطر لعملة العيادة ولسطر الدولار إن وُجدت حركة به (الدولار بأصله من `foreign.amount`، لا يُجمع مع عملة العيادة؛ «رصيد سابق» لا يُحسب مستحقًا).
+- **حالة الدفعة**: `Payment.status?: "received" | "pending"` (القديم بلا حقل = مستلمة). **المعلّقة** (شيك/حوالة لم تصل) تبقى في رصيد المريض كما سُجّلت، لكنها **لا تدخل «المقبوض»** في `buildReport` (`lib/reports.ts`) ولا `buildProfit`؛ وتُعرض منفصلة («معلّقة»). بقية الشاشات (الرئيسية، الهدف الشهري، الإغلاق اليومي) لم تتغيّر وما زالت تعدّها مقبوضة. الواجهة: خيار «معلّقة» في `MoneyAddSheet` و`EditMoneySheet`، وكلمة «معلّقة» في سطر الدفعة بملف المريض.
+- **صورة الإيصال**: `PatientPhoto.paymentId?` + `photosOfPayment`؛ تُحفظ بنفس مسار صور المريض المشفّرة (`savePhoto`، النوع `other`، الوصف «إيصال دفعة») وتظهر أيضًا في معرض المريض. المكوّن `components/clinic/PaymentReceipt.tsx` داخل `EditMoneySheet` (لمن يملك كتابة `clinic_dental_exams`؛ من يقرأ فقط يرى الصور). `photoBackup.ts` يحفظ `paymentId` عند التصدير/الاستعادة.
+- **الواجهة**: `clinic/reports.tsx` و`ReportsBento` فيهما `DoctorFilterRow` (يختفي في العيادة ذات الطبيب الواحد) وبطاقتا «الملخص المالي لكل عملة» و«الخطط حسب الحالة»؛ وتصدير Excel (bento) فيه ورقتا «حسب العملة» و«الخطط حسب الحالة». الأجزاء المشتركة في `components/clinic/reports/ReportExtras.tsx`.

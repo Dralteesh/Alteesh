@@ -17,6 +17,7 @@ import { toast } from "@/store/useToast";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
 import { STATUS_META } from "@/constants/clinic";
+import { askedPatch, confirmPatch, isAsked, isConfirmed, needsConfirm, statusMetaOf, unconfirmPatch } from "@/lib/apptConfirm";
 import { useRole } from "@/hooks/useRole";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { itemTeeth } from "@/lib/clinicLink";
@@ -121,6 +122,15 @@ export function TodayFlow() {
     [appointments, tomorrow],
   );
   const byId = useMemo(() => new Map(patients.map((p) => [p.id, p])), [patients]);
+  /** المرحلة 3: فتح رسالة التأكيد في واتساب يختم «أُرسل» فقط؛ «مؤكد» لا يُسجَّل إلا بعد ردّ المريض (زر «أكّد») */
+  const askConfirm = (a: (typeof next)[number], p: ReturnType<typeof byId.get>) => {
+    const phone = waPhone(p);
+    if (!phone) return;
+    Linking.openURL(whatsappLink(phone, waText("confirm", { name: waName(p), date: a.date, time: a.startTime, clinic: clinicName })));
+    if (canAppt && !a.confirmedAt) updateAppt(a.id, askedPatch(Date.now()));
+  };
+  const toggleConfirmed = (a: (typeof next)[number]) => updateAppt(a.id, isConfirmed(a) ? unconfirmPatch() : confirmPatch(Date.now()));
+  const pendingConfirm = next.filter(needsConfirm).length;
   /** و3: أعمال عند المخبر تجاوزت موعدها، لمن يملك صلاحية المخبر فقط */
   const lateLabs = useMemo(() => (seesLab ? overdueLabOrders(labOrders, null, today) : []), [seesLab, labOrders, today]);
   /** «جهّز قبل الموعد» (أ6 وأ7): سطر الاستعداد والنواقص لمواعيد اليوم والغد. عرض فقط، لا يكتب شيئًا */
@@ -301,7 +311,7 @@ export function TodayFlow() {
         {list.length === 0 ? null : (
           list.map((a, index) => {
             const p = byId.get(a.patientId);
-            const st = STATUS_META[a.status];
+            const st = statusMetaOf(a);
             const bal = patientBalance(a.patientId, sessions, payments).balance;
             const items = plans.flatMap((pl) => pl.items).filter((i) => a.planItemIds?.includes(i.id));
             const teeth = a.teeth?.length ? a.teeth : items.flatMap(itemTeeth);
@@ -338,7 +348,7 @@ export function TodayFlow() {
                   <BBig tone={toneAt(index)}>{p?.name ?? "مريض محذوف"}</BBig>
                   <BSub tone={toneAt(index)}>{`${a.procedure}${teeth.length ? ` • سن ${[...new Set(teeth)].join("،")}` : ""}`}</BSub>
                   {badges}
-                  <BPill label={chair ? "على الكرسي" : st.label} tone={chair ? "navy" : a.status === "done" ? "good" : a.status === "no_show" ? "bad" : "info"} />
+                  <BPill label={chair ? "على الكرسي" : st.label} tone={chair ? "navy" : a.status === "done" || isConfirmed(a) ? "good" : a.status === "no_show" ? "bad" : "info"} />
                   {mins !== null && (chair || a.status === "done") ? (
                     <BSub tone={toneAt(index)} size={12}>{chair ? `⏱ مضى ${fmtChair(mins)} من ${a.durationMin} د` : `استغرق ${fmtChair(mins)} (المحجوز ${a.durationMin} د)`}</BSub>
                   ) : null}
@@ -437,7 +447,7 @@ export function TodayFlow() {
       ) : null}
 
       {bento && next.length > 0 ? (
-        <BListCard title={`تأكيد مواعيد الغد (${next.length})`}>
+        <BListCard title={`تأكيد مواعيد الغد (${next.length - pendingConfirm} من ${next.length} مؤكد)`}>
           {next.map((a, i) => {
             const p = byId.get(a.patientId);
             return (
@@ -447,11 +457,15 @@ export function TodayFlow() {
                 sub={`${fmtTime(a.startTime)} • ${a.procedure}${missingShort(prepById.get(a.id)?.missing ?? []) ? ` • ${missingShort(prepById.get(a.id)?.missing ?? [])}` : ""}`}
                 last={i === next.length - 1}
                 trailing={
-                  waPhone(p) ? (
-                    <BBtn label="واتساب" variant="good" flex={false} onPress={() => Linking.openURL(whatsappLink(waPhone(p)!, waText("confirm", { name: waName(p), date: a.date, time: a.startTime, clinic: clinicName })))} />
-                  ) : (
-                    <BPill label="لا رقم" />
-                  )
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    {isConfirmed(a) ? <BPill label="مؤكد" tone="good" /> : isAsked(a) ? <BPill label="أُرسل" tone="info" /> : null}
+                    {canAppt ? <BBtn label={isConfirmed(a) ? "إلغاء" : "أكّد"} icon={isConfirmed(a) ? undefined : "checkmark"} variant="soft" flex={false} onPress={() => toggleConfirmed(a)} /> : null}
+                    {waPhone(p) ? (
+                      isConfirmed(a) ? null : <BBtn label="واتساب" variant="good" flex={false} onPress={() => askConfirm(a, p)} />
+                    ) : isConfirmed(a) ? null : (
+                      <BPill label="لا رقم" />
+                    )}
+                  </View>
                 }
               />
             );
@@ -462,7 +476,7 @@ export function TodayFlow() {
       {!bento && next.length > 0 ? (
         <View className="mt-4">
           <Text w="semi" className="mb-2">
-            تأكيد مواعيد الغد ({next.length})
+            تأكيد مواعيد الغد ({next.length - pendingConfirm} من {next.length} مؤكد)
           </Text>
           {next.map((a) => {
             const p = byId.get(a.patientId);
@@ -474,11 +488,15 @@ export function TodayFlow() {
                     <Text className="text-xs text-muted">{fmtTime(a.startTime)} • {a.procedure}</Text>
                     {missingShort(prepById.get(a.id)?.missing ?? []) ? <Text className="text-xs" style={{ color: Clr.warnInk }}>{missingShort(prepById.get(a.id)?.missing ?? [])}</Text> : null}
                   </View>
-                  {waPhone(p) ? (
-                    <Chip label="واتساب" icon="logo-whatsapp" color={Clr.good} onPress={() => Linking.openURL(whatsappLink(waPhone(p)!, waText("confirm", { name: waName(p), date: a.date, time: a.startTime, clinic: clinicName })))} />
-                  ) : (
-                    <Text className="text-xs text-muted">لا رقم</Text>
-                  )}
+                  <View className="flex-row items-center gap-2">
+                    {isConfirmed(a) ? <Text w="semi" className="text-xs" style={{ color: Clr.good }}>مؤكد</Text> : isAsked(a) ? <Text className="text-xs text-muted">أُرسل</Text> : null}
+                    {canAppt ? <Chip label={isConfirmed(a) ? "إلغاء التأكيد" : "أكّد"} icon={isConfirmed(a) ? undefined : "checkmark"} color={Clr.accent} onPress={() => toggleConfirmed(a)} /> : null}
+                    {waPhone(p) ? (
+                      isConfirmed(a) ? null : <Chip label="واتساب" icon="logo-whatsapp" color={Clr.good} onPress={() => askConfirm(a, p)} />
+                    ) : isConfirmed(a) ? null : (
+                      <Text className="text-xs text-muted">لا رقم</Text>
+                    )}
+                  </View>
                 </View>
               </Card>
             );

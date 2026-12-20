@@ -34,6 +34,7 @@ export function MoneyAddSheet({ visible, onClose, mode, patientId: initialPatien
   const [desc, setDesc] = useState("");
   const [previous, setPrevious] = useState(false);
   const [withReceipt, setWithReceipt] = useState(false);
+  const [pending, setPending] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
@@ -44,6 +45,7 @@ export function MoneyAddSheet({ visible, onClose, mode, patientId: initialPatien
     setDesc("");
     setPrevious(false);
     setWithReceipt(false);
+    setPending(false);
     m.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
@@ -60,7 +62,7 @@ export function MoneyAddSheet({ visible, onClose, mode, patientId: initialPatien
     if (step === "refund") {
       addPayment({ patientId, date, amount: -Math.abs(r.amount), note: `استرداد: ${note.trim()}`, refund: true });
     } else if (step === "payment") {
-      addPayment({ patientId, date, amount: r.amount, foreign: r.foreign, note: note.trim() || undefined });
+      addPayment({ patientId, date, amount: r.amount, foreign: r.foreign, note: note.trim() || undefined, ...(pending ? { status: "pending" as const } : {}) });
       if (withReceipt) {
         const id = useClinic.getState().payments[0]?.id;
         if (id) shareReceipt(id).then((err) => err && Alert.alert("PDF", err));
@@ -107,6 +109,11 @@ export function MoneyAddSheet({ visible, onClose, mode, patientId: initialPatien
             </>
           ) : null}
           <DateField label={step === "payment" ? "تاريخ الدفع" : step === "refund" ? "تاريخ الاسترداد" : "التاريخ"} value={date} onChange={(v) => v && setDate(v)} />
+          {step === "payment" ? (
+            <View className="flex-row mb-3">
+              <Chip label="معلّقة (شيك/حوالة لم تصل بعد)" icon={pending ? "checkmark" : undefined} selected={pending} color={Clr.accent} onPress={() => setPending((v) => !v)} />
+            </View>
+          ) : null}
           {step === "payment" ? (
             <View className="flex-row mb-3">
               <Chip label="إرسال إيصال PDF بعد الحفظ" icon={withReceipt ? "checkmark" : "share-outline"} selected={withReceipt} color={Clr.accent} onPress={() => setWithReceipt((v) => !v)} />

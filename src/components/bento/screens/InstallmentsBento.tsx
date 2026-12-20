@@ -17,6 +17,7 @@ import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
 import { toast } from "@/store/useToast";
+import { payBlockReason } from "@/lib/planConsent";
 import type { InstallPlan, InstallmentItem } from "@/types/extras";
 
 /** تقسيم المبلغ يمرّ من ملف المسار (buildItems) حتى لا يتكرّر المنطق ولا يحدث استيراد دائري */
@@ -98,6 +99,8 @@ export function InstallmentsBento({ buildItems }: { buildItems: BuildItems }) {
   };
 
   const pay = (plan: InstallPlan, item: InstallmentItem) => {
+    const block = payBlockReason(plan.treatmentPlanId);
+    if (block) return toast(block, "warn");
     addPayment({ patientId: plan.patientId, date: today, amount: item.amount, note: `قسط: ${plan.title}`, planId: plan.treatmentPlanId });
     // الدفعة الجديدة تُضاف في أول القائمة؛ نربطها بالقسط ليمكن التراجع عنها
     const added = useClinic.getState().payments[0];

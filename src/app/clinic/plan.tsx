@@ -19,6 +19,8 @@ import { ItemSheet } from "@/components/clinic/plan/ItemSheet";
 import { DoneSheet } from "@/components/clinic/plan/DoneSheet";
 import { PlanPaySheet } from "@/components/clinic/plan/PlanPaySheet";
 import { PackageSheet } from "@/components/clinic/plan/PackageSheet";
+import { SaveTemplateSheet } from "@/components/clinic/plan/SaveTemplateSheet";
+import { ApplyTemplateSheet } from "@/components/clinic/plan/ApplyTemplateSheet";
 import { DiscountSheet } from "@/components/clinic/plan/DiscountSheet";
 import { ExpenseSheet } from "@/components/clinic/plan/ExpenseSheet";
 import { CostEditSheet } from "@/components/clinic/plan/CostEditSheet";
@@ -50,6 +52,8 @@ function PlanScreen() {
   const [payFor, setPayFor] = useState<string | null>(null);
   const [editMoney, setEditMoney] = useState<MoneyTarget>(null);
   const [pkgFor, setPkgFor] = useState<string | null>(null);
+  const [tplFor, setTplFor] = useState<string | null>(null);
+  const [applyTplOpen, setApplyTplOpen] = useState(false);
   const [costEdit, setCostEdit] = useState<CostEdit | null>(null);
   const [discFor, setDiscFor] = useState<string | null>(null);
   const [expFor, setExpFor] = useState<string | null>(null);
@@ -81,12 +85,18 @@ function PlanScreen() {
     >
       <PlanSummaryCard patient={patient} bal={bal} fin={fin} plansTotal={plansTotal} currency={currency} />
       {canPlan && bento ? (
-        <BBtn label="خطة معالجة لبية بالأسئلة" icon="pulse-outline" variant="soft" flex={false} onPress={() => setWizardOpen(true)} />
+        <>
+          <BBtn label="خطة معالجة لبية بالأسئلة" icon="pulse-outline" variant="soft" flex={false} onPress={() => setWizardOpen(true)} />
+          <View className="h-2" />
+          <BBtn label="خطة من قالب" icon="bookmark-outline" variant="soft" flex={false} onPress={() => setApplyTplOpen(true)} />
+        </>
       ) : canPlan ? (
         <>
         <Button label="خطة جديدة" icon="add" type="private" onPress={() => setNewOpen(true)} />
         <View className="h-2" />
         <Button label="خطة معالجة لبية بالأسئلة" icon="pulse-outline" variant="soft" type="private" onPress={() => setWizardOpen(true)} />
+        <View className="h-2" />
+        <Button label="خطة من قالب" icon="bookmark-outline" variant="soft" type="private" onPress={() => setApplyTplOpen(true)} />
         </>
       ) : null}
 
@@ -113,6 +123,7 @@ function PlanScreen() {
               onDiscount={() => setDiscFor(plan.id)}
               onExpense={() => setExpFor(plan.id)}
               onPackage={() => setPkgFor(plan.id)}
+              onSaveTemplate={() => setTplFor(plan.id)}
               onAddItem={() => setItemFor(plan.id)}
               onDone={(planId, itemId) => setDoneFor({ planId, itemId })}
               onEditCost={setCostEdit}
@@ -136,6 +147,8 @@ function PlanScreen() {
       <EditMoneySheet target={editMoney} onClose={() => setEditMoney(null)} />
       <PlanPaySheet planId={payFor} patientId={patient.id} onClose={() => setPayFor(null)} />
       <PackageSheet planId={pkgFor} patientId={patient.id} onClose={() => setPkgFor(null)} />
+      <SaveTemplateSheet plan={plans.find((p) => p.id === tplFor) ?? null} onClose={() => setTplFor(null)} />
+      <ApplyTemplateSheet visible={applyTplOpen} patient={patient} onClose={() => setApplyTplOpen(false)} />
       <DiscountSheet planId={discFor} onClose={() => setDiscFor(null)} />
       <ExpenseSheet planId={expFor} onClose={() => setExpFor(null)} />
       <CostEditSheet costEdit={costEdit} setCostEdit={setCostEdit} />

@@ -12,6 +12,7 @@ import { BActions, BBig, BBtn, BChip, BEmpty, BPill, BSectionTitle, BSub, BTile,
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { STATUS_META } from "@/constants/clinic";
+import { isConfirmed, statusMetaOf } from "@/lib/apptConfirm";
 import { BS } from "@/design/bento";
 import { Clr } from "@/design/ui";
 import { useRole } from "@/hooks/useRole";
@@ -133,7 +134,7 @@ export function DayColumns({ strip, date, onDate, today, dayAppts, byId, clashes
                   <Text w="bold" numberOfLines={1} style={{ fontSize: 15, color: Clr.ink }}>{byId.get(a.patientId)?.name ?? "مريض محذوف"}</Text>
                   <Text numberOfLines={1} style={{ fontSize: 12, color: Clr.mute }}>{a.procedure}</Text>
                 </View>
-                <BPill label={STATUS_META[a.status].label} tone={PILL[a.status]} />
+                <BPill label={statusMetaOf(a).label} tone={isConfirmed(a) ? "good" : PILL[a.status]} />
               </Pressable>
             );
           })

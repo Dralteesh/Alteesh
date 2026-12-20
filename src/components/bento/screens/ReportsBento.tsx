@@ -10,6 +10,10 @@ import { fmtUsd } from "@/lib/currency";
 import { shareXlsx, type SheetData } from "@/lib/exportXlsx";
 import { fmtMoney } from "@/lib/format";
 import { buildReport, periodRange, topDebtors, type Period } from "@/lib/reports";
+import { currencySummary, filterByDoctor, planStatusReport } from "@/lib/reportBreakdown";
+import type { DoctorFilter } from "@/lib/doctors";
+import { DoctorFilterRow } from "@/components/clinic/DoctorFilterRow";
+import { curMoney, curTitle } from "@/components/clinic/reports/ReportExtras";
 import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 
@@ -31,12 +35,19 @@ export function ReportsBento() {
   const router = useRouter();
   const seesProfit = useRole().can("@analytics");
   const currency = useSettings((s) => s.currency);
-  const patients = useClinic((s) => s.patients);
-  const sessions = useClinic((s) => s.sessions);
-  const payments = useClinic((s) => s.payments);
-  const appointments = useClinic((s) => s.appointments);
-  const expenses = useClinic((s) => s.expenses);
+  const allPatients = useClinic((s) => s.patients);
+  const allSessions = useClinic((s) => s.sessions);
+  const allPayments = useClinic((s) => s.payments);
+  const allAppointments = useClinic((s) => s.appointments);
+  const allExpenses = useClinic((s) => s.expenses);
+  const allPlans = useClinic((s) => s.plans);
   const [period, setPeriod] = useState<Period>("month");
+  const [doctor, setDoctor] = useState<DoctorFilter>("all");
+  // فلتر الطبيب: كل الأرقام أدناه تخص مرضاه فقط (المصاريف العامة تُستبعد)
+  const { patients, sessions, payments, appointments, expenses, plans } = useMemo(
+    () => filterByDoctor({ patients: allPatients, sessions: allSessions, payments: allPayments, appointments: allAppointments, expenses: allExpenses, plans: allPlans }, doctor),
+    [allPatients, allSessions, allPayments, allAppointments, allExpenses, allPlans, doctor],
+  );
   const [busy, setBusy] = useState(false);
 
   const report = useMemo(
@@ -48,6 +59,8 @@ export function ReportsBento() {
   const debtors = useMemo(() => allDebtors.slice(0, 8), [allDebtors]);
   const totalDebt = useMemo(() => allDebtors.reduce((a, d) => a + d.balance, 0), [allDebtors]);
   const range = periodRange(period);
+  const byCurrency = useMemo(() => currencySummary({ payments, sessions, expenses }, range), [payments, sessions, expenses, range.from, range.to]);
+  const planRows = useMemo(() => planStatusReport(plans), [plans]);
 
   const a = report.appointments;
   const apptTotal = a.done + a.no_show + a.cancelled + a.other;
@@ -74,6 +87,11 @@ export function ReportsBento() {
       { name: "حسب الإجراء", rows: [["الإجراء", "العدد", "الإجمالي"], ...report.byProcedure.map((p) => [p.name, p.count, p.total])] },
       { name: "المقبوض", rows: [["الفترة", "المقبوض"], ...report.series.map((s) => [s.label, s.value])] },
       { name: "المواعيد", rows: [["الحالة", "العدد"], ["تمت", a.done], ["لم يحضر", a.no_show], ["ملغاة", a.cancelled], ["أخرى", a.other]] },
+      {
+        name: "حسب العملة",
+        rows: [["العملة", "المقبوض", "معلّقة", "المستحق", ...(seesProfit ? ["المصاريف", "الصافي"] : [])], ...byCurrency.map((r) => [r.cur === "USD" ? "دولار" : currency, r.collected, r.pending, r.charged, ...(seesProfit ? [r.expenses, r.net] : [])])],
+      },
+      { name: "الخطط حسب الحالة", rows: [["الحالة", "العدد", "القيمة", "المنجز"], ...planRows.map((r) => [r.label, r.count, r.total, r.done])] },
       { name: "الذمم", rows: [["المريض", "المتبقي"], ...allDebtors.map((d) => [d.patient.name, d.balance])] },
     ];
     const err = await shareXlsx(sheets, `تقارير-${period}-${range.from}`);
@@ -92,6 +110,7 @@ export function ReportsBento() {
       ]}
       cta={{ label: "تصدير Excel", onPress: excel, loading: busy }}
     >
+      <DoctorFilterRow value={doctor} onChange={setDoctor} />
       <BChipRow>
         {PERIODS.map((p) => (
           <BChip key={p.value} label={p.label} selected={period === p.value} onPress={() => setPeriod(p.value)} />
@@ -145,6 +164,27 @@ export function ReportsBento() {
           </BBig>
         </BTile>
       </BGrid>
+
+      {doctor !== "all" ? <Text style={{ fontSize: 12, color: B.muted }}>الأرقام لمرضى هذا الاختيار فقط؛ المصاريف العامة (غير المنسوبة لخطة) غير محسوبة.</Text> : null}
+      {report.pending !== 0 ? <Text style={{ fontSize: 12, color: B.muted }}>معلّقة (لم تُستلم، غير داخلة في الإيراد): {fmtMoney(report.pending, currency)}</Text> : null}
+
+      {byCurrency.map((r) => (
+        <BListCard key={r.cur} title={`الملخص ${curTitle(r.cur, currency)}`}>
+          <BListRow title="المقبوض (مستلم)" value={curMoney(r.cur, r.collected, currency)} />
+          {r.pending !== 0 ? <BListRow title="معلّقة (لم تُستلم)" value={curMoney(r.cur, r.pending, currency)} /> : null}
+          <BListRow title="المستحق (جلسات)" value={curMoney(r.cur, r.charged, currency)} last={!seesProfit} />
+          {seesProfit ? <BListRow title="المصاريف" value={curMoney(r.cur, r.expenses, currency)} /> : null}
+          {seesProfit ? <BListRow title="الصافي" value={curMoney(r.cur, r.net, currency)} last /> : null}
+        </BListCard>
+      ))}
+
+      <BListCard title="الخطط حسب الحالة">
+        {planRows.every((r) => r.count === 0) ? (
+          <EmptyLine text="لا خطط علاج" />
+        ) : (
+          planRows.map((r, i) => <BListRow key={r.status} title={`${r.label} (${r.count})`} value={fmtMoney(r.total, currency)} last={i === planRows.length - 1} />)
+        )}
+      </BListCard>
 
       <BListCard title={period === "year" ? "المقبوض لكل شهر" : "المقبوض لكل يوم"}>
         {report.collected === 0 ? (

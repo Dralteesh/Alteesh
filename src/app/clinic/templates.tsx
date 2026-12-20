@@ -9,6 +9,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
 import { useTheme } from "@/hooks/useTheme";
 import { useRole, withAccess } from "@/hooks/useRole";
+import { sanitizePlanTemplates, templateSummary } from "@/lib/planTemplates";
 import { sanitizeRxTemplates, sanitizeSessionTemplates, uniqueName } from "@/lib/templates";
 import { deleteWithUndo } from "@/lib/undoDelete";
 import { toast } from "@/store/useToast";
@@ -17,7 +18,7 @@ import { useClinicBento } from "@/hooks/useBento";
 import { toneAt } from "@/design/bento";
 import { BBig, BBtn, BEmpty, BSectionTitle, BSub, BTile } from "@/components/bento/kit";
 
-type Kind = "session" | "rx";
+type Kind = "session" | "rx" | "plan";
 type Editing = { kind: Kind; id: string; name: string } | null;
 
 const clip = (s: string, n = 70) => (s.length > n ? `${s.slice(0, n).trim()}…` : s);
@@ -30,11 +31,14 @@ function TemplatesScreen() {
   useTheme();
   const bento = useClinicBento();
   const canRx = useRole().can("clinic_prescriptions");
+  const canPlans = useRole().can("clinic_treatment_plans");
   const rawS = useSettings((s) => s.sessionTemplates);
   const rawR = useSettings((s) => s.rxTemplates);
+  const rawP = useSettings((s) => s.planTemplates);
   const update = useSettings((s) => s.update);
   const sessionTpls = useMemo(() => sanitizeSessionTemplates(rawS), [rawS]);
   const rxTpls = useMemo(() => sanitizeRxTemplates(rawR), [rawR]);
+  const planTpls = useMemo(() => sanitizePlanTemplates(rawP), [rawP]);
   const [editing, setEditing] = useState<Editing>(null);
 
   const rename = () => {
@@ -47,6 +51,9 @@ function TemplatesScreen() {
     if (editing.kind === "session") {
       const others = sessionTpls.filter((t) => t.id !== editing.id);
       update({ sessionTemplates: sessionTpls.map((t) => (t.id === editing.id ? { ...t, name: uniqueName(name, others) } : t)) });
+    } else if (editing.kind === "plan") {
+      const others = planTpls.filter((t) => t.id !== editing.id);
+      update({ planTemplates: planTpls.map((t) => (t.id === editing.id ? { ...t, name: uniqueName(name, others) } : t)) });
     } else {
       const others = rxTpls.filter((t) => t.id !== editing.id);
       update({ rxTemplates: rxTpls.map((t) => (t.id === editing.id ? { ...t, name: uniqueName(name, others) } : t)) });
@@ -54,10 +61,10 @@ function TemplatesScreen() {
     setEditing(null);
   };
 
-  const total = sessionTpls.length + (canRx ? rxTpls.length : 0);
+  const total = sessionTpls.length + (canPlans ? planTpls.length : 0) + (canRx ? rxTpls.length : 0);
 
   return (
-    <Screen title="قوالب الجلسات والوصفات" subtitle={`${total} قالب`} back stats={[{ label: "الجلسات", value: sessionTpls.length }, ...(canRx ? [{ label: "الوصفات", value: rxTpls.length }] : [])]}>
+    <Screen title="قوالب الجلسات والوصفات" subtitle={`${total} قالب`} back stats={[{ label: "الجلسات", value: sessionTpls.length }, ...(canPlans ? [{ label: "الخطط", value: planTpls.length }] : []), ...(canRx ? [{ label: "الوصفات", value: rxTpls.length }] : [])]}>
       {bento ? (
         <View style={{ gap: 8 }}>
           <BSub numberOfLines={4} size={12}>قوالبك الشخصية فقط، لا يراها غيرك. أنشئ قالبًا بزر «حفظ كقالب» عند تسجيل جلسة أو كتابة وصفة، وعدّل اسمه أو احذفه من هنا.</BSub>
@@ -161,6 +168,28 @@ function TemplatesScreen() {
 
         </>
       )}
+
+      {canPlans && planTpls.length > 0 ? (
+        <View className="mb-4">
+          <Text w="semi" className="mb-2">قوالب الخطط ({planTpls.length})</Text>
+          {planTpls.map((t) => (
+            <Card key={t.id} className="mb-2">
+              <Text w="semi" numberOfLines={1}>{t.name}</Text>
+              <Text className="text-xs text-muted mt-0.5">{templateSummary(t)}</Text>
+              <View className="flex-row gap-2 mt-2">
+                <Button small label="إعادة تسمية" icon="create-outline" variant="soft" onPress={() => setEditing({ kind: "plan", id: t.id, name: t.name })} />
+                <Button
+                  small
+                  label="حذف"
+                  icon="trash-outline"
+                  variant="soft"
+                  onPress={() => deleteWithUndo(useSettings, "planTemplates", t.id, () => update({ planTemplates: planTpls.filter((x) => x.id !== t.id) }), "حُذف القالب")}
+                />
+              </View>
+            </Card>
+          ))}
+        </View>
+      ) : null}
 
       <Sheet visible={!!editing} onClose={() => setEditing(null)} title="إعادة تسمية القالب">
         <Field label="الاسم" value={editing?.name ?? ""} onChangeText={(v) => setEditing((e) => (e ? { ...e, name: v } : e))} />

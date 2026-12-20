@@ -1,5 +1,7 @@
+import { applyRestOnDone, revertRestOnUndo } from "@/lib/healing";
 import { create } from "zustand";
 import { withChairStamp } from "@/lib/chairTime";
+import { withConfirmReset } from "@/lib/apptConfirm";
 import { startVisitPatch } from "@/lib/visitLink";
 import { persist } from "zustand/middleware";
 import { uid } from "@/lib/id";
@@ -165,7 +167,7 @@ export const useClinic = create<ClinicState>()(
       },
       updateAppointment: (id, patch) =>
         set((s) => ({
-          appointments: s.appointments.map((a) => (a.id === id ? { ...a, ...withChairStamp(a, patch, Date.now()) } : a)),
+          appointments: s.appointments.map((a) => (a.id === id ? { ...a, ...withChairStamp(a, withConfirmReset(a, patch), Date.now()) } : a)),
         })),
       setAppointmentStatus: (id, status) =>
         set((s) => ({
@@ -296,7 +298,7 @@ export const useClinic = create<ClinicState>()(
             sessions: [session, ...s.sessions],
             plans: s.plans.map((p) =>
               p.id === planId
-                ? { ...p, items: p.items.map((i) => (i.id === itemId ? { ...i, done: true, sessionId: session.id } : i)) }
+                ? { ...p, items: applyRestOnDone(p.items.map((i) => (i.id === itemId ? { ...i, done: true, sessionId: session.id } : i)), itemId, date) }
                 : p,
             ),
           };
@@ -310,7 +312,7 @@ export const useClinic = create<ClinicState>()(
             sessions: s.sessions.filter((x) => x.id !== item.sessionId),
             plans: s.plans.map((p) =>
               p.id === planId
-                ? { ...p, items: p.items.map((i) => (i.id === itemId ? { ...i, done: false, sessionId: undefined } : i)) }
+                ? { ...p, items: revertRestOnUndo(p.items.map((i) => (i.id === itemId ? { ...i, done: false, sessionId: undefined } : i)), itemId) }
                 : p,
             ),
           };

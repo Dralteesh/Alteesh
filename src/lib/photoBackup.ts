@@ -93,6 +93,7 @@ export function parsePart(plain: string): OpenPartResult {
         takenAt: m.takenAt,
         sessionId: typeof m.sessionId === "string" ? m.sessionId : undefined,
         apptId: typeof m.apptId === "string" ? m.apptId : undefined,
+        paymentId: typeof m.paymentId === "string" ? m.paymentId : undefined,
         type: isPhotoType(m.type) ? m.type : undefined,
         tooth: typeof m.tooth === "string" ? m.tooth.slice(0, 6) : undefined,
         caption: typeof m.caption === "string" ? m.caption.slice(0, 200) : undefined,

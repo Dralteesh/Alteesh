@@ -12,6 +12,7 @@ import { useClinic } from "@/store/useClinic";
 import type { LabOrder } from "@/types/extras";
 import { labStateOfItem } from "@/lib/labLink";
 import { toISO } from "@/lib/dates";
+import { restLabel } from "@/lib/healing";
 import type { PlanFin } from "@/lib/planFinance";
 import type { PlanItem, TreatmentPlan } from "@/types";
 import type { CostEdit } from "./types";
@@ -65,7 +66,7 @@ export function PlanItemRow({ plan, it, n, f, patientId, currency, canPlan, labO
         </Text>
         <Pressable
           disabled={it.done || !canPlan}
-          onPress={() => onEditCost({ itemId: it.id, text: it.cost ? String(Math.round(it.cost)) : "", disc: it.discount ? String(Math.round(it.discount)) : "", note: it.discountNote ?? "", done: it.done })}
+          onPress={() => onEditCost({ itemId: it.id, text: it.cost ? String(Math.round(it.cost)) : "", disc: it.discount ? String(Math.round(it.discount)) : "", note: it.discountNote ?? "", done: it.done, restN: it.rest ? String(it.rest.n) : "", restU: it.rest?.unit ?? "w" })}
           hitSlop={6}
         >
           <Text className="text-xs text-muted">
@@ -74,6 +75,7 @@ export function PlanItemRow({ plan, it, n, f, patientId, currency, canPlan, labO
             {!it.done && canPlan ? " ✎" : ""}
             {it.dueOn && !it.done ? ` • مستهدف ${it.dueOn}` : ""}
             {it.discountNote ? ` • ${it.discountNote}` : ""}
+            {it.rest ? ` • راحة ${restLabel(it.rest)}` : ""}
           </Text>
         </Pressable>
         {(() => {

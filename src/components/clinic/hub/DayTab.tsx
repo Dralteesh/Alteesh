@@ -17,6 +17,7 @@ import { visitNeedsSheet } from "@/components/clinic/VisitSheet";
 import { useAgendaInput } from "@/hooks/useAgenda";
 import { Text } from "@/components/ui/Text";
 import { STATUS_META } from "@/constants/clinic";
+import { isConfirmed, statusMetaOf } from "@/lib/apptConfirm";
 import { addDays, fmtDateFull, fmtDateShort, fmtTime, minutesToTime, toMinutes } from "@/lib/dates";
 import { whatsappLink } from "@/lib/phone";
 import { waName, waPhone } from "@/lib/guardian";
@@ -174,7 +175,7 @@ function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs
                 <BTileHead tone={tone} icon="calendar-tooth" label={`${fmtTime(a.startTime)} – ${fmtTime(end)}`} />
                 <BBig tone={tone}>{p?.name ?? "مريض محذوف"}</BBig>
                 <BSub tone={tone}>{a.procedure}</BSub>
-                <BPill label={STATUS_META[a.status].label} tone={PILL[a.status]} />
+                <BPill label={statusMetaOf(a).label} tone={isConfirmed(a) ? "good" : PILL[a.status]} />
                 {p ? <MedicalAlertBar patient={p} compact /> : null}
                 {rwAppt || waPhone(p) ? (
                   <BActions style={{ flexWrap: "wrap" }}>
@@ -233,7 +234,7 @@ function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs
       ) : (
         cards.map((a) => {
           const p = byId.get(a.patientId);
-          const st = STATUS_META[a.status];
+          const st = statusMetaOf(a);
           const end = minutesToTime(toMinutes(a.startTime) + a.durationMin);
           return (
             <Card key={a.id} accent="private" className="mb-3">

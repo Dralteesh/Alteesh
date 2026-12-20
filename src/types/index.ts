@@ -305,6 +305,13 @@ export type Appointment = {
   liveNote?: string;
   /** مواد استهلاك الإجراء التي أُلغي خصمها من «الجلسة الجارية» (معرّفات المخزون)؛ تملأ منها ورقة الإنهاء */
   liveSkipSupply?: string[];
+  /**
+   * المرحلة 3 — «مؤكد»: المريض أكّد حضوره. علامة فوق الحالة وليست حالة جديدة (44 موضعًا يقرأ `scheduled`)،
+   * فتبقى «يحتاجون موعدًا» والتعارضات كما هي. تُمسح تلقائيًا إن تغيّر التاريخ أو الوقت (lib/apptConfirm.ts)
+   */
+  confirmedAt?: number;
+  /** المرحلة 3: لحظة فتح رسالة التأكيد في واتساب (أُرسلت ولم يؤكّد المريض بعد) */
+  confirmAskedAt?: number;
 };
 
 /** جلسة علاجية مع تكلفتها */
@@ -323,6 +330,9 @@ export type ClinicSession = {
   createdAt: number;
 };
 
+/** حالة الدفعة: مستلمة (الأصل) أو معلّقة (شيك/حوالة لم تصل بعد) — المرحلة 6 */
+export type PaymentStatus = "received" | "pending";
+
 export type Payment = {
   id: string;
   patientId: string;
@@ -337,6 +347,8 @@ export type Payment = {
   apptId?: string;
   /** استرداد لمريض: المبلغ سالب ويُحسب خصمًا من المقبوض وزيادة في رصيد المريض */
   refund?: boolean;
+  /** معلّقة = سُجّلت ولم تُستلم فعليًا؛ تبقى في رصيد المريض لكن لا تدخل «المقبوض» في التقارير. القديمة بلا حقل = مستلمة */
+  status?: PaymentStatus;
   /** الجلسة (الزيارة) التي نشأ فيها السجل (اختياري؛ القديم بلا ربط) — خطة الربط أ1 */
   sessionId?: string;
   createdAt: number;
@@ -375,6 +387,10 @@ export type PlanItem = {
   discount?: number;
   /** سبب الخصم */
   discountNote?: string;
+  /** فترة الشفاء/الراحة بعد هذا البند قبل البند التالي (انظر src/lib/healing.ts) */
+  rest?: { n: number; unit: "d" | "w" | "m" };
+  /** البند الذي فرضت فترة شفائه تاريخ dueOn هنا (للتراجع عند التراجع عن إنجازه) */
+  restFrom?: string;
 };
 
 /** حالة الخطة. المخزَّن يدويًا: draft/approved/cancelled؛ أما active/done فتُحسب من البنود (src/lib/planStatus.ts) */
@@ -389,6 +405,23 @@ export type TreatmentPlan = {
   createdAt: number;
   /** الحالة المحفوظة (اختيارية؛ الخطط القديمة بلا حالة = مسودة). اقرأها عبر planStatus() لا مباشرة */
   status?: PlanStatus;
+  /** موافقة المريض على الخطة والأسعار: نسخة محفوظة وقت الموافقة؛ تُعدّ ملغاة حين يتغيّر hash الخطة (src/lib/planConsent.ts) */
+  consent?: PlanConsent;
+};
+
+export type PlanConsent = {
+  at: number;
+  date: string;
+  /** بصمة الخطة (بنودها وأسعارها وفترات راحتها) وقت الموافقة */
+  hash: string;
+  /** النص المعروض على المريض */
+  body: string;
+  /** نسخة البنود والأسعار وقت الموافقة */
+  items: { procedure: string; teeth: string[]; net: number }[];
+  total: number;
+  currency: string;
+  /** توقيع بالإصبع؛ غيابه = موافقة ورقية/شفهية مسجَّلة */
+  signature?: { w: number; h: number; paths: string[] };
 };
 
 export type DrugForm =
@@ -412,6 +445,11 @@ export type PrescriptionLine = { drug: string; dosage: string };
 
 /** قالب ملاحظات جلسة جاهز (شخصي لكل طبيب، يُخزَّن في الإعدادات) */
 export type SessionTemplate = { id: string; name: string; procedure?: string; notes: string };
+
+/** بند في قالب خطة: إجراء بأسنانه وتكلفته (بلا خصم ولا حالة إنجاز ولا مراحل، فهذه تخص مريضًا بعينه) */
+export type PlanTemplateItem = { procedure: string; teeth?: string[]; cost: number };
+/** قالب خطة علاج شخصي للطبيب (المرحلة 3). يُنشأ من «حفظ كقالب» في بطاقة الخطة */
+export type PlanTemplate = { id: string; name: string; items: PlanTemplateItem[] };
 
 /** قالب وصفة جاهز: أسطر أدوية وتعليمات (شخصي لكل طبيب) */
 export type RxTemplate = { id: string; name: string; lines: PrescriptionLine[]; notes?: string };
@@ -622,6 +660,8 @@ export type Settings = {
   /** قوالب جلسات ووصفات الطبيب (4.4) */
   sessionTemplates: SessionTemplate[];
   rxTemplates: RxTemplate[];
+  /** قوالب خطط العلاج (المرحلة 3) */
+  planTemplates: PlanTemplate[];
   /** سعر الدولار بعملة العيادة (0 = غير مضبوط) */
   usdRate: number;
   /** أجر المناوبة/الدوام الواحد لكل نوع (بعملة العيادة) */

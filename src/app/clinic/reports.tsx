@@ -13,6 +13,10 @@ import { useTheme } from "@/hooks/useTheme";
 import { fmtUsd } from "@/lib/currency";
 import { fmtMoney } from "@/lib/format";
 import { buildReport, periodRange, topDebtors, type Period } from "@/lib/reports";
+import { currencySummary, filterByDoctor, planStatusReport } from "@/lib/reportBreakdown";
+import type { DoctorFilter } from "@/lib/doctors";
+import { DoctorFilterRow } from "@/components/clinic/DoctorFilterRow";
+import { CurrencyCards, PlanStatusCard } from "@/components/clinic/reports/ReportExtras";
 import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 import { useRole, withAccess } from "@/hooks/useRole";
@@ -45,12 +49,19 @@ function ReportsClassic() {
   const router = useRouter();
   const seesProfit = useRole().can("@analytics");
   const currency = useSettings((s) => s.currency);
-  const patients = useClinic((s) => s.patients);
-  const sessions = useClinic((s) => s.sessions);
-  const payments = useClinic((s) => s.payments);
-  const appointments = useClinic((s) => s.appointments);
-  const expenses = useClinic((s) => s.expenses);
+  const allPatients = useClinic((s) => s.patients);
+  const allSessions = useClinic((s) => s.sessions);
+  const allPayments = useClinic((s) => s.payments);
+  const allAppointments = useClinic((s) => s.appointments);
+  const allExpenses = useClinic((s) => s.expenses);
+  const allPlans = useClinic((s) => s.plans);
   const [period, setPeriod] = useState<Period>("month");
+  const [doctor, setDoctor] = useState<DoctorFilter>("all");
+  // فلتر الطبيب: كل الأرقام أدناه تخص مرضاه فقط (المصاريف العامة تُستبعد)
+  const { patients, sessions, payments, appointments, expenses, plans } = useMemo(
+    () => filterByDoctor({ patients: allPatients, sessions: allSessions, payments: allPayments, appointments: allAppointments, expenses: allExpenses, plans: allPlans }, doctor),
+    [allPatients, allSessions, allPayments, allAppointments, allExpenses, allPlans, doctor],
+  );
 
   const report = useMemo(
     () => buildReport(period, { sessions, payments, appointments, patients, expenses }),
@@ -59,6 +70,8 @@ function ReportsClassic() {
   const debtors = useMemo(() => topDebtors(patients, sessions, payments), [patients, sessions, payments]);
   const totalDebt = useMemo(() => topDebtors(patients, sessions, payments, 100000).reduce((a, d) => a + d.balance, 0), [patients, sessions, payments]);
   const range = periodRange(period);
+  const byCurrency = useMemo(() => currencySummary({ payments, sessions, expenses }, range), [payments, sessions, expenses, range.from, range.to]);
+  const planRows = useMemo(() => planStatusReport(plans), [plans]);
 
   const max = Math.max(1, ...report.series.map((s) => s.value));
   const green = TYPE_META.private.hex;
@@ -68,7 +81,9 @@ function ReportsClassic() {
 
   return (
     <Screen title="التقارير" subtitle={`${range.from} → ${range.to}`} back>
+      <DoctorFilterRow value={doctor} onChange={setDoctor} />
       <Segmented value={period} onChange={setPeriod} options={PERIODS} />
+      {doctor !== "all" ? <Text className="text-xs text-muted mt-1.5 mx-1">الأرقام لمرضى هذا الاختيار فقط؛ المصاريف العامة (غير المنسوبة لخطة) غير محسوبة.</Text> : null}
 
       <View className="flex-row gap-2.5 mt-4">
         <Stat label="المقبوض" value={fmtMoney(report.collected, currency)} bg={TYPE_META.private.soft} fg={TYPE_META.private.inkHex} />
@@ -77,6 +92,7 @@ function ReportsClassic() {
       {report.collectedUsd > 0 ? (
         <Text className="text-xs text-muted mt-1.5 mx-1">منه بالدولار: {fmtUsd(report.collectedUsd)}</Text>
       ) : null}
+      {report.pending !== 0 ? <Text className="text-xs text-muted mt-1.5 mx-1">معلّقة (لم تُستلم بعد، غير داخلة في المقبوض): {fmtMoney(report.pending, currency)}</Text> : null}
       {seesProfit ? (
       <View className="flex-row gap-2.5 mt-2.5">
         <Stat label="المصاريف" value={fmtMoney(report.expenses, currency)} bg={Clr.warnBg} fg={Clr.warnInk} />
@@ -93,6 +109,9 @@ function ReportsClassic() {
         <Stat label="مرضى جدد" value={String(report.newPatients)} bg={Clr.bgSoft} fg={Clr.ink} />
         <Stat label="ذمم كل المرضى" value={fmtMoney(totalDebt, currency)} bg={Clr.badBg} fg={Clr.bad} />
       </View>
+
+      <CurrencyCards rows={byCurrency} currency={currency} seesProfit={seesProfit} />
+      <PlanStatusCard rows={planRows} currency={currency} />
 
       <SectionHeader title={period === "year" ? "المقبوض لكل شهر" : "المقبوض لكل يوم"} />
       <Card>

@@ -31,6 +31,9 @@ export const STATUS_META: Record<
   cancelled: { label: "ملغى", hex: "#6B7280", soft: "#F3F4F6", icon: "ban-outline" },
 };
 
+/** المرحلة 3: عرض «مؤكد» لموعد مجدول أكّد مريضه (انظر lib/apptConfirm.ts؛ ليس حالة في STATUS_META) */
+export const CONFIRMED_META = { label: "مؤكد", hex: "#0D9488", soft: "#CCFBF1", icon: "checkmark-circle-outline" };
+
 export const TOOTH_STATUS: Record<
   ToothStatus,
   { label: string; hex: string; soft: string }

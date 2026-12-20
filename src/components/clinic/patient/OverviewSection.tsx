@@ -14,6 +14,7 @@ import { Chip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
 import { STATUS_META } from "@/constants/clinic";
+import { statusMetaOf } from "@/lib/apptConfirm";
 import { fmtDateShort, fmtTime } from "@/lib/dates";
 import { fmtMoney } from "@/lib/format";
 import { copyText } from "@/lib/nativeExtras";
@@ -194,7 +195,7 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
           />
         ) : (
           appts.slice(0, 8).map((a) => {
-            const st = STATUS_META[a.status];
+            const st = statusMetaOf(a);
             return (
               <Pressable
                 key={a.id}

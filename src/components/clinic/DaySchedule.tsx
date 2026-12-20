@@ -12,6 +12,7 @@ import { useRole } from "@/hooks/useRole";
 import { Text } from "@/components/ui/Text";
 import { DAYS_SHORT } from "@/constants/arabic";
 import { STATUS_META } from "@/constants/clinic";
+import { statusMetaOf } from "@/lib/apptConfirm";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { DS } from "@/design/tokens";
 import { agendaFor, type AgendaInput } from "@/lib/agenda";
@@ -272,7 +273,7 @@ function ApptCard({ a, patient, typeColor, yOf, clash, onDrop, onOpen, onMenu, o
   const dy = useRef(new Animated.Value(0)).current;
   const [dragMin, setDragMin] = useState<number | null>(null);
   const startMin = toMinutes(a.startTime);
-  const st = STATUS_META[a.status];
+  const st = statusMetaOf(a);
   const h = Math.max(46, (a.durationMin / 60) * ROW - 3);
   const cbRef = useRef({ onDrop, startMin });
   cbRef.current = { onDrop, startMin };

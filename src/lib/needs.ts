@@ -116,7 +116,7 @@ export function computeNeeds(i: NeedsInput): NeedRow[] {
           key: `plan:${gk}`,
           kind: "plan",
           patient: p,
-          reason: due ? (overdue ? `متأخر ${dayDiff(i.today, due)} يومًا` : due === i.today ? "اليوم" : `خلال ${dayDiff(due, i.today)} أيام`) : "بند خطة بلا موعد",
+          reason: due ? (it.restFrom ? "انتهاء فترة الشفاء • " : "") + (overdue ? `متأخر ${dayDiff(i.today, due)} يومًا` : due === i.today ? "اليوم" : `خلال ${dayDiff(due, i.today)} أيام`) : "بند خطة بلا موعد",
           procedure: it.procedure,
           teeth: [...teeth],
           due,

@@ -1,6 +1,7 @@
 import { useClinicBento } from "@/hooks/useBento";
 import { InstallmentsBento } from "@/components/bento/screens/InstallmentsBento";
 import { toast } from "@/store/useToast";
+import { payBlockReason } from "@/lib/planConsent";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useEffect, useMemo, useState } from "react";
@@ -104,6 +105,8 @@ function InstallmentsClassic() {
   };
 
   const pay = (plan: InstallPlan, item: InstallmentItem) => {
+    const block = payBlockReason(plan.treatmentPlanId);
+    if (block) return toast(block, "warn");
     addPayment({ patientId: plan.patientId, date: today, amount: item.amount, note: `قسط: ${plan.title}`, planId: plan.treatmentPlanId });
     // الدفعة الجديدة تُضاف في أول القائمة؛ نربطها بالقسط ليمكن التراجع عنها
     const added = useClinic.getState().payments[0];
