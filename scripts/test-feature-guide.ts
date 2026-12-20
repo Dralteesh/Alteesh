@@ -34,7 +34,7 @@ const rx = GUIDE_ITEMS.find((i) => i.id === "rx-new");
 ok("بند «وصفة جديدة» يذكر الوصول من ملف المريض ← الجلسات ← الوصفات", !!rx && /الجلسات/.test(rx.where) && /الوصفات/.test(rx.where) && /وصفة جديدة/.test(rx.where));
 ok("بند سجل الوصفات موجود", GUIDE_ITEMS.some((i) => i.id === "rx-log"));
 const drugs = GUIDE_ITEMS.find((i) => i.id === "drugs");
-ok("بند دليل الأدوية يشرح الضغط المطوّل على تبويب العيادة", !!drugs && /مطوّل/.test(drugs.where) && drugs.href === "/clinic/drugs");
+ok("بند دليل الأدوية يشرح الوصول من بطاقة العيادة ← أدوات العيادة", !!drugs && /أدوات العيادة/.test(drugs.where) && /دليل الأدوية/.test(drugs.where) && drugs.href === "/clinic/drugs");
 
 // ───── متى يظهر
 ok("جهاز جديد (غير معرّف/0) ← جولة", guideMode(undefined) === "tour" && guideMode(0) === "tour");

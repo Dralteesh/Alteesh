@@ -9,6 +9,7 @@ import { useAlarms } from "@/store/useAlarms";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { useSleep } from "@/store/useSleep";
+import { usePlaces } from "@/store/usePlaces";
 import { usePlanner } from "@/store/usePlanner";
 import { useDevice } from "@/store/useDevice";
 
@@ -24,6 +25,7 @@ function snapshot(): Backup {
     useExtras.getState() as unknown as Record<string, unknown>,
     new Date(),
     useSleep.getState().logs,
+    { places: usePlaces.getState().places, tracks: usePlaces.getState().tracks },
   );
 }
 
@@ -108,6 +110,9 @@ export function applyBackup(b: Backup) {
 
   // النسخ القديمة بلا سجلات نوم: لا نمسح ما في الهاتف
   if (b.data.sleep) useSleep.setState({ logs: b.data.sleep as never });
+
+  // النسخ القديمة بلا أماكن: لا نمسح ما في الهاتف
+  if (b.data.places) usePlaces.setState({ places: b.data.places.places as never, tracks: b.data.places.tracks as never });
 
   useAlarms.setState({ alarms: b.data.alarms as never });
 

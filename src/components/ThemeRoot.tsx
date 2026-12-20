@@ -4,7 +4,6 @@ import { usePathname } from "expo-router";
 import { vars } from "nativewind";
 import { resolveTypeColors } from "@/constants/palette";
 import { SHIFT_TYPES, applyTypeSettings } from "@/constants/shiftTypes";
-import { PL } from "@/design/planner";
 import { useIsDark } from "@/hooks/useIsDark";
 import { rgbTriplet } from "@/lib/color";
 import { isDark, setDark, setThemeId } from "@/lib/themeMode";
@@ -45,11 +44,10 @@ const LIGHT_VARS: Record<string, string> = {
 export function ThemeRoot({ children }: { children: ReactNode }) {
   const typeColors = useSettings((s) => s.typeColors);
   const workplaces = useSettings((s) => s.workplaces);
-  const uiMode = useSettings((s) => s.uiMode);
   const dark = useIsDark();
   const prefTheme = useUiPrefs((s) => s.theme);
-  // ثيم الألوان للوضع النهاري وللواجهة الكلاسيكية فقط (الواجهة الجديدة لها ألوانها، والليلي له إعداده)
-  const theme = uiMode === "planner" || dark ? "default" : prefTheme;
+  // ثيم الألوان للوضع النهاري فقط (الليلي له إعداده)
+  const theme = dark ? "default" : prefTheme;
   setThemeId(theme);
   const path = usePathname();
   const lightRoute = dark && LIGHT_ROUTES.some((r) => path === r || path.startsWith(r + "-") || path.startsWith(r + "/"));
@@ -67,19 +65,10 @@ export function ThemeRoot({ children }: { children: ReactNode }) {
       v[`--c-${t}-ink`] = rgbTriplet(c.inkHex);
     }
     setDark(prev);
-    // الواجهة الجديدة: تلوين كل الشاشات القديمة بألوان Alteesh Planner
     Object.assign(v, themeCssVars(theme));
-    if (uiMode === "planner" && !dark) {
-      v["--c-bg"] = rgbTriplet(PL.bg);
-      v["--c-surface"] = rgbTriplet(PL.white);
-      v["--c-line"] = rgbTriplet(PL.border);
-      v["--c-muted"] = rgbTriplet(PL.muted);
-      v["--c-ink"] = rgbTriplet(PL.navy);
-      v["--c-danger"] = rgbTriplet(PL.bad);
-    }
     if (dark) Object.assign(v, lightRoute ? LIGHT_VARS : DARK_VARS);
     return vars(v);
-  }, [typeColors, workplaces, uiMode, dark, lightRoute, theme]);
+  }, [typeColors, workplaces, dark, lightRoute, theme]);
   return (
     <View key={`${dark ? "dark" : "light"}-${theme}`} style={[{ flex: 1 }, style]}>
       {children}

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { migrateSettings } from "@/lib/settingsMigrate";
 import { persist } from "zustand/middleware";
 import { DEFAULT_PLACE, applyTypeSettings } from "@/constants/shiftTypes";
 import { setCity } from "@/lib/prayer";
@@ -65,11 +66,9 @@ export const DEFAULT_SETTINGS: Settings = {
   prayerTools: null,
   prayerUi: "classic",
   clinicTools: null,
-  uiMode: "classic",
-  clinicUi: "classic",
+  clinicUi: "bento",
   fontScale: 1,
   themeMode: "light",
-  uiFallback: false,
   timeline: DEFAULT_TIMELINE,
   procedures: null,
   diagnosisCatalog: null,
@@ -147,11 +146,9 @@ export const useSettings = create<SettingsState>()(
         prayerTools: s.prayerTools,
         prayerUi: s.prayerUi,
         clinicTools: s.clinicTools,
-        uiMode: s.uiMode,
         clinicUi: s.clinicUi,
         fontScale: s.fontScale,
         themeMode: s.themeMode,
-        uiFallback: s.uiFallback,
         timeline: s.timeline,
         procedures: s.procedures,
         diagnosisCatalog: s.diagnosisCatalog,
@@ -184,7 +181,8 @@ export const useSettings = create<SettingsState>()(
       }),
       // دمج عميق للقيم الجديدة حتى لا تنكسر نسخ قديمة أو مزامنة ناقصة
       merge: (persisted, current) => {
-        const p = (persisted ?? {}) as Partial<Settings>;
+        // حقلان قديمان (واجهة المخطِّط المحذوفة): يُتجاهلان عند القراءة ويسقطان عند أول حفظ
+        const p = migrateSettings((persisted ?? {}) as Partial<Settings>) as Partial<Settings>;
         return {
           ...current,
           ...p,

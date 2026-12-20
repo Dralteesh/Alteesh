@@ -61,7 +61,7 @@ ok("preload: الودجت للقراءة، والإبلاغ بالقفل عبر 
 const layout = read("src/app/_layout.tsx");
 const branch = layout.indexOf("if (isWidgetWindow())");
 ok("_layout: فرع الودجت قبل الشريط والقفل والمزامنة", branch > 0 && branch < layout.indexOf("<DesktopShell>") && branch < layout.indexOf("<LockGate />") && branch < layout.indexOf("<CloudSync />"));
-ok("_layout: لا إعداد أول ولا ترحيل ولا تحويل واجهة في نافذة الودجت", (layout.match(/isWidgetWindow\(\)/g) ?? []).length >= 6);
+ok("_layout: لا إعداد أول ولا ترحيل ولا تحويل واجهة في نافذة الودجت", (layout.match(/isWidgetWindow\(\)/g) ?? []).length >= 5); // كان 6 قبل حذف ترحيل الواجهة (M2)
 ok("شاشة الودجت موجودة وتسجَّل في المكدّس", existsSync("src/app/widget.tsx") && layout.includes('<Stack.Screen name="widget" />'));
 ok("القفل يبلّغ الودجت", read("src/components/LockGate.web.tsx").includes("reportLocked(mode !== \"open\")"));
 const w = read("src/components/widgets/DesktopWidgets.tsx");

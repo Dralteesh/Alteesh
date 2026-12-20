@@ -142,10 +142,9 @@ export function DetailsPage({ w, city, H, topPad, botPad, T, today, units, hours
 
         {/* اختصارات */}
         <View style={{ flexDirection: "row", gap: 8 }}>
-          {[
-            { icon: "earth-outline", label: "الرادار والخرائط", on: () => router.push({ pathname: "/weather-map", params: { lat: String(city.lat), lng: String(city.lng), name: city.name } }) },
-            { icon: "git-compare-outline", label: "مقارنة المدن", on: () => router.push("/weather-compare") },
-          ].map((b) => (
+          {([
+            // مجمَّد (docs/PLAN.md §4): الرادار والخرائط ومقارنة المدن مخفيّان
+          ] as { icon: string; label: string; on: () => void }[]).map((b) => (
             <Pressable key={b.label} onPress={b.on} accessibilityLabel={b.label} style={{ flex: 1, backgroundColor: DS.glassStrong, borderRadius: 20, paddingVertical: 12, alignItems: "center", gap: 4 }}>
               <Ionicons name={b.icon as never} size={20} color={W} />
               <Text w="semi" style={{ fontSize: 11.5, color: W }}>

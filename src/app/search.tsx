@@ -36,7 +36,6 @@ const DESTS: Dest[] = [
   { title: "شكل التطبيق (أنماط التخصص والكثافة)", hint: "الصفحة الأولى، بطاقات العيادة", icon: "options", href: "/ui-prefs", words: "شكل نمط انماط تخصص تقويم زرع اطفال كثافه مضغوطه صفحه اولى بطاقات" },
   { title: "تخصيص الرئيسية والمظهر", hint: "الكتل، الألوان، الوضع الليلي، حجم الخط", icon: "color-palette", href: "/?customize=1", words: "تخصيص رئيسيه مظهر الوان لون شعار اسم التطبيق ليلي خط حجم تحيه" },
   { title: "الحساب والمزامنة والأمان", hint: "تسجيل الدخول، المزامنة، القفل، النسخ الاحتياطي", icon: "cloud", href: "/account", words: "حساب مزامنه سحابه تسجيل دخول امان نسخ احتياطي قفل بصمه تصدير استعاده" },
-  { title: "الأدوات المصغرة والساعة", hint: "ودجت وXiaomi Watch", icon: "watch", href: "/connect", words: "ودجت اداه مصغره ساعه شاومي اشعارات" },
   { title: "دليل الميزات (كيف أستعمل التطبيق)", hint: "شرح الوصفات وأين تجد كل شيء", icon: "book", href: "/guide", words: "دليل شرح مساعده كيف استعمل تعليمات جوله ميزات جديد وصفه ادويه" },
   { title: "دليل الأدوية", hint: "العيادة", icon: "medkit", href: "/clinic/drugs", words: "ادويه دواء وصفه" },
   { title: "المصاريف", hint: "العيادة", icon: "cash", href: "/clinic/expenses", words: "مصاريف مصروف ايجار" },
@@ -71,12 +70,9 @@ const DESTS: Dest[] = [
   { title: "مسجدي", hint: "الصلاة ← أدوات", icon: "business", href: "/mosque", words: "مسجد جامع اقامه" },
   { title: "المنبّه", hint: "المنبهات", icon: "alarm", href: "/alarms", words: "منبه منبهات ايقاظ رنين" },
   { title: "الطقس", hint: "الطقس والتنبيهات", icon: "partly-sunny", href: "/weather", words: "طقس جو حراره مطر" },
-  { title: "خريطة الطقس", hint: "الطقس ← تفاصيل", icon: "map", href: "/weather-map", words: "خريطه طقس رادار" },
-  { title: "مقارنة الطقس", hint: "الطقس ← تفاصيل", icon: "git-compare", href: "/weather-compare", words: "مقارنه طقس مدن" },
   { title: "النوم", hint: "تتبع النوم وتقريره", icon: "bed", href: "/sleep", words: "نوم سهر تتبع نوم استيقاظ تقرير" },
   { title: "العدّادات (لحظاتي)", hint: "عدّ تنازلي وتصاعدي", icon: "hourglass", href: "/countdowns", words: "عداد عدادات لحظاتي تنازلي مناسبه" },
   { title: "المعرفة", hint: "قراءة وإشارات وملاحظات", icon: "library", href: "/knowledge", words: "معرفه قراءه كتب مقالات اشارات" },
-  { title: "ملفات ZIM", hint: "موسوعات بلا إنترنت", icon: "archive", href: "/zim", words: "zim ويكيبيديا موسوعه بدون انترنت" },
   { title: "أماكني", hint: "الأماكن المحفوظة", icon: "location", href: "/places", words: "اماكن مواقع عناوين" },
 ];
 

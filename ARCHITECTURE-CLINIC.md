@@ -236,3 +236,6 @@
 - **حالة الدفعة**: `Payment.status?: "received" | "pending"` (القديم بلا حقل = مستلمة). **المعلّقة** (شيك/حوالة لم تصل) تبقى في رصيد المريض كما سُجّلت، لكنها **لا تدخل «المقبوض»** في `buildReport` (`lib/reports.ts`) ولا `buildProfit`؛ وتُعرض منفصلة («معلّقة»). بقية الشاشات (الرئيسية، الهدف الشهري، الإغلاق اليومي) لم تتغيّر وما زالت تعدّها مقبوضة. الواجهة: خيار «معلّقة» في `MoneyAddSheet` و`EditMoneySheet`، وكلمة «معلّقة» في سطر الدفعة بملف المريض.
 - **صورة الإيصال**: `PatientPhoto.paymentId?` + `photosOfPayment`؛ تُحفظ بنفس مسار صور المريض المشفّرة (`savePhoto`، النوع `other`، الوصف «إيصال دفعة») وتظهر أيضًا في معرض المريض. المكوّن `components/clinic/PaymentReceipt.tsx` داخل `EditMoneySheet` (لمن يملك كتابة `clinic_dental_exams`؛ من يقرأ فقط يرى الصور). `photoBackup.ts` يحفظ `paymentId` عند التصدير/الاستعادة.
 - **الواجهة**: `clinic/reports.tsx` و`ReportsBento` فيهما `DoctorFilterRow` (يختفي في العيادة ذات الطبيب الواحد) وبطاقتا «الملخص المالي لكل عملة» و«الخطط حسب الحالة»؛ وتصدير Excel (bento) فيه ورقتا «حسب العملة» و«الخطط حسب الحالة». الأجزاء المشتركة في `components/clinic/reports/ReportExtras.tsx`.
+
+## واجهة العيادة (A7)
+- Bento هو الجلد المعتمد والافتراضي (`clinicUi: "bento"`) ولا مبدّل في الإعدادات. أي قيمة محفوظة «classic» تُرحَّل إلى «bento» عند القراءة (`src/lib/settingsMigrate.ts`). الكود الكلاسيكي باقٍ مجمَّدًا.

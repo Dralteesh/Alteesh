@@ -143,17 +143,7 @@ export default function KnowledgeScreen() {
 
   return (
     <Screen back title="المعرفة" subtitle={`${items.length} مادة • تعمل بلا إنترنت`} overlay={<Fab onPress={fabMenu} color={Clr.accent} icon="add" />}>
-      {/* ملفات ZIM */}
-      <Pressable onPress={() => router.push("/zim")} className="flex-row items-center gap-3 bg-surface border border-line rounded-2xl p-3 mb-3">
-        <View className="w-11 h-11 rounded-2xl items-center justify-center" style={{ backgroundColor: Clr.blueSoft }}>
-          <Ionicons name="albums-outline" size={22} color="#2563EB" />
-        </View>
-        <View className="flex-1">
-          <Text w="bold">ملفات ZIM</Text>
-          <Text className="text-xs text-muted">{zimCount > 0 ? `${zimCount} ملف • ويكيبيديا وغيرها` : "ويكيبيديا وغيرها بصيغة Kiwix"}</Text>
-        </View>
-        <Ionicons name="chevron-back" size={18} color={Clr.faint} />
-      </Pressable>
+      {/* ملفات ZIM مجمَّدة (docs/PLAN.md §4): البطاقة مخفية */}
 
       {/* البحث */}
       <View className="flex-row items-center gap-2 bg-surface border border-line rounded-2xl px-3 mb-3">

@@ -260,10 +260,7 @@ export default function SettingsScreen() {
         </View>
       </Card>
 
-      <SectionHeader title="متقدّم" />
-      <Card>
-        <SettingsLink icon="watch-outline" title="الأدوات المصغرة والساعة" hint="ودجت الشاشة الرئيسية وإشعارات Xiaomi Watch" href="/connect" last />
-      </Card>
+      {/* مجمَّد (docs/PLAN.md §4): «متقدّم ← الأدوات المصغرة والساعة» مخفي */}
     </Screen>
   );
 }

@@ -89,7 +89,7 @@ ok("البنود الجديدة بلا أسماء ملفات", g.every((i) => !/
 
 // ───── التركيب
 const visit = read("src/components/clinic/VisitSheet.tsx");
-ok("VisitSheet: اختيار التعاون وحفظه والمكافأة", /COOP_LEVELS/.test(visit) && /setCoop\(/.test(visit) && /<PedoReward/.test(visit) && /rewardFor\(/.test(visit) && /sessions \}\)/.test(visit));
+ok("VisitSheet: اختيار التعاون وحفظه والمكافأة", /COOP_LEVELS/.test(visit) && /setCoop\(/.test(visit) && /<PedoReward/.test(visit) && /rewardFor\(/.test(visit) && /visitNo, coop \}\)/.test(visit));
 ok("VisitSheet: المكافأة تُعرض في حالتي الورقة المخفية والظاهرة", (visit.match(/<PedoReward/g) ?? []).length === 2);
 ok("لوحة النمط والنموذج وصفحة اليوم تقرأ سجل التعاون", /coopHistory/.test(read("src/components/clinic/PatientTypePanel.tsx")) && /coopHint/.test(read("src/components/clinic/ApptTypeSettings.tsx")) && /lastCoop/.test(read("src/components/clinic/TodayFlow.tsx")));
 ok("نوع ApptExtra.pedo فيه coop", /coop\?: 1 \| 2 \| 3 \| 4/.test(read("src/types/index.ts")));

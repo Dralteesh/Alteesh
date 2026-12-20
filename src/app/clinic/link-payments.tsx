@@ -1,4 +1,5 @@
 import { toast } from "@/store/useToast";
+import { loosePayments, suggestPlan } from "@/lib/linkPayments";
 import { Clr } from "@/design/ui";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
@@ -20,15 +21,6 @@ import { useClinicBento } from "@/hooks/useBento";
 import { toneAt } from "@/design/bento";
 import { BBig, BBtn, BChip, BChipRow, BEmpty, BSub, BTile } from "@/components/bento/kit";
 
-/** الخطة المقترحة لدفعة: أحدث خطة أُنشئت قبل تاريخ الدفعة، وإلا أقدم خطة للمريض */
-function suggestPlan(pay: Payment, plans: TreatmentPlan[]): string | undefined {
-  const mine = plans.filter((p) => p.patientId === pay.patientId).sort((a, b) => a.createdAt - b.createdAt);
-  if (!mine.length) return undefined;
-  const at = new Date(`${pay.date}T23:59:59`).getTime();
-  const before = mine.filter((p) => p.createdAt <= at);
-  return (before.length ? before[before.length - 1] : mine[0]).id;
-}
-
 /** الدفعات القديمة بلا خطة: اقتراح خطة لكل دفعة وتطبيقها فرديًا أو دفعة واحدة */
 function LinkPaymentsScreen() {
   useTheme();
@@ -41,9 +33,8 @@ function LinkPaymentsScreen() {
   const updatePayment = useClinic((s) => s.updatePayment);
   const byId = useMemo(() => new Map(patients.map((p) => [p.id, p])), [patients]);
 
-  const planIds = useMemo(() => new Set(plans.map((p) => p.id)), [plans]);
   // دفعات بلا خطة (أو خطتها محذوفة) لمرضى لديهم خطط
-  const loose = useMemo(() => payments.filter((p) => !p.refund && (!p.planId || !planIds.has(p.planId)) && plans.some((x) => x.patientId === p.patientId)), [payments, plans, planIds]);
+  const loose = useMemo(() => loosePayments(payments, plans), [payments, plans]);
   // اختيار المستخدم يتقدّم على المقترح
   const [choice, setChoice] = useState<Record<string, string | undefined>>({});
   const pick = (p: Payment) => (p.id in choice ? choice[p.id] : suggestPlan(p, plans));

@@ -39,7 +39,6 @@ import { usePrayerLog, type FardKey } from "@/store/usePrayerLog";
 import { usePrayerTools } from "@/store/usePrayerTools";
 import { useQuickAdd } from "@/store/useQuickAdd";
 import { useShortcutMenu } from "@/store/useShortcutMenu";
-import { switchUi } from "@/lib/ui";
 import { useSettings } from "@/store/useSettings";
 import { SetupLaterCard } from "@/components/onboarding/SetupLaterCard";
 import { perfStartup, usePerfMount } from "@/lib/perf";
@@ -306,11 +305,22 @@ export default function HomeScreen() {
     <Screen
       title={doctorName ? `${greeting} د. ${doctorName}` : greeting}
       subtitle={appName || "Dentist Planner"}
-      onTitleLongPress={() => switchUi("planner")}
       logo={
         <Pressable onPress={() => router.push("/account" as never)} onLongPress={quickAddNow} delayLongPress={350} hitSlop={8} accessibilityLabel="الحساب والمزامنة (اضغط مطوّلًا للإضافة السريعة)">
           <Logo uri={logo} size={44} app />
         </Pressable>
+      }
+      right={
+        editing ? undefined : (
+          <Pressable
+            onPress={() => router.push("/settings" as never)}
+            hitSlop={8}
+            accessibilityLabel="الإعدادات"
+            className="w-11 h-11 rounded-full bg-surface border border-line items-center justify-center"
+          >
+            <Ionicons name="settings-outline" size={20} color={Clr.ink} />
+          </Pressable>
+        )
       }
       onPull={editing ? undefined : () => router.push("/search")}
       scrollEnabled={scrollOn}

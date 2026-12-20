@@ -2,9 +2,7 @@ import { Clr } from "@/design/ui";
 import { useState, type ReactNode } from "react";
 import { TextInput, View, type TextInputProps } from "react-native";
 import { Text } from "@/components/ui/Text";
-import { PL } from "@/design/planner";
 import { inputAlign } from "@/lib/rtl";
-import { useSettings } from "@/store/useSettings";
 import { B, BS } from "@/design/bento";
 import { useBento } from "@/hooks/useBento";
 import { useDensity } from "@/hooks/useDensity";
@@ -19,7 +17,6 @@ type Props = TextInputProps & {
 /** حقل إدخال بعنوان */
 export function Field({ label, hint, error, style, onFocus, onBlur, ...rest }: Props) {
   const [focused, setFocused] = useState(false);
-  const pl = useSettings((s) => s.uiMode) === "planner";
   const bento = useBento();
   const dn = useDensity();
   return (
@@ -30,7 +27,7 @@ export function Field({ label, hint, error, style, onFocus, onBlur, ...rest }: P
         </Text>
       ) : null}
       <TextInput
-        placeholderTextColor={bento ? B.muted : pl ? PL.muted : Clr.faint}
+        placeholderTextColor={bento ? B.muted : Clr.faint}
         accessibilityLabel={label}
         {...rest}
         onFocus={(e) => {
@@ -45,10 +42,10 @@ export function Field({ label, hint, error, style, onFocus, onBlur, ...rest }: P
           {
             fontFamily: "Cairo_400Regular",
             fontSize: bento ? 14 : 16,
-            color: bento ? B.ink : pl ? PL.navy : Clr.ink,
-            backgroundColor: bento ? B.page : pl ? PL.white : Clr.surface2,
+            color: bento ? B.ink : Clr.ink,
+            backgroundColor: bento ? B.page : Clr.surface2,
             borderWidth: focused || error ? 2 : 1,
-            borderColor: error ? Clr.bad : focused ? (bento ? B.navy : pl ? PL.blue : "#6366F1") : bento ? B.line : pl ? PL.border : Clr.line,
+            borderColor: error ? Clr.bad : focused ? (bento ? B.navy : "#6366F1") : bento ? B.line : Clr.line,
             borderRadius: bento ? BS.r.field : 12,
             paddingHorizontal: 14,
             paddingVertical: bento ? 8 : 10,

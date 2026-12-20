@@ -45,16 +45,7 @@ export default function ClinicSettingsScreen() {
         </ClinicOnly>
       </Card>
 
-      <SectionHeader title="شكل شاشات العيادة" bento={bento} />
-      <Card>
-        <FieldRow label="اختر مظهر قسم العيادة (الرئيسية، المرضى، المالية، الأدوات وكل الشاشات)">
-          <View className="flex-row flex-wrap gap-2">
-            <Chip label="كلاسيكي" selected={s.clinicUi !== "bento"} color={Clr.good} onPress={() => s.update({ clinicUi: "classic" })} />
-            <Chip label="بطاقات Bento" selected={s.clinicUi === "bento"} color={Clr.good} onPress={() => s.update({ clinicUi: "bento" })} />
-          </View>
-        </FieldRow>
-        <Text className="text-xs text-muted">يتبدّل المظهر فورًا ويمكنك الرجوع للكلاسيكي في أي وقت؛ البيانات والمزايا نفسها في الاثنين.</Text>
-      </Card>
+      {/* مبدّل الجلد مخفي: Bento هو المعتمد والكلاسيكي مجمَّد (docs/PLAN.md §2) */}
 
       <SectionHeader title="هوية العيادة" bento={bento} />
       <Card>

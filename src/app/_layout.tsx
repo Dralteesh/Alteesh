@@ -6,7 +6,7 @@ import { perfSince } from "@/lib/perf";
 import "@/lib/webSeed";
 import "@/lib/webAlert";
 import { Platform, View, useWindowDimensions } from "react-native";
-import { Stack, usePathname, useRouter } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
@@ -61,13 +61,10 @@ SplashScreen.preventAutoHideAsync();
 const RTL_OK = setupRTL();
 // ويندوز (الويب): المحتوى يملأ النافذة كلها بلا سقف عرض، ويحيط به الشريط الجانبي (DesktopShell)
 const WIDE = Platform.OS === "web";
-const CLASSIC_DEFAULT_KEY = "dp.ui.classic-default.v1";
 const ONBOARD_OFFER_KEY = "dp.onboard.offer.v1";
 
 export default function RootLayout() {
   const router = useRouter();
-  const pathname = usePathname();
-  const uiMode = useSettings((s) => s.uiMode);
   const reduceMotion = useReduceMotion();
   // ويندوز بنافذة عريضة: النماذج تُفتح كأدراج جانبية فوق الشاشة السابقة (DrawerFrame)
   const drawer = drawerMode(Platform.OS, useWindowDimensions().width);
@@ -78,7 +75,6 @@ export default function RootLayout() {
   useEffect(() => {
     applySystemChrome(dark);
   }, [dark]);
-  const planner = uiMode === "planner" || pathname.startsWith("/planner");
   const [fontsLoaded] = useFonts({ Cairo_400Regular, Cairo_600SemiBold, Cairo_700Bold, AmiriQuran_400Regular });
   const hydrated = useHydrated([usePlanner, useClinic, useSettings, useAlarms, useDevice, usePrayerLog, useExtras, useCountdowns, useUiPrefs]);
   const ready = fontsLoaded && hydrated;
@@ -88,28 +84,6 @@ export default function RootLayout() {
   useEffect(() => {
     if (ready) perfSince("إقلاع: كل شيء جاهز (إخفاء الشاشة الأولى)");
   }, [ready]);
-
-  // عند أول فتح: الواجهة الكلاسيكية هي الافتراضية، والجديدة خيار بديل (من الإعدادات أو زر التبديل)
-  const launched = useRef(false);
-  useEffect(() => {
-    if (!ready || launched.current || isWidgetWindow()) return;
-    launched.current = true;
-    (async () => {
-      const st = useSettings.getState();
-      // مرة واحدة: اعتماد الكلاسيكية للمستخدمين الحاليين (كانت الجديدة افتراضية سابقًا). بعدها اختيارهم يُحترم.
-      try {
-        if (!(await AsyncStorage.getItem(CLASSIC_DEFAULT_KEY))) {
-          if (st.uiMode !== "classic" || st.uiFallback) st.update({ uiMode: "classic", uiFallback: false });
-          await AsyncStorage.setItem(CLASSIC_DEFAULT_KEY, "1");
-        }
-      } catch {}
-      // بعد تحويل احتياطي تلقائي من الواجهة الجديدة (عطل فيها): جرّبها مجددًا في الفتح التالي
-      if (useSettings.getState().uiFallback) useSettings.getState().update({ uiMode: "planner", uiFallback: false });
-      if (useSettings.getState().uiMode === "planner" && (pathname === "/" || pathname === "")) {
-        router.replace("/planner/home" as never);
-      }
-    })();
-  }, [ready, pathname, router]);
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -210,10 +184,10 @@ export default function RootLayout() {
       {isViewerWindow() ? null : <CloudSync />}
       <BatteryGuard />
       {/* غلاف التجاوب: على الشاشات العريضة غير ويندوز (آيباد/أفقي) يوسَّط المحتوى بعرض أقصى؛ وفي ويندوز يملأ النافذة */}
-      <View style={{ flex: 1, alignItems: WIDE ? "stretch" : "center", backgroundColor: planner ? "#EAF3FC" : Clr.page }}>
+      <View style={{ flex: 1, alignItems: WIDE ? "stretch" : "center", backgroundColor: Clr.page }}>
         <DesktopShell>
-          <View style={{ flex: 1, width: "100%", maxWidth: WIDE ? undefined : planner ? 1280 : 880 }}>
-            <Stack screenOptions={{ headerShown: false, animation: reduceMotion ? "none" : "default", contentStyle: { backgroundColor: planner ? "#EAF3FC" : Clr.page } }}>
+          <View style={{ flex: 1, width: "100%", maxWidth: WIDE ? undefined : 880 }}>
+            <Stack screenOptions={{ headerShown: false, animation: reduceMotion ? "none" : "default", contentStyle: { backgroundColor: Clr.page } }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
               <Stack.Screen name="ringing" options={{ presentation: "fullScreenModal", gestureEnabled: false }} />

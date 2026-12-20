@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { markPaid, markUnpaid } from "@/lib/installments";
 import { Alert, FlatList, Linking, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { DateField } from "@/components/pickers";
@@ -105,11 +106,11 @@ export function InstallmentsBento({ buildItems }: { buildItems: BuildItems }) {
     // الدفعة الجديدة تُضاف في أول القائمة؛ نربطها بالقسط ليمكن التراجع عنها
     const added = useClinic.getState().payments[0];
     const paymentId = added && added.patientId === plan.patientId && added.amount === item.amount ? added.id : undefined;
-    updatePlan(plan.id, { items: plan.items.map((i) => (i.id === item.id ? { ...i, paidOn: today, paymentId } : i)) });
+    updatePlan(plan.id, { items: markPaid(plan.items, item.id, today, paymentId) });
   };
   const unpay = (plan: InstallPlan, item: InstallmentItem) => {
     if (item.paymentId) removePayment(item.paymentId);
-    updatePlan(plan.id, { items: plan.items.map((i) => (i.id === item.id ? { ...i, paidOn: undefined, paymentId: undefined } : i)) });
+    updatePlan(plan.id, { items: markUnpaid(plan.items, item.id) });
   };
 
   const header = (
