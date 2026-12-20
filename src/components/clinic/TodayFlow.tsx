@@ -6,6 +6,7 @@ import { MoneyField, useMoneyInput } from "@/components/MoneyField";
 import { TodayMascot, type TodayMood } from "@/components/clinic/TodayMascot";
 import { MedicalAlertBar } from "@/components/clinic/MedicalAlertBar";
 import { ChairNow } from "@/components/clinic/ChairNow";
+import { LiveSessionSheet } from "@/components/clinic/LiveSessionSheet";
 import { VisitSheet, visitNeedsSheet } from "@/components/clinic/VisitSheet";
 import { Button, IconButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -88,6 +89,8 @@ export function TodayFlow() {
   const green = TYPE_META.private.hex;
 
   const [visitFor, setVisitFor] = useState<string | null>(null);
+  // «الجلسة الجارية»: تُفتح عند بدء الزيارة ومن «على الكرسي الآن»
+  const [liveFor, setLiveFor] = useState<string | null>(null);
   const [payFor, setPayFor] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const money = useMoneyInput();
@@ -190,9 +193,11 @@ export function TodayFlow() {
     const a = appointments.find((x) => x.id === id);
     if (!a) return;
     const prev = { status: a.status, startedAt: a.startedAt, sessionId: a.sessionId };
-    const go = () => {
+    // live=false حين تُفتح شاشة الموافقات بعد البدء (لا نافذتان فوق بعض)
+    const go = (live = true) => {
       actWithUndo("بدأت الزيارة", () => startAppt(id), () => updateAppt(id, prev));
       success();
+      if (live) setLiveFor(id);
     };
     // ح2: ما ينقص قبل البدء (أشعة، قطعة مخبر، مواد) ← تنبيه واحد؛ لا يمنع البدء أبدًا. الموافقة لها سؤالها (د2) بعده.
     const gaps = startGaps(prepById.get(id)?.missing);
@@ -207,11 +212,11 @@ export function TodayFlow() {
   };
 
   /** د2: الإجراء يتطلب موافقة (من الكتالوج) ولم تُوقَّع ← اسأل قبل البدء. الزيارة تبدأ أولًا ليُختم النموذج بمعرّفها. */
-  const askConsent = (a: (typeof appointments)[number], go: () => void) => {
+  const askConsent = (a: (typeof appointments)[number], go: (live?: boolean) => void) => {
     const ask = writesConsents ? consentToAsk(a.procedure, a.patientId, consents, procedures) : undefined;
     if (!ask) return go();
     const open = () => {
-      go();
+      go(false);
       router.push({ pathname: "/clinic/consents", params: { patientId: a.patientId, ...(ask.state === "none" ? { template: ask.template.id } : {}) } } as never);
     };
     Alert.alert(
@@ -219,7 +224,7 @@ export function TodayFlow() {
       ask.state === "pending" ? `«${ask.template.title}» محفوظة لكنها غير موقَّعة. توقّع الآن قبل «${a.procedure}»؟` : `«${a.procedure}» يتطلب «${ask.template.title}» ولم تُسجَّل. تجهّزها الآن؟`,
       [
         { text: "إلغاء", style: "cancel" },
-        { text: "ابدأ دون موافقة", onPress: go },
+        { text: "ابدأ دون موافقة", onPress: () => go() },
         { text: ask.state === "pending" ? "افتح للتوقيع" : "جهّز الموافقة", onPress: open },
       ],
     );
@@ -291,6 +296,7 @@ export function TodayFlow() {
           canAppt={canAppt}
           onFinish={finish}
           onFile={(id) => router.push({ pathname: "/clinic/patient/[id]", params: { id } })}
+          onSession={setLiveFor}
         />
         {list.length === 0 ? null : (
           list.map((a, index) => {
@@ -498,6 +504,15 @@ export function TodayFlow() {
             : null}
         </View>
       </Sheet>
+      <LiveSessionSheet
+        apptId={liveFor}
+        onClose={() => setLiveFor(null)}
+        onFinish={(id) => {
+          setLiveFor(null);
+          // تأخير قصير كي تُغلق هذه الورقة قبل أن تفتح ورقة الإنهاء (نافذتان معًا تتعارضان)
+          setTimeout(() => finish(id), 250);
+        }}
+      />
       <VisitSheet apptId={visitFor} onClose={() => setVisitFor(null)} />
       <Sheet visible={!!payFor} onClose={() => setPayFor(null)} title="دفعة">
         <MoneyField label="المبلغ" m={money} autoFocus />

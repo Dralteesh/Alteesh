@@ -72,7 +72,7 @@ function nextStage(list: string[], last: string | undefined, wrap: boolean): str
 }
 
 /** المرحلة من اسم الإجراء إن لم تُحفظ في الإعدادات (مثل «زرع - طبعة») */
-function stageIn(list: string[], procedure: string): string | undefined {
+export function stageIn(list: string[], procedure: string): string | undefined {
   return list.find((s) => procedure.includes(s));
 }
 

@@ -233,9 +233,9 @@ export type FollowUpRule = {
 /** حقول خاصة بنوع المريض تُحفظ مع الموعد (تُملأ في نموذج الموعد وتُستعمل عند إنهاء الزيارة) */
 export type ApptExtra = {
   ortho?: { work?: string; wire?: string; elastics?: string; nextWeeks?: number };
-  implant?: { stage?: string; system?: string; size?: string; /** رقم دفعة الزرعة (Lot) لتتبّع المواد */ lot?: string };
-  endo?: { stage?: string; canals?: string };
-  crowns?: { stage?: string; labOrderId?: string };
+  implant?: { stage?: string; system?: string; size?: string; /** رقم دفعة الزرعة (Lot) لتتبّع المواد */ lot?: string; /** عزم تثبيت الزرعة/الدعامة، نص حر مثل «35 Ncm» (من «الجلسة الجارية») */ torque?: string };
+  endo?: { stage?: string; canals?: string; /** المادة المستعملة (من «الجلسة الجارية») */ material?: string };
+  crowns?: { stage?: string; labOrderId?: string; /** مادة التاج ولونه (من «الجلسة الجارية»، تُنسخ لطلب المخبر قبل إرساله فقط) */ material?: string; shade?: string };
   /** coop: تعاون الطفل في الزيارة (1 رفض قاطع … 4 قبول تام) */
   pedo?: { work?: string; coop?: 1 | 2 | 3 | 4 };
 };
@@ -278,6 +278,10 @@ export type Appointment = {
    * تنشأ من الزيارة؛ فكل ما يُسجَّل أثناءها يحمله في `sessionId` حتى قبل أن توجد الجلسة نفسها.
    */
   sessionId?: string;
+  /** ملاحظة «الجلسة الجارية» تُحفظ أثناء الجلسة، وتُملأ منها ملاحظة ورقة «إنهاء الزيارة» (lib/liveSession.ts) */
+  liveNote?: string;
+  /** مواد استهلاك الإجراء التي أُلغي خصمها من «الجلسة الجارية» (معرّفات المخزون)؛ تملأ منها ورقة الإنهاء */
+  liveSkipSupply?: string[];
 };
 
 /** جلسة علاجية مع تكلفتها */

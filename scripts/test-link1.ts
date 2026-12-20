@@ -97,8 +97,8 @@ eq("موعد منتهٍ لا يحجب", fp({ plans: fplans, appointments: [{ sta
 eq("مريض آخر لا يظهر", fp({ plans: fplans, patientId: "zz" }), undefined);
 eq("كل البنود منجزة ← لا اقتراح", fp({ plans: [plan("f4", "p1", [item("d1", "قلع", [], true)])] }), undefined);
 eq("اقتراح بسنّه وخطته", fp({ plans: [plan("f5", "p1", [item("s1", "تاج زركون", ["16"])])] }), { itemId: "s1", planId: "f5", procedure: "تاج زركون", teeth: ["16"], due: "2026-12-27", targeted: false });
-ok("ج3: الورقة تعرض الاقتراح وتمرّر البند والسنّ لنموذج الموعد", /nextPlanFollowUp\(/.test(sheet) && /planItemIds: \[planFollowUp\.itemId\]/.test(sheet) && /planItemIds: book\.planItemIds\.join/.test(sheet));
-ok("ج3: لا يظهر مع المتابعة الدورية/النمطية", /!followUpSuggestions\.length && !typeSuggestions\.length/.test(sheet));
+ok("ج3: الورقة تعرض الاقتراح وتمرّر البند والسنّ لنموذج الموعد", /visitNextSteps\(/.test(sheet) && /planItemIds: \[planFollowUp\.itemId\]/.test(sheet) && /planItemIds: book\.planItemIds\.join/.test(sheet));
+ok("ج3: لا يظهر مع المتابعة الدورية/النمطية", /!followUps\.length && !typeSuggestions\.length/.test(readFileSync("src/lib/liveFinish.ts", "utf8")));
 
 // ───── د1: الإجراء في الكتالوج يحمل الموافقة المطلوبة
 ok("د1: ProcedureDef فيه consentTemplateId", /consentTemplateId\?: string;/.test(typeBlock(idx, "ProcedureDef")));

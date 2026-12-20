@@ -23,13 +23,14 @@ import { fmtDateShort, todayISO } from "@/lib/dates";
 import { fmtMoney } from "@/lib/format";
 import { isImplantPlan, releasedDue, stageItemForAppt } from "@/lib/implantPlan";
 import { completeVisit, proposalsFor, type NextProposal } from "@/lib/visitFlow";
-import { autoVisitItems, FOLLOWUP_DEFAULT_DAYS, nextPlanFollowUp } from "@/lib/visitPlan";
+import { autoVisitItems, FOLLOWUP_DEFAULT_DAYS } from "@/lib/visitPlan";
 import { newSessionIdsFor, suggestCycleForVisit } from "@/lib/sterilization";
-import { followUpsAfterVisit, periodLabel, ruleMatches } from "@/lib/periodic";
+import { periodLabel } from "@/lib/periodic";
+import { crownLabDrafts, crownLabLine, visitNextSteps } from "@/lib/liveFinish";
 import { PATIENT_TYPES } from "@/lib/patientType";
 import { COOP_LEVELS, childVisitNumber, coopHint, isChild, rewardFor, setCoop, type Reward } from "@/lib/pedoCare";
 import { PedoReward } from "@/components/clinic/PedoReward";
-import { typeFollowUps, visitNoteHint, visitTypes } from "@/lib/typeVisit";
+import { visitNoteHint, visitTypes } from "@/lib/typeVisit";
 import { dueOrthoInstallment, isOrthoVisit } from "@/lib/orthoCare";
 import { dueInstallmentForPlan, listPriceSuggestion } from "@/lib/visitLink";
 import { SUPPLY_NOTE_PREFIX, supplyDeductions, visitSupplies } from "@/lib/supplies";
@@ -74,6 +75,9 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
   // د4: ربط أحدث دورة تعقيم صالحة بجلسة هذه الزيارة (معلَّم مسبقًا إن وُجدت دورة مناسبة)
   const cycles = useExtras((s) => s.sterilization);
   const [linkCycle, setLinkCycle] = useState(true);
+  // الدفعة 7: إنشاء طلب مخبر من لون/مادة التاج المكتوبين في الجلسة (معلَّم مسبقًا)
+  const labOrders = useExtras((s) => s.labOrders);
+  const [makeLab, setMakeLab] = useState(true);
   // د3: المواد المستهلكة للإجراء تُخصم من المخزون عند الإنهاء (يُستثنى ما يُلغى تعليمه)
   const procList = useProcedures();
   const inventory = useClinic((s) => s.inventory);
@@ -114,11 +118,13 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
   useEffect(() => {
     if (!apptId) return;
     setChecked(new Set(linkedOpen.map((x) => x.id)));
-    setNote("");
+    // «الجلسة الجارية»: ما كُتب أثناء الجلسة يُملأ مسبقًا هنا فلا يضيع
+    setNote(appt?.liveNote ?? "");
     setPayInst(false);
     setLinkCycle(true);
-    setSkipSupply(new Set());
-    setCoopLevel(undefined);
+    setMakeLab(true);
+    setSkipSupply(new Set(appt?.liveSkipSupply ?? []));
+    setCoopLevel(appt?.extra?.pedo?.coop);
     setPair(null);
     money.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -126,33 +132,21 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
 
   const date = appt?.date ?? "";
   const proposals = useMemo(() => (apptId ? proposalsFor([...checked], date) : []), [checked, date, apptId, plans]);
-  const followUpSuggestions = useMemo(
-    () => (patient && appt ? followUpsAfterVisit(patient, appt.procedure, appt.date, todayISO()) : []),
-    [patient, appt],
-  );
-  // متابعة النمط (تقويم/زرع/عصب/تيجان/أطفال): تُخفى إن غطّتها قاعدة متابعة دورية مطابقة أو وُجد موعد قادم
-  const typeSuggestions = useMemo(
+  // متابعة دورية ← متابعة النمط (تُخفى إن غطّتها دورية مطابقة) ← بند الخطة التالي عند غيابهما (lib/liveFinish.ts، نفس منطق بطاقة «الخطوة التالية»)
+  const { followUps: followUpSuggestions, typeSuggestions, planFollowUp } = useMemo(
     () =>
       patient && appt
-        ? typeFollowUps({ appt, birthYear: patient.birthYear, appts: appointments, today: todayISO(), sessions }).filter(
-            (tf) => !followUpSuggestions.some((f) => ruleMatches(f.rule, tf.procedure)),
-          )
-        : [],
-    [patient, appt, appointments, sessions, followUpSuggestions],
+        ? visitNextSteps({ patient, appt, appointments, sessions, plans, doneItemIds: [...checked], today: todayISO() })
+        : { followUps: [], typeSuggestions: [], planFollowUp: undefined },
+    [patient, appt, appointments, sessions, plans, checked],
   );
   const cycleSuggestion = useMemo(() => (appt && can("clinic_sterilization", true) ? suggestCycleForVisit(cycles, appt.date) : undefined), [appt, cycles, can]);
+  const canLabW = can("clinic_lab_orders", true);
+  const labDrafts = useMemo(() => (appt && canLabW ? crownLabDrafts(appt, labOrders, plans) : []), [appt, canLabW, labOrders, plans]);
   const canStock = can("clinic_inventory", true);
   const supplyLines = useMemo(
     () => (appt && canStock ? visitSupplies({ procedure: appt.procedure, teethCount: appt.teeth?.length, list: procList, inventory }) : []),
     [appt, canStock, procList, inventory],
-  );
-  // ج3: لا متابعة دورية ولا نمطية ← اقترح أقرب بند مفتوح من الخطة (لم يُنجَز الآن ولا يغطّيه موعد قادم)
-  const planFollowUp = useMemo(
-    () =>
-      appt && !followUpSuggestions.length && !typeSuggestions.length
-        ? nextPlanFollowUp({ plans, appointments, patientId: appt.patientId, doneItemIds: [...checked], visitDate: appt.date, today: todayISO() })
-        : undefined,
-    [appt, plans, appointments, checked, followUpSuggestions, typeSuggestions],
   );
   useEffect(() => {
     setAccepted(new Set(proposals.map(pKey)));
@@ -239,7 +233,8 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
     }
     const visitNo = kid ? childVisitNumber(appointments, patient.id, appt.id) : 0;
     const sessionsBefore = new Set(useClinic.getState().sessions.map((x) => x.id));
-    completeVisit(appt.id, { itemIds: [...checked], note, payment: pay, paymentPlanId: pay ? target?.plan.id : undefined, installment: instOn && dueInst ? { planId: dueInst.plan.id, itemId: dueInst.item.id } : undefined, accept: proposals.filter((p) => accepted.has(pKey(p))) });
+    completeVisit(appt.id, { itemIds: [...checked], note, payment: pay, paymentPlanId: pay ? target?.plan.id : undefined, installment: instOn && dueInst ? { planId: dueInst.plan.id, itemId: dueInst.item.id } : undefined, accept: proposals.filter((p) => accepted.has(pKey(p))), labs: makeLab ? labDrafts : undefined });
+    if (makeLab && labDrafts.length && useClinic.getState().appointments.find((a) => a.id === appt.id)?.visitDone) toast(`أُنشئ طلب مخبر (انطباع): ${labDrafts.map(crownLabLine).join("، ")}`, "success");
     // د4: الدورة تُربط بأول جلسة نشأت من الزيارة (زيارة بلا جلسة ← لا ربط)
     if (cycleSuggestion && linkCycle) {
       const st = useClinic.getState();
@@ -446,6 +441,16 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
             );
           })}
         </View>
+      ) : null}
+
+      {labDrafts.length ? (
+        <Pressable onPress={() => setMakeLab((v) => !v)} className="flex-row items-center gap-3 py-2 mb-2 border-t border-b border-line">
+          <Ionicons name={makeLab ? "checkbox" : "square-outline"} size={chair ? 32 : 22} color={makeLab ? green : Clr.faint} />
+          <View className="flex-1">
+            <Text w="semi" className={chair ? "text-lg" : ""}>إنشاء طلب مخبر للتاج</Text>
+            <Text className="text-xs text-muted">{labDrafts.map(crownLabLine).join("، ")} • بحالة «انطباع» (لم يُرسل)</Text>
+          </View>
+        </Pressable>
       ) : null}
 
       {cycleSuggestion && all.some((x) => checked.has(x.id)) ? (

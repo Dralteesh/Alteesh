@@ -5,6 +5,8 @@
 import { isImplantPlan } from "@/lib/implantPlan";
 import { itemTeeth } from "@/lib/clinicLink";
 import { uid } from "@/lib/id";
+import type { CrownLabDraft } from "@/lib/liveFinish";
+import { withExtra } from "@/lib/liveExtra";
 import { planVisit, type NextProposal, type VisitOptions, type VisitResult } from "@/lib/visitPlan";
 import { nextStepAfter } from "@/lib/workflows";
 import { useClinic } from "@/store/useClinic";
@@ -65,5 +67,23 @@ export function completeVisit(apptId: string, opt: VisitOptions): VisitResult {
   }
   if (plan.nextItems) useClinic.getState().addPlanItems(plan.nextItems.patientId, plan.nextItems.items);
   useClinic.getState().updateAppointment(apptId, { ...plan.apptPatch, sessionId: visitId });
+  // الدفعة 7: لون/مادة التاج المكتوبان في الجلسة ← طلب مخبر «انطباع» (لم يُرسل) مختوم بالزيارة، ويُربط بالموعد إن كان وحيدًا
+  if (opt.labs?.length) createCrownLabs(apptId, visitId, opt.labs, plan.date);
   return plan.result;
+}
+
+/** ينشئ طلبات المخبر المقترحة (حالة «انطباع») بمعرّف الزيارة، ويربط الطلب الوحيد بالموعد (`extra.crowns.labOrderId`) كي تجده بطاقة الجلسة لاحقًا */
+function createCrownLabs(apptId: string, visitId: string, drafts: CrownLabDraft[], date: string): void {
+  const ex = useExtras.getState();
+  const before = new Set(ex.labOrders.map((o) => o.id));
+  const patientId = useClinic.getState().appointments.find((a) => a.id === apptId)?.patientId;
+  for (const d of drafts) {
+    if (!patientId || d.patientId !== patientId) continue;
+    useExtras.getState().addLab({ patientId, work: d.work, tooth: d.tooth, material: d.material, shade: d.shade, planId: d.planId, planItemId: d.planItemId, sentOn: date, status: "impression", paid: false, notes: "أُنشئ تلقائيًا من «الجلسة الجارية» (لون/مادة التاج)", sessionId: visitId });
+  }
+  const made = useExtras.getState().labOrders.filter((o) => !before.has(o.id));
+  if (made.length === 1) {
+    const cur = useClinic.getState().appointments.find((a) => a.id === apptId);
+    if (cur) useClinic.getState().updateAppointment(apptId, { extra: withExtra(cur.extra, "crowns", { labOrderId: made[0].id }) });
+  }
 }

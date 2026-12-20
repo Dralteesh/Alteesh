@@ -14,7 +14,7 @@ import type { Appointment, Patient } from "@/types";
 export type ChairRow = { appt: Appointment; patient?: Patient; teeth: string[] };
 
 /** «على الكرسي الآن»: من بدأ علاجه ولم تنتهِ زيارته، مع المؤقت وتنبيهاته الطبية وزر الإنهاء */
-export function ChairNow({ rows, now, canAppt, onFinish, onFile }: { rows: ChairRow[]; now: number; canAppt: boolean; onFinish: (id: string) => void; onFile: (patientId: string) => void }) {
+export function ChairNow({ rows, now, canAppt, onFinish, onFile, onSession }: { rows: ChairRow[]; now: number; canAppt: boolean; onFinish: (id: string) => void; onFile: (patientId: string) => void; /** يفتح «الجلسة الجارية» */ onSession?: (id: string) => void }) {
   const chair = useUiPrefs((s) => s.chairMode);
   const setChair = useUiPrefs((s) => s.setChairMode);
   if (!rows.length) return null;
@@ -53,6 +53,11 @@ export function ChairNow({ rows, now, canAppt, onFinish, onFile }: { rows: Chair
             ) : null}
             {p ? <MedicalAlertBar patient={p} /> : null}
             <View className="flex-row items-center gap-2 mt-3">
+              {onSession && canAppt ? (
+                <View className="flex-1">
+                  <Button small={!chair} large={chair} label="الجلسة" icon="clipboard-outline" variant="soft" onPress={() => onSession(a.id)} />
+                </View>
+              ) : null}
               {canAppt ? (
                 <View className="flex-1">
                   <Button small={!chair} large={chair} label="إنهاء" icon="checkmark-done" type="private" onPress={() => onFinish(a.id)} />

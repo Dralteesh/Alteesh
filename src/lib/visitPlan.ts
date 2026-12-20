@@ -5,6 +5,7 @@
 import { isPlanProcedure, itemTeeth, openItems, priceForProcedure, scheduledItemIds } from "@/lib/clinicLink";
 import { addDays, toISO } from "@/lib/dates";
 import { isImplantPlan } from "@/lib/implantPlan";
+import { liveDetailLine } from "@/lib/liveDetail";
 import { uid } from "@/lib/id";
 import type { NextStep } from "@/lib/workflows";
 import type { Appointment, ForeignAmount, PlanItem, TreatmentPlan } from "@/types";
@@ -88,6 +89,8 @@ export type VisitOptions = {
   installment?: { planId: string; itemId: string };
   /** المراحل التالية المقبولة */
   accept?: NextProposal[];
+  /** الدفعة 7: طلبات مخبر تُنشأ عند الإنهاء (من لون/مادة التاج المكتوبين في الجلسة)؛ تنفّذها completeVisit لا planVisit */
+  labs?: import("@/lib/liveFinish").CrownLabDraft[];
   date?: string;
 };
 
@@ -126,6 +129,9 @@ export function planVisit(state: VisitState, apptId: string, opt: VisitOptions, 
   if (appt.visitDone) return null;
   const date = opt.date ?? appt.date ?? today();
   const note = cleanVisitNote(opt.note);
+  // الدفعة 7: ما كُتب في بطاقات الجلسة يُلحق بملاحظة أول جلسة منجزة (مرة واحدة) ولا يُغيّر ملاحظة الموعد نفسها
+  const live = liveDetailLine(appt);
+  const firstNote = live ? appendNote(note, live) : note;
 
   // 1) بنود الخطة: كل معرّف مرة واحدة، ولا يُنجَز ما أُنجز سابقًا
   const complete: VisitPlan["complete"] = [];
@@ -135,7 +141,7 @@ export function planVisit(state: VisitState, apptId: string, opt: VisitOptions, 
     seen.add(id);
     const plan = state.plans.find((p) => p.items.some((i) => i.id === id));
     const item = plan?.items.find((i) => i.id === id);
-    if (plan && item && !item.done) complete.push({ planId: plan.id, itemId: id, ...(note && !complete.length ? { note } : {}) });
+    if (plan && item && !item.done) complete.push({ planId: plan.id, itemId: id, ...(firstNote && !complete.length ? { note: firstNote } : {}) });
   }
 
   // 2) إعدادات النوع
@@ -156,7 +162,7 @@ export function planVisit(state: VisitState, apptId: string, opt: VisitOptions, 
       date,
       procedure: appt.procedure,
       tooth: appt.teeth?.length ? appt.teeth.join("،") : undefined,
-      notes: appendNoteIf(detail ? `من الموعد: ${detail}` : "من الموعد", note),
+      notes: appendNoteIf(appendNoteIf(detail ? `من الموعد: ${detail}` : "من الموعد", live), note),
       cost: 0,
     };
   }
