@@ -1,0 +1,166 @@
+/**
+ * اختبارات المزامنة والنسخ الاحتياطي (دوال نقية): npx --yes tsx scripts/test-sync-backup.ts
+ * تغطي: syncMerge (stable / mergeItems)، backupFormat (makeBackup / parseBackup / backupCounts)، authErrors.
+ * أي فشل يوقف البناء.
+ */
+import { mergeItems, stable } from "../src/lib/syncMerge";
+import { BACKUP_APP, BACKUP_VERSION, backupCounts, formatReport, inspectBackupText, makeBackup, migrateBackup, parseBackup } from "../src/lib/backupFormat";
+import { friendlyAuthError } from "../src/lib/authErrors";
+
+let failed = 0;
+const eq = (name: string, got: unknown, want: unknown) => {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  if (!ok) failed++;
+  console.log(`${ok ? "✓" : "✗"} ${name}${ok ? "" : `\n    got:  ${JSON.stringify(got)}\n    want: ${JSON.stringify(want)}`}`);
+};
+
+// ── stable ──
+eq("stable: ترتيب المفاتيح لا يهم", stable({ b: 1, a: 2 }), stable({ a: 2, b: 1 }));
+eq("stable: يتجاهل undefined", stable({ a: 1, b: undefined }), stable({ a: 1 }));
+eq("stable: مصفوفات متداخلة", stable({ x: [{ b: 1, a: 2 }] }), stable({ x: [{ a: 2, b: 1 }] }));
+eq("stable: ترتيب المصفوفة يهم", stable([1, 2]) === stable([2, 1]), false);
+eq("stable: null مختلف عن غياب القيمة", stable({ a: null }) === stable({}), false);
+
+// ── mergeItems (دمج ثلاثي) ──
+{
+  const base = { id: "1", name: "أحمد", phone: "1", note: "x" };
+  const r1 = mergeItems(base, { ...base, name: "علي" }, { ...base, phone: "2" });
+  eq("دمج: تعديلان في حقلين مختلفين يُحفظان معًا", r1.merged, { id: "1", name: "علي", phone: "2", note: "x" });
+  eq("دمج: بلا تعارض", r1.conflicts, []);
+
+  const r2 = mergeItems(base, { ...base, name: "علي" }, { ...base, name: "سعيد" });
+  eq("دمج: تعارض على نفس الحقل ← يفوز المحلي", r2.merged.name, "علي");
+  eq("دمج: التعارض يُسجَّل", r2.conflicts, ["name"]);
+
+  const r3 = mergeItems(base, { ...base, name: "علي" }, { ...base, name: "علي" });
+  eq("دمج: نفس التعديل من الطرفين ليس تعارضًا", r3.conflicts, []);
+
+  const r4 = mergeItems(base, base, { ...base, note: "y" });
+  eq("دمج: تعديل السحابة فقط يُؤخذ", r4.merged.note, "y");
+
+  const { note: _n, ...noNote } = base;
+  const r5 = mergeItems(base, base, noNote as any);
+  eq("دمج: حذف حقل في السحابة فقط يُطبَّق", "note" in r5.merged, false);
+
+  const r6 = mergeItems({ id: "1", tags: ["a"] }, { id: "1", tags: ["a", "b"] }, { id: "1", tags: ["a", "c"] });
+  eq("دمج: المصفوفة قيمة واحدة (تعارض)", r6.conflicts, ["tags"]);
+  eq("دمج: المصفوفة المحلية تفوز", r6.merged.tags, ["a", "b"]);
+
+  const r7 = mergeItems({ id: "1", o: { a: 1, b: 2 } }, { id: "1", o: { b: 2, a: 1 } }, { id: "1", o: { a: 1, b: 2 } });
+  eq("دمج: ترتيب مفاتيح كائن متداخل لا يسبب تعارضًا", r7.conflicts, []);
+}
+
+// ── backupFormat ──
+{
+  const planner = { events: [{ id: "e1" }, { id: "" }, { nope: 1 }, "x", null], tasks: [{ id: "t1" }], notes: undefined };
+  const clinic = { patients: [{ id: "p1", name: "م" }, { id: 5 }], appointments: [{ id: "a1" }] };
+  const b = makeBackup(planner, clinic, [{ id: "al1" }], { theme: "dark" }, { invoices: [{ id: "i1" }] }, new Date("2026-12-01T00:00:00Z"));
+  eq("نسخة: التطبيق والإصدار", [b.app, b.version], [BACKUP_APP, BACKUP_VERSION]);
+  eq("نسخة: العناصر الفاسدة تُحذف (بلا id نصي)", b.data.planner.events, [{ id: "e1" }]);
+  eq("نسخة: id رقمي يُرفض", b.data.clinic.patients, [{ id: "p1", name: "م" }]);
+  eq("نسخة: مفتاح غائب ← مصفوفة فارغة", b.data.planner.notes, []);
+  eq("نسخة: كل مفاتيح العيادة موجودة", Object.keys(b.data.clinic).length, 10);
+  eq("نسخة: التاريخ", b.exportedAt, "2026-12-01T00:00:00.000Z");
+
+  const round = parseBackup(JSON.stringify(b));
+  eq("استعادة: ذهاب وإياب بلا فقد", round.ok && round.backup.data, b.data);
+
+  eq("استعادة: نص ليس JSON", parseBackup("{{{").ok, false);
+  eq("استعادة: تطبيق آخر", parseBackup(JSON.stringify({ app: "other", version: 1, data: {} })).ok, false);
+  eq("استعادة: إصدار أحدث", parseBackup(JSON.stringify({ ...b, version: BACKUP_VERSION + 1 })).ok, false);
+  eq("استعادة: بنية ناقصة", parseBackup(JSON.stringify({ app: BACKUP_APP, version: 1, data: {} })).ok, false);
+  eq("استعادة: JSON ليس كائنًا", parseBackup("[1,2]").ok, false);
+
+  // نسخة قديمة بلا extras ولا alarms ولا تاريخ صالح
+  const old = parseBackup(JSON.stringify({ app: BACKUP_APP, version: 1, exportedAt: "bad", data: { planner: {}, clinic: { patients: [{ id: "p" }] } } }));
+  eq("استعادة: نسخة قديمة بلا extras تُقبل", old.ok, true);
+  if (old.ok) {
+    eq("استعادة: extras الفارغة تُنشأ", old.backup.data.extras.invoices, []);
+    eq("استعادة: تاريخ فاسد ← epoch", old.backup.exportedAt, new Date(0).toISOString());
+    eq("استعادة: المرضى محفوظون", old.backup.data.clinic.patients, [{ id: "p" }]);
+  }
+
+  // سجلات النوم: اختيارية ومتوافقة مع القديم
+  eq("نوم: نسخة بلا وسيط نوم لا تحمل الحقل", "sleep" in b.data, false);
+  eq("نوم: نسخة قديمة لا تحمل الحقل (فلا تُمسح السجلات)", old.ok && old.backup.data.sleep, undefined);
+  const withSleep = makeBackup({}, {}, [], {}, {}, new Date(0), [{ id: "s1", date: "2026-12-01", bed: "23:00", wake: "06:00", quality: 4 }, { nope: 1 }]);
+  eq("نوم: العناصر الفاسدة تُحذف", withSleep.data.sleep?.length, 1);
+  const sr = parseBackup(JSON.stringify(withSleep));
+  eq("نوم: ذهاب وإياب بلا فقد", sr.ok && sr.backup.data.sleep, withSleep.data.sleep);
+  eq("نوم: مصفوفة فارغة تبقى فارغة (استعادة تفرّغ السجلات عمدًا)", makeBackup({}, {}, [], {}, {}, new Date(0), []).data.sleep, []);
+  eq("نوم: العدّاد", Object.fromEntries(backupCounts(withSleep).map((c) => [c.label, c.n]))["سجلات نوم"], 1);
+
+  const counts = Object.fromEntries(backupCounts(b).map((c) => [c.label, c.n]));
+  eq("عدّادات: مرضى", counts["مرضى"], 1);
+  eq("عدّادات: فواتير", counts["فواتير"], 1);
+  eq("عدّادات: أحداث", counts["أحداث"], 1);
+}
+
+// ── authErrors ──
+eq("دخول: بيانات خاطئة", friendlyAuthError({ message: "Invalid login credentials" }), "البريد أو كلمة المرور غير صحيحة.");
+eq("دخول: بريد غير مؤكد", friendlyAuthError(new Error("Email not confirmed")).includes("لم يُؤكَّد"), true);
+eq("دخول: مسجّل من قبل", friendlyAuthError({ message: "User already registered" }).includes("مسجّل"), true);
+eq("دخول: شبكة", friendlyAuthError({ message: "Failed to fetch" }).includes("الإنترنت"), true);
+eq("دخول: 429", friendlyAuthError({ status: 429, message: "x" }).includes("محاولات كثيرة"), true);
+eq("دخول: كلمة ضعيفة", friendlyAuthError({ message: "Password is too weak" }).includes("ضعيفة"), true);
+eq("دخول: بريد غير صالح", friendlyAuthError({ message: "Unable to validate email address: invalid format" }).includes("صيغة البريد"), true);
+eq("دخول: undefined لا يكسر", friendlyAuthError(undefined), "تعذّر إتمام العملية. حاول مجددًا.");
+eq("دخول: نص عادي", friendlyAuthError("boom"), "تعذّر إتمام العملية. حاول مجددًا.");
+
+// ترحيل إصدارات النسخة الاحتياطية (السجل فارغ الآن؛ نختبر الآلية بترحيلات تجريبية)
+{
+  const raw = { app: BACKUP_APP, version: 1, data: { x: 1 } };
+  eq("ترحيل: الإصدار الحالي لا يتغيّر", migrateBackup(raw, 1, {}), raw);
+  const m = {
+    1: (r: any) => ({ ...r, data: { ...r.data, a: true } }),
+    2: (r: any) => ({ ...r, data: { ...r.data, b: true } }),
+  };
+  eq("ترحيل: خطوتان بالترتيب ويرفع version", migrateBackup(raw, 3, m), { app: BACKUP_APP, version: 3, data: { x: 1, a: true, b: true } });
+  eq("ترحيل: الأصل لا يُعدَّل", raw, { app: BACKUP_APP, version: 1, data: { x: 1 } });
+  eq("ترحيل: خطوة ناقصة ← null", migrateBackup(raw, 3, { 1: m[1] }), null);
+  eq("استعادة: إصدار 0 يُرفض", parseBackup(JSON.stringify({ app: BACKUP_APP, version: 0, data: {} })).ok, false);
+  eq("استعادة: إصدار كسري يُرفض", parseBackup(JSON.stringify({ app: BACKUP_APP, version: 0.5, data: {} })).ok, false);
+}
+
+// ── تجربة نسخة (inspectBackupText) ──
+{
+  const good = makeBackup(
+    { events: [{ id: "e1" }], tasks: [], notes: [] },
+    { patients: [{ id: "p1" }], appointments: [{ id: "a1", patientId: "p1" }], sessions: [{ id: "s1", patientId: "p1" }], payments: [{ id: "y1", patientId: "p1" }] },
+    [{ id: "al1" }],
+    {},
+    {},
+    new Date("2026-12-01T10:00:00Z"),
+    [],
+  );
+  const r1 = inspectBackupText(JSON.stringify(good));
+  eq("تجربة: نسخة سليمة", r1.ok && r1.clean, true);
+  eq("تجربة: التاريخ يُقرأ", r1.ok && r1.exportedAt?.toISOString(), "2026-12-01T10:00:00.000Z");
+  eq("تجربة: ليس JSON ← خطأ", inspectBackupText("xx").ok, false);
+  eq("تجربة: ملف غريب ← خطأ", inspectBackupText(JSON.stringify({ app: "other" })).ok, false);
+  eq("تجربة: نسخة أحدث ← خطأ", inspectBackupText(JSON.stringify({ app: BACKUP_APP, version: BACKUP_VERSION + 1, data: {} })).ok, false);
+
+  // عنصر بلا id، ومجموعة غائبة، وسجل ليتيم
+  const bad = JSON.parse(JSON.stringify(good));
+  bad.data.clinic.patients.push({ name: "بلا id" });
+  bad.data.clinic.payments.push({ id: "y2", patientId: "ghost" });
+  delete bad.data.clinic.expenses;
+  delete bad.data.extras;
+  const r2 = inspectBackupText(JSON.stringify(bad));
+  eq("تجربة: فاسد يُحصى", r2.ok && r2.dropped, [{ label: "مرضى", n: 1 }]);
+  eq("تجربة: يتيم يُحصى", r2.ok && r2.orphans, [{ label: "دفعات", n: 1 }]);
+  eq("تجربة: غائب يُذكر", r2.ok && r2.missing.includes("مصاريف") && r2.missing.some((x) => x.startsWith("بيانات العيادة الإضافية")), true);
+  eq("تجربة: ليست سليمة", r2.ok && r2.clean, false);
+  eq("تجربة: التقرير يذكر عدم التغيير", formatReport(r2).includes("لم يتغيّر شيء في بياناتك"), true);
+
+  // فارغة
+  const empty = inspectBackupText(JSON.stringify(makeBackup({}, {}, [], {}, {}, new Date("2026-12-01"), [])));
+  eq("تجربة: نسخة فارغة تُنبَّه", empty.ok && empty.empty && !empty.clean, true);
+  eq("تجربة: تقرير الخطأ", formatReport({ ok: false, error: "س" }), "❌ س");
+}
+
+if (failed) {
+  console.log(`\n${failed} اختبار فشل`);
+  process.exit(1);
+}
+console.log("\nكل الاختبارات نجحت");

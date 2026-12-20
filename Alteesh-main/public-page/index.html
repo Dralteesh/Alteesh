@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>موعدك في العيادة</title>
+<style>
+  :root { --bg:#f4f7fb; --card:#fff; --text:#16202e; --muted:#5b6b80; --accent:#0f766e; --warn:#b45309; --line:#dde5ee; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0e1621; --card:#17222f; --text:#eef3f8; --muted:#9db0c4; --accent:#2dd4bf; --warn:#fbbf24; --line:#2a3a4c; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; line-height:1.7; padding:16px; }
+  main { max-width:440px; margin:24px auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:22px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .muted { color:var(--muted); font-size:14px; }
+  .when { margin:16px 0; padding:14px; border-radius:14px; background:var(--bg); text-align:center; }
+  .when b { display:block; font-size:19px; }
+  button { width:100%; font:inherit; font-size:16px; padding:13px; border-radius:12px; border:0; cursor:pointer; margin-top:10px; }
+  .ok { background:var(--accent); color:#fff; }
+  .alt { background:transparent; color:var(--text); border:1px solid var(--line); }
+  button:disabled { opacity:.55; cursor:default; }
+  label { display:block; margin-top:12px; font-size:14px; color:var(--muted); }
+  input, textarea { width:100%; font:inherit; padding:11px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); margin-top:4px; }
+  .badge { display:inline-block; padding:4px 12px; border-radius:999px; font-size:14px; margin-top:6px; }
+  .badge.ok { background:var(--accent); color:#fff; }
+  .badge.warn { background:var(--warn); color:#fff; }
+  a { color:var(--accent); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="card" id="card"><p class="muted">جارٍ التحميل…</p></div>
+</main>
+<script>
+(function () {
+  var URL_BASE = "https://sqtunbbzvimwzxljgxtp.supabase.co/rest/v1/rpc/";
+  var KEY = "sb_publishable_61ZKwchvorgERMvEQI1SFw_7wmx3IRu";
+  var card = document.getElementById("card");
+  var token = new URLSearchParams(location.search).get("t") || "";
+  var DAYS = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+  var MONTHS = ["كانون الثاني","شباط","آذار","نيسان","أيار","حزيران","تموز","آب","أيلول","تشرين الأول","تشرين الثاني","كانون الأول"];
+
+  function rpc(name, body) {
+    return fetch(URL_BASE + name, {
+      method: "POST",
+      headers: { "apikey": KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); });
+  }
+  function el(tag, props, kids) {
+    var e = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) {
+      if (k === "text") e.textContent = props[k];
+      else if (k === "class") e.className = props[k];
+      else e.setAttribute(k, props[k]);
+    });
+    (kids || []).forEach(function (c) { e.appendChild(c); });
+    return e;
+  }
+  function fmtDate(iso) {
+    var p = iso.split("-").map(Number);
+    var d = new Date(p[0], p[1] - 1, p[2]);
+    return DAYS[d.getDay()] + " " + p[2] + " " + MONTHS[p[1] - 1] + " " + p[0];
+  }
+  function fmtTime(t) {
+    var p = t.split(":").map(Number), h = p[0];
+    return (h % 12 === 0 ? 12 : h % 12) + ":" + String(p[1]).padStart(2, "0") + " " + (h >= 12 ? "م" : "ص");
+  }
+  function show() {
+    card.textContent = "";
+    for (var i = 0; i < arguments.length; i++) card.appendChild(arguments[i]);
+  }
+  function message(title, text, phone) {
+    var kids = [el("h1", { text: title }), el("p", { class: "muted", text: text })];
+    if (phone) kids.push(el("p", {}, [el("a", { href: "tel:" + phone.replace(/\s/g, ""), text: "اتصل بالعيادة: " + phone })]));
+    show.apply(null, kids);
+  }
+  function render(d) {
+    if (d.state === "invalid") return message("رابط غير صالح", "تأكد من الرابط الذي وصلك أو تواصل مع العيادة.");
+    if (d.state === "revoked") return message("تغيّر الموعد", "هذا الرابط لم يعد صالحًا لأن الموعد تغيّر أو أُلغي. ستتواصل معك العيادة.", d.phone);
+    if (d.state === "expired") return message("انتهت صلاحية الرابط", "هذا الموعد مضى. للحجز من جديد تواصل مع العيادة.", d.phone);
+    if (d.state === "unavailable") return message("تعذّر تنفيذ الطلب", "حاول لاحقًا أو تواصل مع العيادة.", d.phone);
+    var kids = [
+      el("h1", { text: d.clinic || "موعدك في العيادة" }),
+      el("p", { class: "muted", text: "أهلًا " + (d.name || "") }),
+      el("div", { class: "when" }, [el("b", { text: fmtDate(d.date) }), el("b", { text: "الساعة " + fmtTime(d.time) })])
+    ];
+    if (d.response === "confirmed") {
+      kids.push(el("span", { class: "badge ok", text: "تم تأكيد حضورك ✓" }));
+    } else if (d.response === "change") {
+      kids.push(el("span", { class: "badge warn", text: "أُرسل طلب تغيير الموعد" }));
+      kids.push(el("p", { class: "muted", text: "ستتواصل معك العيادة لتأكيد الموعد الجديد." }));
+    } else {
+      var confirmBtn = el("button", { class: "ok", type: "button", text: "أؤكد حضوري" });
+      var changeBtn = el("button", { class: "alt", type: "button", text: "أطلب تغيير الموعد" });
+      var form = el("div", { hidden: "" });
+      var pref = el("input", { type: "text", maxlength: "100", placeholder: "مثال: الأسبوع القادم مساءً" });
+      var note = el("textarea", { rows: "3", maxlength: "300", placeholder: "ملاحظة (اختياري)" });
+      var send = el("button", { class: "ok", type: "button", text: "إرسال الطلب" });
+      form.appendChild(el("label", { text: "الوقت الذي يناسبك" }, [pref]));
+      form.appendChild(el("label", { text: "ملاحظة" }, [note]));
+      form.appendChild(send);
+      var busy = function (b) { [confirmBtn, changeBtn, send].forEach(function (x) { x.disabled = b; }); };
+      var go = function (act) {
+        busy(true);
+        rpc("appt_link_respond", { t: token, act: act, pref: pref.value, note: note.value })
+          .then(render)
+          .catch(function () { busy(false); alert("تعذّر الإرسال. تحقق من الاتصال وحاول ثانية."); });
+      };
+      confirmBtn.onclick = function () { go("confirm"); };
+      changeBtn.onclick = function () { form.hidden = false; changeBtn.hidden = true; };
+      send.onclick = function () { go("change"); };
+      kids.push(confirmBtn, changeBtn, form);
+    }
+    if (d.phone) kids.push(el("p", { class: "muted" }, [el("a", { href: "tel:" + d.phone.replace(/\s/g, ""), text: "اتصال بالعيادة: " + d.phone })]));
+    show.apply(null, kids);
+  }
+
+  if (!token) return message("رابط غير صالح", "افتح الرابط كما وصلك في الرسالة.");
+  rpc("appt_link_get", { t: token }).then(render).catch(function () {
+    message("تعذّر التحميل", "تحقق من الاتصال بالإنترنت وأعد المحاولة.");
+  });
+})();
+</script>
+</body>
+</html>
