@@ -1,7 +1,7 @@
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { Alert, Platform, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useExtras } from "@/store/useExtras";
@@ -16,6 +16,8 @@ import { type MoneyTarget } from "@/components/clinic/EditMoneySheet";
 import { buildItems } from "@/app/clinic/installments";
 import { useClinic } from "@/store/useClinic";
 import type { PlanFin } from "@/lib/planFinance";
+import { MANUAL_STATUSES, PLAN_STATUS_LABEL, planStatus } from "@/lib/planStatus";
+import type { PlanStatus } from "@/types";
 import type { Patient, TreatmentPlan } from "@/types";
 import type { CostEdit } from "./types";
 import { PlanItemRow } from "./PlanItemRow";
@@ -44,6 +46,7 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
   const router = useRouter();
   const payments = useClinic((s) => s.payments);
   const removePlan = useClinic((s) => s.removePlan);
+  const updatePlan = useClinic((s) => s.updatePlan);
   const installPlans = useExtras((s) => s.installPlans);
   const allLabs = useExtras((s) => s.labOrders);
   const { can } = useRole();
@@ -59,6 +62,24 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
   const pct = plan.items.length ? Math.round((done.length / plan.items.length) * 100) : 0;
   const planPays = payments.filter((x) => x.planId === plan.id);
   const planPaid = f?.paid ?? 0;
+  const st = planStatus(plan);
+  const stColor: Record<PlanStatus, { bg: string; fg: string }> = {
+    draft: { bg: Clr.bgSoft, fg: Clr.mute },
+    approved: { bg: Clr.accentBg, fg: Clr.accent },
+    active: { bg: Clr.warnBg, fg: Clr.warnInk },
+    done: { bg: Clr.goodBg, fg: Clr.goodInk },
+    cancelled: { bg: Clr.badBg, fg: Clr.bad },
+  };
+  const pickStatus = () =>
+    Alert.alert(
+      "حالة الخطة",
+      "«قيد التنفيذ» و«منتهية» تُحسبان تلقائيًا من البنود المنجزة.",
+      [
+        ...MANUAL_STATUSES.map((s) => ({ text: PLAN_STATUS_LABEL[s], onPress: () => updatePlan(plan.id, { status: s }) })),
+        ...(Platform.OS === "android" ? [] : [{ text: "إلغاء", style: "cancel" as const }]),
+      ],
+      { cancelable: true },
+    );
 
   return (
     <Card className="mb-4">
@@ -66,6 +87,18 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
         <Text w="bold" className="flex-1">
           {plan.title}
         </Text>
+        <Pressable
+          disabled={!canPlan}
+          onPress={pickStatus}
+          accessibilityRole="button"
+          accessibilityLabel={`حالة الخطة: ${PLAN_STATUS_LABEL[st]}`}
+          hitSlop={8}
+          style={{ backgroundColor: stColor[st].bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, marginStart: 8, marginEnd: canPlan ? 10 : 0 }}
+        >
+          <Text w="semi" className="text-xs" style={{ color: stColor[st].fg }}>
+            {PLAN_STATUS_LABEL[st]}
+          </Text>
+        </Pressable>
         {canPlan ? (
         <Pressable
           hitSlop={10}

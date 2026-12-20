@@ -26,6 +26,7 @@ import { useClinic } from "@/store/useClinic";
 import { pickContact } from "@/lib/nativeExtras";
 import { RELATIONS, isChild } from "@/lib/guardian";
 import { useClinicBento } from "@/hooks/useBento";
+import { DoctorPicker } from "@/components/clinic/DoctorPicker";
 
 
 function PatientFormScreen() {
@@ -49,6 +50,8 @@ function PatientFormScreen() {
   const [notes, setNotes] = useState(existing?.notes ?? "");
   const [tags, setTags] = useState(existing?.tags?.join("، ") ?? "");
   const [tried, setTried] = useState(false);
+  // الطبيب المسؤول (مرحلة 1): معرّف العضو ونسخة اسمه
+  const [doctor, setDoctor] = useState<{ id?: string; name?: string }>({ id: existing?.doctorId, name: existing?.doctorName });
   // مرافق الطفل (د2)
   const [gName, setGName] = useState(existing?.guardianName ?? "");
   const [gPhone, setGPhone] = useState(existing?.guardianPhone ?? "");
@@ -106,6 +109,8 @@ function PatientFormScreen() {
       guardianName: gName.trim() || undefined,
       guardianPhone: gPhone.trim() || undefined,
       guardianRelation: gRel.trim() || undefined,
+      doctorId: doctor.id,
+      doctorName: doctor.id ? doctor.name : undefined,
     };
     if (existing) {
       updatePatient(existing.id, payload);
@@ -188,6 +193,7 @@ function PatientFormScreen() {
             <Chip label="أنهى العلاج" selected={status === "finished"} color={Clr.mute} onPress={() => setStatus("finished")} />
           </View>
         </FieldRow>
+        <DoctorPicker id={doctor.id} onChange={(id, name) => setDoctor({ id, name })} />
       </Card>
 
       {childNow || gName.trim() || gPhone.trim() ? (
