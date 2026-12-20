@@ -60,6 +60,9 @@ export function ProcedureLogos() {
       </View>
       <View className="mt-3">
         <Button label="إضافة وترتيب الإجراءات" icon="options-outline" variant="soft" onPress={() => router.push("/clinic/procedures" as never)} />
+        <View className="mt-2">
+          <Button label="كتالوج التشخيصات" icon="medkit-outline" variant="soft" onPress={() => router.push("/clinic/diagnosis-catalog" as never)} />
+        </View>
       </View>
       <ProcedureImageSheet proc={imgFor} onClose={() => setImgFor(null)} />
     </Card>

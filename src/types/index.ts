@@ -220,6 +220,25 @@ export type Patient = {
   doctorId?: string;
   /** نسخة من اسم الطبيب وقت الاختيار، لتبقى معروضة إن تعذّر جلب الأعضاء (بلا اتصال أو بلا صلاحية) */
   doctorName?: string;
+  /** سجل التشخيصات (مرحلة 2): نتائج لكل سن أو عامة للفم، من كتالوج التشخيص القابل للتعديل */
+  diagnoses?: DiagnosisRecord[];
+};
+
+/** بند في كتالوج التشخيص: نتيجة لسن أو عامة للفم، بخيارات فرعية وإجراء مقترح لتوليد بند الخطة */
+export type DiagnosisDef = { id: string; name: string; scope: "tooth" | "general"; options?: string[]; procedure?: string };
+
+/** تشخيص مسجَّل لمريض. name نسخة من اسم البند وقت التسجيل، فيبقى معروضًا لو عُدّل الكتالوج لاحقًا */
+export type DiagnosisRecord = {
+  id: string;
+  date: string;
+  defId: string;
+  name: string;
+  /** أسنان FDI (لبند scope=tooth فقط) */
+  teeth?: string[];
+  option?: string;
+  note?: string;
+  /** أُنشئت له بنود خطة */
+  planned?: boolean;
 };
 
 /** قاعدة متابعة دورية لمريض: تستحق بعد everyDays من آخر زيارة مطابقة (أو من anchor) */
@@ -572,6 +591,8 @@ export type Settings = {
   timeline: TimelinePrefs;
   /** كتالوج الإجراءات القابل للتعديل؛ null = الافتراضي */
   procedures: ProcedureDef[] | null;
+  /** كتالوج التشخيص القابل للتعديل؛ null = الافتراضي (src/constants/diagnosis.ts) */
+  diagnosisCatalog: DiagnosisDef[] | null;
   /** تحدٍّ الإيقاف الافتراضي لمنبّهات الأحداث (المناوبات) */
   defaultAlarmChallenge: AlarmChallenge;
   /** اسم التطبيق الظاهر في الرأسية (فارغ = Dentist Planner) */
