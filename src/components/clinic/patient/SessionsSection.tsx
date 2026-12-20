@@ -131,6 +131,7 @@ export function SessionsSection({ patient, money, currency, sessions, prescripti
       <View className="flex-row flex-wrap gap-2 mb-3">
         <Chip label="خطط العلاج" icon="clipboard" color={TYPE_META.private.hex} onPress={() => router.push({ pathname: "/clinic/plan", params: { patientId: patient.id } })} />
         {medical ? <Chip label="الفحوصات والتشخيص" icon="clipboard-outline" color={TYPE_META.private.hex} onPress={() => router.push({ pathname: "/clinic/exams", params: { patientId: patient.id } })} /> : null}
+        {medical ? <Chip label="سجل التشخيصات" icon="medkit-outline" color={TYPE_META.private.hex} onPress={() => router.push({ pathname: "/clinic/diagnosis", params: { patientId: patient.id } } as never)} /> : null}
         {medical ? <Chip label="الموافقات" icon="document-attach-outline" color={TYPE_META.private.hex} onPress={() => router.push({ pathname: "/clinic/consents", params: { patientId: patient.id } })} /> : null}
       </View>
       {medical ? (
