@@ -651,6 +651,8 @@ export type Settings = {
   clinicSpecialty: string;
   /** صورة الختم كنص data:image (اختياري، تظهر في خانة الختم) */
   clinicStamp: string;
+  /** منع تسجيل دفعات على خطة بلا موافقة سارية (المرحلة 5) */
+  requirePlanConsent?: boolean;
   /** لغة تسميات المستندات: عربي فقط أو عربي مع الإنجليزية */
   docLang: "ar" | "both";
   /** عدّاد ترقيم المستندات لكل (نوع-سنة): RX-2026 ← آخر رقم مُصدَر */

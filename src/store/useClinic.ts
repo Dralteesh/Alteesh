@@ -83,7 +83,7 @@ type ClinicState = {
   removeExpense: (id: string) => void;
 
   addPlan: (patientId: string, title: string, items: Omit<PlanItem, "id" | "done" | "sessionId">[]) => string;
-  updatePlan: (id: string, patch: Partial<Pick<TreatmentPlan, "title" | "status">>) => void;
+  updatePlan: (id: string, patch: Partial<Pick<TreatmentPlan, "title" | "status" | "consent">>) => void;
   removePlan: (id: string) => void;
   addPlanItem: (planId: string, item: Omit<PlanItem, "id" | "done" | "sessionId">) => void;
   /** يضيف بنودًا لخطة المريض الحالية (أحدث خطة، أو تُنشأ «خطة علاج») ويُرجع معرّفات البنود الجديدة بالترتيب */
