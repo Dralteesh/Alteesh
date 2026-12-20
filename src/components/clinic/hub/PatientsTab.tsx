@@ -16,6 +16,7 @@ import { telLink, whatsappLink } from "@/lib/phone";
 import { waPhone } from "@/lib/guardian";
 import { SwipeRow, type SwipeAction } from "@/components/ui/SwipeRow";
 import type { PatientList } from "./usePatientList";
+import { DoctorFilterRow } from "@/components/clinic/DoctorFilterRow";
 import { useClinicBento } from "@/hooks/useBento";
 import { PatientsTabBento } from "@/components/bento/screens/PatientsTabBento";
 import { usePerfMount } from "@/lib/perf";
@@ -43,7 +44,7 @@ export function PatientsTab(props: Props) {
 
 function PatientsTabClassic({ list, balanceById, rwPat, currency }: Props) {
   const router = useRouter();
-  const { query, setQuery, pFilter, setPFilter, shown, setShown, filtered: filteredPatients, page } = list;
+  const { query, setQuery, pFilter, setPFilter, doctor, setDoctor, shown, setShown, filtered: filteredPatients, page } = list;
   // شارة «آخر إجراء» على دائرة المريض (لمن يحقّ له رؤية المواعيد فقط)
   const seesAppts = useRole().can("clinic_appointments");
   const appointments = useClinic((s) => s.appointments);
@@ -75,6 +76,7 @@ function PatientsTabClassic({ list, balanceById, rwPat, currency }: Props) {
         <Chip label="أنهى العلاج" selected={pFilter === "finished"} color={TYPE_META.private.hex} onPress={() => setPFilter("finished")} />
         <Chip label="الكل" selected={pFilter === "all"} color={TYPE_META.private.hex} onPress={() => setPFilter("all")} />
       </View>
+      <DoctorFilterRow value={doctor} onChange={setDoctor} />
 
       {filteredPatients.length > 0 ? (
         <Text className="text-xs text-muted mb-2">{`${filteredPatients.length} مريض • اسحب الصف للاتصال أو واتساب`}</Text>

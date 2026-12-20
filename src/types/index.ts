@@ -216,6 +216,10 @@ export type Patient = {
   recalledAt?: number;
   /** قواعد المتابعة الدورية (تقويم كل 5 أسابيع، تنظيف كل 6 أشهر...) — انظر src/lib/periodic.ts */
   followUps?: FollowUpRule[];
+  /** الطبيب المسؤول عن حالة المريض: معرّف عضو العيادة (clinic_members.user_id). اختياري؛ القديم بلا طبيب */
+  doctorId?: string;
+  /** نسخة من اسم الطبيب وقت الاختيار، لتبقى معروضة إن تعذّر جلب الأعضاء (بلا اتصال أو بلا صلاحية) */
+  doctorName?: string;
 };
 
 /** قاعدة متابعة دورية لمريض: تستحق بعد everyDays من آخر زيارة مطابقة (أو من anchor) */
@@ -354,6 +358,9 @@ export type PlanItem = {
   discountNote?: string;
 };
 
+/** حالة الخطة. المخزَّن يدويًا: draft/approved/cancelled؛ أما active/done فتُحسب من البنود (src/lib/planStatus.ts) */
+export type PlanStatus = "draft" | "approved" | "active" | "done" | "cancelled";
+
 /** خطة علاج: بنود مرتّبة بتكلفة تقديرية، وإنجاز البند ينشئ جلسة تلقائيًا */
 export type TreatmentPlan = {
   id: string;
@@ -361,6 +368,8 @@ export type TreatmentPlan = {
   title: string;
   items: PlanItem[];
   createdAt: number;
+  /** الحالة المحفوظة (اختيارية؛ الخطط القديمة بلا حالة = مسودة). اقرأها عبر planStatus() لا مباشرة */
+  status?: PlanStatus;
 };
 
 export type DrugForm =

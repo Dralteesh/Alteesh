@@ -18,6 +18,7 @@ import { inputAlign } from "@/lib/rtl";
 import { patientBalance, useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 import { canOpenViewer, openPatientViewer } from "@/lib/desktopWindows";
+import { DoctorFilterRow } from "@/components/clinic/DoctorFilterRow";
 import { usePatientList } from "./usePatientList";
 import { LastProcBadge } from "@/components/clinic/LastProcBadge";
 import { useTypeColors } from "@/hooks/useTypeColors";
@@ -47,7 +48,7 @@ export function PatientsPane({ selectedId, onSelect }: Props) {
   const lastProc = useMemo(() => (seesAppts ? lastProcedureMap(appointments, sessions) : new Map<string, string>()), [seesAppts, appointments, sessions]);
   const typeColors = useTypeColors();
   const list = usePatientList(patients);
-  const { query, setQuery, pFilter, setPFilter, shown, setShown, filtered, page } = list;
+  const { query, setQuery, pFilter, setPFilter, doctor, setDoctor, shown, setShown, filtered, page } = list;
 
   // الأرصدة لا تُحسب لمن لا يرى المال
   const balanceById = useMemo(() => {
@@ -135,6 +136,7 @@ export function PatientsPane({ selectedId, onSelect }: Props) {
           <Chip label="أنهى العلاج" selected={pFilter === "finished"} color={TYPE_META.private.hex} onPress={() => setPFilter("finished")} />
           <Chip label="الكل" selected={pFilter === "all"} color={TYPE_META.private.hex} onPress={() => setPFilter("all")} />
         </View>
+        <DoctorFilterRow value={doctor} onChange={setDoctor} />
       </View>
 
       {filtered.length === 0 ? (
