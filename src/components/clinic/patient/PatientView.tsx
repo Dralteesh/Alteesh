@@ -16,6 +16,7 @@ import { fmtMoney } from "@/lib/format";
 import { fmtTime, relativeDay, toISO } from "@/lib/dates";
 import { useClinicBento } from "@/hooks/useBento";
 import { BBig, BHeadLink, BSub, BTile, BTileHead } from "@/components/bento/kit";
+import { patientActions } from "@/lib/patientActions";
 import { telLink, whatsappLink } from "@/lib/phone";
 import { waPhone, waName } from "@/lib/guardian";
 import { EditMoneySheet, type MoneyTarget } from "@/components/clinic/EditMoneySheet";
@@ -200,6 +201,24 @@ export function PatientView({ id, embedded, onGone }: Props) {
                 </View>
               </>
             ) : null}
+          </View>
+          {/* D13: بقية الإجراءات اليومية بضغطة واحدة (الموعد والدفعة في الصف الأعلى) */}
+          <View className="flex-row gap-2 mb-2">
+            {patientActions(can)
+              .filter((a) => a.id === "rx" || a.id === "photo" || a.id === "docs")
+              .map((a) => (
+                <View key={a.id} className="flex-1">
+                  <Button
+                    small
+                    label={a.label}
+                    variant="soft"
+                    onPress={() => {
+                      if (a.id === "photo") setSection("photos");
+                      else router.push({ pathname: a.route as never, params: { patientId: patient.id } });
+                    }}
+                  />
+                </View>
+              ))}
           </View>
           <Segmented value={section} onChange={setSection} options={sectionOptions} />
         </View>
