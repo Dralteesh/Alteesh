@@ -51,7 +51,7 @@ useClinic.setState({
 });
 useExtras.setState({
   installPlans: [{ id: "ip", patientId: "ortho", title: "تقويم", createdAt: 1, items: [{ id: "q1", dueOn: DAY, amount: 200 }, { id: "q2", dueOn: "2027-01-01", amount: 200 }] }],
-  labOrders: [], orthoCases: [], priceList: [],
+  labOrders: [], orthoCases: [], priceList: [], invoices: [],
 });
 
 const proc = (name: string, itemId: string, qty: number) => ({ id: name, name, minutes: 30, keywords: [], supplies: [{ itemId, qty }] });
@@ -99,5 +99,23 @@ const snap = () => JSON.stringify([C().sessions.length, C().payments.length, X()
 const before = snap();
 for (const c of cases) finish(c);
 eq("تأكيد ثانٍ لكل الزيارات لا يغيّر شيئًا", snap(), before);
+
+// D3: مريض عام من الحجز إلى الفاتورة
+const { invoiceDraft } = require("../src/lib/invoiceLink");
+const pid = C().addPatient({ name: "سلسلة", teeth: {} });
+const aid = C().addAppointment({ patientId: pid, date: DAY, startTime: "17:00", durationMin: 30, procedure: "حشوة" });
+const planId = C().addPlan(pid, "خطة", []);
+const [itemId] = C().addPlanItems(pid, [{ procedure: "حشوة", cost: 80 }], planId);
+C().updateAppointment(aid, { planItemIds: [itemId] });
+C().setAppointmentStatus(aid, "arrived");
+C().updateAppointment(aid, { startedAt: 1, sessionId: "v-chain", liveNote: "تحت التخدير" });
+C().addPrescription({ patientId: pid, date: DAY, items: [], sessionId: "v-chain", apptId: aid });
+completeVisit(aid, { itemIds: [itemId], payment: { amount: 80 }, paymentPlanId: planId, note: "تحت التخدير" });
+const mine = C().sessions.filter((s: any) => s.patientId === pid);
+eq("السلسلة: الموعد تم، وجلسة واحدة بمعرّف الزيارة", [C().appointments.find((a: any) => a.id === aid).status, mine.map((s: any) => s.id)], ["done", ["v-chain"]]);
+eq("السلسلة: الوصفة والدفعة على الزيارة نفسها", [C().prescriptions[0].sessionId, C().payments.find((p: any) => p.patientId === pid).sessionId], ["v-chain", "v-chain"]);
+const draft = invoiceDraft(mine, C().plans);
+X().addInvoice({ patientId: pid, date: DAY, lines: draft.lines, sessionIds: mine.map((s: any) => s.id), discount: 0 });
+eq("السلسلة: الفاتورة بمبلغ الزيارة والرصيد صفر", [X().invoices[0].lines.map((l: any) => l.price), patientBalance(pid, C().sessions, C().payments).balance], [[80], 0]);
 
 if (failed) process.exit(1);
