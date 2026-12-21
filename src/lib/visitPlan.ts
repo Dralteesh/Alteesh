@@ -147,14 +147,15 @@ export function planVisit(state: VisitState, apptId: string, opt: VisitOptions, 
   // 2) إعدادات النوع
   const ex = appt.extra;
   let ortho: VisitPlan["ortho"];
-  if (ex?.ortho?.work) {
+  // D5: السلك أو المطاطات وحدها زيارة تقويم أيضًا، لا «العمل» فقط
+  const orthoDone = [ex?.ortho?.work, ex?.ortho?.wire && `سلك ${ex.ortho.wire}`, ex?.ortho?.elastics && `مطاطات ${ex.ortho.elastics}`].filter(Boolean).join(" • ");
+  if (ex?.ortho && orthoDone) {
     const cur = state.orthoCases.find((o) => o.patientId === appt.patientId);
-    const done = [ex.ortho.work, ex.ortho.wire && `سلك ${ex.ortho.wire}`, ex.ortho.elastics && `مطاطات ${ex.ortho.elastics}`].filter(Boolean).join(" • ");
     const next = ex.ortho.nextWeeks ? `بعد ${ex.ortho.nextWeeks} أسابيع` : undefined;
-    ortho = { patientId: appt.patientId, visits: [...(cur?.visits ?? []), { id: genId(), date, done, next, ...(note ? { note } : {}) }] };
+    ortho = { patientId: appt.patientId, visits: [...(cur?.visits ?? []), { id: genId(), date, done: orthoDone, next, ...(note ? { note } : {}) }] };
   }
   let session: VisitPlan["session"];
-  const hasExtra = !!(ex?.implant?.stage || ex?.endo?.stage || ex?.crowns?.stage || ex?.pedo?.work || ex?.ortho?.work);
+  const hasExtra = !!(ex?.implant?.stage || ex?.endo?.stage || ex?.crowns?.stage || ex?.pedo?.work || orthoDone);
   if (complete.length === 0 && hasExtra && isPlanProcedure(appt.procedure)) {
     const detail = [ex?.implant?.stage, ex?.implant?.system, ex?.implant?.size, ex?.endo?.stage, ex?.crowns?.stage, ex?.pedo?.work].filter(Boolean).join(" • ");
     session = {
