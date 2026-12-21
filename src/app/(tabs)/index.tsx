@@ -19,6 +19,7 @@ import { WeatherTile } from "@/components/home/WeatherTile";
 import { TimelineCard, remainingMinutes } from "@/components/home/TimelineRow";
 import { WeekTimeline } from "@/components/home/WeekTimeline";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { SearchButton } from "@/components/ui/SearchButton";
 import { SettingsButton } from "@/components/ui/SettingsButton";
 import { Screen } from "@/components/ui/Screen";
 import { ShortcutMenuHost } from "@/components/ui/ShortcutMenu";
@@ -179,6 +180,9 @@ export default function HomeScreen() {
           router.push("/prayer");
         },
       },
+      { label: "القبلة", icon: "compass-outline", onPress: () => router.push("/qibla" as never) },
+      { label: "القرآن", icon: "book-outline", onPress: () => router.push("/quran" as never) },
+      { label: "إحصاءات الصلاة", icon: "stats-chart-outline", onPress: () => router.push("/prayer-stats" as never) },
       { label: "التذكيرات والأذكار", icon: "moon-outline", onPress: () => router.push("/prayer-settings?s=reminders") },
     );
     showMenu("الصلاة", items);
@@ -308,7 +312,12 @@ export default function HomeScreen() {
       title={doctorName ? `${greeting} د. ${doctorName}` : greeting}
       subtitle={appName || "Dentist Planner"}
       onTitleLongPress={() => switchUi("planner")}
-      right={<SettingsButton />}
+      right={
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <SearchButton />
+          <SettingsButton />
+        </View>
+      }
       logo={
         <Pressable onPress={() => router.push("/account" as never)} onLongPress={quickAddNow} delayLongPress={350} hitSlop={8} accessibilityLabel="الحساب والمزامنة (اضغط مطوّلًا للإضافة السريعة)">
           <Logo uri={logo} size={44} app />

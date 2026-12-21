@@ -106,6 +106,7 @@ export const PATH_TABLE: Record<string, string> = {
   "/clinic/perio": "clinic_perio_charts",
   "/clinic/exams": "clinic_dental_exams",
   "/clinic/diagnosis": "clinic_patients",
+  "/clinic/diagnosis-catalog": "clinic_patients",
   "/clinic/consents": "clinic_consents",
   "/clinic/prescription-form": "clinic_prescriptions",
   "/clinic/sterilization": "clinic_sterilization",

@@ -10,6 +10,7 @@ import { PressableScale } from "@/components/ui/PressableScale";
 import { Text } from "@/components/ui/Text";
 import { nextAlarmFire } from "@/lib/alarm";
 import { fmtTime, relativeDay, toISO } from "@/lib/dates";
+import { LAUNCH_HIDDEN } from "@/lib/launchHidden";
 import { useAlarms } from "@/store/useAlarms";
 import type { AlarmItem } from "@/types";
 
@@ -41,6 +42,7 @@ export function UpcomingAlarmsCard({ now }: { now: Date }) {
         showMenu("المنبّهات", [
           { label: "منبّه جديد", icon: "add-circle-outline", onPress: () => router.push({ pathname: "/alarm/[id]", params: { id: "new" } }) },
           { label: "كل المنبّهات", icon: "alarm-outline", onPress: () => router.push("/alarms") },
+          ...(LAUNCH_HIDDEN.sleep ? [] : [{ label: "النوم", icon: "moon-outline", onPress: () => router.push("/sleep" as never) }]),
         ])
       }
       className="bg-surface rounded-[28px] border border-line p-4"

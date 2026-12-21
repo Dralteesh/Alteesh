@@ -28,6 +28,8 @@ export const CLINIC_TOOLS: Tool[] = [
   { id: "drugs", label: "دليل الأدوية", icon: "medkit", path: "/clinic/drugs", group: G_STUFF },
   { id: "sterilization", label: "سجل التعقيم", icon: "flask", path: "/clinic/sterilization", group: G_STUFF },
   { id: "lab", label: "المخبر", icon: "construct-outline", path: "/clinic/lab", group: G_STUFF },
+  { id: "diagcatalog", label: "كتالوج التشخيصات", icon: "options", path: "/clinic/diagnosis-catalog", group: G_SETUP },
+  { id: "watemplates", label: "قوالب رسائل واتساب", icon: "logo-whatsapp", path: "/wa-templates", group: G_SETUP },
   { id: "templates", label: "قوالب الجلسات والوصفات", icon: "bookmark", path: "/clinic/templates", group: G_SETUP },
   { id: "procedures", label: "تعديل الإجراءات", icon: "construct", path: "/clinic/procedures", group: G_SETUP },
   { id: "guide", label: "دليل الميزات", icon: "book", path: "/guide", group: G_SETUP },
