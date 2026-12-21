@@ -17,6 +17,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { fmtUsd } from "@/lib/currency";
 import { fmtMoney, parseAmount } from "@/lib/format";
 import { incomeSeries, shiftMonth, type MonthIncome } from "@/lib/income";
+import { useRole } from "@/hooks/useRole";
 import { useClinic } from "@/store/useClinic";
 import { usePlanner } from "@/store/usePlanner";
 import { useSettings } from "@/store/useSettings";
@@ -32,6 +33,8 @@ export default function IncomeScreen() {
 
   const events = usePlanner((s) => s.events);
   const sessions = useClinic((s) => s.sessions);
+  // C2: صافي العيادة ربح؛ لا يدخل الدخل ولا يظهر لمن لا يملك صلاحية «الإحصاءات»
+  const seesProfit = useRole().can("@analytics");
   const payments = useClinic((s) => s.payments);
   const appointments = useClinic((s) => s.appointments);
   const patients = useClinic((s) => s.patients);
@@ -47,8 +50,8 @@ export default function IncomeScreen() {
   const [fUsd, setFUsd] = useState("");
 
   const series = useMemo(
-    () => incomeSeries(month, 6, { events, sessions, payments, appointments, patients, expenses }, { payRates, monthlySalary }),
-    [month, events, sessions, payments, appointments, patients, expenses, payRates, monthlySalary],
+    () => incomeSeries(month, 6, { events, sessions, payments: seesProfit ? payments : [], appointments, patients, expenses: seesProfit ? expenses : [] }, { payRates, monthlySalary }),
+    [month, events, sessions, payments, appointments, patients, expenses, payRates, monthlySalary, seesProfit],
   );
   const cur: MonthIncome = series[series.length - 1];
   const max = Math.max(1, ...series.map((s) => Math.abs(s.total)));
@@ -134,12 +137,14 @@ export default function IncomeScreen() {
             value={f(x.pay)}
           />
         ))}
-        <Row
-          color={TYPE_META.private.hex}
-          title="صافي العيادة الخاصة"
-          sub={`مقبوض ${f(cur.clinic.collected)} − مصاريف ${f(cur.clinic.expenses)}`}
-          value={f(cur.clinic.net)}
-        />
+        {seesProfit ? (
+          <Row
+            color={TYPE_META.private.hex}
+            title="صافي العيادة الخاصة"
+            sub={`مقبوض ${f(cur.clinic.collected)} − مصاريف ${f(cur.clinic.expenses)}`}
+            value={f(cur.clinic.net)}
+          />
+        ) : null}
         {cur.personal.count > 0 ? (
           <Row color={TYPE_META.personal.hex} title="أنشطة شخصية" sub={`${cur.personal.count} نشاطًا • ${cur.personal.hours} ساعة (لا تدخل في الدخل)`} value="—" />
         ) : null}

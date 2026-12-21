@@ -395,7 +395,7 @@ export const GUIDE_ITEMS: GuideItem[] = [
       "لإيقافه اضغط «وضع الكرسي» مرة أخرى.",
     ],
     note: "لا يغيّر أي بيانات؛ هو شكل العرض فقط.",
-    href: "/ui-prefs",
+    href: "/appearance?s=look",
     hrefLabel: "شكل التطبيق",
   },
   {
@@ -463,7 +463,7 @@ export const GUIDE_ITEMS: GuideItem[] = [
       "لإيقافها اختر «بلا ألوان».",
     ],
     note: "لا يغيّر أي بيانات؛ هو شكل العرض فقط.",
-    href: "/ui-prefs",
+    href: "/appearance?s=look",
     hrefLabel: "شكل التطبيق",
   },
   {
@@ -480,7 +480,7 @@ export const GUIDE_ITEMS: GuideItem[] = [
       "للرجوع اختر «مريحة».",
     ],
     note: "لا يغيّر أي بيانات؛ هو شكل العرض فقط.",
-    href: "/ui-prefs",
+    href: "/appearance?s=look",
     hrefLabel: "شكل التطبيق",
   },
   {

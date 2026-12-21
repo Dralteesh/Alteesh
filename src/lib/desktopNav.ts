@@ -62,7 +62,6 @@ export const MORE_SCREENS: NavItem[] = [
   { id: "drugs", label: "الأدوية", icon: "medkit-outline", href: "/clinic/drugs", table: "clinic_drugs", keys: "وصفه" },
   { id: "templates", label: "القوالب", icon: "document-text-outline", href: "/clinic/templates", keys: "قوالب جلسات وصفات" },
   { id: "sterilization", label: "التعقيم", icon: "water-outline", href: "/clinic/sterilization" },
-  { id: "import", label: "استيراد مرضى", icon: "download-outline", href: "/clinic/import", table: "clinic_patients", keys: "اكسل" },
   { id: "search", label: "بحث شامل", icon: "search-outline", href: "/clinic/search", keys: "مواعيد مرضى" },
 ];
 

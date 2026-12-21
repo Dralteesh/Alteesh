@@ -100,7 +100,7 @@ export function PrayerPanel({ iso, setIso, isToday, times, next, now, theme, lan
           <Ionicons name="chevron-back" size={16} color={Clr.white} />
         </Pressable>
         <Pressable
-          onPress={() => router.push("/reminders-prayer" as never)}
+          onPress={() => router.push("/prayer-settings?s=reminders" as never)}
           accessibilityLabel="تذكيرات الصلاة"
           style={{ width: 46, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: theme.accent, marginStart: 10 }}
         >

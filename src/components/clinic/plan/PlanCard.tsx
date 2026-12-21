@@ -148,7 +148,7 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
         />
       </View>
       <PlanApprovalRow plan={plan} patient={patient} currency={currency} canSign={canPlan} />
-      {f && f.expenses > 0 ? (
+      {f && f.expenses > 0 && can("@analytics") ? (
         <Text className="text-xs text-muted mb-1">
           مصاريف الخطة {fmtMoneyP(f.expenses, currency)} • الربح {fmtMoneyP(f.profit, currency)}
         </Text>

@@ -22,6 +22,8 @@ import { useLayout } from "@/hooks/useLayout";
 import { usePlanDebts } from "@/hooks/usePlanDebts";
 import { addDays, fmtDateShort, toISO } from "@/lib/dates";
 import { OPENING_PROCEDURE, PERIOD_LABEL, periodStart, type FinPeriod } from "@/lib/finance";
+import { useRole } from "@/hooks/useRole";
+import { PATH_TABLE } from "@/lib/permissions";
 import { fmtMoneyP, useHideMoney } from "@/lib/privacy";
 import { patientBalance, useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
@@ -35,13 +37,16 @@ const LINKS: ToolItem[] = [
   { label: "الربح الشهري", icon: "trending-up", path: "/clinic/profit" },
   { label: "بحث شامل", icon: "search", path: "/clinic/search" },
   { label: "الإغلاق اليومي", icon: "checkmark-done", path: "/clinic/daily-close" },
-  { label: "ربط الدفعات", icon: "git-merge", path: "/clinic/link-payments" },
 ];
 
 
 /** المالية: ملخّص الفترة (مقبوض/علاج/مصاريف/صافي)، الذمم، دفعة سريعة، رصيد سابق، وروابط الفواتير والأقساط والمصاريف والتقارير */
 export default function PlannerMoney() {
   useHideMoney();
+  const { can } = useRole();
+  // C2: الربح والمصاريف والصافي لمن يملك صلاحية «الإحصاءات»، وروابط الشاشات حسب صلاحية كل منها
+  const seesProfit = can("@analytics");
+  const links = LINKS.filter((t) => !PATH_TABLE[t.path] || can(PATH_TABLE[t.path]));
   const router = useRouter();
   const { isWide } = useLayout();
   const currency = useSettings((s) => s.currency);
@@ -122,10 +127,12 @@ export default function PlannerMoney() {
         <Stat label="المقبوض" value={collected} color={PL.good} bg={PL.goodSoft} />
         <Stat label="قيمة العلاج" value={charged} color={PL.navy} bg={PL.card} />
       </View>
-      <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
-        <Stat label="المصاريف" value={spent} color={PL.warn} bg={PL.warnSoft} />
-        <Stat label="الصافي (مقبوض − مصاريف)" value={net} color={net >= 0 ? PL.good : PL.bad} bg={net >= 0 ? PL.goodSoft : PL.badSoft} />
-      </View>
+      {seesProfit ? (
+        <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
+          <Stat label="المصاريف" value={spent} color={PL.warn} bg={PL.warnSoft} />
+          <Stat label="الصافي (مقبوض − مصاريف)" value={net} color={net >= 0 ? PL.good : PL.bad} bg={net >= 0 ? PL.goodSoft : PL.badSoft} />
+        </View>
+      ) : null}
 
       <PCard style={{ marginTop: 10, backgroundColor: PL.badSoft, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <View>
@@ -147,7 +154,7 @@ export default function PlannerMoney() {
       </View>
 
       <SectionTitle title="الأقسام" />
-      <ToolGrid items={LINKS} cols={isWide ? 6 : 3} />
+      <ToolGrid items={links} cols={isWide ? 6 : 3} />
 
       <SectionTitle
         title="الذمم المستحقة"

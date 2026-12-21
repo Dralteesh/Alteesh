@@ -10,6 +10,7 @@ import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
 import { inputAlign } from "@/lib/rtl";
 import { useClinic } from "@/store/useClinic";
+import { PATH_TABLE } from "@/lib/permissions";
 import { useRole } from "@/hooks/useRole";
 import { useRecents } from "@/store/useRecents";
 import { LAUNCH_HIDDEN } from "@/lib/launchHidden";
@@ -34,9 +35,9 @@ const DESTS: Dest[] = [
   { title: "الإعدادات", hint: "المظهر، الخط، الرئيسية، أبلغ عن مشكلة", icon: "settings", href: "/settings", words: "اعدادات الاعدادات ضبط خيارات مظهر خط" },
   { title: "إعدادات العيادة", hint: "العملة، الهوية، المستندات، التذكير", icon: "settings", href: "/clinic/settings", words: "اعدادات عياده عمله شعار اسم مستندات ترويسه ختم تذكير مواعيد" },
   { title: "إعدادات الصلاة", hint: "الموقع، طريقة الحساب، المسجد", icon: "moon", href: "/prayer-settings", words: "اعدادات صلاه موقع طريقه حساب مذهب مسجد اذان" },
-  { title: "تذكيرات الصلاة والأذكار", hint: "قبل الأذان وبعده والأذكار", icon: "moon", href: "/reminders-prayer", words: "تذكيرات صلاه اذكار اذان تكرار صليت" },
-  { title: "شكل التطبيق (أنماط التخصص والكثافة)", hint: "الصفحة الأولى، بطاقات العيادة", icon: "options", href: "/ui-prefs", words: "شكل نمط انماط تخصص تقويم زرع اطفال كثافه مضغوطه صفحه اولى بطاقات" },
-  { title: "تخصيص الرئيسية والمظهر", hint: "الكتل، الألوان، الوضع الليلي، حجم الخط", icon: "color-palette", href: "/?customize=1", words: "تخصيص رئيسيه مظهر الوان لون شعار اسم التطبيق ليلي خط حجم تحيه" },
+  { title: "تذكيرات الصلاة والأذكار", hint: "قبل الأذان وبعده والأذكار", icon: "moon", href: "/prayer-settings?s=reminders", words: "تذكيرات صلاه اذكار اذان تكرار صليت" },
+  { title: "شكل التطبيق (أنماط التخصص والكثافة)", hint: "الصفحة الأولى، بطاقات العيادة", icon: "options", href: "/appearance?s=look", words: "شكل نمط انماط تخصص تقويم زرع اطفال كثافه مضغوطه صفحه اولى بطاقات" },
+  { title: "تخصيص الرئيسية والمظهر", hint: "الكتل، الألوان، الوضع الليلي، حجم الخط", icon: "color-palette", href: "/appearance", words: "تخصيص رئيسيه مظهر الوان لون شعار اسم التطبيق ليلي خط حجم تحيه" },
   { title: "الحساب والمزامنة والأمان", hint: "تسجيل الدخول، المزامنة، القفل، النسخ الاحتياطي", icon: "cloud", href: "/account", words: "حساب مزامنه سحابه تسجيل دخول امان نسخ احتياطي قفل بصمه تصدير استعاده" },
   { title: LAUNCH_HIDDEN.watch ? "الأدوات المصغرة والإشعارات" : "الأدوات المصغرة والساعة", hint: LAUNCH_HIDDEN.watch ? "ودجت واختبار الإشعارات" : "ودجت وXiaomi Watch", icon: "watch", href: "/connect", words: "ودجت اداه مصغره ساعه شاومي اشعارات" },
   { title: "دليل الميزات (كيف أستعمل التطبيق)", hint: "شرح الوصفات وأين تجد كل شيء", icon: "book", href: "/guide", words: "دليل شرح مساعده كيف استعمل تعليمات جوله ميزات جديد وصفه ادويه" },
@@ -46,7 +47,7 @@ const DESTS: Dest[] = [
   { title: "التقارير", hint: "العيادة", icon: "bar-chart", href: "/clinic/reports", words: "تقارير ارباح دخل" },
   { title: "المخزون", hint: "العيادة", icon: "cube", href: "/clinic/inventory", words: "مخزون مواد نقص" },
   { title: "المتابعات والاستدعاء", hint: "العيادة", icon: "chatbubbles", href: "/clinic/followups", words: "متابعه استدعاء واتساب تذكير" },
-  { title: "استيراد من البرنامج السابق", hint: "إعدادات العيادة ← البيانات • ملف JSON", icon: "download", href: "/clinic/import", words: "استيراد json برنامج سابق نقل" },
+  { title: "استيراد من البرنامج السابق", hint: "إعدادات العيادة ← صيانة البيانات • ملف JSON", icon: "download", href: "/clinic/import", words: "استيراد json برنامج سابق نقل" },
 ];
 
 /** تطبيع عربي: أ إ آ←ا، ة←ه، ى←ي، إزالة التشكيل، وأحرف صغيرة */
@@ -84,6 +85,8 @@ export default function SearchScreen() {
     if (!k) return [];
     const out: { key: string; title: string; hint: string; icon: Icon; go: () => void }[] = [];
     for (const d of DESTS) {
+      const need = PATH_TABLE[d.href];
+      if (need && !can(need)) continue; // C2: لا تُعرض شاشة لا يملك الدور صلاحيتها
       if (norm(`${d.title} ${d.hint} ${d.words}`).includes(k)) {
         out.push({ key: d.href, title: d.title, hint: d.hint, icon: d.icon, go: () => goTo(d.href, d.title, String(d.icon)) });
       }

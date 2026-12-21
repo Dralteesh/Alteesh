@@ -328,7 +328,7 @@ export function PrayerScreenClassic() {
           </Pressable>
           <View className="flex-row gap-2" style={{ width: 84, justifyContent: "flex-end" }}>
             <Pressable
-              onPress={() => router.push({ pathname: "/reminders-prayer", params: { only: "dhikr" } } as never)}
+              onPress={() => router.push({ pathname: "/prayer-settings", params: { s: "dhikr" } } as never)}
               hitSlop={8}
               className="w-9 h-9 rounded-full items-center justify-center"
               style={{ backgroundColor: "rgba(255,255,255,0.2)" }}

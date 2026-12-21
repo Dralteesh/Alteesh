@@ -30,7 +30,8 @@ const REMINDER_OPTIONS = [0, 15, 30, 60, 120];
 export default function ClinicSettingsScreen() {
   const s = useSettings();
   const bento = useClinicBento();
-  const canEdit = useRole().can("clinic_settings", true);
+  const { can } = useRole();
+  const canEdit = can("clinic_settings", true);
   const resetClinic = useClinic((c) => c.resetAll);
   return (
     <Screen
@@ -91,8 +92,10 @@ export default function ClinicSettingsScreen() {
         <SettingsLink icon="logo-whatsapp" title="قوالب رسائل واتساب" hint="تذكير الموعد، التأكيد، المتبقي، الأقساط، الاستدعاء..." href="/wa-templates" last />
       </Card>
 
-      <SectionHeader title="البيانات" bento={bento} />
+      <SectionHeader title="صيانة البيانات" bento={bento} />
       <Card>
+        {can("clinic_payments") ? <SettingsLink icon="git-merge-outline" title="ربط الدفعات بالخطط" hint="إصلاح دفعات غير مربوطة بخطة" href="/clinic/link-payments" /> : null}
+        {can("clinic_appointments") ? <SettingsLink icon="link-outline" title="ربط المواعيد بالخطة" hint="مواعيد قادمة قد تغطي بنودًا" href="/clinic/link-appts" /> : null}
         <SettingsLink icon="download-outline" title="استيراد ملف JSON" hint="من البرنامج السابق: معاينة ثم دمج دون حذف بياناتك" href="/clinic/import" last />
         <Text className="text-sm text-muted my-3">
           بيانات المرضى والمواعيد محفوظة على هذا الهاتف مشفّرة (مفتاحها في Keystore)، وتُزامَن مع حسابك عند تسجيل الدخول.

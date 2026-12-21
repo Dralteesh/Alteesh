@@ -24,7 +24,7 @@ const APP_ALL: ToolItem[] = [
   { label: "النوم", icon: "bed", path: "/sleep" },
   { label: "القرآن", icon: "book", path: "/quran" },
   { label: "القبلة", icon: "compass", path: "/qibla" },
-  { label: "مسجدي", icon: "business", path: "/mosque" },
+  { label: "مسجدي", icon: "business", path: "/prayer-settings", params: { s: "mosque" } },
   { label: "ملفات ZIM", icon: "archive", path: "/zim" },
   { label: "المناوبات", icon: "time", path: "/work-setup" },
   { label: "أماكن العمل", icon: "briefcase", path: "/work-setup?tab=places" },

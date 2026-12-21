@@ -179,7 +179,7 @@ export default function HomeScreen() {
           router.push("/prayer");
         },
       },
-      { label: "التذكيرات والأذكار", icon: "moon-outline", onPress: () => router.push("/reminders-prayer") },
+      { label: "التذكيرات والأذكار", icon: "moon-outline", onPress: () => router.push("/prayer-settings?s=reminders") },
     );
     showMenu("الصلاة", items);
   };

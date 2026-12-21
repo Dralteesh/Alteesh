@@ -15,7 +15,6 @@ const MAIN: ToolItem[] = [
 const TOOLS: ToolItem[] = [
   { label: "المالية", icon: "cash", path: "/planner/money" },
   ...CLINIC_TOOLS.map((t) => ({ label: t.label, icon: t.icon, path: t.path, params: t.params })),
-  { label: "استيراد JSON", icon: "cloud-download", path: "/clinic/import" },
 ];
 
 /** العيادة: كل ما يخصها في مكان واحد (الجدول، المرضى، العلاجات، وأدواتها) */

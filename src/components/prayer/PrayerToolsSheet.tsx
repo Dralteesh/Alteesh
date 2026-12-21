@@ -6,9 +6,9 @@ const PRAYER_TOOLS: Tool[] = [
   { id: "qibla", label: "القبلة", icon: "compass", path: "/qibla" },
   { id: "quran", label: "القرآن", icon: "book", path: "/quran" },
   { id: "stats", label: "الإحصاءات", icon: "stats-chart", path: "/prayer-stats" },
-  { id: "mosque", label: "مسجدي", icon: "business", path: "/mosque" },
-  { id: "reminders", label: "تذكيرات الصلاة", icon: "alarm", path: "/reminders-prayer" },
-  { id: "adhkar", label: "الأذكار", icon: "sparkles", path: "/reminders-prayer", params: { only: "dhikr" } },
+  { id: "mosque", label: "مسجدي", icon: "business", path: "/prayer-settings", params: { s: "mosque" } },
+  { id: "reminders", label: "تذكيرات الصلاة", icon: "alarm", path: "/prayer-settings", params: { s: "reminders" } },
+  { id: "adhkar", label: "الأذكار", icon: "sparkles", path: "/prayer-settings", params: { s: "dhikr" } },
   { id: "settings", label: "إعدادات الصلاة", icon: "settings", path: "/prayer-settings" },
 ];
 const DEFAULT_IDS = ["qibla", "quran", "stats"];
