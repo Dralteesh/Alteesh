@@ -330,6 +330,9 @@ export type ClinicSession = {
   createdAt: number;
 };
 
+/** حالة الدفعة: مستلمة (الافتراضي) أو معلّقة (شيك/حوالة لم تُستلم بعد) */
+export type PaymentStatus = "received" | "pending";
+
 export type Payment = {
   id: string;
   patientId: string;
@@ -339,7 +342,7 @@ export type Payment = {
   foreign?: ForeignAmount;
   note?: string;
   /** المرحلة 6: للمتابعة فقط ولا تغيّر الأرصدة. غيابها = مؤكدة */
-  status?: "pending";
+  status?: PaymentStatus;
   /** صورة الإيصال (معرّف في صور المريض المشفّرة على هذا الجهاز) */
   receiptId?: string;
   /** خطة العلاج التي دُفعت لها (اختياري؛ الدفعات القديمة بلا خطة تُحسب على حساب المريض عمومًا) */
@@ -409,6 +412,20 @@ export type TreatmentPlan = {
   status?: PlanStatus;
   /** المرحلة 5: نسخة ما وقّعه المريض (lib/planApproval.ts) */
   approval?: PlanApproval;
+  /** موافقة المريض على الخطة والأسعار (lib/planConsent.ts)؛ تُلغى حكمًا إن تغيّرت البصمة */
+  consent?: PlanConsent;
+};
+
+/** نسخة ما وافق عليه المريض: نص الموافقة وبنود الخطة وأسعارها وبصمتها وتوقيعه إن وُجد */
+export type PlanConsent = {
+  at: number;
+  date: string;
+  hash: string;
+  body: string;
+  items: { procedure: string; teeth: string[]; net: number }[];
+  total: number;
+  currency: string;
+  signature?: import("@/lib/signature").Signature;
 };
 
 export type PlanApproval = {
@@ -637,6 +654,8 @@ export type Settings = {
   clinicName: string;
   /** شعار العيادة الخاصة كنص data:image */
   clinicLogo: string;
+  /** منع تسجيل الدفعات على الخطة قبل موافقة المريض (لكل الخطط) */
+  requirePlanConsent: boolean;
   /** هاتف العيادة (يظهر في ترويسة كل مستند PDF) */
   clinicPhone: string;
   /** عنوان العيادة */

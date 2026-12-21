@@ -1,5 +1,6 @@
 import { sumUsd } from "@/lib/currency";
 import { addDays, fromISO, toISO } from "@/lib/dates";
+import { OPENING_PROCEDURE } from "@/lib/finance";
 import type { Appointment, ClinicSession, Expense, Patient, Payment } from "@/types";
 
 export type Period = "today" | "week" | "month" | "year";
@@ -23,7 +24,9 @@ export function periodRange(p: Period, now: Date = new Date()): { from: string; 
 const inRange = (d: string, r: { from: string; to: string }) => d >= r.from && d <= r.to;
 
 export type Report = {
-  collected: number; // المقبوض
+  collected: number; // المقبوض (المستلمة فقط، صافٍ بعد الاستردادات)
+  /** دفعات معلّقة (شيك/حوالة لم تُستلم) لا تدخل المقبوض ولا الأرصدة */
+  pending: number;
   /** منه ما دُفع بالدولار (بالدولار الأصلي) */
   collectedUsd: number;
   expenses: number; // المصاريف
@@ -45,8 +48,11 @@ export function buildReport(
   now: Date = new Date(),
 ): Report {
   const r = periodRange(p, now);
-  const pays = data.payments.filter((x) => inRange(x.date, r));
-  const sess = data.sessions.filter((x) => inRange(x.date, r));
+  const inPeriod = data.payments.filter((x) => inRange(x.date, r));
+  const pays = inPeriod.filter((x) => x.status !== "pending");
+  const pendingTotal = inPeriod.filter((x) => x.status === "pending").reduce((s, x) => s + x.amount, 0);
+  // «رصيد سابق» ذمة قديمة لا عمل منجز: لا تدخل المستحق ولا عدد الجلسات ولا الإجراءات
+  const sess = data.sessions.filter((x) => inRange(x.date, r) && x.procedure !== OPENING_PROCEDURE);
   const appts = data.appointments.filter((x) => inRange(x.date, r));
 
   const proc = new Map<string, { count: number; total: number }>();
@@ -94,6 +100,7 @@ export function buildReport(
   const to = fromISO(r.to).getTime() + 86_400_000;
   return {
     collected,
+    pending: pendingTotal,
     expenses: expTotal,
     collectedUsd: sumUsd(pays),
     net: collected - expTotal,
