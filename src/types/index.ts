@@ -338,6 +338,10 @@ export type Payment = {
   /** إن دُفعت بالدولار: amount = المبلغ بالدولار × سعر الصرف وقت الدفع */
   foreign?: ForeignAmount;
   note?: string;
+  /** المرحلة 6: للمتابعة فقط ولا تغيّر الأرصدة. غيابها = مؤكدة */
+  status?: "pending";
+  /** صورة الإيصال (معرّف في صور المريض المشفّرة على هذا الجهاز) */
+  receiptId?: string;
   /** خطة العلاج التي دُفعت لها (اختياري؛ الدفعات القديمة بلا خطة تُحسب على حساب المريض عمومًا) */
   planId?: string;
   /** الموعد الذي دُفعت عنده (زيارة منتهية أو عربون الحجز): تظهر الدفعة على بطاقة الموعد */
@@ -403,6 +407,17 @@ export type TreatmentPlan = {
   createdAt: number;
   /** الحالة المحفوظة (اختيارية؛ الخطط القديمة بلا حالة = مسودة). اقرأها عبر planStatus() لا مباشرة */
   status?: PlanStatus;
+  /** المرحلة 5: نسخة ما وقّعه المريض (lib/planApproval.ts) */
+  approval?: PlanApproval;
+};
+
+export type PlanApproval = {
+  at: string;
+  signer: string;
+  signature: import("@/lib/signature").Signature;
+  key: string;
+  items: { procedure: string; teeth: string; net: number }[];
+  total: number;
 };
 
 export type DrugForm =

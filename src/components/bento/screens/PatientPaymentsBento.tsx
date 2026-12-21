@@ -1,4 +1,5 @@
 import { View } from "react-native";
+import { PaymentExtra } from "@/components/clinic/PaymentExtra";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { B } from "@/design/bento";
@@ -74,6 +75,7 @@ export function PatientPaymentsBento({ patient, money, currency, payments, onPay
                   <Text numberOfLines={2} style={{ fontSize: 13, color: B.muted, lineHeight: 20 }}>
                     {sub}
                   </Text>
+                  <PaymentExtra payment={p} />
                   <OpenVisitLink patientId={p.patientId} sessionId={p.sessionId} apptId={p.apptId} />
                 </View>
                 <Pressable

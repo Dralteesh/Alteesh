@@ -20,6 +20,8 @@ import { MANUAL_STATUSES, PLAN_STATUS_LABEL, planStatus } from "@/lib/planStatus
 import type { PlanStatus } from "@/types";
 import type { Patient, TreatmentPlan } from "@/types";
 import type { CostEdit } from "./types";
+import { PlanApprovalRow } from "./PlanApprovalRow";
+import { approvalState } from "@/lib/planApproval";
 import { PlanItemRow } from "./PlanItemRow";
 import { PlanStatementSheet } from "./PlanStatementSheet";
 import { PlanTimeline } from "./PlanTimeline";
@@ -135,9 +137,17 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
           icon="cash-outline"
           variant="soft"
           type="private"
-          onPress={onPay}
+          onPress={() => {
+            const a = approvalState(plan);
+            if (a === "valid") return onPay();
+            Alert.alert("الخطة غير موقّعة", a === "stale" ? "تعدّلت الخطة بعد توقيع المريض." : "لم يوقّع المريض على هذه الخطة بعد.", [
+              { text: "إلغاء", style: "cancel" },
+              { text: "تسجيل الدفعة", onPress: onPay },
+            ]);
+          }}
         />
       </View>
+      <PlanApprovalRow plan={plan} patient={patient} currency={currency} canSign={canPlan} />
       {f && f.expenses > 0 ? (
         <Text className="text-xs text-muted mb-1">
           مصاريف الخطة {fmtMoneyP(f.expenses, currency)} • الربح {fmtMoneyP(f.profit, currency)}

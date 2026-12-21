@@ -13,7 +13,8 @@ import { useTheme } from "@/hooks/useTheme";
 import { fmtUsd } from "@/lib/currency";
 import { fmtMoney } from "@/lib/format";
 import { buildReport, periodRange, topDebtors, type Period } from "@/lib/reports";
-import { useClinic } from "@/store/useClinic";
+import { useReportScope } from "@/hooks/useReportScope";
+import { ReportExtras } from "@/components/clinic/ReportExtras";
 import { useSettings } from "@/store/useSettings";
 import { useRole, withAccess } from "@/hooks/useRole";
 import { useClinicBento } from "@/hooks/useBento";
@@ -43,13 +44,11 @@ function Stat({ label, value, bg, fg }: { label: string; value: string; bg: stri
 function ReportsClassic() {
   useTheme();
   const router = useRouter();
-  const seesProfit = useRole().can("@analytics");
+  const canProfit = useRole().can("@analytics");
   const currency = useSettings((s) => s.currency);
-  const patients = useClinic((s) => s.patients);
-  const sessions = useClinic((s) => s.sessions);
-  const payments = useClinic((s) => s.payments);
-  const appointments = useClinic((s) => s.appointments);
-  const expenses = useClinic((s) => s.expenses);
+  const scope = useReportScope();
+  const { patients, sessions, payments, appointments, expenses } = scope;
+  const seesProfit = canProfit && !scope.doctor;
   const [period, setPeriod] = useState<Period>("month");
 
   const report = useMemo(
@@ -69,6 +68,7 @@ function ReportsClassic() {
   return (
     <Screen title="التقارير" subtitle={`${range.from} → ${range.to}`} back>
       <Segmented value={period} onChange={setPeriod} options={PERIODS} />
+      <ReportExtras scope={scope} from={range.from} to={range.to} currency={currency} />
 
       <View className="flex-row gap-2.5 mt-4">
         <Stat label="المقبوض" value={fmtMoney(report.collected, currency)} bg={TYPE_META.private.soft} fg={TYPE_META.private.inkHex} />

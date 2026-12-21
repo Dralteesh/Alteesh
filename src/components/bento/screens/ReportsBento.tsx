@@ -10,7 +10,8 @@ import { fmtUsd } from "@/lib/currency";
 import { shareXlsx, type SheetData } from "@/lib/exportXlsx";
 import { fmtMoney } from "@/lib/format";
 import { buildReport, periodRange, topDebtors, type Period } from "@/lib/reports";
-import { useClinic } from "@/store/useClinic";
+import { useReportScope } from "@/hooks/useReportScope";
+import { ReportExtras } from "@/components/clinic/ReportExtras";
 import { useSettings } from "@/store/useSettings";
 
 const PERIODS: { value: Period; label: string; revenue: string }[] = [
@@ -29,13 +30,11 @@ function EmptyLine({ text }: { text: string }) {
 export function ReportsBento() {
   useTheme();
   const router = useRouter();
-  const seesProfit = useRole().can("@analytics");
+  const canProfit = useRole().can("@analytics");
   const currency = useSettings((s) => s.currency);
-  const patients = useClinic((s) => s.patients);
-  const sessions = useClinic((s) => s.sessions);
-  const payments = useClinic((s) => s.payments);
-  const appointments = useClinic((s) => s.appointments);
-  const expenses = useClinic((s) => s.expenses);
+  const scope = useReportScope();
+  const { patients, sessions, payments, appointments, expenses } = scope;
+  const seesProfit = canProfit && !scope.doctor;
   const [period, setPeriod] = useState<Period>("month");
   const [busy, setBusy] = useState(false);
 
@@ -97,6 +96,7 @@ export function ReportsBento() {
           <BChip key={p.value} label={p.label} selected={period === p.value} onPress={() => setPeriod(p.value)} />
         ))}
       </BChipRow>
+      <ReportExtras scope={scope} from={range.from} to={range.to} currency={currency} />
 
       <BGrid>
         <BTile tone="blue" span={3}>

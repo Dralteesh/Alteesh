@@ -1,4 +1,5 @@
 import { Share, View } from "react-native";
+import { PaymentExtra } from "@/components/clinic/PaymentExtra";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Clr } from "@/design/ui";
@@ -98,6 +99,7 @@ export function PaymentsSection({ patient, money, currency, sessions, payments, 
                   <Ionicons name="create-outline" size={19} color={Clr.mute} />
                 </Pressable>
               </View>
+              <PaymentExtra payment={p} />
               <OpenVisitLink patientId={p.patientId} sessionId={p.sessionId} apptId={p.apptId} />
             </Card>
           ))
