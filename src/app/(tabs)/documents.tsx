@@ -147,7 +147,7 @@ export default function DocsTab() {
       ) : null}
 
       {docs.length === 0 ? (
-        <EmptyState icon="document-text-outline" title="لا مستندات بعد" hint="اضغط الزر لإضافة PDF أو Word أو Excel أو صور أو نصوص" />
+        <EmptyState icon="document-text-outline" title="لا مستندات بعد" hint="أضف PDF أو Word أو Excel أو صورًا أو نصوصًا" actionLabel="إضافة مستند" onAction={add} />
       ) : list.length === 0 ? (
         <EmptyState icon="search-outline" title="لا نتائج" />
       ) : (

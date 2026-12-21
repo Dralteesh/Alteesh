@@ -1,3 +1,4 @@
+import { dayClose } from "@/lib/dayClose";
 import { useMemo, useState } from "react";
 import { Linking, Share, View } from "react-native";
 import { BBtn, BEmpty, BGrid, BListCard, BListRow, BPill, BScreen, BSectionTitle, BSub, BTile, BTileHead, BBig, type BPillTone } from "@/components/bento/kit";
@@ -10,7 +11,7 @@ import { fmtMoney } from "@/lib/format";
 import { whatsappLink } from "@/lib/phone";
 import { waPhone, waName } from "@/lib/guardian";
 import { waText } from "@/lib/waText";
-import { patientBalance, useClinic } from "@/store/useClinic";
+import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 
 /** لون شارة حالة الموعد */
@@ -39,23 +40,7 @@ export function DailyCloseBento() {
   const payments = useClinic((s) => s.payments);
   const byId = useMemo(() => new Map(patients.map((p) => [p.id, p])), [patients]);
 
-  const d = useMemo(() => {
-    const pays = payments.filter((p) => p.date === date);
-    const sess = sessions.filter((s) => s.date === date);
-    const appts = appointments.filter((a) => a.date === date);
-    const collected = pays.reduce((a, p) => a + p.amount, 0);
-    const charged = sess.reduce((a, s) => a + s.cost, 0);
-    const counts: Record<string, number> = {};
-    for (const a of appts) counts[a.status] = (counts[a.status] ?? 0) + 1;
-    // مرضى زاروا اليوم (موعد منتهٍ أو جلسة) وما زال عليهم رصيد
-    const seen = new Set<string>([...appts.filter((a) => a.status === "done" || a.status === "arrived").map((a) => a.patientId), ...sess.map((s) => s.patientId)]);
-    const owing = [...seen]
-      .map((id) => ({ id, bal: patientBalance(id, sessions, payments).balance }))
-      .filter((x) => x.bal > 0)
-      .sort((a, b) => b.bal - a.bal);
-    const owingTotal = owing.reduce((a, o) => a + o.bal, 0);
-    return { pays, sess, appts, collected, charged, counts, owing, owingTotal };
-  }, [date, payments, sessions, appointments]);
+  const d = useMemo(() => dayClose(date, payments, sessions, appointments), [date, payments, sessions, appointments]);
 
   const summary = () =>
     [

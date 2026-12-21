@@ -48,7 +48,8 @@ function SettingsLink({ icon, title, hint, href, last }: LinkProps) {
 
 export default function SettingsScreen() {
   const s = useSettings();
-  const canEditClinic = useRole().can("clinic_settings", true);
+  const { can } = useRole();
+  const canEditClinic = can("clinic_settings", true);
 
   const resetPlanner = usePlanner((p) => p.resetAll);
   const resetClinic = useClinic((c) => c.resetAll);
@@ -90,7 +91,9 @@ export default function SettingsScreen() {
         <SettingsLink icon="cloud-outline" title="الحساب والمزامنة" hint="نسخ احتياطي سحابي ومزامنة بين الأجهزة" href="/account" />
         <SettingsLink icon="hourglass-outline" title="لحظاتي (العدّادات)" hint="عدّ تنازلي وتصاعدي، تذكيرات، ودجات، نسخ مشفّر" href="/countdowns" />
         <SettingsLink icon="shield-checkmark-outline" title="الأمان والنسخ الاحتياطي" hint="قفل التطبيق، تصدير واستعادة بياناتك" href="/security" />
-        <SettingsLink icon="bug-outline" title="أبلغ عن مشكلة" hint="اكتب ما حدث وأرسله بنفسك، لا يُرسل شيء تلقائيًا" href="/report-problem" last />
+        <SettingsLink icon="bug-outline" title="أبلغ عن مشكلة" hint="اكتب ما حدث وأرسله بنفسك، لا يُرسل شيء تلقائيًا" href="/report-problem" />
+        <SettingsLink icon="lock-closed-outline" title="سياسة الخصوصية" hint="ما يُحفظ وأين وكيف يُحذف" href="/privacy" />
+        <SettingsLink icon="document-text-outline" title="شروط الاستخدام" hint="حدود التطبيق ومسؤوليتك" href="/terms" last />
       </Card>
 
       <SectionHeader title="المظهر" />
@@ -169,6 +172,13 @@ export default function SettingsScreen() {
             ))}
           </View>
         </FieldRow>
+      </Card>
+
+      <SectionHeader title="صيانة البيانات" />
+      <Card>
+        {can("clinic_payments") ? <SettingsLink icon="git-merge-outline" title="ربط الدفعات بالخطط" hint="إصلاح دفعات غير مربوطة بخطة" href="/clinic/link-payments" /> : null}
+        {can("clinic_appointments") ? <SettingsLink icon="link-outline" title="ربط المواعيد بالخطة" hint="مواعيد قادمة قد تغطي بنودًا" href="/clinic/link-appts" /> : null}
+        <SettingsLink icon="download-outline" title="استيراد من البرنامج السابق" hint="ملف JSON" href="/clinic/import" last />
       </Card>
 
       <SectionHeader title="الصلاة" />

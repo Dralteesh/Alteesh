@@ -41,9 +41,18 @@ export function patientPlanFinance(plans: TreatmentPlan[], payments: Payment[], 
   const pays = payments.filter((p) => p.patientId === patientId);
   let pool = pays.filter((p) => !p.planId || !ids.has(p.planId)).reduce((a, p) => a + p.amount, 0);
 
+  // ما دُفع لخطة فوق صافيها يعود إلى الرصيد العام: يسدّد خطة عليها متبقٍ، وإلا يظهر رصيدًا دائنًا
+  const taggedBy = new Map<string, number>();
+  for (const pl of mine) {
+    const sum = pays.filter((p) => p.planId === pl.id).reduce((a, p) => a + p.amount, 0);
+    const own = Math.min(sum, planNet(pl));
+    taggedBy.set(pl.id, own);
+    pool += sum - own;
+  }
+
   const paidBy = new Map<string, number>();
   for (const pl of [...mine].sort((a, b) => a.createdAt - b.createdAt)) {
-    const tagged = pays.filter((p) => p.planId === pl.id).reduce((a, p) => a + p.amount, 0);
+    const tagged = taggedBy.get(pl.id) ?? 0;
     const need = Math.max(0, planNet(pl) - tagged);
     const take = Math.min(need, Math.max(0, pool));
     pool -= take;

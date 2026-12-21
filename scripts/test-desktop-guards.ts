@@ -221,7 +221,7 @@ ok("تذكيرات: الإلغاء", nt2.list().length === 0);
 const NS = createRequire(join(process.cwd(), "x.js"))("./src/web/notificationsStub.js");
 const bridged: any[] = [];
 (globalThis as any).planner.notify = { schedule: async (i: any) => bridged.push(i), cancel: async () => {}, cancelAll: async () => {}, list: async () => [{ id: "z", title: "ع", body: "ن", at: 123, data: '{"k":1}' }] };
-await (async () => {
+const notifyDone = (async () => {
   const id = await NS.scheduleNotificationAsync({ identifier: "p1", content: { title: "ع", body: "ن", data: { k: 1 } }, trigger: { type: "date", date: new Date(5000) } });
   const l = await NS.getAllScheduledNotificationsAsync();
   ok("بديل expo-notifications: يمرّر المعرّف والوقت والبيانات إلى الجسر", id === "p1" && bridged[0].id === "p1" && bridged[0].at === 5000 && bridged[0].data === '{"k":1}');
@@ -236,7 +236,7 @@ ok("البذرة التجريبية لوضعي CI فقط (لا تُحمَّل ل
 ok("main.js: النسخ الدوري خارج وضع اللقطات وفي المستندات", mainSrc.includes("Planner-Backups") && mainSrc.includes("if (!SHOT && !E2E)") && mainSrc.includes('app.on("before-quit", runBackup)'));
 ok("supabase.web.ts: الجلسة عبر جسر الأسرار", read("src/lib/supabase.web.ts").includes("planner?.secret"));
 
-asyncDone.then(() => {
+Promise.all([asyncDone, notifyDone]).then(() => {
 if (failed) {
   console.log(`\n${failed} اختبار فشل`);
   process.exit(1);

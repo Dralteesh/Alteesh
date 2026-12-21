@@ -1,4 +1,5 @@
 import { success, warn } from "@/lib/haptics";
+import { VisitSheet, visitNeedsSheet } from "@/components/clinic/VisitSheet";
 import { deleteWithUndo, showApptUndo } from "@/lib/undoDelete";
 import { toast } from "@/store/useToast";
 import { withAccess } from "@/hooks/useRole";
@@ -87,6 +88,7 @@ function AppointmentFormScreen() {
   const [procedure, setProcedure] = useState(existing?.procedure ?? params.procedure ?? "كشف واستشارة");
   const [notes, setNotes] = useState(existing?.notes ?? params.notes ?? "");
   const [status, setStatus] = useState<AppointmentStatus>(existing?.status ?? "scheduled");
+  const [finishing, setFinishing] = useState<{ id: string; leave: () => void } | null>(null);
   const [pickOpen, setPickOpen] = useState(false);
   // بعد أول محاولة حفظ ناقصة: نبرز الحقول الناقصة بإطار أحمر
   const [tried, setTried] = useState(false);
@@ -154,7 +156,9 @@ function AppointmentFormScreen() {
     if (existing) {
       const leaving = (status === "cancelled" || status === "postponed") && existing.status !== status;
       const snap = { id: existing.id, status: existing.status, startedAt: existing.startedAt, endedAt: existing.endedAt };
-      updateAppointment(existing.id, { ...payload, status });
+      // B08: «تم» من هنا يمرّ بورقة الإنهاء مثل «اليوم»؛ الحالة لا تتغيّر حتى تأكيدها
+      const finishing = status === "done" && existing.status !== "done" && visitNeedsSheet({ ...payload, visitDone: existing.visitDone }, st.plans);
+      updateAppointment(existing.id, { ...payload, status: finishing ? existing.status : status });
       if (leaving) showApptUndo(snap, status === "cancelled" ? "أُلغي الموعد" : "أُجِّل الموعد");
       apptId = existing.id;
     } else {
@@ -167,8 +171,12 @@ function AppointmentFormScreen() {
       if (params.waitId) setWaitStatus(params.waitId, "booked");
     }
     // معالجة لبية بلا خطة مفتوحة: معالج الأسئلة يبني الخطة، ثم نربط الموعد بها ونرجع
-    if (changed && endoPrompt.check(payload.patientId, proc, teeth[0], () => { linkEndoAfterWizard(apptId, payload.patientId); router.back(); })) return;
-    router.back();
+    const leave = () => {
+      if (changed && endoPrompt.check(payload.patientId, proc, teeth[0], () => { linkEndoAfterWizard(apptId, payload.patientId); router.back(); })) return;
+      router.back();
+    };
+    if (existing && status === "done" && existing.status !== "done" && visitNeedsSheet({ ...payload, visitDone: existing.visitDone }, st.plans)) return setFinishing({ id: apptId, leave });
+    leave();
   };
 
   const { detected, types } = usePatientTypes(patientId);
@@ -349,6 +357,7 @@ function AppointmentFormScreen() {
       ) : null}
 
       <NotesSection existing={!!existing} notes={notes} setNotes={setNotes} status={status} setStatus={setStatus} />
+      <VisitSheet apptId={finishing?.id || null} onClose={() => setFinishing((f) => f && { ...f, id: "" })} onSettled={() => finishing?.leave()} />
 
       {!existing && patient ? <AdvanceSection advance={advance} /> : null}
 

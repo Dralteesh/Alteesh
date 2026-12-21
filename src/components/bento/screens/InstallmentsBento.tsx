@@ -18,6 +18,7 @@ import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
 import { toast } from "@/store/useToast";
 import type { InstallPlan, InstallmentItem } from "@/types/extras";
+import { installList, installSums } from "@/lib/installments";
 
 /** تقسيم المبلغ يمرّ من ملف المسار (buildItems) حتى لا يتكرّر المنطق ولا يحدث استيراد دائري */
 type BuildItems = (total: number, n: number, firstDue: string) => InstallmentItem[];
@@ -44,14 +45,7 @@ export function InstallmentsBento({ buildItems }: { buildItems: BuildItems }) {
   const [count, setCount] = useState("3");
   const [first, setFirst] = useState(addDays(today, 30));
 
-  const list = useMemo(
-    () =>
-      plans
-        .filter((p) => !params.patientId || p.patientId === params.patientId)
-        .map((p) => ({ p, rest: p.items.filter((i) => !i.paidOn), late: p.items.filter((i) => !i.paidOn && i.due < today) }))
-        .sort((a, b) => b.late.length - a.late.length || a.p.createdAt - b.p.createdAt),
-    [plans, params.patientId, today],
-  );
+  const list = useMemo(() => installList(plans, today, params.patientId), [plans, params.patientId, today]);
   // قادمٌ من «تقسيط المتبقي» في خطة علاج: نملأ الخطة الجديدة مسبقًا
   useEffect(() => {
     if (!params.planId) return;
@@ -61,29 +55,7 @@ export function InstallmentsBento({ buildItems }: { buildItems: BuildItems }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const sums = useMemo(() => {
-    const weekEnd = addDays(today, 7);
-    let late = 0;
-    let rest = 0;
-    let soon = 0;
-    let lateCount = 0;
-    let soonCount = 0;
-    for (const x of list) {
-      for (const i of x.late) {
-        late += i.amount;
-        lateCount++;
-      }
-      for (const i of x.rest) {
-        rest += i.amount;
-        // أقساط غير مسدَّدة تستحق من اليوم حتى 7 أيام (لا تشمل المتأخر)
-        if (i.due >= today && i.due <= weekEnd) {
-          soon += i.amount;
-          soonCount++;
-        }
-      }
-    }
-    return { late, rest, soon, lateCount, soonCount };
-  }, [list, today]);
+  const sums = useMemo(() => installSums(list, today), [list, today]);
 
   const create = () => {
     const t = parseAmount(toWesternDigits(total));

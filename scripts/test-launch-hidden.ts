@@ -1,6 +1,6 @@
 /** إخفاء ميزات عند الإطلاق: npx --yes tsx scripts/test-launch-hidden.ts */
 import { readFileSync } from "fs";
-import { LAUNCH_HIDDEN, isHiddenBlock, isHiddenRoute } from "../src/lib/launchHidden";
+import { LAUNCH_HIDDEN, effectiveUiMode, isHiddenBlock, isHiddenRoute } from "../src/lib/launchHidden";
 
 let failed = 0;
 const ok = (n: string, c: boolean) => { if (!c) failed++; console.log(`${c ? "✓" : "✗"} ${n}`); };
@@ -20,6 +20,11 @@ ok("بطاقة النوم في المنبّهات محروسة", read("src/compo
 ok("قائمة أدوات Planner مصفّاة", read("src/app/planner/tools.tsx").includes("APP_ALL.filter((t) => !isHiddenRoute(t.path))"));
 const c = read("src/app/connect.tsx");
 ok("قسم الساعة محروس، والودجت والبطارية باقيان", c.includes("!LAUNCH_HIDDEN.watch") && c.includes("تحديث الودجت الآن") && c.includes("إعدادات البطارية"));
+
+ok("B01: من اختار Planner يرى الكلاسيكية", LAUNCH_HIDDEN.planner && effectiveUiMode("planner") === "classic");
+ok("B01: مسار Planner يعود للرئيسية", read("src/app/planner/_layout.tsx").includes('if (LAUNCH_HIDDEN.planner) return <Redirect href="/" />'));
+ok("B01: Bento يبقى متاحًا في العيادة", !read("src/hooks/useBento.ts").includes("LAUNCH_HIDDEN") && read("src/app/clinic/settings.tsx").includes('clinicUi: "bento"'));
+ok("B01: الضغط المطوّل لا يبدّل الواجهة", read("src/lib/ui.ts").includes("effectiveUiMode(mode) !== mode) return"));
 
 if (failed) { console.log(`\nفشل ${failed}`); process.exit(1); }
 console.log("\nكلها نجحت");

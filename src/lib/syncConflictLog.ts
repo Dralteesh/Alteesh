@@ -1,4 +1,5 @@
 import { stable, type Item } from "@/lib/syncMerge";
+import { canAccess, type Who } from "@/lib/permissions";
 
 /** حقل وهمي لتعارض «حذف مقابل تعديل» (الحالة تخص السجل كله لا حقلًا بعينه) */
 export const DELETE_FIELD = "$delete";
@@ -98,4 +99,9 @@ export function resolutionPlan(c: SyncConflict, cur: Item | undefined): { ok: fa
   if (c.theirs === undefined) delete next[c.field];
   else next[c.field] = c.theirs;
   return { ok: true, ups: [next], rm: [] };
+}
+
+/** ما يظهر من التعارضات: الشخصية وعيادتك النشطة فقط، وجداول العيادة لمن يملك قراءتها (نقي، يستعمله useVisibleConflicts) */
+export function visibleConflicts(items: SyncConflict[], active: (Exclude<Who, string | null> & { id: string }) | null): SyncConflict[] {
+  return items.filter((c) => (c.scope === null || c.scope === active?.id) && (!c.table.startsWith("clinic_") || canAccess(active, c.table)));
 }

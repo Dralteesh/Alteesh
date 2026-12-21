@@ -1,3 +1,4 @@
+import { effectiveUiMode } from "@/lib/launchHidden";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useRef, useState, type ReactNode } from "react";
@@ -52,7 +53,7 @@ export function Screen({ title, subtitle, back, right, children, scroll = true, 
   const router = useRouter();
   const bento = useBentoScope(clinic);
   const dn = useDensity();
-  const pl = useSettings((s) => s.uiMode) === "planner";
+  const pl = effectiveUiMode(useSettings((s) => s.uiMode)) === "planner";
   const [pulling, setPulling] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 

@@ -1,3 +1,4 @@
+import { effectiveUiMode } from "@/lib/launchHidden";
 import { Clr } from "@/design/ui";
 import { useState, type ReactNode } from "react";
 import { TextInput, View, type TextInputProps } from "react-native";
@@ -19,7 +20,7 @@ type Props = TextInputProps & {
 /** حقل إدخال بعنوان */
 export function Field({ label, hint, error, style, onFocus, onBlur, ...rest }: Props) {
   const [focused, setFocused] = useState(false);
-  const pl = useSettings((s) => s.uiMode) === "planner";
+  const pl = effectiveUiMode(useSettings((s) => s.uiMode)) === "planner";
   const bento = useBento();
   const dn = useDensity();
   return (

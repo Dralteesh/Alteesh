@@ -1,3 +1,4 @@
+import { effectiveUiMode } from "@/lib/launchHidden";
 import { toast } from "@/store/useToast";
 import { useEffect, useState } from "react";
 import { Alert, BackHandler } from "react-native";
@@ -20,18 +21,28 @@ import { PrayerStep } from "@/components/onboarding/PrayerStep";
 import { UiStep } from "@/components/onboarding/UiStep";
 import { WorkStep } from "@/components/onboarding/WorkStep";
 import { OnboardingCtx, type OnboardingActions } from "@/components/onboarding/OnboardingContext";
-import { STEPS, toNum, type Step } from "@/components/onboarding/constants";
+import { toNum, type Step } from "@/components/onboarding/constants";
+import {
+  LATER_STEPS,
+  canFinishNow as canFinishNowAt,
+  cleanPending,
+  finishNowPending,
+  firstPending as firstOfPending,
+  nextPending,
+  nextStep,
+  prevPending,
+  prevStep,
+  workDefaults,
+} from "@/lib/onboardingFlow";
 import { authenticate, claimDevice, confirmLocalData, enableDeviceLock, locateDevice } from "@/lib/onboardingActions";
 
-/** الخطوات التي يمكن تأجيلها بترتيبها */
-const LATER_STEPS: Step[] = ["work", "prayer", "ui", "app"];
-const pendingOf = (): Step[] => ((useDevice.getState().onboardLater ?? []) as Step[]).filter((x) => LATER_STEPS.includes(x));
-const firstPending = (): Step | null => LATER_STEPS.find((x) => pendingOf().includes(x)) ?? null;
+const pendingOf = (): Step[] => cleanPending(useDevice.getState().onboardLater);
+const firstPending = (): Step | null => firstOfPending(pendingOf());
 const setPending = (list: Step[]) => useDevice.getState().set({ onboardLater: LATER_STEPS.filter((x) => list.includes(x)) });
 
 /**
  * شاشة الإعداد الأولي (تظهر مرة واحدة عند أول فتح):
- * ١) الحساب (أو المتابعة بدونه) ٢) هوية العيادة ٣) الدوام والعطلة والعملة ٤) الموقع وطريقة حساب الصلاة والإشعارات ٥) الواجهة وقفل التطبيق.
+ * ١) الحساب (أو المتابعة بدونه) ٢) هوية العيادة ٣) الدوام والعطلة والعملة ٤) الموقع وطريقة حساب الصلاة والإشعارات ٥) ما يظهر في الرئيسية وقفل التطبيق (لا اختيار واجهة: الكلاسيكية).
  * من يدخل بحساب عليه عيادة مضبوطة (جهاز جديد) يتخطّى الخطوات ٢–٥.
  */
 export default function OnboardingScreen() {
@@ -71,8 +82,8 @@ export default function OnboardingScreen() {
   const [method, setMethod] = useState<PrayerMethodKey>(saved.prayerMethod);
   const [madhab, setMadhab] = useState<"shafi" | "hanafi">(saved.madhab as "shafi" | "hanafi");
 
-  // التطبيق
-  const [uiMode, setUiMode] = useState<"classic" | "planner">(saved.uiMode);
+  // التطبيق: لا اختيار للواجهة (الكلاسيكية افتراضيًا؛ Planner مجمَّدة). مستخدم قديم على Planner لا نغيّر واجهته
+  const classicHome = effectiveUiMode(saved.uiMode) !== "planner";
   // الرئيسية الكلاسيكية: ما يظهر (الباقي يُخفى ويمكن إظهاره لاحقًا من محرّر الرئيسية)
   const [shown, setShown] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(useHomeLayout.getState().items.map((i) => [i.id, !i.hidden])),
@@ -88,13 +99,7 @@ export default function OnboardingScreen() {
   const [notifOk, setNotifOk] = useState<boolean | null>(null);
 
   /** الخطوة السابقة (null = لا رجوع). المدعو يتخطّى خطوتي العيادة والدوام لأنهما من إعدادات العيادة نفسها */
-  const prevOf = (s: Step): Step | null => {
-    if (s === "join") return "account";
-    if (s === "me") return null; // تم الانضمام: لا عودة إلى شاشة الرمز
-    if (s === "prayer" && joinedRole) return joinedRole === "doctor" ? "me" : "account";
-    const i = STEPS.indexOf(s);
-    return i > 0 ? STEPS[i - 1] : null;
-  };
+  const prevOf = (s: Step): Step | null => prevStep(s, joinedRole);
 
   // زر الرجوع في أندرويد: لا يخرج من الشاشة، بل يرجع خطوة
   useEffect(() => {
@@ -116,7 +121,7 @@ export default function OnboardingScreen() {
     const name = (extra?.clinicName ?? useSettings.getState().clinicName).trim();
     const active = useOrg.getState().active();
     if (name && active && active.role === "owner" && active.name !== name) renameClinic(active.id, name).catch(() => {});
-    router.replace((useSettings.getState().uiMode === "planner" ? "/planner/home" : "/") as never);
+    router.replace((effectiveUiMode(useSettings.getState().uiMode) === "planner" ? "/planner/home" : "/") as never);
   };
 
   // ── الحساب ──
@@ -256,7 +261,7 @@ export default function OnboardingScreen() {
   };
 
   const nextFromUi = () => {
-    if (uiMode === "classic") {
+    if (classicHome) {
       if (!Object.values(shown).some(Boolean) && !showTasks) {
         toast("الرئيسية لا يمكن أن تكون فارغة.", "warn");
         return;
@@ -264,7 +269,6 @@ export default function OnboardingScreen() {
       useHomeLayout.setState((st) => ({ items: st.items.map((i) => ({ ...i, hidden: !shown[i.id] })) }));
       useSettings.getState().update({ homeShowTasks: showTasks });
     }
-    useSettings.getState().update({ uiMode });
     goNext("ui");
   };
 
@@ -276,52 +280,44 @@ export default function OnboardingScreen() {
   /** الانتقال بعد خطوة: عاديًا للتالية؛ وفي وضع الاستكمال للتالية المؤجَّلة ثم الإنهاء */
   const goNext = (from: Step) => {
     markDone(from);
-    const at = STEPS.indexOf(from);
     if (resume) {
-      const next = LATER_STEPS.find((x) => STEPS.indexOf(x) > at && pendingOf().includes(x));
+      const next = nextPending(from, pendingOf());
       if (next) setStep(next);
       else void finish();
       return;
     }
-    setStep(STEPS[at + 1] ?? "app");
+    setStep(nextStep(from));
   };
 
   /** القيم الافتراضية للدوام (الجمعة عطلة) تُعتمد عند تأجيله، ما لم تكن قد ضُبطت */
   const applyWorkDefaults = () => {
-    const valid = workDays.length > 0 && workFrom < workTo;
-    useSettings.getState().update({
-      workDays: valid ? [...workDays].sort((a, b) => a - b) : [6, 0, 1, 2, 3, 4],
-      workFrom: valid ? workFrom : "09:00",
-      workTo: valid ? workTo : "20:00",
-    });
+    useSettings.getState().update(workDefaults(workDays, workFrom, workTo));
   };
 
   const later = (s: Step) => {
     if (s === "work") applyWorkDefaults();
     if (s === "app") {
       markLater(s);
-      void finish({ uiMode });
+      void finish();
       return;
     }
     markLater(s);
     if (resume) {
       // في وضع الاستكمال «لاحقًا» تبقى الخطوة مؤجَّلة وننتقل لما بعدها
-      const at = STEPS.indexOf(s);
-      const next = LATER_STEPS.find((x) => STEPS.indexOf(x) > at && pendingOf().includes(x));
+      const next = nextPending(s, pendingOf());
       if (next) setStep(next);
       else void finish();
       return;
     }
-    setStep(STEPS[STEPS.indexOf(s) + 1] ?? "app");
+    setStep(nextStep(s));
   };
 
   /** ما بعد الخطوة الحالية (وهي نفسها) يُؤجَّل؛ المدعو لا تظهر له خطوة الدوام أصلًا */
   const finishNow = () => {
     if (step === "work") applyWorkDefaults();
-    const at = STEPS.indexOf(step);
-    const rest = LATER_STEPS.filter((x) => STEPS.indexOf(x) >= at && !(x === "work" && joinedRole) && !(x === "app" && lockOn));
+    const rest = finishNowPending(step, joinedRole, lockOn);
     setPending([...pendingOf().filter((x) => !rest.includes(x)), ...rest]);
-    void finish({ uiMode });
+    void finish();
   };
 
   /** رجوع: عاديًا للخطوة السابقة؛ وفي وضع الاستكمال لأقرب مؤجَّلة قبلها وإلا الرئيسية */
@@ -330,13 +326,12 @@ export default function OnboardingScreen() {
       setStep(dflt);
       return;
     }
-    const at = STEPS.indexOf(from);
-    const prev = [...LATER_STEPS].reverse().find((x) => STEPS.indexOf(x) < at && pendingOf().includes(x));
+    const prev = prevPending(from, pendingOf());
     if (prev) setStep(prev);
     else router.replace("/" as never);
   };
 
-  const canFinishNow = (s: Step) => !resume && (s === "work" || s === "prayer" || s === "ui");
+  const canFinishNow = (s: Step) => canFinishNowAt(s, resume);
 
   const ctx: OnboardingActions = { later, finishNow, canFinishNow };
 
@@ -351,7 +346,7 @@ export default function OnboardingScreen() {
 
   const done = async () => {
     markDone("app");
-    await finish({ uiMode });
+    await finish();
   };
 
   const toggleBlock = (id: string) => setShown((cur) => ({ ...cur, [id]: !cur[id] }));
@@ -482,8 +477,7 @@ export default function OnboardingScreen() {
       return (
         <UiStep
           step={step}
-          uiMode={uiMode}
-          setUiMode={setUiMode}
+          homeEditable={classicHome}
           shown={shown}
           onToggleBlock={toggleBlock}
           showTasks={showTasks}

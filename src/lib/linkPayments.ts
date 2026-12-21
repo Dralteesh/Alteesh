@@ -1,4 +1,5 @@
-import type { Payment, TreatmentPlan } from "@/types";
+// ربط الدفعات بالخطط (دوال نقية، مغطاة بـ scripts/test-link-payments.ts)
+import type { Payment, TreatmentPlan } from "../types";
 
 /** الخطة المقترحة لدفعة: أحدث خطة أُنشئت قبل تاريخ الدفعة، وإلا أقدم خطة للمريض */
 export function suggestPlan(pay: Payment, plans: TreatmentPlan[]): string | undefined {
@@ -9,7 +10,7 @@ export function suggestPlan(pay: Payment, plans: TreatmentPlan[]): string | unde
   return (before.length ? before[before.length - 1] : mine[0]).id;
 }
 
-/** دفعات بلا خطة (أو خطتها محذوفة) لمرضى لديهم خطط؛ الاستردادات لا تُربط */
+/** دفعات بلا خطة (أو خطتها محذوفة) لمرضى لديهم خطط؛ الاسترداد مستثنى */
 export function loosePayments(payments: Payment[], plans: TreatmentPlan[]): Payment[] {
   const planIds = new Set(plans.map((p) => p.id));
   return payments.filter((p) => !p.refund && (!p.planId || !planIds.has(p.planId)) && plans.some((x) => x.patientId === p.patientId));

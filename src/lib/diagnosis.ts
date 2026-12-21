@@ -4,8 +4,9 @@ import { findOpenFor, isPlanProcedure, itemsForTeeth, type OpenItem } from "@/li
 import type { DiagnosisDef, DiagnosisRecord, PlanItem } from "@/types";
 import type { PriceItem } from "@/types/extras";
 
+/** null/undefined = الافتراضي. القائمة الفارغة تبقى فارغة (حذف آخر تشخيص لا يعيد الافتراضيات؛ الاستعادة بزرّها) */
 export function diagnosisList(custom: DiagnosisDef[] | null | undefined): DiagnosisDef[] {
-  return custom && custom.length ? custom : DEFAULT_DIAGNOSES;
+  return custom ?? DEFAULT_DIAGNOSES;
 }
 
 /** «أ، ب، ج» أو سطور ← خيارات نظيفة بلا تكرار */

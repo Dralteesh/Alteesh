@@ -1,3 +1,4 @@
+import { effectiveUiMode } from "@/lib/launchHidden";
 import { useMemo, type ReactNode } from "react";
 import { View } from "react-native";
 import { usePathname } from "expo-router";
@@ -45,7 +46,7 @@ const LIGHT_VARS: Record<string, string> = {
 export function ThemeRoot({ children }: { children: ReactNode }) {
   const typeColors = useSettings((s) => s.typeColors);
   const workplaces = useSettings((s) => s.workplaces);
-  const uiMode = useSettings((s) => s.uiMode);
+  const uiMode = effectiveUiMode(useSettings((s) => s.uiMode));
   const dark = useIsDark();
   const prefTheme = useUiPrefs((s) => s.theme);
   // ثيم الألوان للوضع النهاري وللواجهة الكلاسيكية فقط (الواجهة الجديدة لها ألوانها، والليلي له إعداده)

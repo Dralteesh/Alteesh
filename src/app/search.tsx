@@ -10,6 +10,7 @@ import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
 import { inputAlign } from "@/lib/rtl";
 import { useClinic } from "@/store/useClinic";
+import { useRole } from "@/hooks/useRole";
 import { useRecents } from "@/store/useRecents";
 import { LAUNCH_HIDDEN } from "@/lib/launchHidden";
 
@@ -30,6 +31,7 @@ const DESTS: Dest[] = [
   { title: "قائمة الانتظار", hint: "العيادة", icon: "hourglass", href: "/clinic/waitlist", words: "انتظار قائمه مرضى موعد شاغر" },
   { title: "تعديل الإجراءات", hint: "العيادة", icon: "construct", href: "/clinic/procedures", words: "اجراءات علاج ايقونات مدة كتالوج حشوة" },
   { title: "سجل التعقيم", hint: "العيادة", icon: "flask", href: "/clinic/sterilization", words: "تعقيم اوتوكلاف سجل اختبار اسبور" },
+  { title: "الإعدادات", hint: "المظهر، الخط، الرئيسية، أبلغ عن مشكلة", icon: "settings", href: "/settings", words: "اعدادات الاعدادات ضبط خيارات مظهر خط" },
   { title: "إعدادات العيادة", hint: "العملة، الهوية، المستندات، التذكير", icon: "settings", href: "/clinic/settings", words: "اعدادات عياده عمله شعار اسم مستندات ترويسه ختم تذكير مواعيد" },
   { title: "إعدادات الصلاة", hint: "الموقع، طريقة الحساب، المسجد", icon: "moon", href: "/prayer-settings", words: "اعدادات صلاه موقع طريقه حساب مذهب مسجد اذان" },
   { title: "تذكيرات الصلاة والأذكار", hint: "قبل الأذان وبعده والأذكار", icon: "moon", href: "/reminders-prayer", words: "تذكيرات صلاه اذكار اذان تكرار صليت" },
@@ -64,6 +66,9 @@ const QUICK = DESTS.slice(0, 6);
 export default function SearchScreen() {
   const router = useRouter();
   const patients = useClinic((s) => s.patients);
+  const appointments = useClinic((s) => s.appointments);
+  const payments = useClinic((s) => s.payments);
+  const { can } = useRole();
   const [q, setQ] = useState("");
   const recents = useRecents((s) => s.items);
   const pushRecent = useRecents((s) => s.push);
@@ -94,9 +99,25 @@ export default function SearchScreen() {
         });
       }
     }
-    return out.slice(0, MAX_RESULTS);
+    // المواعيد والدفعات: باسم المريض أو الإجراء أو الملاحظة أو التاريخ، الأحدث أولًا
+    const names = new Map(patients.map((p) => [p.id, p.name]));
+    const newest = <T extends { date: string }>(list: T[], text: (x: T) => string) =>
+      list.filter((x) => norm(text(x)).includes(k)).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 3);
+    const open = (id: string) => () => router.push({ pathname: "/clinic/patient/[id]", params: { id } });
+    const records: typeof out = [];
+    if (can("clinic_appointments")) {
+      for (const a of newest(appointments, (x) => `${names.get(x.patientId) ?? ""} ${x.procedure} ${x.date}`)) {
+        records.push({ key: `a:${a.id}`, title: `${names.get(a.patientId) ?? ""} • ${a.procedure}`, hint: `موعد • ${a.date} ${a.startTime}`, icon: "calendar", go: open(a.patientId) });
+      }
+    }
+    if (can("clinic_payments")) {
+      for (const p of newest(payments, (x) => `${names.get(x.patientId) ?? ""} ${x.note ?? ""} ${x.date}`)) {
+        records.push({ key: `m:${p.id}`, title: names.get(p.patientId) ?? "", hint: `دفعة • ${p.date}`, icon: "cash", go: open(p.patientId) });
+      }
+    }
+    return [...out.slice(0, MAX_RESULTS - records.length), ...records];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, patients, router]);
+  }, [q, patients, appointments, payments, can, router]);
 
   return (
     <Screen title="بحث" back>
@@ -106,7 +127,7 @@ export default function SearchScreen() {
           autoFocus
           value={q}
           onChangeText={setQ}
-          placeholder="ابحث عن شاشة أو إعداد أو مريض"
+          placeholder="ابحث عن شاشة أو مريض أو موعد أو دفعة"
           placeholderTextColor={Clr.faint}
           style={{ flex: 1, paddingVertical: 12, fontFamily: "Cairo_400Regular", fontSize: 15, textAlign: inputAlign() }}
         />

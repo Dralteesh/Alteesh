@@ -1,6 +1,7 @@
+import { LAUNCH_HIDDEN } from "@/lib/launchHidden";
 import { useEffect } from "react";
 import { View } from "react-native";
-import { Stack, router } from "expo-router";
+import { Redirect, Stack, router } from "expo-router";
 import { Text } from "@/components/ui/Text";
 import { PL } from "@/design/planner";
 import { useSettings } from "@/store/useSettings";
@@ -26,5 +27,6 @@ export function ErrorBoundary({ error }: { error: Error; retry: () => Promise<vo
 }
 
 export default function PlannerLayout() {
+  if (LAUNCH_HIDDEN.planner) return <Redirect href="/" />;
   return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: PL.bg } }} />;
 }

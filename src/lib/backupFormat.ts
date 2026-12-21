@@ -107,6 +107,19 @@ export function parseBackup(text: string): { ok: true; backup: Backup } | { ok: 
   };
 }
 
+/** ما تكتبه الاستعادة في كل مخزن (نقي، ليختبره scripts/test-backup-roundtrip.ts) */
+export function restorePatches(b: Backup, settingKeys: string[]) {
+  const pick = (keys: readonly string[], src: Record<string, unknown[]>) => Object.fromEntries(keys.map((k) => [k, src[k]]));
+  return {
+    planner: pick(PLANNER_KEYS, b.data.planner),
+    clinic: pick(CLINIC_KEYS, b.data.clinic),
+    extras: pick(EXTRAS_KEYS, b.data.extras),
+    sleep: b.data.sleep,
+    alarms: b.data.alarms,
+    settings: Object.fromEntries(settingKeys.filter((k) => k in b.data.settings).map((k) => [k, b.data.settings[k]])),
+  };
+}
+
 export function backupCounts(b: Backup): { label: string; n: number }[] {
   return [
     { label: "مرضى", n: b.data.clinic.patients.length },

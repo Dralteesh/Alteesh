@@ -15,7 +15,7 @@ import { useAfterInteractions } from "@/hooks/useAfterInteractions";
 import { fmtMoney } from "@/lib/format";
 import { fmtTime, relativeDay, toISO } from "@/lib/dates";
 import { useClinicBento } from "@/hooks/useBento";
-import { BActions, BBig, BBtn, BHeadLink, BSub, BTile, BTileHead } from "@/components/bento/kit";
+import { BBig, BHeadLink, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import { telLink, whatsappLink } from "@/lib/phone";
 import { waPhone, waName } from "@/lib/guardian";
 import { EditMoneySheet, type MoneyTarget } from "@/components/clinic/EditMoneySheet";
@@ -179,6 +179,28 @@ export function PatientView({ id, embedded, onGone }: Props) {
               </View>
             </View>
           ) : null}
+          <View className="flex-row gap-2 mb-2">
+            {rwAppt ? (
+              <View className="flex-1">
+                <Button small label="موعد" type="private" onPress={() => router.push({ pathname: "/clinic/appointment-form", params: { patientId: patient.id } })} />
+              </View>
+            ) : null}
+            {can("clinic_payments", true) ? (
+              <View className="flex-1">
+                <Button small label="دفعة" variant="soft" type="private" onPress={() => setPayOpen(true)} />
+              </View>
+            ) : null}
+            {waPhone(patient) ? (
+              <>
+                <View className="flex-1">
+                  <Button small label="اتصال" variant="soft" type="hospital" onPress={() => Linking.openURL(telLink(waPhone(patient)!))} />
+                </View>
+                <View className="flex-1">
+                  <Button small label="واتساب" variant="soft" type="private" onPress={() => Linking.openURL(whatsappLink(waPhone(patient)!, `السلام عليكم ${waName(patient)}`))} />
+                </View>
+              </>
+            ) : null}
+          </View>
           <Segmented value={section} onChange={setSection} options={sectionOptions} />
         </View>
       }
@@ -217,48 +239,8 @@ export function PatientView({ id, embedded, onGone }: Props) {
           <BTileHead tone="navy" icon="patient-tooth" label={nextAppt ? `الموعد القادم • ${relativeDay(nextAppt.date)} ${fmtTime(nextAppt.startTime)}` : "لا موعد قادم"} />
           <BBig tone="navy">{nextAppt ? nextAppt.procedure : patient.phone || "بدون هاتف"}</BBig>
           {nextAppt && patient.phone ? <BSub tone="navy">{patient.phone}</BSub> : null}
-          {waPhone(patient) || rwAppt ? (
-            <BActions>
-              {waPhone(patient) ? (
-                <>
-                  <BBtn label="واتساب" variant="good" onPress={() => Linking.openURL(whatsappLink(waPhone(patient)!, `السلام عليكم ${waName(patient)}`))} />
-                  <BBtn label="اتصال" variant="soft" onPress={() => Linking.openURL(telLink(waPhone(patient)!))} />
-                </>
-              ) : null}
-              {rwAppt ? <BBtn label="موعد" variant="inverse" onPress={() => router.push({ pathname: "/clinic/appointment-form", params: { patientId: patient.id } })} /> : null}
-            </BActions>
-          ) : null}
         </BTile>
-      ) : (
-      <View className="flex-row gap-2 mb-4">
-        {waPhone(patient) ? (
-          <>
-            <View className="flex-1">
-              <Button label="اتصال" icon="call" variant="soft" type="hospital" onPress={() => Linking.openURL(telLink(waPhone(patient)!))} />
-            </View>
-            <View className="flex-1">
-              <Button
-                label="واتساب"
-                icon="logo-whatsapp"
-                variant="soft"
-                type="private"
-                onPress={() => Linking.openURL(whatsappLink(waPhone(patient)!, `السلام عليكم ${waName(patient)}`))}
-              />
-            </View>
-          </>
-        ) : null}
-        {rwAppt ? (
-          <View className="flex-1">
-            <Button
-              label="موعد"
-              icon="calendar"
-              type="private"
-              onPress={() => router.push({ pathname: "/clinic/appointment-form", params: { patientId: patient.id } })}
-            />
-          </View>
-        ) : null}
-      </View>
-      )}
+      ) : null}
 
       {!ready ? (
         <View className="mt-4" accessibilityLabel="جارٍ التحميل">

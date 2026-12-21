@@ -59,6 +59,8 @@ export function AccountStep({ step, session, busy, afterAuth, onContinue, onJoin
           </Text>
         </>
       )}
+      <View className="h-2" />
+      <Button small label="سياسة الخصوصية" variant="ghost" onPress={() => router.push("/privacy" as never)} />
     </Screen>
   );
 }

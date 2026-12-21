@@ -88,6 +88,7 @@ function DiagnosisScreen() {
             <Chip key={d.id} label={d.scope === "general" ? `${d.name} (عام)` : d.name} selected={defId === d.id} color={hex} onPress={() => choose(d.id)} />
           ))}
         </View>
+        {catalog.length === 0 ? <Text className="text-xs text-muted mb-3">الكتالوج فارغ. أضف تشخيصًا أو استعد الافتراضي من «كتالوج التشخيصات».</Text> : null}
         {def?.options?.length ? (
           <FieldRow label="الدرجة / النوع">
             <View className="flex-row flex-wrap gap-2">

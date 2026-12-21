@@ -1,5 +1,7 @@
-import { uid } from "@/lib/id";
-import type { InstallPlan, InstallmentItem } from "@/types/extras";
+// حساب الأقساط (دوال نقية، مغطاة بـ scripts/test-installments.ts)
+import { addDays } from "./dates";
+import { uid } from "./id";
+import type { InstallPlan, InstallmentItem } from "../types/extras";
 
 /** يقسّم المبلغ إلى n دفعات شهرية؛ الأخيرة تأخذ فرق التقريب */
 export function buildItems(total: number, n: number, firstDue: string): InstallmentItem[] {
@@ -16,34 +18,30 @@ export function buildItems(total: number, n: number, firstDue: string): Installm
   return out;
 }
 
-/** أقساط الخطة غير المسدَّدة، والمتأخر منها (استحقاقه قبل اليوم) */
-export function planRest(p: InstallPlan, today: string) {
-  const rest = p.items.filter((i) => !i.paidOn);
-  return { rest, late: rest.filter((i) => i.due < today) };
+/** خطط التقسيط مع غير المسدَّد والمتأخر، الأكثر تأخرًا أولًا ثم الأقدم */
+export function installList(plans: InstallPlan[], today: string, patientId?: string) {
+  return plans
+    .filter((p) => !patientId || p.patientId === patientId)
+    .map((p) => ({ p, rest: p.items.filter((i) => !i.paidOn), late: p.items.filter((i) => !i.paidOn && i.due < today) }))
+    .sort((a, b) => b.late.length - a.late.length || a.p.createdAt - b.p.createdAt);
 }
 
-const sum = (xs: InstallmentItem[]) => xs.reduce((a, i) => a + i.amount, 0);
-
-/** مجاميع الشاشة: المتأخر، المستحق خلال 7 أيام (لا يشمل المتأخر)، إجمالي المتبقي */
-export function installTotals(plans: InstallPlan[], today: string, weekEnd: string) {
-  let late = 0;
-  let soon = 0;
-  let rest = 0;
-  for (const p of plans) {
-    const r = planRest(p, today);
-    late += sum(r.late);
-    rest += sum(r.rest);
-    soon += sum(r.rest.filter((i) => i.due >= today && i.due <= weekEnd));
+/** مجاميع المتأخر والمتبقي وما يستحق من اليوم حتى 7 أيام (دون المتأخر) */
+export function installSums(list: ReturnType<typeof installList>, today: string) {
+  const weekEnd = addDays(today, 7);
+  const out = { late: 0, rest: 0, soon: 0, lateCount: 0, soonCount: 0 };
+  for (const x of list) {
+    for (const i of x.late) {
+      out.late += i.amount;
+      out.lateCount++;
+    }
+    for (const i of x.rest) {
+      out.rest += i.amount;
+      if (i.due >= today && i.due <= weekEnd) {
+        out.soon += i.amount;
+        out.soonCount++;
+      }
+    }
   }
-  return { late, soon, rest };
-}
-
-/** سداد قسط: يعيد الأقساط بعد وسم القسط مسدَّدًا وربطه بالدفعة (للتراجع) */
-export function markPaid(items: InstallmentItem[], itemId: string, today: string, paymentId?: string): InstallmentItem[] {
-  return items.map((i) => (i.id === itemId ? { ...i, paidOn: today, paymentId } : i));
-}
-
-/** التراجع عن سداد قسط */
-export function markUnpaid(items: InstallmentItem[], itemId: string): InstallmentItem[] {
-  return items.map((i) => (i.id === itemId ? { ...i, paidOn: undefined, paymentId: undefined } : i));
+  return out;
 }

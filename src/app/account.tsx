@@ -4,7 +4,9 @@ import { Alert, View } from "react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { SettingsButton } from "@/components/ui/SettingsButton";
 import { AccountExtras } from "@/components/settings/AccountExtras";
+import { DeleteAccountSection, DeletionBanner, useDeletionDue } from "@/components/settings/DeleteAccountCard";
 import { AuthForm } from "@/components/auth/AuthForm";
 import { Screen } from "@/components/ui/Screen";
 import { Skull, type SkullMood } from "@/components/brand/Skull";
@@ -66,6 +68,8 @@ export default function AccountScreen() {
   }, [uid, status, lastSyncAt]);
 
   const conflicts = useVisibleConflicts();
+  // حذف الحساب: موعد الحذف النهائي إن كان مجدولًا (يظهر معه زر التراجع)
+  const { due, setDue } = useDeletionDue(uid);
 
   const claimDevice = async (userId: string) => {
     const owner = await getOwner();
@@ -178,7 +182,7 @@ export default function AccountScreen() {
 
   if (!session) {
     return (
-      <Screen title="الحساب" subtitle="تسجيل الدخول والمزامنة" back>
+      <Screen title="الحساب" subtitle="تسجيل الدخول والمزامنة" back right={<SettingsButton />}>
         <AuthForm
           onAuthenticated={claimDevice}
           onForgot={(em) => {
@@ -195,7 +199,15 @@ export default function AccountScreen() {
   }
 
   return (
-    <Screen title="الحساب والأمان" subtitle="تسجيل الدخول، المزامنة، القفل، النسخ الاحتياطي" back>
+    <Screen title="الحساب والأمان" subtitle="تسجيل الدخول، المزامنة، القفل، النسخ الاحتياطي" back right={<SettingsButton />}>
+      <DeletionBanner
+        due={due}
+        onUndone={() => {
+          setDue(null);
+          void syncNow(session.user.id);
+        }}
+      />
+      {due ? <View className="h-3" /> : null}
       <Card>
         {SHOW_MASCOTS ? (
           <View className="items-center mb-2">
@@ -239,6 +251,7 @@ export default function AccountScreen() {
         بعد الخروج تبقى بيانات هذا الجهاز كما هي. إن دخل حساب آخر سيُطلب تأكيد استبدالها.
       </Text>
       <AccountExtras />
+      {due ? null : <DeleteAccountSection userId={session.user.id} email={session.user.email ?? ""} pending={pending} />}
     </Screen>
   );
 }

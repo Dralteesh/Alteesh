@@ -190,7 +190,7 @@ export default function CalendarScreen() {
       <SectionHeader title={fmtDateLong(selected)} />
       {dayAgenda.length === 0 ? (
         <Card>
-          <EmptyState icon="calendar-clear-outline" title="يوم فارغ" hint="اضغط + لإضافة دوام أو مناوبة أو نشاط" />
+          <EmptyState icon="calendar-clear-outline" title="يوم فارغ" hint="أضف دوامًا أو مناوبة أو نشاطًا لهذا اليوم" actionLabel="إضافة" onAction={addHere} />
         </Card>
       ) : (
         dayAgenda.map((it) => <AgendaRow key={it.key} item={it} onPress={() => open(it)} />)

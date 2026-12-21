@@ -11,7 +11,7 @@ const eq = (name: string, got: unknown, want: unknown) => {
 const dx = (id: string) => DEFAULT_DIAGNOSES.find((d) => d.id === id)!;
 
 eq("الافتراضي عند null", diagnosisList(null) === DEFAULT_DIAGNOSES, true);
-eq("الافتراضي عند قائمة فارغة", diagnosisList([]) === DEFAULT_DIAGNOSES, true);
+eq("القائمة الفارغة تبقى فارغة (لا تعود للافتراضي)", diagnosisList([]).length, 0);
 eq("المخصّص يتقدّم", diagnosisList([{ id: "x", name: "س", scope: "general" }]).length, 1);
 eq("معرّفات الكتالوج فريدة", new Set(DEFAULT_DIAGNOSES.map((d) => d.id)).size, DEFAULT_DIAGNOSES.length);
 eq("خيارات: تنظيف وتكرار", parseOptions(" خفيف، متوسط ,خفيف\nشديد ،، "), ["خفيف", "متوسط", "شديد"]);

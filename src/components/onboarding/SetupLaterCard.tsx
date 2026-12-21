@@ -9,7 +9,7 @@ import { useSettings } from "@/store/useSettings";
 const LABELS: Record<string, string> = {
   work: "الدوام والمالية",
   prayer: "الصلاة والموقع",
-  ui: "الواجهة",
+  ui: "الشاشة الرئيسية",
   app: "قفل التطبيق",
 };
 const ORDER = ["work", "prayer", "ui", "app"];

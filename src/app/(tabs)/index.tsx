@@ -19,6 +19,7 @@ import { WeatherTile } from "@/components/home/WeatherTile";
 import { TimelineCard, remainingMinutes } from "@/components/home/TimelineRow";
 import { WeekTimeline } from "@/components/home/WeekTimeline";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { SettingsButton } from "@/components/ui/SettingsButton";
 import { Screen } from "@/components/ui/Screen";
 import { ShortcutMenuHost } from "@/components/ui/ShortcutMenu";
 import { Text } from "@/components/ui/Text";
@@ -307,6 +308,7 @@ export default function HomeScreen() {
       title={doctorName ? `${greeting} د. ${doctorName}` : greeting}
       subtitle={appName || "Dentist Planner"}
       onTitleLongPress={() => switchUi("planner")}
+      right={<SettingsButton />}
       logo={
         <Pressable onPress={() => router.push("/account" as never)} onLongPress={quickAddNow} delayLongPress={350} hitSlop={8} accessibilityLabel="الحساب والمزامنة (اضغط مطوّلًا للإضافة السريعة)">
           <Logo uri={logo} size={44} app />

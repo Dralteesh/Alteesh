@@ -9,7 +9,7 @@ import { useSettings } from "@/store/useSettings";
 const G_DAY = "كل يوم";
 const G_MONEY = "المال والحسابات";
 const G_STUFF = "المواد والمخبر";
-const G_SETUP = "الإعدادات والصيانة";
+const G_SETUP = "الإعدادات";
 
 export const CLINIC_TOOLS: Tool[] = [
   { id: "today", label: "اليوم في العيادة", icon: "today", path: "/clinic/today", group: G_DAY },
@@ -30,8 +30,6 @@ export const CLINIC_TOOLS: Tool[] = [
   { id: "lab", label: "المخبر", icon: "construct-outline", path: "/clinic/lab", group: G_STUFF },
   { id: "templates", label: "قوالب الجلسات والوصفات", icon: "bookmark", path: "/clinic/templates", group: G_SETUP },
   { id: "procedures", label: "تعديل الإجراءات", icon: "construct", path: "/clinic/procedures", group: G_SETUP },
-  { id: "linkpay", label: "ربط الدفعات بالخطط", icon: "git-merge", path: "/clinic/link-payments", group: G_SETUP },
-  { id: "linkappt", label: "ربط المواعيد بالخطة", icon: "link", path: "/clinic/link-appts", group: G_SETUP },
   { id: "guide", label: "دليل الميزات", icon: "book", path: "/guide", group: G_SETUP },
   { id: "clinicsettings", label: "إعدادات العيادة", icon: "settings", path: "/clinic/settings", group: G_SETUP },
 ];

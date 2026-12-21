@@ -119,6 +119,28 @@ export async function removeMember(clinicId: string, userId: string): Promise<vo
   if (error) throw error;
 }
 
+// ── حذف الحساب (0024، B16) ──
+
+/** يطلب الحذف: ينقل عياداتي لطبيب مختار (إن وُجد) وإلا تُؤرشف. يعيد تاريخ الحذف النهائي */
+export async function requestAccountDeletion(transferTo: string | null): Promise<string> {
+  const { data, error } = await supabase.rpc("request_account_deletion", { transfer_to: transferTo });
+  if (error) throw error;
+  return String(data);
+}
+
+/** التراجع خلال المهلة. ما نُقل لطبيب آخر لا يعود */
+export async function cancelAccountDeletion(): Promise<void> {
+  const { error } = await supabase.rpc("cancel_account_deletion");
+  if (error) throw error;
+}
+
+/** موعد الحذف النهائي إن كان الحساب مجدولًا للحذف، وإلا null */
+export async function accountDeletionDue(): Promise<string | null> {
+  const { data, error } = await supabase.rpc("account_deletion_due");
+  if (error) throw error;
+  return (data as string | null) ?? null;
+}
+
 /** رسالة عربية لأخطاء الدوال */
 export function orgError(e: any): string {
   const m = String(e?.message ?? e ?? "");
@@ -128,6 +150,9 @@ export function orgError(e: any): string {
   if (/not a member/i.test(m)) return "لم تعد عضوًا في هذه العيادة.";
   if (/cannot edit the owner/i.test(m)) return "صلاحيات المالك لا تُعدَّل.";
   if (/bad grants/i.test(m)) return "تخصيص الصلاحيات غير صالح.";
+  if (/transfer target must be a doctor/i.test(m)) return "الطبيب المختار ليس عضوًا بدور طبيب في عيادتك.";
+  if (/not signed in/i.test(m)) return "انتهت جلستك. سجّل الدخول ثم أعد المحاولة.";
+  if (/request_account_deletion|cancel_account_deletion|account_deletion_due/i.test(m)) return "حذف الحساب يحتاج تشغيل الترحيل 0024 في Supabase أولًا.";
   if (/set_member_grants|clinic_member_grants|schema cache/i.test(m)) return "ميزة تخصيص الصلاحيات تحتاج تشغيل الترحيل 0022 في Supabase أولًا.";
   return m || "حدث خطأ غير متوقع";
 }

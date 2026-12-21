@@ -6,12 +6,16 @@ export function perioStats(teeth: Record<string, PerioTooth>) {
   let sites = 0;
   let sum = 0;
   let deep = 0;
-  let measured = 0;
+  let measured = 0; // أسنان لها أي بيانات (عمق أو نزف أو تراجع أو حركة)
+  let probed = 0; // أسنان لها عمق أو نزف: مقام نسبة النزف
   let bop = 0;
   for (const t of Object.values(teeth)) {
     const vals = t.pd.filter((v): v is number => typeof v === "number");
-    if (!vals.length && !t.bop) continue;
+    const probedTooth = vals.length > 0 || t.bop;
+    if (!probedTooth && t.rec == null && t.mob == null) continue;
     measured++;
+    if (!probedTooth) continue;
+    probed++;
     if (t.bop) bop++;
     for (const v of vals) {
       sites++;
@@ -24,7 +28,7 @@ export function perioStats(teeth: Record<string, PerioTooth>) {
     avg: sites ? sum / sites : 0,
     deepSites: deep,
     deepPct: sites ? deep / sites : 0,
-    bopPct: measured ? bop / measured : 0,
+    bopPct: probed ? bop / probed : 0,
   };
 }
 

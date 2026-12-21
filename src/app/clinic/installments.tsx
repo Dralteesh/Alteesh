@@ -21,7 +21,7 @@ import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { addDays, fmtDateShort, todayISO } from "@/lib/dates";
 import { fmtMoney, parseAmount, toWesternDigits } from "@/lib/format";
-import { uid } from "@/lib/id";
+import { buildItems, installList, installSums } from "@/lib/installments";
 import { whatsappLink } from "@/lib/phone";
 import { waPhone, waName } from "@/lib/guardian";
 import { useClinic } from "@/store/useClinic";
@@ -30,21 +30,6 @@ import { useSettings } from "@/store/useSettings";
 import type { InstallPlan, InstallmentItem } from "@/types/extras";
 import { withAccess } from "@/hooks/useRole";
 import { waText } from "@/lib/waText";
-
-/** يقسّم المبلغ إلى n دفعات شهرية؛ الأخيرة تأخذ فرق التقريب */
-export function buildItems(total: number, n: number, firstDue: string): InstallmentItem[] {
-  const each = Math.floor(total / n);
-  const out: InstallmentItem[] = [];
-  const d0 = new Date(firstDue + "T12:00:00");
-  for (let i = 0; i < n; i++) {
-    const d = new Date(d0.getFullYear(), d0.getMonth() + i, d0.getDate(), 12);
-    // إن لم يوجد اليوم في الشهر (31 مثلًا) نأخذ آخر يوم فيه
-    if (d.getDate() !== d0.getDate()) d.setDate(0);
-    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    out.push({ id: uid(), due: iso, amount: i === n - 1 ? total - each * (n - 1) : each });
-  }
-  return out;
-}
 
 /** الأقساط: خطط تقسيط للمريض مع متابعة المتأخر. السداد يسجّل دفعة في حساب المريض تلقائيًا. */
 function InstallmentsClassic() {
@@ -69,14 +54,7 @@ function InstallmentsClassic() {
   const [count, setCount] = useState("3");
   const [first, setFirst] = useState(addDays(today, 30));
 
-  const list = useMemo(
-    () =>
-      plans
-        .filter((p) => !params.patientId || p.patientId === params.patientId)
-        .map((p) => ({ p, rest: p.items.filter((i) => !i.paidOn), late: p.items.filter((i) => !i.paidOn && i.due < today) }))
-        .sort((a, b) => b.late.length - a.late.length || a.p.createdAt - b.p.createdAt),
-    [plans, params.patientId, today],
-  );
+  const list = useMemo(() => installList(plans, today, params.patientId), [plans, params.patientId, today]);
   // قادمٌ من «تقسيط المتبقي» في خطة علاج: نملأ الخطة الجديدة مسبقًا
   useEffect(() => {
     if (!params.planId) return;
@@ -85,11 +63,7 @@ function InstallmentsClassic() {
     setOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const lateTotal = list.reduce((s, x) => s + x.late.reduce((a, i) => a + i.amount, 0), 0);
-  const restTotal = list.reduce((s, x) => s + x.rest.reduce((a, i) => a + i.amount, 0), 0);
-  const weekEnd = addDays(today, 7);
-  // أقساط غير مسدَّدة تستحق من اليوم حتى 7 أيام (لا تشمل المتأخر)
-  const soonTotal = list.reduce((s, x) => s + x.rest.filter((i) => i.due >= today && i.due <= weekEnd).reduce((a, i) => a + i.amount, 0), 0);
+  const { late: lateTotal, rest: restTotal, soon: soonTotal } = installSums(list, today);
 
   const create = () => {
     const t = parseAmount(toWesternDigits(total));

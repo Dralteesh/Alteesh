@@ -3,7 +3,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import { decryptBackupText, encryptBackupText, isEncryptedBackupText, reencryptBackupText } from "@/lib/cryptoText";
 import { flushSecure, secureStateStorage } from "@/lib/secureStore";
-import { CLINIC_KEYS, EXTRAS_KEYS, PLANNER_KEYS, makeBackup, parseBackup, type Backup } from "@/lib/backupFormat";
+import { makeBackup, parseBackup, restorePatches, type Backup } from "@/lib/backupFormat";
 import { DEFAULT_SETTINGS, useSettings } from "@/store/useSettings";
 import { useAlarms } from "@/store/useAlarms";
 import { useClinic } from "@/store/useClinic";
@@ -94,24 +94,12 @@ export function applyBackup(b: Backup) {
   } catch {
     // لا نمنع الاستعادة بسبب فشل نسخة الأمان
   }
-  const planner: Record<string, unknown> = {};
-  for (const k of PLANNER_KEYS) planner[k] = b.data.planner[k];
-  usePlanner.setState(planner as never);
-
-  const clinic: Record<string, unknown> = {};
-  for (const k of CLINIC_KEYS) clinic[k] = b.data.clinic[k];
-  useClinic.setState(clinic as never);
-
-  const extras: Record<string, unknown> = {};
-  for (const k of EXTRAS_KEYS) extras[k] = b.data.extras[k];
-  useExtras.setState(extras as never);
-
+  const r = restorePatches(b, Object.keys(DEFAULT_SETTINGS));
+  usePlanner.setState(r.planner as never);
+  useClinic.setState(r.clinic as never);
+  useExtras.setState(r.extras as never);
   // النسخ القديمة بلا سجلات نوم: لا نمسح ما في الهاتف
-  if (b.data.sleep) useSleep.setState({ logs: b.data.sleep as never });
-
-  useAlarms.setState({ alarms: b.data.alarms as never });
-
-  const patch: Record<string, unknown> = {};
-  for (const k of Object.keys(DEFAULT_SETTINGS)) if (k in b.data.settings) patch[k] = b.data.settings[k];
-  useSettings.setState(patch as never);
+  if (r.sleep) useSleep.setState({ logs: r.sleep as never });
+  useAlarms.setState({ alarms: r.alarms as never });
+  useSettings.setState(r.settings as never);
 }

@@ -47,7 +47,8 @@ const pKey = (p: NextProposal) => `${p.step.label}|${p.teeth.join(",")}`;
  * ورقة «إنهاء الزيارة»: تنجز بنود الخطة المرتبطة (جلسة لكل بند)، وتسجّل الدفعة،
  * وتقترح المرحلة التالية من مسار العلاج بتاريخ مستهدف. تُستعمل من العيادة واليوم وملف المريض.
  */
-export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose: () => void }) {
+/** onSettled: بعد الإلغاء، أو بعد الإنهاء (وبعد شاشة مكافأة الطفل)، لمن يحتاج مغادرة شاشته */
+export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | null; onClose: () => void; onSettled?: () => void }) {
   const router = useRouter();
   const green = TYPE_META.private.hex;
   const currency = useSettings((s) => s.currency);
@@ -156,7 +157,7 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
     return (
       <>
         <Sheet visible={false} onClose={onClose}>{null}</Sheet>
-        <PedoReward reward={reward} onClose={() => setReward(null)} />
+        <PedoReward reward={reward} onClose={() => { setReward(null); onSettled?.(); }} />
       </>
     );
 
@@ -225,6 +226,8 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
     });
 
   const confirm = (book?: { procedure: string; date: string; extra?: ApptExtra; planItemIds?: string[]; teeth?: string[] }) => {
+    // ضغطة ثانية سريعة: الزيارة أُنهيت، فلا خصم مواد ولا ربط مكرّر
+    if (useClinic.getState().appointments.find((a) => a.id === appt.id)?.visitDone) return;
     let pay: { amount: number; foreign?: import("@/types").ForeignAmount } | undefined;
     if (money.text.trim()) {
       const r = money.result();
@@ -256,6 +259,7 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
       useClinic.getState().updateAppointment(appt.id, { extra: setCoop(cur?.extra ?? appt.extra, coop) });
     }
     onClose();
+    if (!kid || book) onSettled?.(); // قبل فتح الحجز التالي كي لا تُغلقه المغادرة
     if (kid) setReward(rewardFor({ name: patient.name, visitNo, coop }));
     if (book) {
       router.push({
@@ -284,7 +288,7 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
 
   return (
     <>
-    <Sheet visible={!!apptId} onClose={onClose} title="إنهاء الزيارة">
+    <Sheet visible={!!apptId} onClose={() => { onClose(); onSettled?.(); }} title="إنهاء الزيارة">
       <Text w="bold" className={chair ? "text-xl" : ""}>{patient.name}</Text>
       <Text className={chair ? "text-base text-muted mb-2" : "text-xs text-muted mb-2"}>
         {fmtDateShort(appt.date)} • {appt.procedure}
@@ -516,7 +520,7 @@ export function VisitSheet({ apptId, onClose }: { apptId: string | null; onClose
       <Button large={chair} label="إنهاء الزيارة" icon="checkmark-done" type="private" onPress={() => confirm()} />
       <PhotoCompare pair={pair} all={patientPhotos} onClose={() => setPair(null)} onChange={setPair} />
     </Sheet>
-    <PedoReward reward={reward} onClose={() => setReward(null)} />
+    <PedoReward reward={reward} onClose={() => { setReward(null); onSettled?.(); }} />
     </>
   );
 }

@@ -164,7 +164,7 @@ function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs
         />
         {flow ? <TodayFlow /> : null}
         {!flow && dayAppts.length === 0 ? (
-          <BEmpty icon="calendar-clock" title="لا مواعيد في هذا اليوم" hint="اضغط + لحجز موعد" />
+          <BEmpty icon="calendar-clock" title="لا مواعيد في هذا اليوم" hint="اضغط + لحجز موعد" actionLabel={rwAppt ? "حجز موعد" : undefined} onAction={rwAppt ? () => router.push({ pathname: "/clinic/appointment-form", params: { date } }) : undefined} />
         ) : (
           cards.map((a, i) => {
             const p = byId.get(a.patientId);
@@ -229,7 +229,7 @@ function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs
       {flow ? <TodayFlow /> : null}
       {!flow && dayAppts.length === 0 ? (
         <Card>
-          <EmptyState icon="calendar-clear-outline" title="لا مواعيد في هذا اليوم" hint="اضغط + لحجز موعد" />
+          <EmptyState icon="calendar-clear-outline" title="لا مواعيد في هذا اليوم" hint="اضغط + لحجز موعد" actionLabel={rwAppt ? "حجز موعد" : undefined} onAction={rwAppt ? () => router.push({ pathname: "/clinic/appointment-form", params: { date } }) : undefined} />
         </Card>
       ) : (
         cards.map((a) => {

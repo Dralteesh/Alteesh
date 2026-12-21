@@ -12,7 +12,14 @@ export const LAUNCH_HIDDEN = {
   sleep: true,
   /** قسم إشعارات ساعة Xiaomi فقط (الودجت واختبار الإشعارات والبطارية تبقى) */
   watch: true,
+  /** واجهة Planner (B01). شكل Bento في العيادة يبقى متاحًا */
+  planner: true,
 } as const;
+
+/** الواجهة المعمول بها: الاختيار المحفوظ لا يُمسّ، ويعود إن أُظهرت Planner */
+export function effectiveUiMode(mode: "planner" | "classic"): "planner" | "classic" {
+  return LAUNCH_HIDDEN.planner ? "classic" : mode;
+}
 
 export type LaunchHiddenKey = keyof typeof LAUNCH_HIDDEN;
 

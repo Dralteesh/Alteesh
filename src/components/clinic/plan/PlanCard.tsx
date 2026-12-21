@@ -13,7 +13,7 @@ import { TYPE_META } from "@/constants/shiftTypes";
 import { addDays, toISO } from "@/lib/dates";
 import { fmtMoneyP } from "@/lib/privacy";
 import { type MoneyTarget } from "@/components/clinic/EditMoneySheet";
-import { buildItems } from "@/app/clinic/installments";
+import { buildItems } from "@/lib/installments";
 import { useClinic } from "@/store/useClinic";
 import type { PlanFin } from "@/lib/planFinance";
 import { MANUAL_STATUSES, PLAN_STATUS_LABEL, planStatus } from "@/lib/planStatus";

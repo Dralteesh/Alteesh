@@ -1,3 +1,4 @@
+import { LAUNCH_HIDDEN, effectiveUiMode } from "@/lib/launchHidden";
 import { Clr } from "@/design/ui";
 import "../../global.css";
 
@@ -67,7 +68,7 @@ const ONBOARD_OFFER_KEY = "dp.onboard.offer.v1";
 export default function RootLayout() {
   const router = useRouter();
   const pathname = usePathname();
-  const uiMode = useSettings((s) => s.uiMode);
+  const uiMode = effectiveUiMode(useSettings((s) => s.uiMode));
   const reduceMotion = useReduceMotion();
   // ويندوز بنافذة عريضة: النماذج تُفتح كأدراج جانبية فوق الشاشة السابقة (DrawerFrame)
   const drawer = drawerMode(Platform.OS, useWindowDimensions().width);
@@ -104,8 +105,8 @@ export default function RootLayout() {
         }
       } catch {}
       // بعد تحويل احتياطي تلقائي من الواجهة الجديدة (عطل فيها): جرّبها مجددًا في الفتح التالي
-      if (useSettings.getState().uiFallback) useSettings.getState().update({ uiMode: "planner", uiFallback: false });
-      if (useSettings.getState().uiMode === "planner" && (pathname === "/" || pathname === "")) {
+      if (!LAUNCH_HIDDEN.planner && useSettings.getState().uiFallback) useSettings.getState().update({ uiMode: "planner", uiFallback: false });
+      if (effectiveUiMode(useSettings.getState().uiMode) === "planner" && (pathname === "/" || pathname === "")) {
         router.replace("/planner/home" as never);
       }
     })();

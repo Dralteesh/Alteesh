@@ -186,6 +186,12 @@ export async function setOwner(userId: string) {
   await AsyncStorage.setItem(K.owner, userId);
 }
 
+/** ينسى لقطة المزامنة ومؤشر السحب لهذا الحساب. بعد مسح الجهاز يلزم ذلك كي يعيد الدخول التالي سحب كل شيء من السحابة */
+export async function forgetSyncState(userId: string) {
+  await secureStateStorage.removeItem(K.snap(userId)).catch(() => undefined);
+  await AsyncStorage.removeItem(K.pull(userId)).catch(() => undefined);
+}
+
 /** يمسح بيانات الجهاز المحلية (عند تسجيل دخول حساب مختلف) */
 /** وصف السجل للعرض: نوعه + اسم المريض (إن وُجد) + اسمه/عنوانه */
 function itemLabel(table: string, item: Item | undefined): string {

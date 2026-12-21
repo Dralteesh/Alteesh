@@ -87,6 +87,7 @@ function DiagnosisCatalogScreen() {
           <Button label="استعادة الافتراضي" variant="soft" icon="refresh-outline" onPress={restore} />
         </View>
       )}
+      {list.length === 0 ? <Text className="text-sm text-muted mb-3">القائمة فارغة. أضف تشخيصًا أو اضغط «استعادة الافتراضي».</Text> : null}
       {list.map((d) => (
         <Card key={d.id} className="mb-2">
           <View className="flex-row items-center">
