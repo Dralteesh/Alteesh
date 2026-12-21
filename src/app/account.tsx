@@ -14,7 +14,7 @@ import { SHOW_MASCOTS } from "@/components/brand/mascotFlag";
 import { Section } from "@/components/ui/Section";
 import { Text } from "@/components/ui/Text";
 import { countPending, getOwner, setOwner, wipeLocal } from "@/lib/cloudSync";
-import { clearLocalClinic, useOrg } from "@/lib/clinicOrg";
+import { clearLocalClinic, getLocalClinic, useOrg } from "@/lib/clinicOrg";
 import { runSync } from "@/lib/syncRunner";
 import { router } from "expo-router";
 import { supabase } from "@/lib/supabase";
@@ -74,9 +74,12 @@ export default function AccountScreen() {
   const claimDevice = async (userId: string) => {
     const owner = await getOwner();
     if (owner && owner !== userId) {
+      // تغييرات الحساب السابق التي لم تُرفع ستضيع مع المسح: نخبر المستخدم بعددها قبل أن يؤكد
+      // بعد الخروج تُفرَّغ العيادة النشطة من الذاكرة، فنقرأ معرّف العيادة المحفوظ مع بيانات الجهاز
+      const lost = await getLocalClinic().then((cid) => countPending(owner, cid)).catch(() => 0);
       Alert.alert(
         "حساب مختلف",
-        "هذا الجهاز يحتوي بيانات حساب آخر. للمتابعة ستُحذف بيانات الجهاز المحلية ويُحمَّل محتوى هذا الحساب.",
+        `هذا الجهاز يحتوي بيانات حساب آخر. للمتابعة ستُحذف بيانات الجهاز المحلية ويُحمَّل محتوى هذا الحساب.${lost > 0 ? `\n\nتنبيه: فيه ${lost} تغيير للحساب السابق لم يُرفع بعد وسيضيع. إن أردت إنقاذه اضغط «إلغاء»، ثم ادخل بالحساب السابق وزامن، أو صدّر نسخة احتياطية أولًا.` : ""}`,
         [
           { text: "إلغاء", style: "cancel", onPress: () => supabase.auth.signOut() },
           {
