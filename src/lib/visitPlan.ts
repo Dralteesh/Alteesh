@@ -156,7 +156,8 @@ export function planVisit(state: VisitState, apptId: string, opt: VisitOptions, 
   }
   let session: VisitPlan["session"];
   const hasExtra = !!(ex?.implant?.stage || ex?.endo?.stage || ex?.crowns?.stage || ex?.pedo?.work || orthoDone);
-  if (complete.length === 0 && hasExtra && isPlanProcedure(appt.procedure)) {
+  // D6/D7: ما كُتب في البطاقات دون اختيار المرحلة يُسجَّل أيضًا
+  if (complete.length === 0 && (hasExtra || live) && isPlanProcedure(appt.procedure)) {
     const detail = [ex?.implant?.stage, ex?.implant?.system, ex?.implant?.size, ex?.endo?.stage, ex?.crowns?.stage, ex?.pedo?.work].filter(Boolean).join(" • ");
     session = {
       patientId: appt.patientId,
