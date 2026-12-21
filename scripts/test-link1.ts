@@ -78,8 +78,7 @@ eq("موعد مربوط أصلًا ← لا شيء (يُعالَج كما كان
 eq("بند منجز لا يُلتقط", autoVisitItems(appt({ teeth: ["46"] }), [plan("v3", "p1", [item("dd", "تاج زركون", ["46"], true)])]), []);
 const sheet = read("src/components/clinic/VisitSheet.tsx");
 ok("ج1: الورقة تسبق التعليم المسبق للمطابق", /autoVisitItems\(appt, plans\)/.test(sheet));
-ok("ج1: visitNeedsSheet يستقبل الخطط وينادي autoVisitItems", /visitNeedsSheet\(a: [^)]*plans\?: TreatmentPlan\[\]/.test(sheet) || /plans\?: TreatmentPlan\[\]\): boolean/.test(sheet));
-ok("ج1: المستدعون يمرّرون الخطط", /visitNeedsSheet\(a, plans\)/.test(read("src/components/clinic/TodayFlow.tsx")) && (read("src/components/clinic/hub/DayTab.tsx").match(/visitNeedsSheet\(a, plans\)/g) ?? []).length === 2);
+ok("ج1: ورقة الإنهاء تعلّم بنود الخطة المطابقة مسبقًا", /autoVisitItems\(appt, plans\)/.test(sheet));
 
 // ───── ج3: اقتراح موعد المتابعة من الخطة
 const fp = (o: any) => nextPlanFollowUp({ plans: [], appointments: [], patientId: "p1", doneItemIds: [], visitDate: "2026-12-20", today: "2026-12-20", ...o });

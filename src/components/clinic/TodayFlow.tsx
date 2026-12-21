@@ -190,7 +190,7 @@ export function TodayFlow() {
   const finish = (id: string) => {
     const a = appointments.find((x) => x.id === id);
     if (!a) return;
-    if (visitNeedsSheet(a, plans)) setVisitFor(id);
+    if (visitNeedsSheet(a)) setVisitFor(id);
     else {
       setStatus(id, "done");
       success();

@@ -525,10 +525,7 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
   );
 }
 
-/** هل يلزم عرض الورقة؟ (بنود مرتبطة أو إعدادات نوع) وإلا يكفي تغيير الحالة مباشرة */
-export function visitNeedsSheet(a: { planItemIds?: string[]; extra?: object; visitDone?: boolean; patientId?: string; procedure?: string; teeth?: string[] }, plans?: TreatmentPlan[]): boolean {
-  if (a.visitDone) return false;
-  if (a.planItemIds?.length || (a.extra && Object.keys(a.extra).length)) return true;
-  // ج1: بند خطة مطابق بالإجراء والسنّ يلزم تعليمه منجزًا ← تظهر الورقة بدل إغلاق الموعد فقط
-  return !!(plans && a.patientId && a.procedure && autoVisitItems({ patientId: a.patientId, procedure: a.procedure, teeth: a.teeth }, plans).length);
+/** D1: كل زيارة لم تُنهَ بعد تمرّ بورقة الإنهاء. الاستثناء: موعد حُذف مريضه (الورقة لا تُفتح له) */
+export function visitNeedsSheet(a: { visitDone?: boolean; patientId?: string }): boolean {
+  return !a.visitDone && useClinic.getState().patients.some((p) => p.id === a.patientId);
 }

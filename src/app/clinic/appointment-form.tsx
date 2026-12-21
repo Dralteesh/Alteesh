@@ -157,7 +157,7 @@ function AppointmentFormScreen() {
       const leaving = (status === "cancelled" || status === "postponed") && existing.status !== status;
       const snap = { id: existing.id, status: existing.status, startedAt: existing.startedAt, endedAt: existing.endedAt };
       // B08: «تم» من هنا يمرّ بورقة الإنهاء مثل «اليوم»؛ الحالة لا تتغيّر حتى تأكيدها
-      const finishing = status === "done" && existing.status !== "done" && visitNeedsSheet({ ...payload, visitDone: existing.visitDone }, st.plans);
+      const finishing = status === "done" && existing.status !== "done" && visitNeedsSheet({ ...payload, visitDone: existing.visitDone });
       updateAppointment(existing.id, { ...payload, status: finishing ? existing.status : status });
       if (leaving) showApptUndo(snap, status === "cancelled" ? "أُلغي الموعد" : "أُجِّل الموعد");
       apptId = existing.id;
@@ -175,7 +175,7 @@ function AppointmentFormScreen() {
       if (changed && endoPrompt.check(payload.patientId, proc, teeth[0], () => { linkEndoAfterWizard(apptId, payload.patientId); router.back(); })) return;
       router.back();
     };
-    if (existing && status === "done" && existing.status !== "done" && visitNeedsSheet({ ...payload, visitDone: existing.visitDone }, st.plans)) return setFinishing({ id: apptId, leave });
+    if (existing && status === "done" && existing.status !== "done" && visitNeedsSheet({ ...payload, visitDone: existing.visitDone })) return setFinishing({ id: apptId, leave });
     leave();
   };
 
