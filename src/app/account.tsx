@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { SettingsButton } from "@/components/ui/SettingsButton";
 import { AccountExtras } from "@/components/settings/AccountExtras";
+import { EraseDeviceSection } from "@/components/settings/EraseDeviceCard";
 import { DeleteAccountSection, DeletionBanner, useDeletionDue } from "@/components/settings/DeleteAccountCard";
 import { AuthForm } from "@/components/auth/AuthForm";
 import { Screen } from "@/components/ui/Screen";
@@ -197,6 +198,7 @@ export default function AccountScreen() {
         <Section title="الأمان والنسخ الاحتياطي" badge="قفل التطبيق، تصدير، استعادة" defaultOpen={false}>
           <AccountExtras />
         </Section>
+        <EraseDeviceSection />
       </Screen>
     );
   }

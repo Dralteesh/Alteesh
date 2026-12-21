@@ -3,7 +3,7 @@ import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import { AppState } from "react-native";
 import { isSealed, open, seal, sealFast } from "@/lib/vault";
-import { kvGet, kvRemove, kvSet } from "@/lib/kvdb";
+import { kvClear, kvGet, kvRemove, kvSet } from "@/lib/kvdb";
 import { flushDelay } from "@/lib/flushTiming";
 import { perfRecord } from "@/lib/perf";
 
@@ -356,4 +356,24 @@ export async function openWithDeviceKey(sealed: string): Promise<string> {
   const m = await getMaster(false);
   if (!m) throw new Error("device key unavailable");
   return open(sealed, m);
+}
+
+/**
+ * مسح كل ما خُزّن على الجهاز (G1): يلغي الكتابات المؤجَّلة، يفرّغ SQLite وAsyncStorage، ثم يحذف المفتاح الرئيسي من Keystore
+ * (فلو بقي أي أثر مشفّر لا يُفتح). لا يُستدعى إلا من eraseAll بعد تصفير المتاجر في الذاكرة.
+ */
+export async function eraseAllSecure(): Promise<void> {
+  if (timer) {
+    clearTimeout(timer);
+    timer = null;
+  }
+  firstPendingAt = 0;
+  pending.clear();
+  await chain.catch(() => undefined); // كتابة جارية الآن تنتهي قبل المسح
+  pending.clear();
+  shardCache.clear();
+  await kvClear().catch(() => undefined);
+  await AsyncStorage.clear().catch(() => undefined);
+  masterCache = null;
+  await SecureStore.deleteItemAsync(KEY_NAME).catch(() => undefined);
 }

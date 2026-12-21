@@ -7,8 +7,9 @@ import { Chip } from "@/components/ui/Chip";
 import { Field } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
-import { forgetSyncState, wipeLocal } from "@/lib/cloudSync";
-import { accountDeletionDue, cancelAccountDeletion, clearLocalClinic, listMembers, orgError, requestAccountDeletion, useOrg } from "@/lib/clinicOrg";
+import { accountDeletionDue, cancelAccountDeletion, listMembers, orgError, requestAccountDeletion, useOrg } from "@/lib/clinicOrg";
+import { BackupNotice, finishErase } from "@/components/settings/EraseDeviceCard";
+import { eraseAllDeviceData } from "@/lib/eraseAll";
 import { CONFIRM_WORD, daysLeft, impactLines, isConfirmWord, transferCandidates, type Candidate } from "@/lib/accountDeletion";
 import { supabase } from "@/lib/supabase";
 
@@ -100,17 +101,15 @@ export function DeleteAccountSection({ userId, email, pending }: Props) {
     setBusy(true);
     try {
       const due = await requestAccountDeletion(pick);
-      // الطلب نجح على الخادم: نمسح الجهاز ثم نخرج. ننسى حالة المزامنة كي يعيد الدخول القادم (التراجع) سحب كل شيء
-      wipeLocal();
-      await forgetSyncState(userId);
-      useOrg.getState().reset();
-      await clearLocalClinic();
+      // الطلب نجح على الخادم: نمسح الجهاز كاملًا (G1: يشمل حالة المزامنة، فيسحب التراجع القادم كل شيء) ثم نخرج
+      await eraseAllDeviceData();
       setStep(0);
       await supabase.auth.signOut();
       const days = daysLeft(due);
       Alert.alert(
         "تم طلب حذف الحساب",
         `مُسحت بيانات هذا الجهاز. بيانات حسابك محفوظة ${days != null ? `${days} يومًا` : "مدة المهلة"} ثم تُحذف نهائيًا. للتراجع سجّل الدخول وافتح «الحساب والأمان».`,
+        [{ text: "حسنًا", onPress: () => void finishErase() }],
       );
     } catch (e) {
       Alert.alert("تعذّر طلب الحذف", `لم يتغيّر شيء في حسابك ولا في بيانات الجهاز.\n${orgError(e)}`);
@@ -166,7 +165,8 @@ export function DeleteAccountSection({ userId, email, pending }: Props) {
                 ) : null}
               </View>
             ) : null}
-            <View className="h-4" />
+            <View className="h-3" />
+            <BackupNotice />
             <Button label="متابعة" variant="danger" disabled={mine != null && candidates == null} onPress={() => setStep(2)} />
             <View className="h-2" />
             <Button label="إلغاء" variant="ghost" onPress={close} />

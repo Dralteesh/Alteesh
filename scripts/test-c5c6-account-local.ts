@@ -60,7 +60,7 @@ const AUTH_RE = /@\/store\/useAuth|@\/lib\/supabase|@\/lib\/cloudSync|@\/lib\/sy
 const ALLOWED = new Set([
   "app/account.tsx", "app/clinic-members.tsx", "app/onboarding.tsx", "app/sync-conflicts.tsx",
   "components/CloudSync.tsx", "components/auth/AuthForm.tsx", "components/auth/useAuthFlow.ts",
-  "components/settings/DeleteAccountCard.tsx", "lib/clinicOrg.ts", "lib/cloudSync.ts", "lib/onboardingActions.ts",
+  "components/settings/DeleteAccountCard.tsx", "lib/clinicOrg.ts", "lib/cloudSync.ts", "lib/onboardingActions.ts", "lib/eraseAll.ts", "components/settings/EraseDeviceCard.tsx",
   "lib/syncPlan.ts", "lib/syncRunner.ts", "store/useApptLinks.ts", "store/useAuth.ts",
 ]);
 const touching = files.filter((f) => AUTH_RE.test(src(f)) && !f.startsWith("types/"));

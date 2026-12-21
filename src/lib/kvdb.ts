@@ -36,3 +36,9 @@ export async function kvRemove(key: string): Promise<void> {
   const db = await open();
   await db.runAsync("DELETE FROM kv WHERE key = ?", [key]);
 }
+
+/** يمسح كل القيم (مسح الجهاز كاملًا، G1) */
+export async function kvClear(): Promise<void> {
+  const db = await open();
+  await db.runAsync("DELETE FROM kv");
+}

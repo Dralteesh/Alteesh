@@ -47,13 +47,13 @@ ok("عدة عيادات مع نقل: الباقي يُؤرشف", j(impactLines({
 // ── ترتيب الخطوات في الواجهة (فحص نصي) ──
 const card = src("components/settings/DeleteAccountCard.tsx");
 const at = (s: string) => card.indexOf(s);
-ok("الطلب على الخادم قبل المسح المحلي", at("await requestAccountDeletion(") > 0 && at("await requestAccountDeletion(") < at("wipeLocal();"));
-ok("المسح قبل تسجيل الخروج", at("wipeLocal();") < at("supabase.auth.signOut()"));
-ok("ينسى حالة المزامنة بعد المسح (كي ينجح التراجع)", at("forgetSyncState(userId)") > at("wipeLocal();") && at("forgetSyncState(userId)") < at("supabase.auth.signOut()"));
+ok("الطلب على الخادم قبل المسح المحلي", at("await requestAccountDeletion(") > 0 && at("await requestAccountDeletion(") < at("await eraseAllDeviceData()"));
+ok("المسح قبل تسجيل الخروج", at("await eraseAllDeviceData()") < at("supabase.auth.signOut()"));
+ok("المسح الكامل يشمل حالة المزامنة (التراجع يسحب كل شيء)", !card.includes("forgetSyncState") && src("lib/eraseAll.ts").includes("eraseAllSecure"));
 const run = card.slice(card.indexOf("const run = async"));
 const tryAt = run.indexOf("try {");
 const catchAt = run.indexOf("catch (e)");
-ok("فشل الطلب لا يمسح شيئًا (الطلب ثم المسح داخل try)", tryAt > 0 && run.indexOf("await requestAccountDeletion(") > tryAt && run.indexOf("wipeLocal();") > run.indexOf("await requestAccountDeletion(") && run.indexOf("wipeLocal();") < catchAt);
+ok("فشل الطلب لا يمسح شيئًا (الطلب ثم المسح داخل try)", tryAt > 0 && run.indexOf("await requestAccountDeletion(") > tryAt && run.indexOf("await eraseAllDeviceData()") > run.indexOf("await requestAccountDeletion(") && run.indexOf("await eraseAllDeviceData()") < catchAt);
 ok("رسالة الفشل تطمئن أن شيئًا لم يُمسح", run.slice(catchAt).includes("لم يتغيّر شيء"));
 ok("الزر لا يعمل دون كلمة التأكيد", card.includes("!isConfirmWord(word)") && card.includes("if (!isConfirmWord(word) || busy) return;"));
 ok("اختيار الطبيب من أطباء العيادة", card.includes("transferCandidates(await listMembers(mine.id), userId)"));
