@@ -27,7 +27,7 @@ import { rxDraftPending } from "@/lib/liveRx";
 import { canOpenLive, liveCardsFor, liveItemLabels, liveNoteChanged, liveNoteValue, type LiveCardKey } from "@/lib/liveSession";
 import { visitSupplies } from "@/lib/supplies";
 import { proposalsFor } from "@/lib/visitFlow";
-import { autoVisitItems, VISIT_NOTE_MAX } from "@/lib/visitPlan";
+import { autoVisitItems, VISIT_NOTE_MAX, staysOpen } from "@/lib/visitPlan";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { toast } from "@/store/useToast";
@@ -121,7 +121,7 @@ export function LiveSessionSheet({ apptId, onClose, onFinish }: Props) {
   // الدفعة 7: معاينة الخطوة التالية وطلب مخبر التاج (للعرض؛ التنفيذ عند «إنهاء الزيارة»)
   const nextInfo = useMemo(() => {
     if (!appt || !patient || !canOpenLive(appt)) return { lines: [], labs: [] };
-    const ids = linkedItemIds(appt, autoVisitItems(appt, plans));
+    const ids = linkedItemIds(appt, autoVisitItems(appt, plans)).filter((id) => !plans.some((p) => p.items.some((i) => i.id === id && staysOpen(i.procedure))));
     const steps = visitNextSteps({ patient, appt, appointments, sessions, plans, doneItemIds: ids, today: todayISO() });
     const stages = proposalsFor(ids, appt.date).map((p) => ({ label: p.step.label, teeth: p.teeth, dueOn: p.step.dueOn }));
     return { lines: nextLines(steps, stages), labs: canLab ? crownLabDrafts(appt, labOrders, plans) : [] };

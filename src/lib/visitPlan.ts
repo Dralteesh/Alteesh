@@ -45,6 +45,9 @@ export function autoVisitItems(appt: Pick<Appointment, "patientId" | "procedure"
   return picked;
 }
 
+/** قرار المالك (2026-12-21): بند علاج التقويم يبقى مفتوحًا حتى يعلّمه الطبيب بنفسه، فلا تأتي علامة «منجز» جاهزة */
+export const staysOpen = (procedure: string): boolean => /تقويم|براكيت|ortho/i.test(procedure);
+
 /** بعد كم يومًا من الزيارة يُقترح موعد المتابعة حين لا تاريخ مستهدف للبند */
 export const FOLLOWUP_DEFAULT_DAYS = 7;
 

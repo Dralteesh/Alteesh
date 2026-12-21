@@ -1,5 +1,5 @@
 /** D4/D5: زيارة «عام» وزيارة «تقويم» حتى الدفع. npx --yes tsx scripts/test-d4d5-flow.ts */
-import { planVisit, type VisitState } from "../src/lib/visitPlan";
+import { planVisit, staysOpen, type VisitState } from "../src/lib/visitPlan";
 import { patientBalance } from "../src/lib/balances";
 
 let failed = 0;
@@ -25,4 +25,5 @@ ok("تقويم: مطاطات وحدها تُسجَّل", el.ortho?.visits[0].don
 const inst = [{ id: "ip", patientId: "p1", title: "تقويم", items: [{ id: "k1", amount: 50, due: "2026-12-01" }] }] as any;
 const paid = run(state(appt("تقويم - مراجعة"), { installPlans: inst }), { itemIds: [], installment: { planId: "ip", itemId: "k1" } });
 ok("تقويم: قسط الزيارة يُسجَّل دفعة ويُعلَّم", paid.payment?.amount === 50 && paid.installment?.itemId === "k1");
+ok("تقويم: بند العلاج يبقى مفتوحًا، وبقية البنود كما هي", staysOpen("تقويم") && !staysOpen("حشوة"));
 if (failed) process.exit(1);

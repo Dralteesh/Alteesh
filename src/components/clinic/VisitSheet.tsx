@@ -23,7 +23,7 @@ import { fmtDateShort, todayISO } from "@/lib/dates";
 import { fmtMoney } from "@/lib/format";
 import { isImplantPlan, releasedDue, stageItemForAppt } from "@/lib/implantPlan";
 import { completeVisit, proposalsFor, type NextProposal } from "@/lib/visitFlow";
-import { autoVisitItems, FOLLOWUP_DEFAULT_DAYS } from "@/lib/visitPlan";
+import { autoVisitItems, FOLLOWUP_DEFAULT_DAYS, staysOpen } from "@/lib/visitPlan";
 import { newSessionIdsFor, suggestCycleForVisit } from "@/lib/sterilization";
 import { periodLabel } from "@/lib/periodic";
 import { crownLabDrafts, crownLabLine, visitNextSteps } from "@/lib/liveFinish";
@@ -118,7 +118,7 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
 
   useEffect(() => {
     if (!apptId) return;
-    setChecked(new Set(linkedOpen.map((x) => x.id)));
+    setChecked(new Set(linkedOpen.filter((x) => !staysOpen(x.label)).map((x) => x.id)));
     // «الجلسة الجارية»: ما كُتب أثناء الجلسة يُملأ مسبقًا هنا فلا يضيع
     setNote(appt?.liveNote ?? "");
     setPayInst(false);
@@ -168,7 +168,7 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
 
   // الخطة التي ستُسجَّل عليها الدفعة: خطة أول بند منجز في هذه الزيارة، وإلا الخطة ذات المتبقي الأكبر
   const fin = patientPlanFinance(plans, payments, expenses, patient.id);
-  const firstId = all.find((x) => checked.has(x.id))?.id;
+  const firstId = all.find((x) => checked.has(x.id))?.id ?? linkedOpen[0]?.id;
   const planOfFirst = firstId ? fin.plans.find((f) => f.plan.items.some((i) => i.id === firstId)) : undefined;
   const target = planOfFirst ?? [...fin.plans].sort((a, b) => b.remaining - a.remaining)[0];
   const suggest = (v: number) => {
@@ -282,6 +282,7 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
       <Ionicons name={checked.has(x.id) ? "checkbox" : "square-outline"} size={chair ? 32 : 22} color={checked.has(x.id) ? green : Clr.faint} />
       <Text w="semi" className={chair ? "flex-1 text-lg" : "flex-1"}>
         {x.label}
+        {staysOpen(x.label) && !checked.has(x.id) ? " • يبقى مفتوحًا" : ""}
       </Text>
       <Text className={chair ? "text-base text-muted" : "text-sm text-muted"}>{fmtMoney(x.cost, currency)}</Text>
     </Pressable>
