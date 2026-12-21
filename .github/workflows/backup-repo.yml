@@ -1,0 +1,31 @@
+name: Backup repository
+
+# G9: نسخة كاملة من المستودع (كل السجل) كملف واحد. شغّلها يدويًا قبل المرشّح النهائي (Actions ← Backup repository ← Run workflow)، وتعمل أسبوعيًا تلقائيًا.
+# الاسترجاع: git clone dp-backup-*.bundle dp-restored
+on:
+  schedule:
+    - cron: "0 3 * * 5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Create bundle
+        run: |
+          D=$(date -u +%Y-%m-%d)
+          git bundle create "dp-backup-$D.bundle" --all
+          git bundle verify "dp-backup-$D.bundle"
+          ls -l dp-backup-*.bundle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dp-repo-backup
+          path: dp-backup-*.bundle
+          retention-days: 90

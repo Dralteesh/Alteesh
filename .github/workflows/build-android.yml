@@ -197,6 +197,10 @@ jobs:
       - name: Storage guard
         run: bash scripts/check-storage.sh
 
+      # G9: بوابة كاملة قبل أي بناء: كل سكربتات الاختبار (≈116). جُرّبت كلها خضراء في 2026-12-21.
+      - name: Full test suite
+        run: npm test
+
       # بوّابة حقيقية: أي خطأ أنواع يوقف البناء (كان continue-on-error حتى خضرّت الخطوة: 0 أخطاء في 2026-12-18).
       - name: Check types (any error)
         run: bash scripts/check-types.sh
@@ -217,6 +221,21 @@ jobs:
       - name: Generate native Android project
         if: steps.mode.outputs.apk == 'true'
         run: npx expo prebuild --platform android --no-install --clean
+
+      # G5: توقيع ثابت بمفتاح المالك (أسرار GitHub). بلا الأسرار يبقى التوقيع القديم ويُطبع تحذير. التفاصيل: docs/SIGNING-AR.md
+      - name: Release signing
+        if: steps.mode.outputs.apk == 'true'
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          DP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          DP_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          DP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            export DP_KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
+          fi
+          node scripts/android-signing.mjs
 
       # تثبيت NDK وCMake صراحةً: التنزيل التلقائي داخل Gradle يفشل أحيانًا على أجهزة GitHub
       - name: Install Android NDK and CMake
@@ -244,6 +263,15 @@ jobs:
         if: steps.mode.outputs.apk == 'true'
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      # بصمة شهادة التوقيع: يجب أن تتطابق في كل بناء، وإلا يرفض أندرويد التحديث فوق النسخة القديمة
+      - name: Signing fingerprint
+        if: steps.mode.outputs.apk == 'true'
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          for f in android/app/build/outputs/apk/release/*.apk; do
+            "$APKSIGNER" verify --print-certs "$f" | grep -E "SHA-256|Signer #1 certificate DN" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
 
       - name: Upload APK
         if: steps.mode.outputs.apk == 'true'
