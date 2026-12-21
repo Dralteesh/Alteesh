@@ -12,6 +12,7 @@
 ## السجل
 | التاريخ | الأداة | الحالة | المهمة (مرحلة من `docs/PLAN.md`) | الملفات | ملاحظات / لم يُشغَّل |
 |---|---|---|---|---|---|
+| 2026-12-21 | Claude | تم | M3 B4 + M4 C3 + C4 (اختبارات فقط) | `scripts/test-c3c4-rounds.ts` (جديد), `scripts/test-sync-backup.ts`, `scripts/test-backup-coverage.ts`, `package.json`, `docs/plan/phases/m03.md`, `docs/plan/phases/m04.md`, `CHANGES-AR.md` | لا تغيير في كود التطبيق ولا في شكل البيانات. الاختبارات الجديدة والقديمة المعنية خضراء (tsx). لم يُشغَّل `tsc` ولا `npm test` كاملة ولا expo export (لا حزم). B4 وC4 بانتظار تجربة جهاز |
 | 2026-12-20 | Claude | تم | M3: B5 (نسخة الأمان قبل الاستعادة + استعادة النسخ القديمة) | `src/lib/backupApply.ts` (جديد), `src/lib/backup.ts` (applyBackup يستعمله), `scripts/test-backup-apply.ts`, `package.json`, `docs/plan/phases/m03.md`, `CHANGES-AR.md` | بقية اختبارات النسخ خضراء بـtsx؛ لم يُشغَّل tsc ولا expo export. لم تُجرَّب الاستعادة على جهاز (B4) |
 | 2026-12-20 | Claude | تم | M2: A6 (حذف المخطِّط فعليًا) وA12 (وثائق البنية) ← المرحلة m02 مكتملة | حذف `src/app/planner` و`src/components/planner`, `scripts/test-feature-guide.ts`, `scripts/check-storage.sh`, `ARCHITECTURE.md`, `ARCHITECTURE-CLINIC.md`, `docs/launch/1-FEATURE-MAP-AR.md`, `docs/PLAN.md`, `docs/plan/phases/m02.md`, `CHANGES-AR.md` | لم يُشغَّل tsc ولا expo export (لا حزم). على المالك `git rm` للمجلدين من GitHub |
 | 2026-12-20 | Claude | تم | M1: A8 (لا أعطال Bento بتأكيد المالك) ← المرحلة m01 مكتملة | `docs/plan/phases/m01.md`, `CHANGES-AR.md` | وثائق فقط. تجربة ترحيل A7 على جهاز قديم بيد المالك |

@@ -4,7 +4,7 @@
  * وإلا ضاعت عند الاستعادة. المستثنى معلَن هنا وأي إضافة جديدة تُفشل الاختبار حتى تُضاف للنسخة أو تُستثنى عمدًا.
  */
 import { readFileSync } from "node:fs";
-import { CLINIC_KEYS, EXTRAS_KEYS, PLANNER_KEYS, SLEEP_KEYS } from "../src/lib/backupFormat";
+import { CLINIC_KEYS, EXTRAS_KEYS, PLANNER_KEYS, SLEEP_KEYS, makeBackup, parseBackup, restorePatches } from "../src/lib/backupFormat";
 
 /** مخازن لها نسخها الخاص أو غير مشمولة عمدًا حتى الآن */
 const EXEMPT: Record<string, string> = {
@@ -35,6 +35,25 @@ for (const id of Object.keys(EXEMPT)) {
   if (!new RegExp(`${store}(?: as any)?,\\s*"${key}"`).test(src)) {
     failed++;
     console.log(`✗ استثناء قديم لم يعد في cloudSync: ${id}`);
+  }
+}
+// B4: كل مفتاح في القوائم يبقى بعد نسخ ← قراءة ← استعادة (مفتاح يُضاف للقائمة ثم يسقط في makeBackup/restorePatches يُكشف هنا)
+{
+  const fill = (keys: readonly string[]) => Object.fromEntries(keys.map((k) => [k, [{ id: `${k}-1` }, { id: `${k}-2` }]]));
+  const b = makeBackup(fill(PLANNER_KEYS), fill(CLINIC_KEYS), [{ id: "al" }], {}, fill(EXTRAS_KEYS), new Date(0));
+  const p = parseBackup(JSON.stringify(b));
+  if (!p.ok) {
+    failed++;
+    console.log("✗ النسخة المعبّأة لا تُقرأ: " + p.error);
+  } else {
+    const r = restorePatches(p.backup, []);
+    for (const [name, keys, got] of [["planner", PLANNER_KEYS, r.planner], ["clinic", CLINIC_KEYS, r.clinic], ["extras", EXTRAS_KEYS, r.extras]] as const) {
+      for (const k of keys) {
+        const ok = (got as Record<string, unknown[]>)[k]?.length === 2;
+        if (!ok) failed++;
+        console.log(`${ok ? "✓" : "✗"} استعادة ${name}.${k}${ok ? "" : " فقدت عناصر"}`);
+      }
+    }
   }
 }
 console.log(failed ? `\n✗ فشل ${failed}` : `\n✓ ${n} شريحة مغطّاة أو مستثناة عمدًا`);

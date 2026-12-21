@@ -6,6 +6,11 @@
 import { mergeItems, stable } from "../src/lib/syncMerge";
 import { BACKUP_APP, BACKUP_VERSION, backupCounts, formatReport, inspectBackupText, makeBackup, migrateBackup, parseBackup } from "../src/lib/backupFormat";
 import { friendlyAuthError } from "../src/lib/authErrors";
+import { patientBalance } from "../src/lib/balances";
+import { patientPlanFinance } from "../src/lib/planFinance";
+import { buildItems, installList, installSums } from "../src/lib/installments";
+import { dayClose } from "../src/lib/dayClose";
+import { restorePatches } from "../src/lib/backupFormat";
 
 let failed = 0;
 const eq = (name: string, got: unknown, want: unknown) => {
@@ -94,6 +99,63 @@ eq("stable: null مختلف عن غياب القيمة", stable({ a: null }) ===
   eq("عدّادات: مرضى", counts["مرضى"], 1);
   eq("عدّادات: فواتير", counts["فواتير"], 1);
   eq("عدّادات: أحداث", counts["أحداث"], 1);
+}
+
+// ── B4: نسخ ← مسح ← استعادة تعيد الأرصدة نفسها (مريض نموذجي بكل الأنواع) ──
+{
+  const D = "2027-02-01";
+  const clinic = {
+    patients: [{ id: "p1", name: "ليلى", createdAt: 1 }, { id: "p2", name: "عمر", createdAt: 2 }],
+    appointments: [{ id: "ap1", patientId: "p1", date: D, status: "done" }],
+    sessions: [
+      { id: "s1", patientId: "p1", cost: 1250.5, date: D, procedure: "تاج", createdAt: 1 },
+      { id: "s2", patientId: "p1", cost: 400, date: D, procedure: "حشوة", createdAt: 2 },
+    ],
+    payments: [
+      { id: "y1", patientId: "p1", amount: 900.25, date: D, planId: "pl1", createdAt: 1 },
+      { id: "y2", patientId: "p1", amount: -100, refund: true, date: D, createdAt: 2, foreign: { currency: "USD", amount: -8, rate: 12.5 } },
+    ],
+    drugs: [{ id: "d1", name: "أموكسيسيلين" }],
+    prescriptions: [{ id: "rx1", patientId: "p1", items: [] }],
+    inventory: [{ id: "iv1", name: "قفازات", quantity: 12.5, createdAt: 1 }],
+    stockMoves: [{ id: "mv1", itemId: "iv1", delta: -2.5, after: 12.5, createdAt: 1 }],
+    plans: [{ id: "pl1", patientId: "p1", title: "خطة", createdAt: 1, items: [{ id: "it1", procedure: "تاج", cost: 1250.5, discount: 50, done: true }] }],
+    expenses: [{ id: "ex1", date: D, amount: 220, category: "lab", planId: "pl1", createdAt: 1 }],
+  };
+  const extras = {
+    installPlans: [{ id: "ip1", patientId: "p1", title: "تقسيط", items: buildItems(900, 3, D).map((x, k) => (k === 0 ? { ...x, paidOn: D, paymentId: "y1" } : x)), createdAt: 1 }],
+    labOrders: [{ id: "lb1", patientId: "p1", work: "تاج زركون", sentOn: D, status: "sent", shade: "A2" }],
+    invoices: [{ id: "inv1", patientId: "p1", total: 1650.5 }],
+    priceList: [{ id: "pr1", name: "تاج", price: 1250.5 }],
+  };
+  const settings = { currency: "ل.س", usdRate: 12500, closedThrough: "2027-01-31" };
+  const money = (c: any, x: any) => ({
+    bal: c.patients.map((p: any) => patientBalance(p.id, c.sessions, c.payments)),
+    plan: c.patients.map((p: any) => {
+      const f = patientPlanFinance(c.plans, c.payments, c.expenses, p.id);
+      return [f.credit, f.plans.map((q) => [q.net, q.paid, q.remaining, q.profit])];
+    }),
+    inst: installSums(installList(x.installPlans, D), D),
+    close: (({ collected, charged, owing }) => ({ collected, charged, owing }))(dayClose(D, c.payments, c.sessions, c.appointments)),
+    lab: x.labOrders.map((l: any) => [l.id, l.status, l.shade]),
+    stock: c.inventory.map((i: any) => i.quantity),
+  });
+  const before = money(clinic, extras);
+  const file = JSON.stringify(makeBackup({}, clinic, [], settings, extras, new Date("2027-02-01T00:00:00Z")));
+  // «مسح»: لا شيء من الحالة القديمة يدخل الاستعادة، فكل ما بعدها يأتي من الملف وحده
+  const parsed = parseBackup(file);
+  eq("B4: النسخة تُقرأ", parsed.ok, true);
+  if (parsed.ok) {
+    const r = restorePatches(parsed.backup, Object.keys(settings));
+    eq("B4: الأرصدة والخطط والأقساط والإغلاق والمخبر والمخزون بعد الاستعادة كما قبل", money(r.clinic, r.extras), before);
+    eq("B4: لا فقد في أي مجموعة عيادة", Object.fromEntries(Object.entries(r.clinic).map(([k, v]) => [k, (v as unknown[]).length])), Object.fromEntries(Object.entries(clinic).map(([k, v]) => [k, v.length])));
+    eq("B4: لا فقد في الإضافية المعبّأة", ["installPlans", "labOrders", "invoices", "priceList"].map((k) => (r.extras as any)[k].length), [1, 1, 1, 1]);
+    eq("B4: الأرقام العشرية والعملة الأجنبية محفوظة حرفيًا", [(r.clinic as any).sessions[0].cost, (r.clinic as any).payments[1].foreign], [1250.5, { currency: "USD", amount: -8, rate: 12.5 }]);
+    eq("B4: العملة والسعر وتاريخ الإقفال", r.settings, settings);
+    const p2 = parseBackup(JSON.stringify(makeBackup({}, r.clinic, [], r.settings, r.extras, new Date("2027-02-01T00:00:00Z"))));
+    const again = p2.ok ? restorePatches(p2.backup, Object.keys(settings)) : null;
+    eq("B4: دورة ثانية تعطي الأرصدة نفسها", again && money(again.clinic, again.extras), before);
+  }
 }
 
 // ── authErrors ──
