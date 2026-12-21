@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { storage } from "@/lib/storage";
+import { isHiddenBlock } from "@/lib/launchHidden";
 
 export type BlockId =
   | "prayer"
@@ -63,7 +64,7 @@ export const BLOCKS: BlockDef[] = [
 
 export type HomeItem = { id: BlockId; hidden: boolean; span: Span; height: number };
 
-const defaults = (): HomeItem[] => BLOCKS.map((b) => ({ id: b.id, hidden: false, span: b.span, height: 0 }));
+const defaults = (): HomeItem[] => BLOCKS.map((b) => ({ id: b.id, hidden: isHiddenBlock(b.id), span: b.span, height: 0 }));
 
 /** يصحّح ما حُفظ: يحذف المجهول والمكرّر، ويضيف الكتل الجديدة في آخر القائمة */
 function normalize(raw: unknown): HomeItem[] {
@@ -78,7 +79,7 @@ function normalize(raw: unknown): HomeItem[] {
       seen.add(d.id);
       out.push({
         id: d.id,
-        hidden: !!r.hidden,
+        hidden: isHiddenBlock(d.id) ? true : !!r.hidden,
         span: SPAN_ORDER.includes(r.span as Span) ? (r.span as Span) : d.span,
         height: HEIGHTS.includes(Number(r.height)) ? Number(r.height) : 0,
       });

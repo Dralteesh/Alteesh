@@ -6,9 +6,10 @@ import { ToolGrid, type ToolItem } from "@/components/planner/ToolGrid";
 import { Text } from "@/components/ui/Text";
 import { PL } from "@/design/planner";
 import { useLayout } from "@/hooks/useLayout";
+import { isHiddenRoute } from "@/lib/launchHidden";
 import { useQuickAdd } from "@/store/useQuickAdd";
 
-const APP: ToolItem[] = [
+const APP_ALL: ToolItem[] = [
   { label: "الصلاة", icon: "moon", path: "/prayer" },
   { label: "المنبّه", icon: "alarm", path: "/alarms" },
   { label: "الطقس", icon: "partly-sunny", path: "/weather" },
@@ -29,6 +30,7 @@ const APP: ToolItem[] = [
   { label: "أماكن العمل", icon: "briefcase", path: "/work-setup?tab=places" },
   { label: "بحث شامل", icon: "search", path: "/search" },
 ];
+const APP: ToolItem[] = APP_ALL.filter((t) => !isHiddenRoute(t.path));
 
 /** الأدوات (الواجهة الجديدة): أقسام التطبيق في مكان واحد (أدوات العيادة داخل قسم العيادة) */
 export default function PlannerTools() {

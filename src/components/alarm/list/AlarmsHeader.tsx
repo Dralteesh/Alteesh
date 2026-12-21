@@ -14,6 +14,7 @@ import { SectionTitle } from "./SectionTitle";
 import { WeekStrip } from "./WeekStrip";
 import { NextWakeupCard } from "./NextWakeupCard";
 import type { Dispatch, SetStateAction } from "react";
+import { LAUNCH_HIDDEN } from "@/lib/launchHidden";
 
 type Props = {
   supported: boolean;
@@ -33,6 +34,7 @@ export function AlarmsHeader({ supported, permOk, alarms, selDay, setSelDay, sho
   const router = useRouter();
   return (
     <View style={{ gap: 12, marginBottom: 12 }}>
+      {!LAUNCH_HIDDEN.sleep && (
       <Pressable onPress={() => router.push("/sleep")} style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: Clr.navy, borderRadius: 20, padding: 14 }}>
         <Ionicons name="moon" size={22} color="#A5B4FC" />
         <Text w="bold" style={{ color: "#fff", flex: 1 }}>
@@ -40,6 +42,7 @@ export function AlarmsHeader({ supported, permOk, alarms, selDay, setSelDay, sho
         </Text>
         <Ionicons name="chevron-back" size={18} color="#fff" />
       </Pressable>
+      )}
       <AlarmDefaultsCard />
       {!supported ? (
         <Card className="bg-amber-50 border-amber-200">

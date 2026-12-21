@@ -11,6 +11,7 @@ import { Text } from "@/components/ui/Text";
 import { inputAlign } from "@/lib/rtl";
 import { useClinic } from "@/store/useClinic";
 import { useRecents } from "@/store/useRecents";
+import { LAUNCH_HIDDEN } from "@/lib/launchHidden";
 
 type Icon = keyof typeof Ionicons.glyphMap;
 type Dest = { title: string; hint: string; icon: Icon; href: string; words: string; hex?: string; soft?: string };
@@ -35,7 +36,7 @@ const DESTS: Dest[] = [
   { title: "شكل التطبيق (أنماط التخصص والكثافة)", hint: "الصفحة الأولى، بطاقات العيادة", icon: "options", href: "/ui-prefs", words: "شكل نمط انماط تخصص تقويم زرع اطفال كثافه مضغوطه صفحه اولى بطاقات" },
   { title: "تخصيص الرئيسية والمظهر", hint: "الكتل، الألوان، الوضع الليلي، حجم الخط", icon: "color-palette", href: "/?customize=1", words: "تخصيص رئيسيه مظهر الوان لون شعار اسم التطبيق ليلي خط حجم تحيه" },
   { title: "الحساب والمزامنة والأمان", hint: "تسجيل الدخول، المزامنة، القفل، النسخ الاحتياطي", icon: "cloud", href: "/account", words: "حساب مزامنه سحابه تسجيل دخول امان نسخ احتياطي قفل بصمه تصدير استعاده" },
-  { title: "الأدوات المصغرة والساعة", hint: "ودجت وXiaomi Watch", icon: "watch", href: "/connect", words: "ودجت اداه مصغره ساعه شاومي اشعارات" },
+  { title: LAUNCH_HIDDEN.watch ? "الأدوات المصغرة والإشعارات" : "الأدوات المصغرة والساعة", hint: LAUNCH_HIDDEN.watch ? "ودجت واختبار الإشعارات" : "ودجت وXiaomi Watch", icon: "watch", href: "/connect", words: "ودجت اداه مصغره ساعه شاومي اشعارات" },
   { title: "دليل الميزات (كيف أستعمل التطبيق)", hint: "شرح الوصفات وأين تجد كل شيء", icon: "book", href: "/guide", words: "دليل شرح مساعده كيف استعمل تعليمات جوله ميزات جديد وصفه ادويه" },
   { title: "أبلغ عن مشكلة", hint: "اكتب ما حدث وأرسله بنفسك", icon: "bug", href: "/report-problem", words: "ابلاغ بلاغ مشكله خطا عطل بطيء تعليق ملاحظه دعم" },
   { title: "دليل الأدوية", hint: "العيادة", icon: "medkit", href: "/clinic/drugs", words: "ادويه دواء وصفه" },

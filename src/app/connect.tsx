@@ -12,6 +12,7 @@ import { Text } from "@/components/ui/Text";
 import { alarmSupported } from "@/lib/alarm";
 import { ensureNotificationPermission, sendTestNotification } from "@/lib/notifications";
 import { refreshWidgets } from "@/widgets/updateWidgets";
+import { LAUNCH_HIDDEN } from "@/lib/launchHidden";
 
 function Step({ n, children }: { n: number; children: string }) {
   return (
@@ -56,7 +57,7 @@ export default function ConnectScreen() {
       return;
     }
     await sendTestNotification(5);
-    toast("سيصلك إشعار تجريبي خلال 5 ثوانٍ. تأكد أنه ظهر على الساعة أيضًا.", "warn");
+    toast(LAUNCH_HIDDEN.watch ? "سيصلك إشعار تجريبي خلال 5 ثوانٍ." : "سيصلك إشعار تجريبي خلال 5 ثوانٍ. تأكد أنه ظهر على الساعة أيضًا.", "warn");
   };
 
   const openBattery = async () => {
@@ -68,7 +69,7 @@ export default function ConnectScreen() {
   };
 
   return (
-    <Screen title="الأدوات المصغرة والساعة" back>
+    <Screen title={LAUNCH_HIDDEN.watch ? "الأدوات المصغرة والإشعارات" : "الأدوات المصغرة والساعة"} back>
       <Card>
         <Text w="bold" className="mb-1">
           الحالة
@@ -106,8 +107,10 @@ export default function ConnectScreen() {
         </Text>
       </Card>
 
-      <SectionHeader title="إشعارات الساعة (Xiaomi Watch)" />
+      <SectionHeader title={LAUNCH_HIDDEN.watch ? "اختبار الإشعارات" : "إشعارات الساعة (Xiaomi Watch)"} />
       <Card>
+        {!LAUNCH_HIDDEN.watch && (
+          <>
         <Text className="text-sm text-muted mb-3">
           لا يحتاج التطبيق ربطًا خاصًا: إشعاراته تُنقل إلى الساعة عبر تطبيق الساعة على هاتفك. الإشعارات (الصلاة
           والمواعيد والمناوبات) تُرسل بأولوية عالية لتصل فورًا.
@@ -116,15 +119,17 @@ export default function ConnectScreen() {
         <Step n={2}>
           في تطبيق الساعة افتح إعدادات الإشعارات (قد تُسمّى «إشعارات التطبيقات» أو «تنبيهات التطبيقات») وفعّل Dentist Planner.
         </Step>
-        <Step n={3}>في الهاتف: اسمح للتطبيق بالعمل في الخلفية وبدون قيود البطارية (الزر أدناه)، وعلى Xiaomi فعّل «التشغيل التلقائي».</Step>
-        <Step n={4}>جرّب بالزر التالي: يجب أن يصل الإشعار إلى الهاتف والساعة.</Step>
+          </>
+        )}
+        <Step n={LAUNCH_HIDDEN.watch ? 1 : 3}>في الهاتف: اسمح للتطبيق بالعمل في الخلفية وبدون قيود البطارية (الزر أدناه)، وعلى Xiaomi فعّل «التشغيل التلقائي».</Step>
+        <Step n={LAUNCH_HIDDEN.watch ? 2 : 4}>{LAUNCH_HIDDEN.watch ? "جرّب بالزر التالي: يجب أن يصل الإشعار إلى الهاتف." : "جرّب بالزر التالي: يجب أن يصل الإشعار إلى الهاتف والساعة."}</Step>
         <View className="gap-2 mt-2">
           <Button label="إرسال إشعار تجريبي" icon="paper-plane" onPress={test} />
           <Button label="إعدادات البطارية" icon="battery-charging" variant="outline" onPress={openBattery} />
           <Button label="إعدادات التطبيق في النظام" icon="settings" variant="outline" onPress={() => Linking.openSettings()} />
         </View>
         <Text className="text-xs text-muted mt-3">
-          ملاحظة: المنبّه الإجباري يرنّ على الهاتف. وصول أزرار الإيقاف إلى الساعة يعتمد على طراز الساعة ونظامها.
+          {LAUNCH_HIDDEN.watch ? "ملاحظة: المنبّه الإجباري يرنّ على الهاتف." : "ملاحظة: المنبّه الإجباري يرنّ على الهاتف. وصول أزرار الإيقاف إلى الساعة يعتمد على طراز الساعة ونظامها."}
         </Text>
       </Card>
     </Screen>

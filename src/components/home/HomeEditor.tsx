@@ -7,6 +7,7 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
+import { isHiddenBlock } from "@/lib/launchHidden";
 import { BLOCKS, SPAN_LABEL, SPAN_PCT, effectiveSpan, useHomeLayout, type BlockId, type HomeItem } from "@/store/useHomeLayout";
 
 const ACCENT = "#6366F1";
@@ -117,7 +118,7 @@ export function HomeEditor({ onDone, onLock }: { onDone: () => void; onLock: (lo
   const [hover, setHover] = useState<BlockId | null>(null);
 
   const visible = items.filter((i) => !i.hidden);
-  const hidden = items.filter((i) => i.hidden);
+  const hidden = items.filter((i) => i.hidden && !isHiddenBlock(i.id));
 
   /** البلاطة التي يقع فيها مركز المسحوبة */
   const onMove = useCallback((id: BlockId, dx: number, dy: number) => {

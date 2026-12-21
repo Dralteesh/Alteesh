@@ -5,6 +5,7 @@ import { Chip, Segmented } from "@/components/ui/Chip";
 import { FieldRow } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
+import { isHiddenBlock } from "@/lib/launchHidden";
 import { BLOCKS } from "@/store/useHomeLayout";
 import type { IconName } from "@/constants/shiftTypes";
 import { Dots } from "./Dots";
@@ -51,7 +52,7 @@ export function UiStep(p: Props) {
               المحدَّد يظهر، وما لا يهمّك اضغطه لإخفائه. يمكن تغيير ذلك وترتيب الكتل لاحقًا من تحرير الرئيسية.
             </Text>
             <View className="flex-row flex-wrap gap-2">
-              {BLOCKS.map((b) => (
+              {BLOCKS.filter((b) => !isHiddenBlock(b.id)).map((b) => (
                 <Chip key={b.id} label={b.title} icon={b.icon as IconName} selected={!!p.shown[b.id]} onPress={() => p.onToggleBlock(b.id)} />
               ))}
               <Chip label="مهام اليوم" icon="checkbox-outline" selected={p.showTasks} onPress={p.onToggleTasks} />

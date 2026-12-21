@@ -19,6 +19,7 @@ import { usePlanner } from "@/store/usePlanner";
 import { useSettings } from "@/store/useSettings";
 import { CHALLENGE_LABELS } from "@/lib/alarmChallenge";
 import type { AlarmChallenge, PrayerMethodKey } from "@/types";
+import { LAUNCH_HIDDEN } from "@/lib/launchHidden";
 
 const REMINDER_OPTIONS = [0, 15, 30, 60, 120];
 
@@ -263,7 +264,7 @@ export default function SettingsScreen() {
 
       <SectionHeader title="متقدّم" />
       <Card>
-        <SettingsLink icon="watch-outline" title="الأدوات المصغرة والساعة" hint="ودجت الشاشة الرئيسية وإشعارات Xiaomi Watch" href="/connect" last />
+        <SettingsLink icon="watch-outline" title={LAUNCH_HIDDEN.watch ? "الأدوات المصغرة والإشعارات" : "الأدوات المصغرة والساعة"} hint={LAUNCH_HIDDEN.watch ? "ودجت الشاشة الرئيسية واختبار الإشعارات" : "ودجت الشاشة الرئيسية وإشعارات Xiaomi Watch"} href="/connect" last />
       </Card>
     </Screen>
   );
