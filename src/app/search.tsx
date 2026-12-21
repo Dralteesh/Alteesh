@@ -13,55 +13,30 @@ import { useClinic } from "@/store/useClinic";
 import { PATH_TABLE } from "@/lib/permissions";
 import { useRole } from "@/hooks/useRole";
 import { useRecents } from "@/store/useRecents";
-import { LAUNCH_HIDDEN } from "@/lib/launchHidden";
+import { isHiddenRoute } from "@/lib/launchHidden";
+import { FEATURES } from "@/lib/features";
+import { guideSections } from "@/lib/featureGuide";
+import { appointmentsByType, parseTypeQuery, typeQueryShort } from "@/lib/typeQuery";
+import { patientMatches } from "@/lib/patientSearch";
+import { normAr } from "@/lib/smartParse/text";
+import { toISO } from "@/lib/dates";
 
 type Icon = keyof typeof Ionicons.glyphMap;
-type Dest = { title: string; hint: string; icon: Icon; href: string; words: string; hex?: string; soft?: string };
-
-/** كل الشاشات القابلة للوصول بالبحث (words = كلمات مرادفة لتحسين المطابقة) */
-const DESTS: Dest[] = [
-  { title: "المساعد الذكي", hint: "اقتراحات وإضافة بجملة واحدة", icon: "sparkles", href: "/smart", words: "مساعد ذكي ذكاء اقتراحات اضافه جمله صوت املاء تنبيهات", hex: "#6366F1", soft: "#E0E7FF" },
-  { title: "التقويم", hint: "الأسبوع والشهر", icon: "calendar", href: "/calendar", words: "تقويم جدول شهر اسبوع مواعيد", hex: Clr.accent, soft: Clr.privSoft },
-  { title: "المهام", hint: "كل المهام", icon: "checkbox", href: "/tasks", words: "مهام مهمه تاسك قائمه", hex: Clr.good, soft: Clr.goodBg },
-  { title: "الملاحظات", hint: "ملاحظات مثبّتة وملوّنة", icon: "create", href: "/notes", words: "ملاحظات ملاحظه نوت مذكره", hex: "#CA8A04", soft: Clr.warnBg },
-  { title: "المستندات", hint: "PDF وWord وExcel وصور", icon: "document-text", href: "/documents", words: "مستندات ملفات وثائق pdf word excel", hex: Clr.accent, soft: Clr.privSoft },
-  { title: "أماكن العمل", hint: "أنواع الدوام والمناوبة", icon: "briefcase", href: "/work-setup?tab=places", words: "اماكن عمل دوام مناوبه مشفى نوع", hex: "#EA580C", soft: "#FFEDD5" },
-  { title: "دخلي الشهري", hint: "الراتب والدوامات وصافي العيادة", icon: "cash", href: "/income", words: "دخل راتب اجور شهري ارباح", hex: Clr.good, soft: Clr.goodBg },
-  { title: "جدولة الدوامات", hint: "املأ الشهر بالدوامات", icon: "calendar-number", href: "/work-setup", words: "جدوله دوامات مناوبات شهر تكرار نمط", hex: "#7C3AED", soft: "#EDE9FE" },
-  { title: "قائمة الأسعار", hint: "العيادة", icon: "pricetags", href: "/clinic/prices", words: "اسعار قائمه تسعيره اجرة" },
-  { title: "قائمة الانتظار", hint: "العيادة", icon: "hourglass", href: "/clinic/waitlist", words: "انتظار قائمه مرضى موعد شاغر" },
-  { title: "تعديل الإجراءات", hint: "العيادة", icon: "construct", href: "/clinic/procedures", words: "اجراءات علاج ايقونات مدة كتالوج حشوة" },
-  { title: "سجل التعقيم", hint: "العيادة", icon: "flask", href: "/clinic/sterilization", words: "تعقيم اوتوكلاف سجل اختبار اسبور" },
-  { title: "الإعدادات", hint: "المظهر، الخط، الرئيسية، أبلغ عن مشكلة", icon: "settings", href: "/settings", words: "اعدادات الاعدادات ضبط خيارات مظهر خط" },
-  { title: "إعدادات العيادة", hint: "العملة، الهوية، المستندات، التذكير", icon: "settings", href: "/clinic/settings", words: "اعدادات عياده عمله شعار اسم مستندات ترويسه ختم تذكير مواعيد" },
-  { title: "إعدادات الصلاة", hint: "الموقع، طريقة الحساب، المسجد", icon: "moon", href: "/prayer-settings", words: "اعدادات صلاه موقع طريقه حساب مذهب مسجد اذان" },
-  { title: "تذكيرات الصلاة والأذكار", hint: "قبل الأذان وبعده والأذكار", icon: "moon", href: "/prayer-settings?s=reminders", words: "تذكيرات صلاه اذكار اذان تكرار صليت" },
-  { title: "شكل التطبيق (أنماط التخصص والكثافة)", hint: "الصفحة الأولى، بطاقات العيادة", icon: "options", href: "/appearance?s=look", words: "شكل نمط انماط تخصص تقويم زرع اطفال كثافه مضغوطه صفحه اولى بطاقات" },
-  { title: "تخصيص الرئيسية والمظهر", hint: "الكتل، الألوان، الوضع الليلي، حجم الخط", icon: "color-palette", href: "/appearance", words: "تخصيص رئيسيه مظهر الوان لون شعار اسم التطبيق ليلي خط حجم تحيه" },
-  { title: "الحساب والمزامنة والأمان", hint: "تسجيل الدخول، المزامنة، القفل، النسخ الاحتياطي", icon: "cloud", href: "/account", words: "حساب مزامنه سحابه تسجيل دخول امان نسخ احتياطي قفل بصمه تصدير استعاده" },
-  { title: LAUNCH_HIDDEN.watch ? "الأدوات المصغرة والإشعارات" : "الأدوات المصغرة والساعة", hint: LAUNCH_HIDDEN.watch ? "ودجت واختبار الإشعارات" : "ودجت وXiaomi Watch", icon: "watch", href: "/connect", words: "ودجت اداه مصغره ساعه شاومي اشعارات" },
-  { title: "دليل الميزات (كيف أستعمل التطبيق)", hint: "شرح الوصفات وأين تجد كل شيء", icon: "book", href: "/guide", words: "دليل شرح مساعده كيف استعمل تعليمات جوله ميزات جديد وصفه ادويه" },
-  { title: "أبلغ عن مشكلة", hint: "اكتب ما حدث وأرسله بنفسك", icon: "bug", href: "/report-problem", words: "ابلاغ بلاغ مشكله خطا عطل بطيء تعليق ملاحظه دعم" },
-  { title: "دليل الأدوية", hint: "العيادة", icon: "medkit", href: "/clinic/drugs", words: "ادويه دواء وصفه" },
-  { title: "المصاريف", hint: "العيادة", icon: "cash", href: "/clinic/expenses", words: "مصاريف مصروف ايجار" },
-  { title: "التقارير", hint: "العيادة", icon: "bar-chart", href: "/clinic/reports", words: "تقارير ارباح دخل" },
-  { title: "المخزون", hint: "العيادة", icon: "cube", href: "/clinic/inventory", words: "مخزون مواد نقص" },
-  { title: "المتابعات والاستدعاء", hint: "العيادة", icon: "chatbubbles", href: "/clinic/followups", words: "متابعه استدعاء واتساب تذكير" },
-  { title: "استيراد من البرنامج السابق", hint: "إعدادات العيادة ← صيانة البيانات • ملف JSON", icon: "download", href: "/clinic/import", words: "استيراد json برنامج سابق نقل" },
-];
-
-/** تطبيع عربي: أ إ آ←ا، ة←ه، ى←ي، إزالة التشكيل، وأحرف صغيرة */
-const norm = (s: string) =>
-  s
-    .replace(/[\u064B-\u0652\u0640]/g, "")
-    .replace(/[أإآ]/g, "ا")
-    .replace(/ة/g, "ه")
-    .replace(/ى/g, "ي")
-    .toLowerCase();
+/** ألوان بطاقات الوصول السريع (أول ستة في السجل) */
+const COLORS: Record<string, [string, string]> = {
+  "/smart": ["#6366F1", "#E0E7FF"],
+  "/calendar": [Clr.accent, Clr.privSoft],
+  "/tasks": [Clr.good, Clr.goodBg],
+  "/notes": ["#CA8A04", Clr.warnBg],
+  "/documents": [Clr.accent, Clr.privSoft],
+  "/work-setup?tab=places": ["#EA580C", "#FFEDD5"],
+};
+const DESTS = FEATURES.map((f) => ({ ...f, icon: f.icon as Icon }));
 
 const MAX_RESULTS = 12;
 /** الشاشات المعروضة عند الفراغ */
 const QUICK = DESTS.slice(0, 6);
+const norm = normAr;
 
 /** البحث الشامل: شاشات وإعدادات ومرضى (بالاسم أو الهاتف) */
 export default function SearchScreen() {
@@ -69,6 +44,8 @@ export default function SearchScreen() {
   const patients = useClinic((s) => s.patients);
   const appointments = useClinic((s) => s.appointments);
   const payments = useClinic((s) => s.payments);
+  const plans = useClinic((s) => s.plans);
+  const sessions = useClinic((s) => s.sessions);
   const { can } = useRole();
   const [q, setQ] = useState("");
   const recents = useRecents((s) => s.items);
@@ -85,6 +62,7 @@ export default function SearchScreen() {
     if (!k) return [];
     const out: { key: string; title: string; hint: string; icon: Icon; go: () => void }[] = [];
     for (const d of DESTS) {
+      if (isHiddenRoute(d.href)) continue;
       const need = PATH_TABLE[d.href];
       if (need && !can(need)) continue; // C2: لا تُعرض شاشة لا يملك الدور صلاحيتها
       if (norm(`${d.title} ${d.hint} ${d.words}`).includes(k)) {
@@ -92,7 +70,7 @@ export default function SearchScreen() {
       }
     }
     for (const p of patients) {
-      if (norm(p.name).includes(k) || (p.phone ?? "").includes(q.trim())) {
+      if (patientMatches(p, q)) {
         out.push({
           key: `p:${p.id}`,
           title: p.name,
@@ -118,9 +96,35 @@ export default function SearchScreen() {
         records.push({ key: `m:${p.id}`, title: names.get(p.patientId) ?? "", hint: `دفعة • ${p.date}`, icon: "cash", go: open(p.patientId) });
       }
     }
-    return [...out.slice(0, MAX_RESULTS - records.length), ...records];
+    if (can("clinic_treatment_plans")) {
+    for (const x of newest(plans.map((p) => ({ ...p, date: String(p.createdAt) })), (x) => `${names.get(x.patientId) ?? ""} ${x.title} ${x.items.map((i) => i.procedure).join(" ")}`)) {
+      records.push({ key: `l:${x.id}`, title: `${names.get(x.patientId) ?? ""} • ${x.title}`, hint: "خطة علاج", icon: "list", go: () => router.push({ pathname: "/clinic/plan", params: { patientId: x.patientId } } as never) });
+    }
+    }
+    if (can("clinic_sessions")) {
+      for (const x of newest(sessions, (x) => `${names.get(x.patientId) ?? ""} ${x.procedure} ${x.notes ?? ""} ${x.date}`)) {
+        records.push({ key: `s:${x.id}`, title: `${names.get(x.patientId) ?? ""} • ${x.procedure}`, hint: `جلسة • ${x.date}`, icon: "medkit", go: open(x.patientId) });
+      }
+    }
+    // «تقويم غدًا»: مواعيد حسب النوع واليوم في أول النتائج
+    const today = toISO(new Date());
+    const tq = parseTypeQuery(q, today);
+    const typed: typeof out = [];
+    if (tq && can("clinic_appointments")) {
+      for (const a of appointmentsByType(tq, appointments, new Map(patients.map((p) => [p.id, p])), today).slice(0, 8)) {
+        typed.push({ key: `t:${a.id}`, title: `${names.get(a.patientId) ?? ""} • ${a.procedure}`, hint: `${typeQueryShort(tq)} • ${a.date} ${a.startTime}`, icon: "calendar", go: () => router.push({ pathname: "/clinic/appointment-form", params: { id: a.id } } as never) });
+      }
+    }
+    // الميزات من الدليل (ما ليس له وجهة ظاهرة أصلًا)
+    const seen = new Set(out.map((r) => r.key));
+    const guide = guideSections(q)
+      .flatMap((s) => s.items)
+      .filter((i) => !i.href || (!seen.has(i.href) && !isHiddenRoute(i.href) && (!PATH_TABLE[i.href] || can(PATH_TABLE[i.href]))))
+      .slice(0, 3)
+      .map((i) => ({ key: `g:${i.id}`, title: i.title, hint: `من الدليل • ${i.where}`, icon: "book" as Icon, go: () => router.push((i.href ?? "/guide") as never) }));
+    return [...typed, ...out.slice(0, MAX_RESULTS), ...records, ...guide];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, patients, appointments, payments, can, router]);
+  }, [q, patients, appointments, payments, plans, sessions, can, router]);
 
   return (
     <Screen title="بحث" back>
@@ -195,10 +199,10 @@ export default function SearchScreen() {
               key={t.href}
               containerClassName="w-[47.5%]"
               className="rounded-3xl p-4 items-start gap-3"
-              style={{ backgroundColor: t.soft, minHeight: 112 }}
+              style={{ backgroundColor: COLORS[t.href]?.[1], minHeight: 112 }}
               onPress={() => goTo(t.href, t.title, String(t.icon))}
             >
-              <View className="w-12 h-12 rounded-2xl items-center justify-center" style={{ backgroundColor: t.hex }}>
+              <View className="w-12 h-12 rounded-2xl items-center justify-center" style={{ backgroundColor: COLORS[t.href]?.[0] }}>
                 <Ionicons name={t.icon} size={24} color={Clr.white} />
               </View>
               <Text w="bold" className="text-base" style={{ color: Clr.ink }}>

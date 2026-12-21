@@ -27,7 +27,7 @@ const g = GUIDE_ITEMS.find((i) => i.id === "report-problem");
 ok("بند الدليل موجود ويفتح الشاشة", !!g && g.href === "/report-problem");
 ok("الشاشة موجودة", readFileSync("src/app/report-problem.tsx", "utf8").includes("buildProblemReport"));
 ok("رابط في الإعدادات", readFileSync("src/app/settings.tsx", "utf8").includes('href="/report-problem"'));
-ok("رابط في البحث", readFileSync("src/app/search.tsx", "utf8").includes('href: "/report-problem"'));
+ok("رابط في البحث", readFileSync("src/lib/features.ts", "utf8").includes('href: "/report-problem"'));
 ok("لا إرسال تلقائي (لا fetch/supabase في الشاشة)", !/fetch\(|supabase/.test(readFileSync("src/app/report-problem.tsx", "utf8")));
 
 if (failed) { console.log(`\nفشل ${failed}`); process.exit(1); }

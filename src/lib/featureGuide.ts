@@ -1278,6 +1278,8 @@ export const GUIDE_ITEMS: GuideItem[] = [
   { id: "alarms-basics", since: 39, group: "general", icon: "alarm", title: "المنبّهات", what: "منبّهاتك في مكان واحد.", where: "تبويب «المنبّهات»", steps: ["افتح «المنبّهات» وأضف منبّهًا.", ], href: "/alarms", hrefLabel: "افتح" },
   { id: "calendar-basics", since: 39, group: "general", icon: "calendar", title: "التقويم", what: "الأسبوع والشهر بمواعيدك ودواماتك.", where: "شاشة «التقويم»", steps: ["افتح «التقويم» واضغط اليوم الذي تريده.", ], href: "/calendar", hrefLabel: "افتح" },
   { id: "erase-device", since: 40, group: "general", icon: "trash", title: "مسح بيانات الجهاز (بلا حساب)", what: "يمسح كل ما خزّنه التطبيق على هذا الجهاز، وينبّهك لأخذ نسخة قبله.", where: "الإعدادات ← الحساب ← آخر الشاشة ← «مسح بيانات الجهاز»", steps: ["خذ نسخة احتياطية أولًا من «الأمان والنسخ الاحتياطي».", "اضغط «مسح بيانات الجهاز» ثم «متابعة».", "اكتب كلمة التأكيد واضغط «امسح كل شيء».", ], href: "/account", hrefLabel: "افتح" },
+  { id: "weather-basics", since: 41, group: "general", icon: "partly-sunny", title: "الطقس", what: "طقس اليوم والأيام القادمة وتنبيهاته.", where: "الرئيسية ← بطاقة الطقس", steps: ["اضغط بطاقة الطقس في الرئيسية.", "أو اكتب «طقس» في البحث."], href: "/weather", hrefLabel: "افتح الطقس" },
+  { id: "search-all", since: 41, group: "general", icon: "search", title: "البحث الشامل", what: "مكان واحد يجد الشاشات والمرضى والمواعيد والدفعات والخطط والجلسات.", where: "الرئيسية ← زر البحث", steps: ["اضغط زر البحث.", "اكتب اسمًا أو كلمة، أو مثل «تقويم غدًا»."], href: "/search", hrefLabel: "افتح البحث" },
 ];
 
 /** أعلى رقم إصدار في الدليل (يُحسب تلقائيًا من البنود) */
