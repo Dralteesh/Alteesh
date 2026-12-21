@@ -45,7 +45,7 @@ ok("وزن لا يتناسب مع العمر ينبّه", !!weightSanity(60, 36)
 // الجدول مربوط بكتالوج الوصفات
 ok("كل دواء في الجدول موجود في الكتالوج", PEDO_DRUGS.length > 0 && PEDO_DRUGS.every((x) => !!byId(x.id)));
 ok("معرّفات الجدول فريدة والأرقام صالحة", new Set(PEDO_DRUGS.map((x) => x.id)).size === PEDO_DRUGS.length && PEDO_DRUGS.every((x) => x.mgPerKg > 0 && x.dosesPerDay >= 1 && (x.maxSingleMg ?? 1) > 0));
-ok("الجدول غير مُراجَع حتى يضبطه الطبيب", PEDO_DOSE_REVIEWED === false);
+ok("الجدول معتمد من المالك (2026-12-21)", PEDO_DOSE_REVIEWED === true);
 const dr = (id: string) => PEDO_DRUGS.find((x) => x.id === id)!;
 const calcOf = (id: string, kg: number) => { const x = dr(id); return calcDose({ weightKg: kg, mgPerKg: x.mgPerKg, basis: x.basis, dosesPerDay: x.dosesPerDay, maxSingleMg: x.maxSingleMg, maxDailyMg: x.maxDailyMg, mgPer5ml: x.mgPer5ml }); };
 eq("باراسيتامول 20 كغ = 300 ملغ (12.5 مل) كل 6", [calcOf("paracetamol", 20).singleMg, calcOf("paracetamol", 20).ml, calcOf("paracetamol", 20).everyHours], [300, 12.5, 6]);

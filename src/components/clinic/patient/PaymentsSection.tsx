@@ -91,7 +91,6 @@ export function PaymentsSection({ patient, money, currency, sessions, payments, 
                   <Text className="text-xs text-muted">
                     {fmtDateShort(p.date)}
                     {p.foreign ? ` • ${foreignLabel(p.foreign)}` : ""}
-                    {p.status === "pending" ? " • معلّقة" : ""}
                     {p.note ? ` • ${p.note}` : ""}
                   </Text>
                 </View>

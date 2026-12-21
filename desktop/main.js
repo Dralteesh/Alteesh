@@ -22,7 +22,7 @@ const serve = (req) => {
 const SHOT = process.env.PLANNER_SHOT;
 const E2E = process.env.PLANNER_E2E_DIR; // اختبار شامل في CI: مجلد بيانات ثابت يشاركه تشغيلان
 const E2E_STEP = process.env.PLANNER_E2E_STEP;
-const SHOT_ROUTES = ["clinic", "clinic/today", "clinic/patients", "clinic/patient/demo-p-001", "clinic/invoices", "clinic/reports", "clinic/settings"];
+const SHOT_ROUTES = ["clinic", "clinic/today", "planner/patients", "planner/money", "clinic/patient/demo-p-001", "clinic/invoices", "clinic/reports", "clinic/settings"];
 // في وضع اللقطات: مجلد بيانات مؤقت جديد كل مرة
 if (E2E) app.setPath("userData", E2E);
 if (SHOT) app.setPath("userData", path.join(os.tmpdir(), `planner-shot-${Date.now()}`));

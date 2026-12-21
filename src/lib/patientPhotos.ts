@@ -116,7 +116,7 @@ export async function editPending(src: { uri: string; width: number; height: num
   return { uri: r.uri, width: r.width, height: r.height, temp: true };
 }
 
-export type NewPhoto = { patientId: string; kind: PhotoKind; takenAt: string; sessionId?: string; apptId?: string; paymentId?: string; type?: PhotoType; tooth?: string; caption?: string };
+export type NewPhoto = { patientId: string; kind: PhotoKind; takenAt: string; sessionId?: string; apptId?: string; type?: PhotoType; tooth?: string; caption?: string };
 
 /** يصغّر الصورة ويشفّرها ويحفظها ويسجّل وصفها. يرمي رسالة عربية واضحة عند الفشل (ولا يُبقي ملفات ناقصة) */
 export async function savePhoto(src: { uri: string; width: number; height: number; temp: boolean }, rawMeta: NewPhoto): Promise<PatientPhoto> {
@@ -149,7 +149,6 @@ export async function savePhoto(src: { uri: string; width: number; height: numbe
       takenAt: meta.takenAt,
       sessionId: meta.sessionId,
       apptId: meta.apptId,
-      paymentId: meta.paymentId,
       type: isPhotoType(meta.type) ? meta.type : undefined,
       ...cleanPhotoMeta(meta),
       scope: currentPhotoScope(),

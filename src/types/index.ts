@@ -330,9 +330,6 @@ export type ClinicSession = {
   createdAt: number;
 };
 
-/** حالة الدفعة: مستلمة (الأصل) أو معلّقة (شيك/حوالة لم تصل بعد) — المرحلة 6 */
-export type PaymentStatus = "received" | "pending";
-
 export type Payment = {
   id: string;
   patientId: string;
@@ -347,8 +344,6 @@ export type Payment = {
   apptId?: string;
   /** استرداد لمريض: المبلغ سالب ويُحسب خصمًا من المقبوض وزيادة في رصيد المريض */
   refund?: boolean;
-  /** معلّقة = سُجّلت ولم تُستلم فعليًا؛ تبقى في رصيد المريض لكن لا تدخل «المقبوض» في التقارير. القديمة بلا حقل = مستلمة */
-  status?: PaymentStatus;
   /** الجلسة (الزيارة) التي نشأ فيها السجل (اختياري؛ القديم بلا ربط) — خطة الربط أ1 */
   sessionId?: string;
   createdAt: number;
@@ -369,6 +364,11 @@ export type Expense = {
   createdAt: number;
 };
 
+/** وحدة فترة الراحة: يوم/أسبوع/شهر */
+export type RestUnit = "d" | "w" | "m";
+/** فترة راحة/شفاء بعد إنجاز البند قبل البند التالي في الخطة (lib/healing.ts) */
+export type PlanRest = { n: number; unit: RestUnit };
+
 export type PlanItem = {
   id: string;
   procedure: string;
@@ -387,10 +387,8 @@ export type PlanItem = {
   discount?: number;
   /** سبب الخصم */
   discountNote?: string;
-  /** فترة الشفاء/الراحة بعد هذا البند قبل البند التالي (انظر src/lib/healing.ts) */
-  rest?: { n: number; unit: "d" | "w" | "m" };
-  /** البند الذي فرضت فترة شفائه تاريخ dueOn هنا (للتراجع عند التراجع عن إنجازه) */
-  restFrom?: string;
+  /** المرحلة 4: فترة الراحة بعد إنجاز هذا البند قبل البند التالي مباشرة في الخطة. تُحسب من تاريخ جلسة الإنجاز (lib/healing.ts) */
+  rest?: PlanRest;
 };
 
 /** حالة الخطة. المخزَّن يدويًا: draft/approved/cancelled؛ أما active/done فتُحسب من البنود (src/lib/planStatus.ts) */
@@ -405,23 +403,6 @@ export type TreatmentPlan = {
   createdAt: number;
   /** الحالة المحفوظة (اختيارية؛ الخطط القديمة بلا حالة = مسودة). اقرأها عبر planStatus() لا مباشرة */
   status?: PlanStatus;
-  /** موافقة المريض على الخطة والأسعار: نسخة محفوظة وقت الموافقة؛ تُعدّ ملغاة حين يتغيّر hash الخطة (src/lib/planConsent.ts) */
-  consent?: PlanConsent;
-};
-
-export type PlanConsent = {
-  at: number;
-  date: string;
-  /** بصمة الخطة (بنودها وأسعارها وفترات راحتها) وقت الموافقة */
-  hash: string;
-  /** النص المعروض على المريض */
-  body: string;
-  /** نسخة البنود والأسعار وقت الموافقة */
-  items: { procedure: string; teeth: string[]; net: number }[];
-  total: number;
-  currency: string;
-  /** توقيع بالإصبع؛ غيابه = موافقة ورقية/شفهية مسجَّلة */
-  signature?: { w: number; h: number; paths: string[] };
 };
 
 export type DrugForm =
@@ -447,7 +428,7 @@ export type PrescriptionLine = { drug: string; dosage: string };
 export type SessionTemplate = { id: string; name: string; procedure?: string; notes: string };
 
 /** بند في قالب خطة: إجراء بأسنانه وتكلفته (بلا خصم ولا حالة إنجاز ولا مراحل، فهذه تخص مريضًا بعينه) */
-export type PlanTemplateItem = { procedure: string; teeth?: string[]; cost: number };
+export type PlanTemplateItem = { procedure: string; teeth?: string[]; cost: number; rest?: PlanRest };
 /** قالب خطة علاج شخصي للطبيب (المرحلة 3). يُنشأ من «حفظ كقالب» في بطاقة الخطة */
 export type PlanTemplate = { id: string; name: string; items: PlanTemplateItem[] };
 
@@ -615,12 +596,16 @@ export type Settings = {
   prayerUi: "classic" | "scenic";
   /** أدوات نافذة العيادة (ضغط مطوّل على تبويب العيادة)؛ null = الكل بالترتيب الافتراضي */
   clinicTools: string[] | null;
+  /** الواجهة المعتمدة عند فتح التطبيق: الجديدة (planner) أو الكلاسيكية (classic) */
+  uiMode: "planner" | "classic";
   /** شكل شاشات العيادة: الكلاسيكي (classic) أو بطاقات bento (bento) — يختاره المستخدم من إعدادات العيادة */
   clinicUi: "classic" | "bento";
   /** مقياس حجم الخط في التطبيق: 1 عادي، 1.15 كبير، 1.3 كبير جدًا */
   fontScale: number;
   /** المظهر: فاتح (افتراضي) / ليلي (تجريبي) / حسب الجهاز */
   themeMode: "light" | "dark" | "system";
+  /** true: تحوّل التطبيق تلقائيًا للواجهة الاحتياطية بعد عطل، ويُعاد المحاولة مع الفتح التالي */
+  uiFallback: boolean;
   /** ضبط الجدول الأسبوعي في الرئيسية */
   timeline: TimelinePrefs;
   /** كتالوج الإجراءات القابل للتعديل؛ null = الافتراضي */
@@ -647,8 +632,6 @@ export type Settings = {
   clinicSpecialty: string;
   /** صورة الختم كنص data:image (اختياري، تظهر في خانة الختم) */
   clinicStamp: string;
-  /** منع تسجيل دفعات على خطة بلا موافقة سارية (المرحلة 5) */
-  requirePlanConsent?: boolean;
   /** لغة تسميات المستندات: عربي فقط أو عربي مع الإنجليزية */
   docLang: "ar" | "both";
   /** عدّاد ترقيم المستندات لكل (نوع-سنة): RX-2026 ← آخر رقم مُصدَر */

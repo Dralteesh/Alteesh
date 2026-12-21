@@ -5,6 +5,7 @@
 import { addDays, fmtDateShort } from "@/lib/dates";
 import { perfRecord } from "@/lib/perf";
 import { scheduledItemIds, itemTeeth } from "@/lib/clinicLink";
+import { effectiveDue, sessionDates } from "@/lib/healing";
 import { lastOrthoVisit, needsFittingBooking, orthoNextVisit, activeTypes } from "@/lib/patientType";
 import type { Appointment, ClinicSession, Patient, TreatmentPlan } from "@/types";
 import type { LabOrder, OrthoCase, WaitEntry } from "@/types/extras";
@@ -95,12 +96,17 @@ export function computeNeeds(i: NeedsInput): NeedRow[] {
 
   // 1) بنود الخطة المفتوحة بلا موعد يغطيها (مجمّعة لكل مريض وتاريخ مستهدف)
   const groups = new Map<string, NeedRow>();
+  // المرحلة 4: تواريخ جلسات الإنجاز لحساب انتهاء فترة الشفاء (تُبنى فقط إن وُجدت راحة في أي خطة)
+  const hasRest = i.plans.some((pl) => pl.items.some((x) => x.rest));
+  const sessDate = hasRest ? sessionDates(i.sessions) : new Map<string, string>();
   for (const pl of i.plans) {
     const p = byId.get(pl.patientId);
     if (!p || p.status !== "active") continue;
-    for (const it of pl.items) {
+    for (let idx = 0; idx < pl.items.length; idx++) {
+      const it = pl.items[idx];
       if (it.done || booked.has(it.id)) continue;
-      const due = it.dueOn;
+      const eff = hasRest ? effectiveDue(pl.items, idx, sessDate) : { due: it.dueOn, fromRest: false };
+      const due = eff.due;
       // بند بتاريخ بعد النافذة لا يظهر بعد
       if (due && due > limit) continue;
       const gk = `${p.id}|${due ?? "none"}`;
@@ -116,7 +122,7 @@ export function computeNeeds(i: NeedsInput): NeedRow[] {
           key: `plan:${gk}`,
           kind: "plan",
           patient: p,
-          reason: due ? (it.restFrom ? "انتهاء فترة الشفاء • " : "") + (overdue ? `متأخر ${dayDiff(i.today, due)} يومًا` : due === i.today ? "اليوم" : `خلال ${dayDiff(due, i.today)} أيام`) : "بند خطة بلا موعد",
+          reason: (due ? (overdue ? `متأخر ${dayDiff(i.today, due)} يومًا` : due === i.today ? "اليوم" : `خلال ${dayDiff(due, i.today)} أيام`) : "بند خطة بلا موعد") + (eff.fromRest ? (due! <= i.today ? " • انتهت فترة الشفاء" : " • بعد فترة الشفاء") : ""),
           procedure: it.procedure,
           teeth: [...teeth],
           due,

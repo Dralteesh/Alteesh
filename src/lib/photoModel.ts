@@ -50,8 +50,6 @@ export type PatientPhoto = {
   sessionId?: string;
   /** الموعد/الزيارة التي التُقطت فيها (اختياري؛ من ورقة إنهاء الزيارة) */
   apptId?: string;
-  /** الدفعة التي هذه صورة إيصالها (اختياري) — المرحلة 6 */
-  paymentId?: string;
   /** نمط المريض الذي تخصّه الصورة (تقويم، تيجان، زرع، أطفال، عصب) لعرضها في قسم النمط */
   type?: PhotoType;
   /** رقم السن (اختياري) */
@@ -65,9 +63,6 @@ export type PatientPhoto = {
   h: number;
   createdAt: number;
 };
-
-/** صور إيصال دفعة معيّنة (الأحدث أولًا) */
-export const photosOfPayment = (all: PatientPhoto[], paymentId: string): PatientPhoto[] => all.filter((p) => p.paymentId === paymentId).sort(newestFirst);
 
 /** صور مريض لنمط معيّن (الأحدث أولًا) */
 export const photosOfType = (all: PatientPhoto[], patientId: string, type: PhotoType): PatientPhoto[] => photosOf(all, patientId).filter((p) => p.type === type);

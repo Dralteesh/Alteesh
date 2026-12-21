@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { Alert, View } from "react-native";
@@ -12,10 +13,11 @@ import { useClinic } from "@/store/useClinic";
 import type { LabOrder } from "@/types/extras";
 import { labStateOfItem } from "@/lib/labLink";
 import { toISO } from "@/lib/dates";
-import { restLabel } from "@/lib/healing";
+import { effectiveDue, restLabel, sessionDates } from "@/lib/healing";
 import type { PlanFin } from "@/lib/planFinance";
 import type { PlanItem, TreatmentPlan } from "@/types";
 import type { CostEdit } from "./types";
+import { RestSheet } from "./RestFields";
 
 type Props = {
   plan: TreatmentPlan;
@@ -36,6 +38,12 @@ export function PlanItemRow({ plan, it, n, f, patientId, currency, canPlan, labO
   const undoPlanItem = useClinic((s) => s.undoPlanItem);
   const removePlanItem = useClinic((s) => s.removePlanItem);
   const green = TYPE_META.private.hex;
+  const sessions = useClinic((s) => s.sessions);
+  const [restOpen, setRestOpen] = useState(false);
+  // المرحلة 4: الشفاء يحجب هذا البند إن كان السابق مباشرة منجزًا وله راحة (الخريطة تُبنى عند الحاجة فقط)
+  const prevRest = !it.done && plan.items[n - 1]?.rest;
+  const eff = prevRest ? effectiveDue(plan.items, n, sessionDates(sessions)) : { due: it.dueOn, fromRest: false, healing: null };
+  const today = toISO(new Date());
 
   return (
     <View className="flex-row items-center gap-3 py-2 border-t border-line">
@@ -66,7 +74,7 @@ export function PlanItemRow({ plan, it, n, f, patientId, currency, canPlan, labO
         </Text>
         <Pressable
           disabled={it.done || !canPlan}
-          onPress={() => onEditCost({ itemId: it.id, text: it.cost ? String(Math.round(it.cost)) : "", disc: it.discount ? String(Math.round(it.discount)) : "", note: it.discountNote ?? "", done: it.done, restN: it.rest ? String(it.rest.n) : "", restU: it.rest?.unit ?? "w" })}
+          onPress={() => onEditCost({ itemId: it.id, text: it.cost ? String(Math.round(it.cost)) : "", disc: it.discount ? String(Math.round(it.discount)) : "", note: it.discountNote ?? "", done: it.done })}
           hitSlop={6}
         >
           <Text className="text-xs text-muted">
@@ -75,9 +83,23 @@ export function PlanItemRow({ plan, it, n, f, patientId, currency, canPlan, labO
             {!it.done && canPlan ? " ✎" : ""}
             {it.dueOn && !it.done ? ` • مستهدف ${it.dueOn}` : ""}
             {it.discountNote ? ` • ${it.discountNote}` : ""}
-            {it.rest ? ` • راحة ${restLabel(it.rest)}` : ""}
           </Text>
         </Pressable>
+        {eff.healing ? (
+          <Text className="text-xs" style={{ color: eff.healing.until > today ? Clr.warnInk : Clr.good }}>
+            {eff.healing.until > today
+              ? `فترة شفاء حتى ${eff.healing.until} (راحة ${restLabel(eff.healing.from.rest!)} بعد «${eff.healing.from.procedure}»)`
+              : "انتهت فترة الشفاء — جاهز للحجز"}
+          </Text>
+        ) : null}
+        {canPlan && n < plan.items.length - 1 ? (
+          <Pressable onPress={() => setRestOpen(true)} hitSlop={6} accessibilityRole="button" className="self-start py-0.5">
+            <Text className="text-xs" style={{ color: Clr.accent }}>{it.rest ? `راحة بعده: ${restLabel(it.rest)} ✎` : "+ فترة راحة بعده"}</Text>
+          </Pressable>
+        ) : it.rest ? (
+          <Text className="text-xs text-muted">راحة بعده: {restLabel(it.rest)}</Text>
+        ) : null}
+        {restOpen ? <RestSheet itemId={it.id} current={it.rest} onClose={() => setRestOpen(false)} /> : null}
         {(() => {
           const st = f?.items.get(it.id);
           if (!st || itemNet(it) <= 0) return null;
@@ -112,7 +134,7 @@ export function PlanItemRow({ plan, it, n, f, patientId, currency, canPlan, labO
       {!it.done ? (
         <Pressable
           hitSlop={10}
-          onPress={() => router.push({ pathname: "/clinic/appointment-form", params: { patientId: patientId, planItemIds: it.id, teeth: itemTeeth(it).join(","), procedure: it.procedure, ...(it.dueOn ? { date: it.dueOn } : {}) } })}
+          onPress={() => router.push({ pathname: "/clinic/appointment-form", params: { patientId: patientId, planItemIds: it.id, teeth: itemTeeth(it).join(","), procedure: it.procedure, ...(eff.due ? { date: eff.due } : {}) } })}
         >
           <Ionicons name="calendar-outline" size={20} color={green} />
         </Pressable>

@@ -21,10 +21,8 @@ import type { PlanStatus } from "@/types";
 import type { Patient, TreatmentPlan } from "@/types";
 import type { CostEdit } from "./types";
 import { PlanItemRow } from "./PlanItemRow";
-import { PlanTimeline } from "./PlanTimeline";
-import { PlanConsentSheet } from "./PlanConsentSheet";
-import { CONSENT_STATE_LABEL, planConsentState } from "@/lib/planConsent";
 import { PlanStatementSheet } from "./PlanStatementSheet";
+import { PlanTimeline } from "./PlanTimeline";
 
 type Props = {
   plan: TreatmentPlan;
@@ -59,8 +57,7 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
   const addInstallPlan = useExtras((s) => s.addInstallPlan);
   const green = TYPE_META.private.hex;
   const [statement, setStatement] = useState(false);
-  const [consentOpen, setConsentOpen] = useState(false);
-  const cs = planConsentState(plan);
+  const [timeline, setTimeline] = useState(false);
 
   const total = f?.net ?? 0;
   const done = plan.items.filter((i) => i.done);
@@ -122,10 +119,6 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
       <Text className="text-xs text-muted mt-1">
         {done.length}/{plan.items.length} منجز • الصافي {fmtMoneyP(total, currency)}{f && f.discount > 0 ? ` (خصم ${fmtMoneyP(f.discount, currency)})` : ""} • المنجز {fmtMoneyP(doneCost, currency)}
       </Text>
-      <Pressable onPress={() => setConsentOpen(true)} accessibilityRole="button" hitSlop={6} className="flex-row items-center gap-1 mt-1 self-start">
-        <Ionicons name={cs === "valid" ? "shield-checkmark" : cs === "stale" ? "alert-circle" : "shield-outline"} size={15} color={cs === "valid" ? Clr.good : cs === "stale" ? Clr.bad : Clr.mute} />
-        <Text w="semi" className="text-xs" style={{ color: cs === "valid" ? Clr.good : cs === "stale" ? Clr.bad : Clr.mute }}>{CONSENT_STATE_LABEL[cs]}</Text>
-      </Pressable>
       <View className="h-2 rounded-full bg-slate-100 mt-2 mb-3 overflow-hidden">
         <View style={{ width: `${pct}%`, height: 8, backgroundColor: green }} />
       </View>
@@ -159,7 +152,7 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
       >
         <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={16} color={Clr.accent} />
         <Text w="semi" className="text-sm" style={{ color: Clr.accent }}>
-          {expanded ? "إخفاء الإجراءات" : "المزيد: خصم، مصروف، تقسيط، حزمة، قالب، فاتورة، كشف البنود"}
+          {expanded ? "إخفاء الإجراءات" : "المزيد: خصم، مصروف، تقسيط، حزمة، قالب، فاتورة، كشف البنود، الخط الزمني"}
         </Text>
       </Pressable>
       {expanded ? (
@@ -194,6 +187,7 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
         {canPlan ? <Button small label="حزمة" icon="gift-outline" variant="outline" onPress={onPackage} /> : null}
         {canPlan && plan.items.length > 0 ? <Button small label="حفظ كقالب" icon="bookmark-outline" variant="outline" onPress={onSaveTemplate} /> : null}
         <Button small label="كشف البنود" icon="list-outline" variant="outline" onPress={() => setStatement(true)} />
+        {plan.items.length > 1 ? <Button small label={timeline ? "إخفاء الخط الزمني" : "الخط الزمني"} icon="git-commit-outline" variant="outline" onPress={() => setTimeline((v) => !v)} /> : null}
         <Button small label="فاتورة" icon="receipt-outline" variant="outline" onPress={() => router.push({ pathname: "/clinic/invoices", params: { patientId: patient.id, planId: plan.id } } as never)} />
       </View>
       ) : null}
@@ -219,6 +213,7 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
           </View>
         </View>
       ) : null}
+      {timeline ? <PlanTimeline plan={plan} /> : null}
       {planPays.map((x) => (
         <Pressable
           key={x.id}
@@ -235,7 +230,6 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
         </Pressable>
       ))}
 
-      <PlanTimeline plan={plan} />
       {plan.items.map((it, n) => (
         <PlanItemRow key={it.id} plan={plan} it={it} n={n} f={f} patientId={patient.id} currency={currency} canPlan={canPlan} labOrders={labOrders} onDone={onDone} onEditCost={onEditCost} />
       ))}
@@ -250,7 +244,6 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
         />
       </View>
       ) : null}
-      <PlanConsentSheet plan={consentOpen ? plan : null} patient={patient} onClose={() => setConsentOpen(false)} />
       <PlanStatementSheet f={f} currency={currency} visible={statement} onClose={() => setStatement(false)} />
     </Card>
   );

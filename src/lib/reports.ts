@@ -1,6 +1,4 @@
-import { paymentStatus } from "@/lib/reportBreakdown";
 import { sumUsd } from "@/lib/currency";
-import { OPENING_PROCEDURE } from "@/lib/finance";
 import { addDays, fromISO, toISO } from "@/lib/dates";
 import type { Appointment, ClinicSession, Expense, Patient, Payment } from "@/types";
 
@@ -33,8 +31,6 @@ export type Report = {
   expensesByCategory: { category: string; total: number }[];
   charged: number; // المستحق من الجلسات
   paymentsCount: number;
-  /** دفعات معلّقة في الفترة (لا تدخل المقبوض) */
-  pending: number;
   sessionsCount: number;
   appointments: Record<"done" | "no_show" | "cancelled" | "other", number>;
   byProcedure: { name: string; count: number; total: number }[];
@@ -49,11 +45,8 @@ export function buildReport(
   now: Date = new Date(),
 ): Report {
   const r = periodRange(p, now);
-  const inPeriod = data.payments.filter((x) => inRange(x.date, r));
-  const pays = inPeriod.filter((x) => paymentStatus(x) !== "pending");
-  const pending = inPeriod.filter((x) => paymentStatus(x) === "pending").reduce((s, x) => s + x.amount, 0);
-  // «رصيد سابق» ذمة قديمة لا عمل منجز في هذه الفترة: تُحسب في الرصيد لا في المستحق ولا الجلسات ولا الإجراءات (كما في الربح والملخص بالعملة)
-  const sess = data.sessions.filter((x) => inRange(x.date, r) && x.procedure !== OPENING_PROCEDURE);
+  const pays = data.payments.filter((x) => inRange(x.date, r));
+  const sess = data.sessions.filter((x) => inRange(x.date, r));
   const appts = data.appointments.filter((x) => inRange(x.date, r));
 
   const proc = new Map<string, { count: number; total: number }>();
@@ -107,7 +100,6 @@ export function buildReport(
     expensesByCategory: [...byCat.entries()].map(([category, total]) => ({ category, total })).sort((a, b) => b.total - a.total),
     charged: sess.reduce((s, x) => s + x.cost, 0),
     paymentsCount: pays.length,
-    pending,
     sessionsCount: sess.length,
     appointments: a,
     byProcedure: [...proc.entries()]

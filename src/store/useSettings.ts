@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { migrateSettings } from "@/lib/settingsMigrate";
 import { persist } from "zustand/middleware";
 import { DEFAULT_PLACE, applyTypeSettings } from "@/constants/shiftTypes";
 import { setCity } from "@/lib/prayer";
@@ -66,9 +65,11 @@ export const DEFAULT_SETTINGS: Settings = {
   prayerTools: null,
   prayerUi: "classic",
   clinicTools: null,
-  clinicUi: "bento",
+  uiMode: "classic",
+  clinicUi: "classic",
   fontScale: 1,
   themeMode: "light",
+  uiFallback: false,
   timeline: DEFAULT_TIMELINE,
   procedures: null,
   diagnosisCatalog: null,
@@ -82,8 +83,6 @@ export const DEFAULT_SETTINGS: Settings = {
   clinicLicense: "",
   clinicSpecialty: "",
   clinicStamp: "",
-  /** منع تسجيل دفعات على خطة بلا موافقة سارية */
-  requirePlanConsent: false,
   docLang: "ar",
   docSeq: {},
   waTemplates: {},
@@ -146,9 +145,11 @@ export const useSettings = create<SettingsState>()(
         prayerTools: s.prayerTools,
         prayerUi: s.prayerUi,
         clinicTools: s.clinicTools,
+        uiMode: s.uiMode,
         clinicUi: s.clinicUi,
         fontScale: s.fontScale,
         themeMode: s.themeMode,
+        uiFallback: s.uiFallback,
         timeline: s.timeline,
         procedures: s.procedures,
         diagnosisCatalog: s.diagnosisCatalog,
@@ -162,7 +163,6 @@ export const useSettings = create<SettingsState>()(
         clinicLicense: s.clinicLicense,
         clinicSpecialty: s.clinicSpecialty,
         clinicStamp: s.clinicStamp,
-        requirePlanConsent: s.requirePlanConsent,
         docLang: s.docLang,
         docSeq: s.docSeq,
         waTemplates: s.waTemplates,
@@ -181,8 +181,7 @@ export const useSettings = create<SettingsState>()(
       }),
       // دمج عميق للقيم الجديدة حتى لا تنكسر نسخ قديمة أو مزامنة ناقصة
       merge: (persisted, current) => {
-        // حقلان قديمان (واجهة المخطِّط المحذوفة): يُتجاهلان عند القراءة ويسقطان عند أول حفظ
-        const p = migrateSettings((persisted ?? {}) as Partial<Settings>) as Partial<Settings>;
+        const p = (persisted ?? {}) as Partial<Settings>;
         return {
           ...current,
           ...p,

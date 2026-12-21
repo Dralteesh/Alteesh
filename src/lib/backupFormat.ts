@@ -31,8 +31,6 @@ export type BackupData = {
   alarms: unknown[];
   /** سجلات النوم؛ يغيب في النسخ القديمة (فلا تُمسح سجلات الهاتف عند استعادتها) */
   sleep?: unknown[];
-  /** أماكني ومسارات GPS (بيانات مكتملة بنفسها)؛ تغيب في النسخ القديمة فلا تُمسح أماكن الهاتف عند استعادتها */
-  places?: { places: unknown[]; tracks: unknown[] };
   settings: Record<string, unknown>;
 };
 
@@ -53,7 +51,6 @@ export function makeBackup(
   extras: Partial<Record<string, unknown>> = {},
   now: Date = new Date(),
   sleep?: unknown,
-  places?: { places?: unknown; tracks?: unknown },
 ): Backup {
   const p = {} as BackupData["planner"];
   for (const k of PLANNER_KEYS) p[k] = items(planner[k]);
@@ -65,7 +62,7 @@ export function makeBackup(
     app: BACKUP_APP,
     version: BACKUP_VERSION,
     exportedAt: now.toISOString(),
-    data: { planner: p, clinic: c, extras: x, alarms: items(alarms), ...(Array.isArray(sleep) ? { sleep: items(sleep) } : {}), ...(places ? { places: { places: items(places.places), tracks: items(places.tracks) } } : {}), settings },
+    data: { planner: p, clinic: c, extras: x, alarms: items(alarms), ...(Array.isArray(sleep) ? { sleep: items(sleep) } : {}), settings },
   };
 }
 
@@ -106,7 +103,7 @@ export function parseBackup(text: string): { ok: true; backup: Backup } | { ok: 
   const at = new Date(String(mig.exportedAt));
   return {
     ok: true,
-    backup: makeBackup(d.planner, d.clinic, d.alarms, isObj(d.settings) ? d.settings : {}, isObj(d.extras) ? d.extras : {}, isNaN(at.getTime()) ? new Date(0) : at, d.sleep, isObj(d.places) ? d.places : undefined),
+    backup: makeBackup(d.planner, d.clinic, d.alarms, isObj(d.settings) ? d.settings : {}, isObj(d.extras) ? d.extras : {}, isNaN(at.getTime()) ? new Date(0) : at, d.sleep),
   };
 }
 
@@ -128,8 +125,6 @@ export function backupCounts(b: Backup): { label: string; n: number }[] {
     { label: "أحداث", n: b.data.planner.events.length },
     { label: "مهام", n: b.data.planner.tasks.length },
     { label: "سجلات نوم", n: b.data.sleep?.length ?? 0 },
-    { label: "أماكن", n: b.data.places?.places.length ?? 0 },
-    { label: "مسارات GPS", n: b.data.places?.tracks.length ?? 0 },
   ];
 }
 

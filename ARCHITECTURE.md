@@ -36,14 +36,14 @@ assets/            شعارات، أيقونات التنقل، صور الإج�
 scripts/           gen-pdfjs.js, gen-quran.js
 supabase/migrations/   هجرات قاعدة البيانات (انظر §8)
 src/
-  app/             الشاشات (expo-router): (tabs)/ + شاشات مفردة + clinic/ + alarm/ countdowns/ doc/ event/ note/
-  components/      مكوّنات حسب الميزة: ui/ clinic/ home/ nav/ alarm/ prayer/ quran/ weather/ sleep/ smart/ countdown/ docs/ calendar/ tasks/ quickadd/
+  app/             الشاشات (expo-router): (tabs)/ + شاشات مفردة + clinic/ + planner/ + alarm/ countdowns/ doc/ event/ note/
+  components/      مكوّنات حسب الميزة: ui/ clinic/ home/ nav/ alarm/ prayer/ quran/ weather/ sleep/ smart/ countdown/ docs/ calendar/ tasks/ quickadd/ planner/
   store/           مخازن zustand (use*.ts)
   lib/             المنطق (نقي غالبًا) + countdown/ (محرّك العدّادات)
   hooks/           خطّافات React (useNeeds, usePatientTypes, useAgenda, ...)
   types/           index.ts (النموذج الأساسي), extras.ts (إضافات العيادة), countdown.ts
   constants/       ثوابت (أنواع المناوبات/الألوان، إجراءات العيادة، أشكال الأسنان، سمات الصلاة...)
-  design/          tokens.ts (نظام التصميم), kit.tsx, planner.ts (ألوان `PL` يستعملها `PlanWizard` فقط)
+  design/          tokens.ts (نظام التصميم), kit.tsx, planner.ts (ألوان الواجهة الجديدة)
   widgets/         ودجتات أندرويد + widgetData.ts (لقطة بيانات) + updateWidgets.ts
   data/            quran-text/tafsir/tajweed.json (مولَّدة)
   vendor/calendar-kit/  نسخة من مكتبة @howljs/calendar-kit 2.5.6 (MIT) — جدول زمني بالسحب والإفلات؛ عُدّل فيها HapticProxy فقط. لا تعدّلها؛ استعملها عبر components/calendar/TimeGrid.tsx
@@ -53,7 +53,7 @@ src/
 ## 4) دورة حياة التطبيق (`src/app/_layout.tsx`)
 1. `setupRTL()` يفرض RTL (أول تشغيل على هاتف غير عربي يحتاج إعادة فتح؛ تظهر رسالة).
 2. تُحمَّل الخطوط (Cairo، AmiriQuran) وتُنتظر **ترطيب المخازن** `useHydrated([...])` (`lib/hydration.ts`): planner, clinic, settings, alarms, device, prayerLog, extras, countdowns. لا يُعرض شيء قبل `ready`.
-3. بعد الجاهزية: إخفاء الـSplash، **ترحيل العيادة** `runClinicLinkMigration()` (مرة واحدة)، فتح الواجهة الرئيسية (الكلاسيكية بجلد Bento الافتراضي؛ لا اختيار واجهة بعد حذف المخطِّط، و`uiMode` القديم يُهمَل عند القراءة)، ومعالجة ضغط الإشعارات.
+3. بعد الجاهزية: إخفاء الـSplash، **ترحيل العيادة** `runClinicLinkMigration()` (مرة واحدة)، فتح الواجهة المناسبة حسب `settings.uiMode` (`"classic"` الافتراضية، أو `"planner"` الجديدة باختيار المستخدم؛ أول فتح بعد التحديث يحوّل مرة واحدة إلى الكلاسيكية عبر العلامة `dp.ui.classic-default.v1`)، ومعالجة ضغط الإشعارات.
 3b. **الإعداد الأولي:** إن كان `settings.onboarded=false` ولا توجد بيانات سابقة (اسم عيادة/طبيب/مرضى/أحداث/مهام) يُحوَّل التطبيق مرة واحدة إلى `src/app/onboarding.tsx`: ① الحساب (دخول/إنشاء/«بدون حساب»؛ من يدخل بحساب عليه عيادة مضبوطة يتخطّى الباقي) ② هوية العيادة (الاسم مطلوب، الشعار، الطبيب، الاختصاص، الهاتف، العنوان) ③ الدوام والعطلة (`workDays/workFrom/workTo` تحكم `autoSlot`) والعملة وسعر الدولار ولغة المستندات ④ الموقع (الصلاة والقبلة والطقس) وطريقة الحساب والمذهب والإشعارات ⑤ الواجهة وقفل التطبيق. من الدوام فصاعدًا يمكن «أكمل لاحقًا» أو «إنهاء الآن» (الافتراضي يُطبَّق)؛ المؤجَّل في `useDevice.onboardLater` وتعرضه بطاقة «أكمل إعدادك» في الرئيسية وتفتح `/onboarding?resume=1`. ينتهي بـ`onboarded=true` (حقل مُزامَن) ويُسمّى المالك سحابيًا باسم العيادة. لا اسم/شعار عيادة ثابت في الكود: اسم التطبيق الظاهر = `appName` ثم `clinicName` ثم «Dentist Planner» (`lib/branding.ts`)، والشعار الافتراضي يستبدله `clinicLogo` (`Logo` وشريطا التنقل وبطاقة العيادة).
 4. الشجرة: `GestureHandlerRootView > ThemeRoot > [AppSync, CloudSync] > Stack(tabs, ringing) + QuickAddSheet + LockGate`.
    - `ThemeRoot`: يحقن ألوان الأنواع كمتغيرات CSS (`bg-hospital`، `bg-private`...).
@@ -64,7 +64,7 @@ src/
 
 ## 5) الشاشات حسب الميزة
 **الرئيسية والتقويم:** `(tabs)/index` (بطاقات قابلة للترتيب `useHomeLayout`، خط زمني أسبوعي `WeekTimeline`، بطاقات الصلاة/الطقس/المنبّه/العيادة/المساعد/لحظاتي/المستندات)، `(tabs)/calendar` (شبكة شهر + أسبوع + مهام)، `event/[id]`, `note/[id]`, `notes`, `shifts-bulk` (إنشاء مناوبات متكررة، `lib/shiftPatterns`), `workplaces` (أماكن العمل والألوان), `search` (بحث شامل بكلمات مرادفة), الإضافة السريعة (`components/QuickAddSheet`, `components/quickadd/QuickAddEditor`, `store/useQuickAdd`).
-**واجهة المخطِّط:** حُذفت (A6، 2026-12-20): `app/planner/*` و`components/planner/*` و`switchUi`. الأماكن التي كانت تعتمد عليها فُصلت في A3–A5.
+**الواجهة الجديدة (Alteesh Planner):** `app/planner/*` (home, schedule, patients, treatments, money, tools, settings, welcome, clinic, patient/[id]) بألوان `design/planner.ts` وغلاف `components/planner/kit.tsx`. التبديل `lib/ui.ts: switchUi()`. إن كانت مؤرشفة/غير مفعّلة فتحقق من `uiMode`.
 **العيادة:** `(tabs)/clinic` + `app/clinic/*` — انظر `ARCHITECTURE-CLINIC.md`.
 **المنبّه:** `(tabs)/alarms`, `alarm/[id]`, `ringing` (شاشة الرنين الكاملة), `components/alarm/*` (منتقيات وقت، تحدّيات `ChallengeView`/`CameraChallenges`/`MissionCards`), `lib/alarm.ts` (alarmageddon + استعادة بعد إعادة التشغيل), `lib/alarmChallenge.ts`. مهام الإيقاف: حساب، مشي (خطوات)، باركود/QR، صورة، موقع. ربط بالطقس (تقديم الرنين).
 **النوم:** `sleep`, `sleep-track`, `sleep-report` (PDF أسبوعي), `store/useSleep`.
@@ -77,7 +77,7 @@ src/
 **المساعد الذكي:** `smart`, `components/smart/*`, `lib/smart.ts` (اقتراحات من بيانات التطبيق كلها، تتجدد كل دقيقة), `smartParse.ts` (محلّل جمل عربية: «غدًا الساعة 5 موعد مع سارة حشوة»), `smartActions/smartRun`, `useSmart` (ما تجاهله المستخدم).
 **النظام:** `settings`, `appearance` (ألوان/شعار), `security` (قفل + تشفير النسخ), `account` و`connect` (Supabase Auth/ربط), `income` (دخل).
 
-**TimeGrid (`components/calendar/TimeGrid.tsx`):** غلاف المكتبة: يحوّل `agendaFor` إلى أحداث (نافذة ±21 يومًا)، السحب يحدّث `useClinic.updateAppointment` أو `usePlanner.updateEvent` بعد فحص `findClashes`؛ المتكرّر/الأطول من يوم لا يُسحب. يُستعمل في `(tabs)/calendar` (وضع «أسبوع») و(واجهة المخطِّط حُذفت). المكتبة لا تدعم RTL فنفرض `direction:ltr` داخلها. اعتماديات: luxon, rrule, lodash.*, expo-haptics.
+**TimeGrid (`components/calendar/TimeGrid.tsx`):** غلاف المكتبة: يحوّل `agendaFor` إلى أحداث (نافذة ±21 يومًا)، السحب يحدّث `useClinic.updateAppointment` أو `usePlanner.updateEvent` بعد فحص `findClashes`؛ المتكرّر/الأطول من يوم لا يُسحب. يُستعمل في `(tabs)/calendar` (وضع «أسبوع») و`planner/schedule` (زر «أسبوع»). المكتبة لا تدعم RTL فنفرض `direction:ltr` داخلها. اعتماديات: luxon, rrule, lodash.*, expo-haptics.
 
 **التوقيع بالإصبع:** `components/ui/SignaturePad.tsx` + `lib/signature.ts` (مسارات SVG فقط، تُتحقَّق بنمط صارم قبل التضمين). يُخزَّن في `ConsentRecord.signature` (اختياري، بلا ترحيل) ويظهر في `consentHtml`. لم يُربط بعدُ بالإيصالات.
 
@@ -149,7 +149,7 @@ src/
 | متابعة دورية | `lib/periodic.ts` |
 | مخبر | `LabOrder` |
 | قائمة انتظار | `WaitEntry` |
-| جلد العيادة | `clinicUi` (Bento دائمًا؛ يُرحَّل القديم) |
+| الواجهة الجديدة/الكلاسيكية | `uiMode: "planner"` / `"classic"` |
 
 
 ## الشعار (الجمجمة)
@@ -159,5 +159,5 @@ src/
 - المحتوى والمنطق النقي: `src/lib/featureGuide.ts` (`GUIDE_ITEMS`, `guideMode`, `promptItems`, `guideSections`). لكل بند `since`؛ `GUIDE_VERSION` أعلى رقم.
 - العرض: `src/components/guide/GuidePrompt.tsx` (نافذة تلقائية من `_layout.tsx`، مرة لكل إصدار، لا تظهر فوق الإعداد الأولي أو القفل أو المنبّه) و`src/app/guide.tsx` (الدليل الكامل بالبحث والخطوات).
 - الحالة: `useDevice.guideSeen` (لهذا الجهاز فقط، لا تُزامَن) و`useLockUi.covering` (القفل يعلن أنه يغطي الشاشة، في `LockGate` و`LockGate.web`).
-- المداخل: الإعدادات والبحث وأدوات العيادة. الاختبار: `scripts/test-feature-guide.ts`.
+- المداخل: الإعدادات (كلاسيكي وplanner) والبحث وأدوات العيادة. الاختبار: `scripts/test-feature-guide.ts`.
 

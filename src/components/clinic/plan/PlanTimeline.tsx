@@ -1,51 +1,64 @@
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Clr } from "@/design/ui";
 import { Text } from "@/components/ui/Text";
-import { TYPE_META } from "@/constants/shiftTypes";
-import { fmtDateShort, todayISO } from "@/lib/dates";
-import { nextAllowedDate, restLabel } from "@/lib/healing";
-import { itemTeeth } from "@/lib/clinicLink";
+import { Clr } from "@/design/ui";
+import { fmtDateShort, toISO } from "@/lib/dates";
+import { planTimeline, restLabel, type TLState } from "@/lib/healing";
 import { useClinic } from "@/store/useClinic";
 import type { TreatmentPlan } from "@/types";
 
-/** خط زمني لجلسات الخطة: كل بند بتاريخه (المنجز) أو أقرب موعد (المنتظر)، وبينها فترات الشفاء */
+const META: Record<TLState, { icon: string; color: () => string; label: string }> = {
+  done: { icon: "checkmark-circle", color: () => Clr.good, label: "أُنجز" },
+  booked: { icon: "calendar", color: () => Clr.accent, label: "محجوز" },
+  healing: { icon: "hourglass-outline", color: () => Clr.warnInk, label: "فترة شفاء حتى" },
+  late: { icon: "alert-circle", color: () => Clr.bad, label: "متأخر منذ" },
+  ready: { icon: "ellipse-outline", color: () => Clr.mute, label: "جاهز" },
+};
+
+/** المرحلة 4: خط زمني لجلسات الخطة بترتيبها: المنجز والمحجوز وفترات الشفاء بين البنود وأقرب موعد تالٍ. عرض فقط */
 export function PlanTimeline({ plan }: { plan: TreatmentPlan }) {
   const sessions = useClinic((s) => s.sessions);
-  const green = TYPE_META.private.hex;
-  const today = todayISO();
-  const doneDate = (id?: string) => (id ? sessions.find((s) => s.id === id)?.date : undefined);
-  if (!plan.items.some((i) => i.rest)) return null;
+  const appointments = useClinic((s) => s.appointments);
+  const today = toISO(new Date());
+  const tl = planTimeline(plan, sessions, appointments, today);
 
   return (
-    <View className="rounded-xl bg-slate-50 border border-line p-3 mb-2">
-      <Text w="semi" className="text-sm mb-2">الخط الزمني</Text>
-      {plan.items.map((it, n) => {
-        const d = it.done ? doneDate(it.sessionId) : undefined;
-        const prev = n > 0 ? plan.items[n - 1] : undefined;
-        const prevDone = prev?.done ? doneDate(prev.sessionId) : undefined;
-        // أقرب موعد لهذا البند: dueOn، أو (إنجاز السابق + راحته)
-        const earliest = it.done ? undefined : it.dueOn ?? (prev && prevDone ? nextAllowedDate(prev, prevDone) ?? undefined : undefined);
-        const teeth = itemTeeth(it);
-        const ready = !!earliest && earliest <= today;
+    <View className="mb-2">
+      {tl.next ? (
+        <Text className="text-xs mb-2" style={{ color: tl.next.healing ? Clr.warnInk : Clr.mute }}>
+          أقرب موعد تالٍ: {tl.next.date === today ? "اليوم" : fmtDateShort(tl.next.date)} • {tl.next.procedure}
+          {tl.next.healing ? " (بعد الشفاء)" : ""}
+        </Text>
+      ) : null}
+      {tl.rows.map((r, i) => {
+        const m = META[r.state];
+        const last = i === tl.rows.length - 1;
         return (
-          <View key={it.id}>
-            {prev?.rest ? (
-              <View className="flex-row items-center gap-2 ms-2 py-1">
-                <View style={{ width: 2, height: 18, backgroundColor: Clr.faint }} />
-                <Ionicons name="hourglass-outline" size={13} color={Clr.mute} />
-                <Text className="text-xs text-muted">راحة {restLabel(prev.rest)}</Text>
+          <View key={r.id}>
+            <View className="flex-row items-start gap-3">
+              <View style={{ width: 22, alignItems: "center" }}>
+                <Ionicons name={m.icon as never} size={20} color={m.color()} />
+              </View>
+              <View className="flex-1 pb-1">
+                <Text w="semi" className="text-sm" style={{ opacity: r.state === "done" ? 0.7 : 1 }}>
+                  {r.index + 1}. {r.procedure}
+                  {r.teeth.length ? ` • سن ${r.teeth.join("،")}` : ""}
+                </Text>
+                <Text className="text-xs" style={{ color: m.color() }}>
+                  {m.label}
+                  {r.date && r.state !== "ready" ? ` ${fmtDateShort(r.date)}` : ""}
+                  {r.state === "healing" && r.daysLeft ? ` (باقي ${r.daysLeft} يومًا)` : ""}
+                </Text>
+              </View>
+            </View>
+            {!last ? (
+              <View className="flex-row items-stretch gap-3">
+                <View style={{ width: 22, alignItems: "center" }}>
+                  <View style={{ width: 2, flex: 1, minHeight: r.rest ? 26 : 12, backgroundColor: r.rest ? Clr.warnInk : Clr.line2, opacity: r.rest ? 0.6 : 1 }} />
+                </View>
+                {r.rest ? <Text className="text-[11px] self-center" style={{ color: Clr.warnInk }}>راحة {restLabel(r.rest)}</Text> : null}
               </View>
             ) : null}
-            <View className="flex-row items-center gap-2">
-              <Ionicons name={it.done ? "checkmark-circle" : "ellipse-outline"} size={18} color={it.done ? green : Clr.faint} />
-              <Text className="text-sm flex-1" style={{ opacity: it.done ? 0.7 : 1 }}>
-                {n + 1}. {it.procedure}{teeth.length ? ` • سن ${teeth.join("،")}` : ""}
-              </Text>
-              <Text w="semi" className="text-xs" style={{ color: it.done ? Clr.mute : ready ? Clr.good : Clr.warnInk }}>
-                {it.done ? (d ? fmtDateShort(d) : "منجز") : earliest ? `${ready ? "جاهز" : "أقرب موعد"} ${fmtDateShort(earliest)}` : "بلا تاريخ"}
-              </Text>
-            </View>
           </View>
         );
       })}

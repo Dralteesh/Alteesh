@@ -34,7 +34,7 @@ const rx = GUIDE_ITEMS.find((i) => i.id === "rx-new");
 ok("بند «وصفة جديدة» يذكر الوصول من ملف المريض ← الجلسات ← الوصفات", !!rx && /الجلسات/.test(rx.where) && /الوصفات/.test(rx.where) && /وصفة جديدة/.test(rx.where));
 ok("بند سجل الوصفات موجود", GUIDE_ITEMS.some((i) => i.id === "rx-log"));
 const drugs = GUIDE_ITEMS.find((i) => i.id === "drugs");
-ok("بند دليل الأدوية يشرح الوصول من بطاقة العيادة ← أدوات العيادة", !!drugs && /أدوات العيادة/.test(drugs.where) && /دليل الأدوية/.test(drugs.where) && drugs.href === "/clinic/drugs");
+ok("بند دليل الأدوية يشرح الضغط المطوّل على تبويب العيادة", !!drugs && /مطوّل/.test(drugs.where) && drugs.href === "/clinic/drugs");
 
 // ───── متى يظهر
 ok("جهاز جديد (غير معرّف/0) ← جولة", guideMode(undefined) === "tour" && guideMode(0) === "tour");
@@ -61,9 +61,9 @@ ok("النافذة لا تظهر فوق الإعداد الأولي ولا ال�
 ok("النافذة تحفظ الإصدار المقروء في الجهاز", /guideSeen: GUIDE_VERSION/.test(prompt));
 ok("guideSeen محفوظ في partialize", /guideSeen: s\.guideSeen/.test(read("src/store/useDevice.ts")));
 ok("القفل (جوال وويندوز) يعلن حالته", /useLockUi/.test(read("src/components/LockGate.tsx")) && /useLockUi/.test(read("src/components/LockGate.web.tsx")));
-ok("رابط الدليل في الإعدادات والبحث وأدوات العيادة",
+ok("رابط الدليل في الإعدادات والبحث وأدوات العيادة والواجهة الجديدة",
   /href="\/guide"/.test(read("src/app/settings.tsx")) && /href: "\/guide"/.test(read("src/app/search.tsx")) &&
-  /path: "\/guide"/.test(read("src/components/clinic/ClinicToolsSheet.tsx")));
+  /path: "\/guide"/.test(read("src/components/clinic/ClinicToolsSheet.tsx")) && /href: "\/guide"/.test(read("src/app/planner/settings.tsx")));
 
 if (failed) process.exit(1);
 console.log("\nكل فحوص دليل الميزات نجحت");

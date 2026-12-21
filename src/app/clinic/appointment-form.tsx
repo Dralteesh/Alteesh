@@ -40,6 +40,7 @@ import { AdvanceSection } from "@/components/clinic/appt/AdvanceSection";
 import { useApptDraftSync } from "@/components/clinic/appt/useApptDraftSync";
 import { resolvePlanItems, addAdvancePayment } from "@/components/clinic/appt/planItems";
 import { apptWarnings } from "@/components/clinic/appt/warnings";
+import { healingConflicts } from "@/lib/healing";
 
 
 function AppointmentFormScreen() {
@@ -66,6 +67,7 @@ function AppointmentFormScreen() {
   const patients = useClinic((s) => s.patients);
   const appointments = useClinic((s) => s.appointments);
   const plans = useClinic((s) => s.plans);
+  const sessions = useClinic((s) => s.sessions);
   const addAppointment = useClinic((s) => s.addAppointment);
   const updateAppointment = useClinic((s) => s.updateAppointment);
   const removeAppointment = useClinic((s) => s.removeAppointment);
@@ -227,7 +229,7 @@ function AppointmentFormScreen() {
       toast("اكتب سعر الدولار ليُحسب مبلغ الدفعة.", "warn");
       return;
     }
-    const list = apptWarnings(findConflicts(), procOf(), patientId);
+    const list = apptWarnings(findConflicts(), procOf(), patientId, healingConflicts(plans, linked, date, sessions));
     const step = (i: number) => {
       if (i >= list.length) return doSave();
       const w = list[i];

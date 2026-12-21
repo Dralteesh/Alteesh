@@ -7,6 +7,7 @@
  */
 import { LOWER_PRIMARY, LOWER_TEETH, UPPER_PRIMARY, UPPER_TEETH } from "@/constants/clinic";
 import { itemTeeth, priceForProcedure } from "@/lib/clinicLink";
+import { parseRest } from "@/lib/healing";
 import { uniqueName } from "@/lib/templates";
 import type { Patient, PlanItem, PlanTemplate, PlanTemplateItem, TreatmentPlan } from "@/types";
 import type { PriceItem } from "@/types/extras";
@@ -21,7 +22,7 @@ export function templateFromPlan(id: string, name: string, plan: Pick<TreatmentP
     const procedure = it.procedure.trim();
     if (!procedure) continue;
     const teeth = itemTeeth(it);
-    items.push({ procedure, ...(teeth.length ? { teeth } : {}), cost: Math.max(0, Number(it.cost) || 0) });
+    items.push({ procedure, ...(teeth.length ? { teeth } : {}), cost: Math.max(0, Number(it.cost) || 0), ...(it.rest ? { rest: it.rest } : {}) });
   }
   if (!items.length) return null;
   return { id, name: uniqueName(name.trim() || plan.title, existing), items };
@@ -33,7 +34,8 @@ export function itemsFromTemplate(t: PlanTemplate, priceList: PriceItem[], usdRa
   for (const it of t.items) {
     const cost = it.cost > 0 ? it.cost : priceForProcedure(it.procedure, priceList, usdRate);
     const teeth = it.teeth?.length ? it.teeth : [undefined];
-    for (const tooth of teeth) out.push({ procedure: it.procedure, tooth, teeth: tooth ? [tooth] : undefined, cost });
+    // الراحة بعد «الجلسة» كلها: تُوضع على آخر بند من أسنان البند الواحد (انظر healing.ts)
+    teeth.forEach((tooth, i) => out.push({ procedure: it.procedure, tooth, teeth: tooth ? [tooth] : undefined, cost, ...(it.rest && i === teeth.length - 1 ? { rest: it.rest } : {}) }));
   }
   return out;
 }
@@ -93,7 +95,9 @@ export function sanitizePlanTemplates(v: unknown): PlanTemplate[] {
     for (const i of x.items as unknown[]) {
       if (!isObj(i) || typeof i.procedure !== "string" || !i.procedure.trim()) continue;
       const teeth = Array.isArray(i.teeth) ? (i.teeth as unknown[]).filter((t): t is string => typeof t === "string" && /^\d{2}$/.test(t)) : [];
-      items.push({ procedure: i.procedure.trim(), ...(teeth.length ? { teeth } : {}), cost: Math.max(0, Number(i.cost) || 0) });
+      const ru = isObj(i.rest) ? i.rest : undefined;
+      const rest = ru && (ru.unit === "d" || ru.unit === "w" || ru.unit === "m") ? parseRest(String(ru.n), ru.unit) : undefined;
+      items.push({ procedure: i.procedure.trim(), ...(teeth.length ? { teeth } : {}), cost: Math.max(0, Number(i.cost) || 0), ...(rest ? { rest } : {}) });
     }
     if (items.length) out.push({ id: x.id, name: x.name, items });
   }

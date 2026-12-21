@@ -13,9 +13,10 @@ import { parseAmount } from "@/lib/format";
 import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 import { useProcedures } from "@/hooks/useProcedures";
+import { parseRest } from "@/lib/healing";
 import { notify } from "./notify";
-import { REST_UNITS, parseRest, type RestUnit } from "@/lib/healing";
-import type { Patient } from "@/types";
+import { RestFields } from "./RestFields";
+import type { Patient, RestUnit } from "@/types";
 
 export function ItemSheet({ planId, patient, onClose }: { planId: string | null; patient: Patient; onClose: () => void }) {
   const procedures = useProcedures();
@@ -28,7 +29,7 @@ export function ItemSheet({ planId, patient, onClose }: { planId: string | null;
   const [teethSel, setTeethSel] = useState<string[]>([]);
   const [cost, setCost] = useState("");
   const [restN, setRestN] = useState("");
-  const [restU, setRestU] = useState<RestUnit>("w");
+  const [restUnit, setRestUnit] = useState<RestUnit>("w");
   const green = TYPE_META.private.hex;
   useEffect(() => {
     if (planId) {
@@ -44,8 +45,11 @@ export function ItemSheet({ planId, patient, onClose }: { planId: string | null;
     if (!proc.trim()) return notify("اكتب الإجراء");
     // بند لكل سن؛ التكلفة المكتوبة تُطبَّق على كل سن، وإن تُركت فارغة تُؤخذ من قائمة الأسعار
     const typed = parseAmount(cost);
-    const rest = parseRest(restN, restU);
-    for (const it of itemsForTeeth(proc.trim(), teethSel, priceList, usdRate)) addPlanItem(planId, { ...it, cost: typed > 0 ? typed : it.cost, ...(rest ? { rest } : {}) });
+    // المرحلة 4: الراحة بعد «الجلسة» كلها فتُوضع على آخر بند من أسنانها (انظر lib/healing.ts)
+    const rest = parseRest(restN, restUnit);
+    if (restN.trim() && !rest) return notify("فترة الراحة: اكتب عددًا صحيحًا من 1 إلى 999");
+    const list = itemsForTeeth(proc.trim(), teethSel, priceList, usdRate);
+    list.forEach((it, i) => addPlanItem(planId, { ...it, cost: typed > 0 ? typed : it.cost, ...(rest && i === list.length - 1 ? { rest } : {}) }));
     onClose();
   };
 
@@ -74,12 +78,7 @@ export function ItemSheet({ planId, patient, onClose }: { planId: string | null;
         {teethSel.length ? `الأسنان: ${teethSel.join("،")} — يُنشأ بند لكل سن` : "اختر الأسنان من المخطط (اختياري)"}
       </Text>
       <Field label={`التكلفة لكل سن (${currency}) — فارغ = من قائمة الأسعار`} value={cost} onChangeText={setCost} keyboardType="decimal-pad" />
-      <Field label="فترة الراحة بعد هذا البند — اختياري" value={restN} onChangeText={setRestN} keyboardType="decimal-pad" />
-      <View className="flex-row gap-2 mb-3">
-        {REST_UNITS.map((u) => (
-          <Chip key={u.key} label={u.label} selected={restU === u.key} color={green} onPress={() => setRestU(u.key)} />
-        ))}
-      </View>
+      <RestFields n={restN} unit={restUnit} onN={setRestN} onUnit={setRestUnit} />
       <Button label="إضافة" icon="checkmark" type="private" onPress={saveItem} />
     </Sheet>
   );

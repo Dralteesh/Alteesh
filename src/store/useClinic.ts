@@ -1,4 +1,3 @@
-import { applyRestOnDone, revertRestOnUndo } from "@/lib/healing";
 import { create } from "zustand";
 import { withChairStamp } from "@/lib/chairTime";
 import { withConfirmReset } from "@/lib/apptConfirm";
@@ -83,7 +82,7 @@ type ClinicState = {
   removeExpense: (id: string) => void;
 
   addPlan: (patientId: string, title: string, items: Omit<PlanItem, "id" | "done" | "sessionId">[]) => string;
-  updatePlan: (id: string, patch: Partial<Pick<TreatmentPlan, "title" | "status" | "consent">>) => void;
+  updatePlan: (id: string, patch: Partial<Pick<TreatmentPlan, "title" | "status">>) => void;
   removePlan: (id: string) => void;
   addPlanItem: (planId: string, item: Omit<PlanItem, "id" | "done" | "sessionId">) => void;
   /** يضيف بنودًا لخطة المريض الحالية (أحدث خطة، أو تُنشأ «خطة علاج») ويُرجع معرّفات البنود الجديدة بالترتيب */
@@ -298,7 +297,7 @@ export const useClinic = create<ClinicState>()(
             sessions: [session, ...s.sessions],
             plans: s.plans.map((p) =>
               p.id === planId
-                ? { ...p, items: applyRestOnDone(p.items.map((i) => (i.id === itemId ? { ...i, done: true, sessionId: session.id } : i)), itemId, date) }
+                ? { ...p, items: p.items.map((i) => (i.id === itemId ? { ...i, done: true, sessionId: session.id } : i)) }
                 : p,
             ),
           };
@@ -312,7 +311,7 @@ export const useClinic = create<ClinicState>()(
             sessions: s.sessions.filter((x) => x.id !== item.sessionId),
             plans: s.plans.map((p) =>
               p.id === planId
-                ? { ...p, items: revertRestOnUndo(p.items.map((i) => (i.id === itemId ? { ...i, done: false, sessionId: undefined } : i)), itemId) }
+                ? { ...p, items: p.items.map((i) => (i.id === itemId ? { ...i, done: false, sessionId: undefined } : i)) }
                 : p,
             ),
           };

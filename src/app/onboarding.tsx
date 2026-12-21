@@ -72,6 +72,7 @@ export default function OnboardingScreen() {
   const [madhab, setMadhab] = useState<"shafi" | "hanafi">(saved.madhab as "shafi" | "hanafi");
 
   // التطبيق
+  const [uiMode, setUiMode] = useState<"classic" | "planner">(saved.uiMode);
   // الرئيسية الكلاسيكية: ما يظهر (الباقي يُخفى ويمكن إظهاره لاحقًا من محرّر الرئيسية)
   const [shown, setShown] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(useHomeLayout.getState().items.map((i) => [i.id, !i.hidden])),
@@ -115,7 +116,7 @@ export default function OnboardingScreen() {
     const name = (extra?.clinicName ?? useSettings.getState().clinicName).trim();
     const active = useOrg.getState().active();
     if (name && active && active.role === "owner" && active.name !== name) renameClinic(active.id, name).catch(() => {});
-    router.replace("/" as never);
+    router.replace((useSettings.getState().uiMode === "planner" ? "/planner/home" : "/") as never);
   };
 
   // ── الحساب ──
@@ -255,12 +256,15 @@ export default function OnboardingScreen() {
   };
 
   const nextFromUi = () => {
-    if (!Object.values(shown).some(Boolean) && !showTasks) {
-      toast("الرئيسية لا يمكن أن تكون فارغة.", "warn");
-      return;
+    if (uiMode === "classic") {
+      if (!Object.values(shown).some(Boolean) && !showTasks) {
+        toast("الرئيسية لا يمكن أن تكون فارغة.", "warn");
+        return;
+      }
+      useHomeLayout.setState((st) => ({ items: st.items.map((i) => ({ ...i, hidden: !shown[i.id] })) }));
+      useSettings.getState().update({ homeShowTasks: showTasks });
     }
-    useHomeLayout.setState((st) => ({ items: st.items.map((i) => ({ ...i, hidden: !shown[i.id] })) }));
-    useSettings.getState().update({ homeShowTasks: showTasks });
+    useSettings.getState().update({ uiMode });
     goNext("ui");
   };
 
@@ -296,7 +300,7 @@ export default function OnboardingScreen() {
     if (s === "work") applyWorkDefaults();
     if (s === "app") {
       markLater(s);
-      void finish();
+      void finish({ uiMode });
       return;
     }
     markLater(s);
@@ -317,7 +321,7 @@ export default function OnboardingScreen() {
     const at = STEPS.indexOf(step);
     const rest = LATER_STEPS.filter((x) => STEPS.indexOf(x) >= at && !(x === "work" && joinedRole) && !(x === "app" && lockOn));
     setPending([...pendingOf().filter((x) => !rest.includes(x)), ...rest]);
-    void finish();
+    void finish({ uiMode });
   };
 
   /** رجوع: عاديًا للخطوة السابقة؛ وفي وضع الاستكمال لأقرب مؤجَّلة قبلها وإلا الرئيسية */
@@ -347,7 +351,7 @@ export default function OnboardingScreen() {
 
   const done = async () => {
     markDone("app");
-    await finish();
+    await finish({ uiMode });
   };
 
   const toggleBlock = (id: string) => setShown((cur) => ({ ...cur, [id]: !cur[id] }));
@@ -478,6 +482,8 @@ export default function OnboardingScreen() {
       return (
         <UiStep
           step={step}
+          uiMode={uiMode}
+          setUiMode={setUiMode}
           shown={shown}
           onToggleBlock={toggleBlock}
           showTasks={showTasks}

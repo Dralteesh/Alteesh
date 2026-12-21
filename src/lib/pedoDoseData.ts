@@ -34,5 +34,5 @@ export const PEDO_DRUGS: PedoDrug[] = [
   { id: "fluconazole", name: "فلوكونازول معلّق", mgPerKg: 3, basis: "dose", dosesPerDay: 1, maxSingleMg: 100, maxDailyMg: 100, range: "3 ملغ/كغ مرة يوميًا", note: "7 أيام" },
 ];
 
-/** اجعلها true بعد أن تراجع بنفسك كل بنود الجدول أعلاه؛ قبلها تظهر شارة «لم يُراجَع طبيًا» */
-export const PEDO_DOSE_REVIEWED = false;
+/** اعتمدها المالك (الطبيب) بتاريخ 2026-12-21. إن غيّرتَ أي رقم في الجدول أعلاه فأعدها false حتى يراجعه المالك من جديد (شارة «لم يُراجَع طبيًا»). */
+export const PEDO_DOSE_REVIEWED = true;

@@ -1,7 +1,6 @@
 import { useClinicBento } from "@/hooks/useBento";
 import { InstallmentsBento } from "@/components/bento/screens/InstallmentsBento";
 import { toast } from "@/store/useToast";
-import { payBlockReason } from "@/lib/planConsent";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useEffect, useMemo, useState } from "react";
@@ -22,7 +21,7 @@ import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { addDays, fmtDateShort, todayISO } from "@/lib/dates";
 import { fmtMoney, parseAmount, toWesternDigits } from "@/lib/format";
-import { buildItems, installTotals, markPaid, markUnpaid, planRest } from "@/lib/installments";
+import { uid } from "@/lib/id";
 import { whatsappLink } from "@/lib/phone";
 import { waPhone, waName } from "@/lib/guardian";
 import { useClinic } from "@/store/useClinic";
@@ -32,7 +31,20 @@ import type { InstallPlan, InstallmentItem } from "@/types/extras";
 import { withAccess } from "@/hooks/useRole";
 import { waText } from "@/lib/waText";
 
-export { buildItems };
+/** يقسّم المبلغ إلى n دفعات شهرية؛ الأخيرة تأخذ فرق التقريب */
+export function buildItems(total: number, n: number, firstDue: string): InstallmentItem[] {
+  const each = Math.floor(total / n);
+  const out: InstallmentItem[] = [];
+  const d0 = new Date(firstDue + "T12:00:00");
+  for (let i = 0; i < n; i++) {
+    const d = new Date(d0.getFullYear(), d0.getMonth() + i, d0.getDate(), 12);
+    // إن لم يوجد اليوم في الشهر (31 مثلًا) نأخذ آخر يوم فيه
+    if (d.getDate() !== d0.getDate()) d.setDate(0);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    out.push({ id: uid(), due: iso, amount: i === n - 1 ? total - each * (n - 1) : each });
+  }
+  return out;
+}
 
 /** الأقساط: خطط تقسيط للمريض مع متابعة المتأخر. السداد يسجّل دفعة في حساب المريض تلقائيًا. */
 function InstallmentsClassic() {
@@ -61,7 +73,7 @@ function InstallmentsClassic() {
     () =>
       plans
         .filter((p) => !params.patientId || p.patientId === params.patientId)
-        .map((p) => ({ p, ...planRest(p, today) }))
+        .map((p) => ({ p, rest: p.items.filter((i) => !i.paidOn), late: p.items.filter((i) => !i.paidOn && i.due < today) }))
         .sort((a, b) => b.late.length - a.late.length || a.p.createdAt - b.p.createdAt),
     [plans, params.patientId, today],
   );
@@ -73,9 +85,11 @@ function InstallmentsClassic() {
     setOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const lateTotal = list.reduce((s, x) => s + x.late.reduce((a, i) => a + i.amount, 0), 0);
+  const restTotal = list.reduce((s, x) => s + x.rest.reduce((a, i) => a + i.amount, 0), 0);
   const weekEnd = addDays(today, 7);
-  // soonTotal: أقساط غير مسدَّدة تستحق من اليوم حتى 7 أيام (لا تشمل المتأخر)
-  const { late: lateTotal, soon: soonTotal, rest: restTotal } = installTotals(list.map((x) => x.p), today, weekEnd);
+  // أقساط غير مسدَّدة تستحق من اليوم حتى 7 أيام (لا تشمل المتأخر)
+  const soonTotal = list.reduce((s, x) => s + x.rest.filter((i) => i.due >= today && i.due <= weekEnd).reduce((a, i) => a + i.amount, 0), 0);
 
   const create = () => {
     const t = parseAmount(toWesternDigits(total));
@@ -90,17 +104,15 @@ function InstallmentsClassic() {
   };
 
   const pay = (plan: InstallPlan, item: InstallmentItem) => {
-    const block = payBlockReason(plan.treatmentPlanId);
-    if (block) return toast(block, "warn");
     addPayment({ patientId: plan.patientId, date: today, amount: item.amount, note: `قسط: ${plan.title}`, planId: plan.treatmentPlanId });
     // الدفعة الجديدة تُضاف في أول القائمة؛ نربطها بالقسط ليمكن التراجع عنها
     const added = useClinic.getState().payments[0];
     const paymentId = added && added.patientId === plan.patientId && added.amount === item.amount ? added.id : undefined;
-    updatePlan(plan.id, { items: markPaid(plan.items, item.id, today, paymentId) });
+    updatePlan(plan.id, { items: plan.items.map((i) => (i.id === item.id ? { ...i, paidOn: today, paymentId } : i)) });
   };
   const unpay = (plan: InstallPlan, item: InstallmentItem) => {
     if (item.paymentId) removePayment(item.paymentId);
-    updatePlan(plan.id, { items: markUnpaid(plan.items, item.id) });
+    updatePlan(plan.id, { items: plan.items.map((i) => (i.id === item.id ? { ...i, paidOn: undefined, paymentId: undefined } : i)) });
   };
 
   return (

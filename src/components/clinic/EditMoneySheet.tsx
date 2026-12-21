@@ -12,8 +12,6 @@ import { fmtMoney, parseAmount } from "@/lib/format";
 import { confirmIfClosed } from "@/lib/closedDays";
 import { shareReceipt } from "@/lib/receipt";
 import { OPENING_PROCEDURE } from "@/lib/finance";
-import { PaymentReceipt } from "@/components/clinic/PaymentReceipt";
-import { useRole } from "@/hooks/useRole";
 import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 
@@ -38,8 +36,6 @@ export function EditMoneySheet({ target, onClose }: { target: MoneyTarget; onClo
   const [note, setNote] = useState("");
   const [proc, setProc] = useState("");
   const [planId, setPlanId] = useState<string | undefined>();
-  const [pending, setPending] = useState(false);
-  const canPhotos = useRole().can("clinic_dental_exams", true);
   const [busy, setBusy] = useState(false);
 
   const row = payment ?? session;
@@ -50,7 +46,6 @@ export function EditMoneySheet({ target, onClose }: { target: MoneyTarget; onClo
     setNote(payment ? payment.note ?? "" : session!.notes ?? "");
     setProc(session?.procedure ?? "");
     setPlanId(payment?.planId);
-    setPending(payment?.status === "pending");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target?.id]);
 
@@ -69,7 +64,7 @@ export function EditMoneySheet({ target, onClose }: { target: MoneyTarget; onClo
     if (payment) {
       const signed = payment.refund ? -v : v;
       const changed = Math.round(signed) !== Math.round(payment.amount);
-      updatePayment(payment.id, { amount: signed, date, note: note.trim() || undefined, planId, status: pending && !payment.refund ? "pending" : undefined, ...(changed ? { foreign: undefined } : {}) });
+      updatePayment(payment.id, { amount: signed, date, note: note.trim() || undefined, planId, ...(changed ? { foreign: undefined } : {}) });
     } else if (session) {
       const changed = Math.round(v) !== Math.round(session.cost);
       updateSession(session.id, { cost: v, date, notes: note.trim() || undefined, procedure: isOpening ? session.procedure : proc.trim() || session.procedure, ...(changed ? { foreign: undefined } : {}) });
@@ -118,15 +113,6 @@ export function EditMoneySheet({ target, onClose }: { target: MoneyTarget; onClo
           </View>
         </FieldRow>
       ) : null}
-      {payment && !payment.refund ? (
-        <FieldRow label="حالة الدفعة">
-          <View className="flex-row gap-2">
-            <Chip label="مستلمة" selected={!pending} color={Clr.accent} onPress={() => setPending(false)} />
-            <Chip label="معلّقة (شيك/حوالة لم تصل)" selected={pending} color={Clr.accent} onPress={() => setPending(true)} />
-          </View>
-        </FieldRow>
-      ) : null}
-      {payment ? <PaymentReceipt payment={payment} canWrite={canPhotos} /> : null}
       <Button label="حفظ التعديل" icon="checkmark" type="private" onPress={save} />
       <View className="flex-row gap-2 mt-2">
         {payment && !payment.refund ? (

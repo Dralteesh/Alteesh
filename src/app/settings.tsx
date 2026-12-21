@@ -88,7 +88,8 @@ export default function SettingsScreen() {
         <SettingsLink icon="images-outline" title="شعارات العيادة في الخط الزمني" hint="بدّل شعار كل إجراء: جاهز أو صورة من المعرض" href="/appearance" />
         <SettingsLink icon="cloud-outline" title="الحساب والمزامنة" hint="نسخ احتياطي سحابي ومزامنة بين الأجهزة" href="/account" />
         <SettingsLink icon="hourglass-outline" title="لحظاتي (العدّادات)" hint="عدّ تنازلي وتصاعدي، تذكيرات، ودجات، نسخ مشفّر" href="/countdowns" />
-        <SettingsLink icon="shield-checkmark-outline" title="الأمان والنسخ الاحتياطي" hint="قفل التطبيق، تصدير واستعادة بياناتك" href="/security" last />
+        <SettingsLink icon="shield-checkmark-outline" title="الأمان والنسخ الاحتياطي" hint="قفل التطبيق، تصدير واستعادة بياناتك" href="/security" />
+        <SettingsLink icon="bug-outline" title="أبلغ عن مشكلة" hint="اكتب ما حدث وأرسله بنفسك، لا يُرسل شيء تلقائيًا" href="/report-problem" last />
       </Card>
 
       <SectionHeader title="المظهر" />
@@ -260,7 +261,10 @@ export default function SettingsScreen() {
         </View>
       </Card>
 
-      {/* مجمَّد (docs/PLAN.md §4): «متقدّم ← الأدوات المصغرة والساعة» مخفي */}
+      <SectionHeader title="متقدّم" />
+      <Card>
+        <SettingsLink icon="watch-outline" title="الأدوات المصغرة والساعة" hint="ودجت الشاشة الرئيسية وإشعارات Xiaomi Watch" href="/connect" last />
+      </Card>
     </Screen>
   );
 }

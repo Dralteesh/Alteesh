@@ -32,7 +32,7 @@ export function buildProfit(
   data: { sessions: ClinicSession[]; payments: Payment[]; expenses: Expense[]; plans: TreatmentPlan[]; patients: Patient[] },
 ): ProfitReport {
   const inM = (d: string) => d.startsWith(month);
-  const pays = data.payments.filter((p) => inM(p.date) && p.status !== "pending");
+  const pays = data.payments.filter((p) => inM(p.date));
   const sess = data.sessions.filter((s) => inM(s.date) && s.procedure !== OPENING_PROCEDURE);
   const exps = data.expenses.filter((e) => inM(e.date));
 

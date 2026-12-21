@@ -75,7 +75,10 @@ export function HomeLookPanel() {
         </View>
       </Section>
 
-      {/* مجمَّد (docs/PLAN.md §4): قسم الأدوات المصغرة والساعة مخفي من الواجهة */}
+      <Section title="الأدوات المصغرة والساعة" badge="ودجت وXiaomi Watch" defaultOpen={false}>
+        <Text className="text-xs text-muted mb-2">ودجت الشاشة الرئيسية للهاتف وإشعارات Xiaomi Watch.</Text>
+        <Button label="فتح الأدوات المصغرة" icon="watch-outline" variant="soft" onPress={() => router.push("/connect" as never)} />
+      </Section>
     </View>
   );
 }

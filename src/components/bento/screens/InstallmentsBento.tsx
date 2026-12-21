@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { markPaid, markUnpaid } from "@/lib/installments";
 import { Alert, FlatList, Linking, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { DateField } from "@/components/pickers";
@@ -18,7 +17,6 @@ import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
 import { toast } from "@/store/useToast";
-import { payBlockReason } from "@/lib/planConsent";
 import type { InstallPlan, InstallmentItem } from "@/types/extras";
 
 /** تقسيم المبلغ يمرّ من ملف المسار (buildItems) حتى لا يتكرّر المنطق ولا يحدث استيراد دائري */
@@ -100,17 +98,15 @@ export function InstallmentsBento({ buildItems }: { buildItems: BuildItems }) {
   };
 
   const pay = (plan: InstallPlan, item: InstallmentItem) => {
-    const block = payBlockReason(plan.treatmentPlanId);
-    if (block) return toast(block, "warn");
     addPayment({ patientId: plan.patientId, date: today, amount: item.amount, note: `قسط: ${plan.title}`, planId: plan.treatmentPlanId });
     // الدفعة الجديدة تُضاف في أول القائمة؛ نربطها بالقسط ليمكن التراجع عنها
     const added = useClinic.getState().payments[0];
     const paymentId = added && added.patientId === plan.patientId && added.amount === item.amount ? added.id : undefined;
-    updatePlan(plan.id, { items: markPaid(plan.items, item.id, today, paymentId) });
+    updatePlan(plan.id, { items: plan.items.map((i) => (i.id === item.id ? { ...i, paidOn: today, paymentId } : i)) });
   };
   const unpay = (plan: InstallPlan, item: InstallmentItem) => {
     if (item.paymentId) removePayment(item.paymentId);
-    updatePlan(plan.id, { items: markUnpaid(plan.items, item.id) });
+    updatePlan(plan.id, { items: plan.items.map((i) => (i.id === item.id ? { ...i, paidOn: undefined, paymentId: undefined } : i)) });
   };
 
   const header = (

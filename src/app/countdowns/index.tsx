@@ -129,7 +129,7 @@ export default function CountdownsScreen() {
       right={
         <View style={{ flexDirection: "row", gap: 8 }}>
           <RoundButton icon={THEME_ICON[theme]} label="تبديل المظهر" mode={mode} onPress={() => setPrefs({ theme: NEXT_THEME[theme] })} />
-          {/* نسخ لحظاتي الاحتياطي مجمَّد (docs/PLAN.md §4) */}
+          <RoundButton icon="cloud-upload-outline" label="نسخ احتياطي" mode={mode} onPress={() => router.push("/countdowns/backup")} />
         </View>
       }
     >

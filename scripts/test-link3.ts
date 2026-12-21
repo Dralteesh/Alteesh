@@ -76,7 +76,7 @@ ok("الفحص يُختم", files.exams.includes("...visitStamp(patient.id)"));
 ok("الموافقة تُختم في الشاشة وفي لوحة النوع", (files.cons.match(/visitStamp\(patient\.id\)/g) ?? []).length === 2 && files.typePanel.includes("visitStamp(patientId)"));
 ok("المخبر يُختم في الشاشة وbento والطلب السريع", files.lab.includes("visitStamp(pid)") && files.labB.includes("visitStamp(pid)") && files.quick.includes("visitStamp(patient.id)"));
 ok("الصورة بلا ربط تُختم بالزيارة والمربوطة تبقى كما هي", files.photos.includes("rawMeta.sessionId || rawMeta.apptId ? rawMeta"));
-ok("بدء الزيارة يسأل عن الموافقة ويبدأ قبل فتح النموذج", files.today.includes("consentToAsk(") && files.today.indexOf("go(false);\n      router.push") > 0);
+ok("بدء الزيارة يسأل عن الموافقة ويبدأ قبل فتح النموذج", files.today.includes("consentToAsk(") && files.today.indexOf("go();\n      router.push") > 0);
 ok("شاشة الموافقات تفتح مسودة القالب من الوسيط", files.cons.includes("template") && files.cons.includes("preopened"));
 ok("صف البند يعرض المخبر والبطاقة تمرّر الطلبات بالصلاحية", files.row.includes("labStateOfItem(") && files.card.includes('can("clinic_lab_orders")') && files.card.includes("labOrders={labOrders}"));
 
