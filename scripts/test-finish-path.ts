@@ -11,4 +11,5 @@ ok("يوم آخر وأعمدة ويندوز: زرّا «تم» محروسان", 
 const form = read("app/clinic/appointment-form.tsx");
 ok("تعديل الموعد: لا «تم» قبل تأكيد الورقة", form.includes("status: finishing ? existing.status : status") && form.includes("<VisitSheet apptId={finishing?.id || null}"));
 ok("D1: الورقة لكل زيارة لم تُنهَ، لا للمرتبطة بخطة فقط", read("components/clinic/VisitSheet.tsx").includes("return !a.visitDone && useClinic.getState().patients.some"));
+ok("D9: إلغاء تعاون الطفل في ورقة الإنهاء يُحفظ", read("components/clinic/VisitSheet.tsx").includes("if (kid && (coop || appt.extra?.pedo?.coop)) {"));
 if (failed) process.exit(1);

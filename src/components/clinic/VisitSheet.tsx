@@ -254,7 +254,8 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
       if (lacking.length) toast(`نقص في المخزون: ${lacking.map((l) => l.name).join("، ")}`, "warn");
     }
     // د3: يُحفظ التعاون في إعدادات الموعد بعد الإنهاء (لا يمس بقية حقول النمط)
-    if (kid && coop) {
+    // D9: إلغاء التقييم في ورقة الإنهاء يمحو ما اختير أثناء الجلسة
+    if (kid && (coop || appt.extra?.pedo?.coop)) {
       const cur = useClinic.getState().appointments.find((a) => a.id === appt.id);
       useClinic.getState().updateAppointment(appt.id, { extra: setCoop(cur?.extra ?? appt.extra, coop) });
     }
