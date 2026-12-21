@@ -1,4 +1,5 @@
 import { dayClose } from "@/lib/dayClose";
+import { ReportsTabs } from "@/components/clinic/reports/ReportsTabs";
 import { useMemo, useState } from "react";
 import { Linking, Share, View } from "react-native";
 import { BBtn, BEmpty, BGrid, BListCard, BListRow, BPill, BScreen, BSectionTitle, BSub, BTile, BTileHead, BBig, type BPillTone } from "@/components/bento/kit";
@@ -56,6 +57,7 @@ export function DailyCloseBento() {
 
   return (
     <BScreen title="الإغلاق اليومي" subtitle={date} back>
+      <ReportsTabs active="close" />
       <DateField label="اليوم" value={date} onChange={(v) => v && setDate(v)} />
 
       <BGrid>

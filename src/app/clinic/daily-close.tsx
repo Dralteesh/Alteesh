@@ -1,4 +1,5 @@
 import { dayClose } from "@/lib/dayClose";
+import { ReportsTabs } from "@/components/clinic/reports/ReportsTabs";
 import { useClinicBento } from "@/hooks/useBento";
 import { DailyCloseBento } from "@/components/bento/screens/DailyCloseBento";
 import { IconButton } from "@/components/ui/Button";
@@ -60,6 +61,7 @@ function DailyCloseClassic() {
 
   return (
     <Screen title="الإغلاق اليومي" subtitle={date} back>
+      <ReportsTabs active="close" />
       <DateField label="اليوم" value={date} onChange={(v) => v && setDate(v)} />
       <Card className="mb-3">
         <View className="flex-row flex-wrap">

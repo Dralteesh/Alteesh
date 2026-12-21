@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ReportsTabs } from "@/components/clinic/reports/ReportsTabs";
 import { Alert, View } from "react-native";
 import { useRouter } from "expo-router";
 import { BBig, BChip, BChipRow, BGrid, BListCard, BListRow, BScreen, BSub, BTile, BTileHead } from "@/components/bento/kit";
@@ -91,6 +92,7 @@ export function ReportsBento() {
       ]}
       cta={{ label: "تصدير Excel", onPress: excel, loading: busy }}
     >
+      <ReportsTabs active="reports" />
       <BChipRow>
         {PERIODS.map((p) => (
           <BChip key={p.value} label={p.label} selected={period === p.value} onPress={() => setPeriod(p.value)} />

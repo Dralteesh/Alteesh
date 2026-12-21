@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ReportsTabs } from "@/components/clinic/reports/ReportsTabs";
 import { Alert, View } from "react-native";
 import { BBar, BBig, BBtn, BGrid, BListCard, BListRow, BScreen, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import { GoalBar } from "@/components/clinic/GoalBar";
@@ -135,6 +136,7 @@ export function ProfitBento() {
       ]}
       cta={{ label: "شارك الملخص (PDF)", onPress: pdf, loading: busy }}
     >
+      <ReportsTabs active="profit" />
       {/* التنقل بين الأشهر */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: BS.gap }}>
         <BBtn icon="chevron-forward" variant="soft" flex={false} onPress={() => setMonth(shiftMonth(month, -1))} accessibilityLabel="الشهر السابق" />

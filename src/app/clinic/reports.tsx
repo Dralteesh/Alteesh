@@ -1,4 +1,5 @@
 import { Clr } from "@/design/ui";
+import { ReportsTabs } from "@/components/clinic/reports/ReportsTabs";
 import { Pressable } from "@/components/ui/Press";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
@@ -67,6 +68,7 @@ function ReportsClassic() {
 
   return (
     <Screen title="التقارير" subtitle={`${range.from} → ${range.to}`} back>
+      <ReportsTabs active="reports" />
       <Segmented value={period} onChange={setPeriod} options={PERIODS} />
       <ReportExtras scope={scope} from={range.from} to={range.to} currency={currency} />
 

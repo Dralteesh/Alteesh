@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ReportsTabs } from "@/components/clinic/reports/ReportsTabs";
 import { View } from "react-native";
 import { BBar, BChip, BChipRow, BGrid, BInput, BListCard, BListRow, BScreen, BSub, BTile, BTileHead, BBig } from "@/components/bento/kit";
 import { Text } from "@/components/ui/Text";
@@ -66,6 +67,7 @@ export function InsightsBento() {
         { label: "عدم الحضور", value: decided > 0 ? `${pct}٪` : "—" },
       ]}
     >
+      <ReportsTabs active="insights" />
       <BChipRow>
         {PERIODS.map((p) => (
           <BChip key={p.value} label={p.label} selected={period === p.value} onPress={() => setPeriod(p.value)} />

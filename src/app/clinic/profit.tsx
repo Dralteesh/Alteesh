@@ -1,4 +1,5 @@
 import { Clr } from "@/design/ui";
+import { ReportsTabs } from "@/components/clinic/reports/ReportsTabs";
 import { buildDocCtx } from "@/lib/docCtx";
 import { Pressable } from "@/components/ui/Press";
 import { useMemo, useState } from "react";
@@ -113,6 +114,7 @@ function ProfitClassic() {
 
   return (
     <Screen title="الربح الشهري" subtitle={monthLabel(month)} back>
+      <ReportsTabs active="profit" />
       <View className="flex-row items-center justify-between mb-3">
         <Pressable hitSlop={10} onPress={() => setMonth(shiftMonth(month, -1))} accessibilityLabel="الشهر السابق">
           <Ionicons name="chevron-forward" size={24} color={Clr.soft} />

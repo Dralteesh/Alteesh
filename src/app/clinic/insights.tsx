@@ -1,4 +1,5 @@
 import { Clr } from "@/design/ui";
+import { ReportsTabs } from "@/components/clinic/reports/ReportsTabs";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { Card } from "@/components/ui/Card";
@@ -72,6 +73,7 @@ function InsightsClassic() {
 
   return (
     <Screen title="إحصاءات" subtitle="العلاجات والمرضى" back>
+      <ReportsTabs active="insights" />
       <Segmented
         value={period}
         onChange={setPeriod}
