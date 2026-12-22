@@ -23,7 +23,7 @@ ok("قسم الساعة محروس، والودجت والبطارية باقي�
 
 ok("B01: من اختار Planner يرى الكلاسيكية", LAUNCH_HIDDEN.planner && effectiveUiMode("planner") === "classic");
 ok("B01: مسار Planner يعود للرئيسية", read("src/app/planner/_layout.tsx").includes('if (LAUNCH_HIDDEN.planner) return <Redirect href="/" />'));
-ok("B01: Bento يبقى متاحًا في العيادة", !read("src/hooks/useBento.ts").includes("LAUNCH_HIDDEN") && read("src/app/clinic/settings.tsx").includes('clinicUi: "bento"'));
+ok("B01: Bento يبقى متاحًا في العيادة", !read("src/hooks/useBento.ts").includes("LAUNCH_HIDDEN"));
 ok("B01: الضغط المطوّل لا يبدّل الواجهة", read("src/lib/ui.ts").includes("effectiveUiMode(mode) !== mode) return"));
 
 if (failed) { console.log(`\nفشل ${failed}`); process.exit(1); }

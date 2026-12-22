@@ -1,6 +1,5 @@
 import { createContext, useContext, useState } from "react";
 import { usePathname } from "expo-router";
-import { useSettings } from "@/store/useSettings";
 
 /** هل هذا المسار من قسم العيادة؟ */
 export function isClinicPath(p: string): boolean {
@@ -16,18 +15,17 @@ export function useBento(): boolean {
 }
 
 /**
- * تقرير غلاف الشاشة: bento إن اختاره المستخدم والشاشة من العيادة.
- * مسار الشاشة يُثبَّت عند تركيبها فلا تتغيّر أشكال الشاشات المغطّاة أثناء التنقل؛ الإعداد نفسه حيّ.
+ * تقرير غلاف الشاشة: قسم العيادة Bento دائمًا، وباقي التطبيق كلاسيكي. لا يُقرأ الإعداد المحفوظ.
+ * مسار الشاشة يُثبَّت عند تركيبها فلا تتغيّر أشكال الشاشات المغطّاة أثناء التنقل.
  * force: لشاشات تعرف أنها عيادة (تبويب العيادة).
  */
 export function useBentoScope(force?: boolean): boolean {
-  const ui = useSettings((s) => s.clinicUi);
   const path = usePathname();
   const [inClinic] = useState<boolean>(() => !!force || isClinicPath(path));
-  return ui === "bento" && inClinic;
+  return inClinic;
 }
 
-/** للشاشات المخصّصة: اختيار النسخة (bento أم كلاسيكية) */
+/** للشاشات المخصّصة: نسخة bento دائمًا (الفرع الكلاسيكي يُحذف لاحقًا) */
 export function useClinicBento(): boolean {
-  return useSettings((s) => s.clinicUi) === "bento";
+  return true;
 }

@@ -16,7 +16,7 @@ import { useClinicBento } from "@/hooks/useBento";
 import { BBtn, BSectionTitle } from "@/components/bento/kit";
 import { DesktopDiag } from "@/components/clinic/DesktopDiag";
 
-/** عنوان قسم: bento أو كلاسيكي */
+/** عنوان قسم */
 function SectionHeader({ title, bento }: { title: string; bento: boolean }) {
   return bento ? <BSectionTitle title={title} /> : <ClassicHeader title={title} />;
 }
@@ -44,17 +44,6 @@ export default function ClinicSettingsScreen() {
         <ClinicOnly editable={canEdit}>
           <Field label="العملة" value={s.currency} onChangeText={(v) => s.update({ currency: v })} placeholder="ل.س أو $" />
         </ClinicOnly>
-      </Card>
-
-      <SectionHeader title="شكل شاشات العيادة" bento={bento} />
-      <Card>
-        <FieldRow label="اختر مظهر قسم العيادة (الرئيسية، المرضى، المالية، الأدوات وكل الشاشات)">
-          <View className="flex-row flex-wrap gap-2">
-            <Chip label="كلاسيكي" selected={s.clinicUi !== "bento"} color={Clr.good} onPress={() => s.update({ clinicUi: "classic" })} />
-            <Chip label="بطاقات Bento" selected={s.clinicUi === "bento"} color={Clr.good} onPress={() => s.update({ clinicUi: "bento" })} />
-          </View>
-        </FieldRow>
-        <Text className="text-xs text-muted">يتبدّل المظهر فورًا ويمكنك الرجوع للكلاسيكي في أي وقت؛ البيانات والمزايا نفسها في الاثنين.</Text>
       </Card>
 
       <SectionHeader title="هوية العيادة" bento={bento} />

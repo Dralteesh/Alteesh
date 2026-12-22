@@ -4,6 +4,7 @@ import { DEFAULT_PLACE, applyTypeSettings } from "@/constants/shiftTypes";
 import { setCity } from "@/lib/prayer";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
 import type { DhikrSettings, PrayerKey, PrayerReminders, Settings } from "@/types";
+import { migrateSettings } from "@/lib/settingsMigrate";
 
 export const DEFAULT_DHIKR_TEXTS = [
   "سبحان الله وبحمده، سبحان الله العظيم",
@@ -66,7 +67,7 @@ export const DEFAULT_SETTINGS: Settings = {
   prayerUi: "classic",
   clinicTools: null,
   uiMode: "classic",
-  clinicUi: "classic",
+  clinicUi: "bento",
   fontScale: 1,
   themeMode: "light",
   uiFallback: false,
@@ -183,7 +184,7 @@ export const useSettings = create<SettingsState>()(
       }),
       // دمج عميق للقيم الجديدة حتى لا تنكسر نسخ قديمة أو مزامنة ناقصة
       merge: (persisted, current) => {
-        const p = (persisted ?? {}) as Partial<Settings>;
+        const p = migrateSettings(persisted as Record<string, unknown> | undefined) as Partial<Settings>;
         return {
           ...current,
           ...p,
