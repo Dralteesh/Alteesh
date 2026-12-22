@@ -5,6 +5,7 @@
 
 1. `themes.ts` — أنماط تصميم (ثيمات) كاملة. **فُعّلت الألوان الفاتحة منها (calm/medical/classic) في `src/lib/themePalettes.ts` (ROADMAP 5.8)**؛ بقي هنا للمرجع فقط (رموز hero/radius و«dark» غير مستعملة، والليلي له إعداده).
 2. `widgetCatalog.ts` — كتالوج ودجات إضافية للشاشة الرئيسية.
+3. `nav/` — `BottomBar.tsx` و`FloatingTabBar.tsx` و`HomeFab.tsx`: أشرطة تنقل قديمة (كانت في `components/nav`) لا يستوردها أحد منذ أصبحت الصدفة الكلاسيكية. عُزلت في A9 (2026-12-22). تبقى `useClinicTools.request` في المتجر عمدًا لأن هذه الملفات تستدعيها وتُفحص أنواعها؛ إن حُذفت الملفات نهائيًا يُحذف معها `request`.
 
 ## للتفعيل لاحقًا
 - الأنماط: أضف `theme: ThemeId` إلى `Settings` و`DEFAULT_SETTINGS` و`partialize`، ثم طبّق

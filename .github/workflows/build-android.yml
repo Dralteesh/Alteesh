@@ -57,7 +57,7 @@ jobs:
       # ملفات قديمة/ميّتة لا يحذفها نسخ الـzip؛ تُحذف هنا وتُثبَّت إزالتها في آخر الـjob
       - name: Remove obsolete files
         run: |
-          rm -rf src/components/focus src/components/forest3d \
+          rm -rf src/components/focus src/components/forest3d src/components/nav \
             src/store/useFocus.ts src/lib/focusStats.ts \
             "src/app/(tabs)/docs.tsx" MERGE-AR.md
 
@@ -287,7 +287,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git rm -r -q --ignore-unmatch dp-main \
-            src/components/focus src/components/forest3d \
+            src/components/focus src/components/forest3d src/components/nav \
             src/store/useFocus.ts src/lib/focusStats.ts \
             "src/app/(tabs)/docs.tsx" MERGE-AR.md
           rm -rf dp-main
