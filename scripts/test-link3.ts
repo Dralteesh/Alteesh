@@ -66,15 +66,15 @@ eq("أحدث طلب يغلب", labStateOfItem("i1", [lab("old", { status: "fitte
 
 // ───── التركيب
 const files = {
-  rx: read("src/app/clinic/prescription-form.tsx"), rxB: read("src/components/bento/screens/RxBento.tsx"), exams: read("src/app/clinic/exams.tsx"),
-  cons: read("src/app/clinic/consents.tsx"), typePanel: read("src/components/clinic/PatientTypePanel.tsx"), lab: read("src/app/clinic/lab.tsx"),
+  rxB: read("src/components/bento/screens/RxBento.tsx"), exams: read("src/app/clinic/exams.tsx"),
+  cons: read("src/app/clinic/consents.tsx"), typePanel: read("src/components/clinic/PatientTypePanel.tsx"), 
   labB: read("src/components/bento/screens/LabBento.tsx"), quick: read("src/components/clinic/ApptTypeSettings.tsx"), photos: read("src/lib/patientPhotos.ts"),
   today: read("src/components/clinic/TodayFlow.tsx"), row: read("src/components/clinic/plan/PlanItemRow.tsx"), card: read("src/components/clinic/plan/PlanCard.tsx"),
 };
-ok("الوصفة (كلاسيكي وbento) تُختم", files.rx.includes("visitStamp(patient.id, date)") && files.rxB.includes("visitStamp(patient.id, date)"));
+ok("الوصفة تُختم", files.rxB.includes("visitStamp(patient.id, date)"));
 ok("الفحص يُختم", files.exams.includes("...visitStamp(patient.id)"));
 ok("الموافقة تُختم في الشاشة وفي لوحة النوع", (files.cons.match(/visitStamp\(patient\.id\)/g) ?? []).length === 2 && files.typePanel.includes("visitStamp(patientId)"));
-ok("المخبر يُختم في الشاشة وbento والطلب السريع", files.lab.includes("visitStamp(pid)") && files.labB.includes("visitStamp(pid)") && files.quick.includes("visitStamp(patient.id)"));
+ok("المخبر يُختم في الشاشة والطلب السريع", files.labB.includes("visitStamp(pid)") && files.quick.includes("visitStamp(patient.id)"));
 ok("الصورة بلا ربط تُختم بالزيارة والمربوطة تبقى كما هي", files.photos.includes("rawMeta.sessionId || rawMeta.apptId ? rawMeta"));
 ok("بدء الزيارة يسأل عن الموافقة ويبدأ قبل فتح النموذج", files.today.includes("consentToAsk(") && files.today.indexOf("go(false);\n      router.push") > 0);
 ok("شاشة الموافقات تفتح مسودة القالب من الوسيط", files.cons.includes("template") && files.cons.includes("preopened"));

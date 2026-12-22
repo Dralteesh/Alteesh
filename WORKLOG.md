@@ -12,6 +12,7 @@
 ## السجل
 | التاريخ | الأداة | الحالة | المهمة (مرحلة من `docs/PLAN.md`) | الملفات | ملاحظات / لم يُشغَّل |
 |---|---|---|---|---|---|
+| 2026-12-22 | Claude | تم | B7 (الدفعة 1): حذف الفرع الكلاسيكي من 13 شاشة | `src/app/clinic/*` (13)، اختبارات `scripts/`، `CHANGES-AR.md` | tsc و`npm test` خضراوان؛ لم يُشغَّل expo export. المتبقي: المكوّنات (الملحق د) |
 | 2026-12-22 | Claude | تم | العيادة Bento فقط (B1–B4) | `src/hooks/useBento.ts`, `src/store/useSettings.ts`, `src/app/clinic/settings.tsx`, `scripts/test-bento-only.ts` (جديد), `scripts/test-launch-hidden.ts`, `package.json`, `CHANGES-AR.md` | tsc و`npm test` خضراوان؛ لم يُشغَّل expo export. B5 (تجربة الجهاز) بيد المالك. ملاحظة: النسخة المرفوعة كان فيها المبدّل والافتراضي «classic» رغم أن السجل يقول إنهما تغيّرا |
 | 2026-12-21 | Claude | تم | M4: C5 + C6 (الدفعة 1D) | `src/app/account.tsx` (تحذير تبديل الحساب بعدد المعلّق فقط), `scripts/test-c5c6-account-local.ts` (جديد), `package.json`, `docs/plan/phases/m04.md`, `CHANGES-AR.md` | tsc و`npm test` كاملة خضراء (حزم مثبّتة هنا)؛ لم يُشغَّل expo export. C6 بانتظار تجربة جهاز |
 | 2026-12-21 | Claude | تم | M3 B4 + M4 C3 + C4 (اختبارات فقط) | `scripts/test-c3c4-rounds.ts` (جديد), `scripts/test-sync-backup.ts`, `scripts/test-backup-coverage.ts`, `package.json`, `docs/plan/phases/m03.md`, `docs/plan/phases/m04.md`, `CHANGES-AR.md` | لا تغيير في كود التطبيق ولا في شكل البيانات. الاختبارات الجديدة والقديمة المعنية خضراء (tsx). لم يُشغَّل `tsc` ولا `npm test` كاملة ولا expo export (لا حزم). B4 وC4 بانتظار تجربة جهاز |

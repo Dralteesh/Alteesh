@@ -43,7 +43,7 @@ ok("ariaSort", ariaSort({ key: "a", dir: "asc" }, "a") === "ascending" && ariaSo
 
 const table = readFileSync("src/components/ui/DataTable.tsx", "utf8");
 ok("الجدول بلا DOM (يعمل في بناء الأندرويد)", !/document\.|window\./.test(table));
-const inv = readFileSync("src/app/clinic/invoices.tsx", "utf8");
+const inv = readFileSync("src/components/bento/screens/InvoicesBento.tsx", "utf8");
 const invTable = readFileSync("src/components/clinic/tables/InvoicesTable.tsx", "utf8");
 ok("الفواتير تستعمل الجدول وتأكيد الحذف الموحّد", invTable.includes("<DataTable") && inv.includes("<InvoicesTable") && inv.includes("confirmAction(") && !inv.includes('Alert.alert("حذف الفاتورة"'));
 if (failed) process.exit(1);

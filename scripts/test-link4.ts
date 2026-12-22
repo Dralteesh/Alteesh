@@ -67,7 +67,7 @@ const store = read("src/store/useClinic.ts");
 ok("د3: moveStock يقبل sessionId ويختمه", /sessionId\?: string\) => void;/.test(store) && /\.\.\.\(sessionId \? \{ sessionId \} : \{\}\)/.test(store));
 const types = read("src/types/index.ts");
 ok("د3: ProcedureDef فيه supplies اختياري", /supplies\?: ProcedureSupply\[\];/.test(types));
-for (const f of ["src/app/clinic/invoices.tsx", "src/components/bento/screens/InvoicesBento.tsx"]) {
+for (const f of ["src/components/bento/screens/InvoicesBento.tsx"]) {
   const s = read(f);
   ok(`و1: ${f.split("/").pop()} يبني الفاتورة من المسودة ويقرأ sessionIds`, /invoiceDraft\(/.test(s) && /preselectFromVisit\(/.test(s) && /preselectFromPlan\(/.test(s) && /draft\.itemDiscount \+/.test(s));
 }

@@ -14,7 +14,7 @@ for (const [tab, file, bento, table] of [
 ]) {
   const screen = read(`app/clinic/${file}.tsx`);
   const tag = `<ReportsTabs active="${tab}" />`;
-  ok(`${tab}: تبويبات في الواجهتين`, screen.includes(tag) && read(`components/bento/screens/${bento}Bento.tsx`).includes(tag));
+  ok(`${tab}: تبويبات`, read(`components/bento/screens/${bento}Bento.tsx`).includes(tag));
   ok(`${tab}: الحارس باقٍ ومطابق للتبويب`, screen.includes(`, "${table}");`) && tabs.includes(`href: "/clinic/${file}", table: "${table}"`));
 }
 ok("التبويب بلا صلاحية يُخفى", tabs.includes("TABS.filter((t) => can(t.table))"));

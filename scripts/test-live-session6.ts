@@ -80,7 +80,7 @@ ok("الحذف بتراجع", card.includes("deleteWithUndo(useClinic, \"prescri
 const sheet = read("src/components/clinic/LiveSessionSheet.tsx");
 ok("الورقة تعرض البطاقة وتمرّر الصلاحية", sheet.includes("LiveRxCard") && sheet.includes('can("clinic_prescriptions", true)') && sheet.includes("canRx"));
 ok("تنبيه وصفة غير محفوظة قبل الإنهاء مرة واحدة", sheet.includes("rxDraftPending(apptId)") && sheet.includes("warnedRx"));
-ok("لم تُغيَّر الشاشة المنفصلة", read("src/app/clinic/prescription-form.tsx").includes("PrescriptionFormClassic") && !read("src/app/clinic/prescription-form.tsx").includes("liveRx"));
+ok("لم تُغيَّر الشاشة المنفصلة", !read("src/components/bento/screens/RxBento.tsx").includes("liveRx"));
 ok("اختبار الدفعة 6 ضمن npm test", read("package.json").includes("test-live-session6.ts"));
 ok("بند دليل الميزات live-session-rx", read("src/lib/featureGuide.ts").includes('id: "live-session-rx"'));
 

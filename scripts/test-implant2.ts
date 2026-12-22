@@ -119,7 +119,7 @@ ok("القسم يفتح لوحة التوقيع ويحفظ التوقيع وال
 ok("القسم يرسل التعليمات بواتساب من رقم المريض (أو ولي الأمر للطفل)", /implantAftercareText/.test(panel) && /whatsappLink\(waPhone\(patient\)!/.test(panel));
 ok("القسم يحجز مرحلة التركيب ويطلب قطعة من المخبر", /bookImplantPiece/.test(panel) && /\/clinic\/lab/.test(panel) && /implant: "1"/.test(panel));
 ok("القسم يفعّل المتابعة السنوية ويلخّص التأخر", /newYearlyRule\(uid\(\)/.test(panel) && /قطعة زرع متأخرة عن المخبر/.test(panel));
-for (const f of ["src/app/clinic/lab.tsx", "src/components/bento/screens/LabBento.tsx"]) {
+for (const f of ["src/components/bento/screens/LabBento.tsx"]) {
   const t = read(f);
   ok(`${f}: يفتح النموذج مملوءًا ويعلّم forImplant`, /params\.work/.test(t) && /forImplant: forImplant \|\| undefined/.test(t) && /params\.implant === "1"/.test(t));
 }

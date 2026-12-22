@@ -64,17 +64,16 @@ ok("رسالة التذكير للمتأخر", labOrderMessage(lab(), { late: tr
 ok("بلا مادة ولا لون لا تظهر أسطرهما", !labOrderMessage(lab(), {}).includes("المادة") && !labOrderMessage(lab(), {}).includes("اللون"));
 
 // ───── حرّاس الشاشات والتركيب
-const lab1 = read("src/app/clinic/lab.tsx");
 const labBento = read("src/components/bento/screens/LabBento.tsx");
 const labTable = read("src/components/clinic/tables/LabTable.tsx");
-for (const [n, src] of [["الكلاسيكي", lab1], ["bento", labBento]] as const) {
+for (const [n, src] of [["bento", labBento]] as const) {
   ok(`${n}: حقول المادة واللون`, src.includes("<LabSpecFields") && src.includes("material: material.trim()") && src.includes("shade: shade.trim()"));
   ok(`${n}: خيار «الانطباع لم يُرسل بعد»`, src.includes('notSent ? "impression" : "sent"'));
   ok(`${n}: زر واتساب للمخبر برسالة جاهزة`, src.includes("labOrderMessage(") && src.includes("whatsappLink("));
   ok(`${n}: الخطوة التالية من labNext`, src.includes("labNext(o.status)"));
 }
 ok("الجدول: واتساب وفرز بالمرحلة", labTable.includes("labOrderMessage(") && labTable.includes("labStep(o.status)") && labTable.includes("labNext(o.status)"));
-ok("لا خرائط حالات قديمة مكرّرة", ![lab1, labBento, labTable].some((s) => s.includes('sent: "received", received: "fitted"')));
+ok("لا خرائط حالات قديمة مكرّرة", ![labBento, labTable].some((s) => s.includes('sent: "received", received: "fitted"')));
 const panel = read("src/components/clinic/PatientTypePanel.tsx");
 ok("قسم التيجان في ملف المريض يعرض كل المراحل", panel.includes("LAB_FLOW.map") && panel.includes("labSpecText(o)"));
 const today = read("src/components/clinic/TodayFlow.tsx");

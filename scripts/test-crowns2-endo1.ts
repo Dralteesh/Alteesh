@@ -56,11 +56,11 @@ eq("متوافق مع endoProgress.finalDone", [endoSteps([ses("حشو نهائ�
 // ───── حرّاس التركيب
 const hook = read("src/hooks/useLabAdvance.ts");
 ok("الخطاف: يسجّل fittedOn ويقترح الحجز بمعاملات جاهزة", hook.includes("fittedOn: o.fittedOn ?? today") && hook.includes("suggestsFitting(") && hook.includes('procedure: "تاج / جسر - تركيب"') && hook.includes("labOrderId: o.id"));
-for (const f of ["src/app/clinic/lab.tsx", "src/components/bento/screens/LabBento.tsx"]) {
+for (const f of ["src/components/bento/screens/LabBento.tsx"]) {
   const s = read(f);
   ok(`${f}: التقدّم عبر useLabAdvance وكفالة`, s.includes("useLabAdvance()") && s.includes("advance(o, next)") && s.includes("<LabWarranty"));
 }
-ok("الجدول يتقدّم بنفس الخطاف عبر الشاشتين", read("src/app/clinic/lab.tsx").includes("onAdvance={advance}") && read("src/components/bento/screens/LabBento.tsx").includes("onAdvance={advance}"));
+ok("الجدول يتقدّم بنفس الخطاف", read("src/components/bento/screens/LabBento.tsx").includes("onAdvance={advance}"));
 const panel = read("src/components/clinic/PatientTypePanel.tsx");
 ok("الملف: الخطوات بالخطاف وكفالة وخطوات عصب", panel.includes("advance(o, st.key)") && panel.includes("<LabWarranty") && panel.includes("endoSteps(sessions, patientId)") && panel.includes("الخطوة التالية: "));
 ok("النوع: fittedOn وwarrantyUntil اختياريان", /fittedOn\?: string/.test(read("src/types/extras.ts")) && /warrantyUntil\?: string/.test(read("src/types/extras.ts")));

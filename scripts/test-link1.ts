@@ -60,7 +60,7 @@ const hook = read("src/hooks/useLabAdvance.ts");
 ok("هـ2: الحجز يمرّر وسائط الربط", /labFitParams\(o,/.test(hook) && /احجز التركيب/.test(hook));
 
 // ───── واجهات الطلب (الشكلان + طلب سريع من الموعد)
-for (const f of ["src/app/clinic/lab.tsx", "src/components/bento/screens/LabBento.tsx"]) {
+for (const f of ["src/components/bento/screens/LabBento.tsx"]) {
   const s = read(f);
   ok(`${f}: يعرض LabPlanLink ويحفظ الربط`, /<LabPlanLink/.test(s) && /\.\.\.\(link \?\? \{\}\)/.test(s));
 }
@@ -126,7 +126,7 @@ eq("لا جلسات جديدة ← فارغ", newSessionIdsFor(new Set(["s1"]), 
 eq("دورات الجلسة", cyclesOfSession([cyc("a", { sessionId: "s1" }), cyc("b")], "s1").map((c) => c.id), ["a"]);
 ok("د4: الورقة تربط الدورة بعد الإنهاء بأول جلسة جديدة", /updateCycle\(cycleSuggestion\.id, \{ sessionId: sid \}\)/.test(sheet) && /sessionsBefore/.test(sheet));
 ok("د4: المتجر فيه updateCycle", /updateCycle: \(id, patch\)/.test(read("src/store/useExtras.ts")));
-for (const f of ["src/components/clinic/tables/SterilTable.tsx", "src/app/clinic/sterilization.tsx", "src/components/bento/screens/SterilizationBento.tsx"]) ok(`د4: ${f} يُظهر «مرتبطة بجلسة»`, /مرتبطة بجلسة/.test(read(f)));
+for (const f of ["src/components/clinic/tables/SterilTable.tsx", "src/components/bento/screens/SterilizationBento.tsx"]) ok(`د4: ${f} يُظهر «مرتبطة بجلسة»`, /مرتبطة بجلسة/.test(read(f)));
 
 // ───── دليل الميزات
 for (const id of ["link-lab-plan", "link-visit-autotick", "link-visit-followup", "link-consent-catalog", "link-steril-session"]) ok(`دليل: بند ${id}`, GUIDE_ITEMS.some((g) => g.id === id && g.since === 25));
