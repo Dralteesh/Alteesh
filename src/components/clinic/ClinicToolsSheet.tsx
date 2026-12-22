@@ -1,7 +1,6 @@
 import { useMemo } from "react";
-import { ToolsSheet, type Tool } from "@/components/ui/ToolsSheet";
+import { type Tool } from "@/components/ui/ToolsSheet";
 import { ToolsSheetBento } from "@/components/bento/screens/ToolsSheetBento";
-import { useClinicBento } from "@/hooks/useBento";
 import { useRole } from "@/hooks/useRole";
 import { PATH_TABLE } from "@/lib/permissions";
 import { useSettings } from "@/store/useSettings";
@@ -59,19 +58,5 @@ export function ClinicToolsSheet({ visible, onClose }: { visible: boolean; onClo
   const saved = useSettings((s) => s.clinicTools);
   const update = useSettings((s) => s.update);
   const allowed = useAllowedTools();
-  const bento = useClinicBento();
-  if (bento) {
-    return <ToolsSheetBento visible={visible} onClose={onClose} tools={allowed} defaultIds={DEFAULT_IDS} saved={saved} onSave={(ids) => update({ clinicTools: ids })} />;
-  }
-  return (
-    <ToolsSheet
-      visible={visible}
-      onClose={onClose}
-      title="أدوات العيادة"
-      tools={allowed}
-      defaultIds={DEFAULT_IDS}
-      saved={saved}
-      onSave={(ids) => update({ clinicTools: ids })}
-    />
-  );
+  return <ToolsSheetBento visible={visible} onClose={onClose} tools={allowed} defaultIds={DEFAULT_IDS} saved={saved} onSave={(ids) => update({ clinicTools: ids })} />;
 }

@@ -6,9 +6,6 @@ import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { Chip } from "@/components/ui/Chip";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { DictateField } from "@/components/DictateField";
 import { Screen } from "@/components/ui/Screen";
@@ -23,7 +20,6 @@ import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import type { ExamDiagnosis } from "@/types/extras";
 import { withAccess } from "@/hooks/useRole";
-import { useClinicBento } from "@/hooks/useBento";
 import { BChip, BEmpty, BListCard, BListRow, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import { B, toneAt } from "@/design/bento";
 
@@ -38,7 +34,6 @@ function ExamsScreen() {
   const addExam = useExtras((s) => s.addExam);
   const removeExam = useExtras((s) => s.removeExam);
   const green = TYPE_META.private.hex;
-  const bento = useClinicBento();
 
   const [open, setOpen] = useState(false);
   const [dx, setDx] = useState<ExamDiagnosis[]>([]);
@@ -67,9 +62,9 @@ function ExamsScreen() {
       subtitle={patient.name}
       back
       stats={[{ label: "الفحوصات", value: mine.length }, { label: "بتشخيص", value: mine.filter((e) => e.diagnoses.length > 0).length }]}
-      cta={bento ? { label: "فحص جديد (لقطة الآن)", onPress: newExam, icon: "add" } : undefined}
+      cta={{ label: "فحص جديد (لقطة الآن)", onPress: newExam, icon: "add" }}
     >
-      {bento ? (
+      {(
         <>
           <Text style={{ fontSize: 12, color: B.muted }}>يحفظ الفحص حالة الأسنان الحالية في المخطط مع التشخيصات. اختر فحصين للمقارنة.</Text>
           {diffs && pair ? (
@@ -119,69 +114,6 @@ function ExamsScreen() {
             })
           )}
         </>
-      ) : (
-      <>
-      <Button
-        label="فحص جديد (لقطة الآن)"
-        icon="add"
-        type="private"
-        onPress={newExam}
-      />
-      <Text className="text-xs text-muted mt-2">يحفظ الفحص حالة الأسنان الحالية في المخطط مع التشخيصات. اختر فحصين للمقارنة.</Text>
-
-      {diffs && pair ? (
-        <Card accent="private" className="mt-3">
-          <Text w="bold" className="mb-1">
-            التغيّر بين {fmtDateShort(pair[0].date)} و{fmtDateShort(pair[1].date)}
-          </Text>
-          {diffs.length === 0 ? (
-            <Text className="text-muted">لا فرق في حالة الأسنان.</Text>
-          ) : (
-            diffs.map((d) => (
-              <Text key={d.tooth} className="text-sm">
-                سن {d.tooth}: {label(d.from)} ← {label(d.to)}
-              </Text>
-            ))
-          )}
-        </Card>
-      ) : null}
-
-      <View className="mt-3">
-        {mine.length === 0 ? (
-          <EmptyState icon="clipboard-outline" title="لا فحوصات" hint="سجّل أول فحص بعد تحديث مخطط الأسنان" />
-        ) : (
-          mine.map((e) => (
-            <Card key={e.id} className="mb-2">
-              <View className="flex-row items-start justify-between">
-                <View className="flex-1">
-                  <Text w="bold">{fmtDateShort(e.date)}</Text>
-                  <Text className="text-xs text-muted">{Object.keys(e.teeth).length} أسنان بحالة غير سليمة</Text>
-                  {e.diagnoses.map((d) => (
-                    <Text key={d.id} className="text-sm mt-0.5">
-                      {d.tooth ? `سن ${d.tooth}: ` : ""}
-                      {d.label} <Text className="text-xs text-muted">({d.code})</Text>
-                    </Text>
-                  ))}
-                  {e.notes ? <Text className="text-sm text-muted mt-1">{e.notes}</Text> : null}
-                </View>
-                <Pressable
-                  hitSlop={8}
-                  onPress={() =>
-                    deleteWithUndo(useExtras, "dentalExams", e.id, () => removeExam(e.id), "حُذف الفحص")
-                  }
-                >
-                  <Ionicons name="trash-outline" size={18} color={Clr.faint} />
-                </Pressable>
-              </View>
-              <View className="flex-row gap-2 mt-3">
-                <Chip label={cmp.includes(e.id) ? "مختار للمقارنة ✓" : "قارن"} selected={cmp.includes(e.id)} color={green} onPress={() => toggleCmp(e.id)} />
-              </View>
-            </Card>
-          ))
-        )}
-      </View>
-
-      </>
       )}
 
       <Sheet visible={open} onClose={() => setOpen(false)} title="فحص جديد">

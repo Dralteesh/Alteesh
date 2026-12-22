@@ -12,6 +12,7 @@
 ## السجل
 | التاريخ | الأداة | الحالة | المهمة (مرحلة من `docs/PLAN.md`) | الملفات | ملاحظات / لم يُشغَّل |
 |---|---|---|---|---|---|
+| 2026-12-22 | Claude | تم | B7 (الدفعة 2): طي مفاتيح useClinicBento في المكوّنات، وإرجاع «سجل التشخيصات» وفلتر الطبيب إلى Bento | `src/components/*`، `src/app/*`، `scripts/` | tsc و`npm test`؛ لم يُشغَّل expo export. شارة «آخر إجراء» في قائمة المرضى غير موجودة في Bento |
 | 2026-12-22 | Claude | تم | B7 (الدفعة 1): حذف الفرع الكلاسيكي من 13 شاشة | `src/app/clinic/*` (13)، اختبارات `scripts/`، `CHANGES-AR.md` | tsc و`npm test` خضراوان؛ لم يُشغَّل expo export. المتبقي: المكوّنات (الملحق د) |
 | 2026-12-22 | Claude | تم | العيادة Bento فقط (B1–B4) | `src/hooks/useBento.ts`, `src/store/useSettings.ts`, `src/app/clinic/settings.tsx`, `scripts/test-bento-only.ts` (جديد), `scripts/test-launch-hidden.ts`, `package.json`, `CHANGES-AR.md` | tsc و`npm test` خضراوان؛ لم يُشغَّل expo export. B5 (تجربة الجهاز) بيد المالك. ملاحظة: النسخة المرفوعة كان فيها المبدّل والافتراضي «classic» رغم أن السجل يقول إنهما تغيّرا |
 | 2026-12-21 | Claude | تم | M4: C5 + C6 (الدفعة 1D) | `src/app/account.tsx` (تحذير تبديل الحساب بعدد المعلّق فقط), `scripts/test-c5c6-account-local.ts` (جديد), `package.json`, `docs/plan/phases/m04.md`, `CHANGES-AR.md` | tsc و`npm test` كاملة خضراء (حزم مثبّتة هنا)؛ لم يُشغَّل expo export. C6 بانتظار تجربة جهاز |

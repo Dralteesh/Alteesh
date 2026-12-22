@@ -10,7 +10,6 @@ import { toISO } from "@/lib/dates";
 import { isShed, markErupted, markShed, showEruption, undoErupted, undoShed } from "@/lib/eruption";
 import { effectiveDentition } from "@/lib/patientType";
 import { useClinic } from "@/store/useClinic";
-import { useClinicBento } from "@/hooks/useBento";
 import { BBig, BGrid, BSectionTitle, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import type { ClinicSession, Patient, ToothStatus } from "@/types";
 
@@ -26,7 +25,6 @@ type Props = {
 };
 
 export function TeethSection({ patient, sessions, rwPat, tooth, onSelectTooth, onAddSession, toothCount }: Props) {
-  const bento = useClinicBento();
   const updatePatient = useClinic((s) => s.updatePatient);
   const setTooth = useClinic((s) => s.setTooth);
 
@@ -73,18 +71,13 @@ export function TeethSection({ patient, sessions, rwPat, tooth, onSelectTooth, o
           }}
         />
       ) : (
-        bento ? (
+        (
           <View style={{ marginTop: 8 }}>
             <BTile tone="blue">
               <BTileHead tone="blue" icon="tooth" label="اختر سنًا" />
               <BSub tone="blue" numberOfLines={3}>اضغط على أي سن في المخطط أعلاه لعرض حالته وسجل علاجه وملاحظاته.</BSub>
             </BTile>
           </View>
-        ) : (
-        <>
-          <SectionHeader title="اختر سنًا" />
-          <Text className="text-muted">اضغط على أي سن في المخطط أعلاه لعرض حالته وسجل علاجه وملاحظاته.</Text>
-        </>
         )
       )}
 
@@ -92,7 +85,7 @@ export function TeethSection({ patient, sessions, rwPat, tooth, onSelectTooth, o
 
       <AffectedTeethTable patient={patient} onPick={onSelectTooth} />
 
-      {toothCount > 0 && bento ? (
+      {toothCount > 0 ? (
         <View style={{ marginTop: 8, gap: 8 }}>
           <BSectionTitle title="ملخص الحالات" />
           <BGrid>
@@ -113,30 +106,7 @@ export function TeethSection({ patient, sessions, rwPat, tooth, onSelectTooth, o
           </BGrid>
         </View>
       ) : null}
-
-      {toothCount > 0 && !bento ? (
-        <>
-          <SectionHeader title="ملخص الحالات" />
-          <View className="flex-row flex-wrap gap-2">
-            {(Object.keys(TOOTH_STATUS) as ToothStatus[]).map((s) => {
-              const list = Object.entries(patient.teeth)
-                .filter(([k, v]) => v === s && !isShed(patient, k))
-                .map(([k]) => k);
-              if (list.length === 0) return null;
-              return (
-                <View key={s} className="rounded-xl px-3 py-2" style={{ backgroundColor: TOOTH_STATUS[s].soft }}>
-                  <Text w="bold" className="text-xs" style={{ color: TOOTH_STATUS[s].hex }}>
-                    {TOOTH_STATUS[s].label}
-                  </Text>
-                  <Text className="text-sm" style={{ color: TOOTH_STATUS[s].hex }}>
-                    {list.sort().join("، ")}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-        </>
-      ) : null}
+      
     </View>
   );
 }

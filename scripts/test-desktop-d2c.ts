@@ -21,7 +21,6 @@ const uses: [string, string, string][] = [
   ["src/components/bento/screens/InvoicesBento.tsx", "<InvoicesTable", "الفواتير (bento)"],
   ["src/components/bento/screens/LabBento.tsx", "<LabTable", "المخبر (bento)"],
   ["src/components/bento/screens/ExpensesBento.tsx", "<ExpensesTable", "المصاريف (bento)"],
-  ["src/components/clinic/hub/MoneyTab.tsx", "<DebtorsTable", "المالية (كلاسيكي)"],
   ["src/components/bento/screens/MoneyTabBento.tsx", "<DebtorsTable", "المالية (bento)"],
   ["src/components/bento/screens/InventoryBento.tsx", "<InventoryTable", "المخزون (bento)"],
   ["src/components/bento/screens/WaitlistBento.tsx", "<NeedsTable", "يحتاجون موعدًا (bento)"],

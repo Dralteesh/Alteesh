@@ -16,10 +16,6 @@ const P = "src/components/clinic/patient/";
 
 const over = read(P + "OverviewSection.tsx");
 ok(/title="لا مواعيد"\s+actionLabel=\{rwAppt \? "حجز موعد"/.test(over), "المواعيد الفارغة: زر حجز لمن يملك الصلاحية فقط");
-const sess = read(P + "SessionsSection.tsx");
-ok(/title="لا جلسات مسجّلة"[^>]*actionLabel="تسجيل أول جلسة" onAction=\{onOpenSession\}/.test(sess), "الجلسات الفارغة (كلاسيكي): زر تسجيل");
-const pay = read(P + "PaymentsSection.tsx");
-ok(/title="لا دفعات" actionLabel=\{money\.balance > 0 \?/.test(pay), "الدفعات الفارغة (كلاسيكي): زر فقط إن كان على المريض رصيد");
 const bs = read("src/components/bento/screens/PatientSessionsBento.tsx");
 ok(/title="لا جلسات مسجّلة"[^>]*actionLabel="تسجيل أول جلسة"/.test(bs), "الجلسات الفارغة (bento): زر تسجيل");
 const bp = read("src/components/bento/screens/PatientPaymentsBento.tsx");

@@ -3,8 +3,6 @@ import { Alert, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Clr } from "@/design/ui";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -17,7 +15,6 @@ import { PHOTO_KINDS, filterByKind, fmtBytes, groupByDate, pairBeforeAfter, phot
 import { toast } from "@/store/useToast";
 import { useDevice } from "@/store/useDevice";
 import { usePatientPhotos } from "@/store/usePatientPhotos";
-import { useClinicBento } from "@/hooks/useBento";
 import { BActions, BAlert, BBig, BBtn, BChip, BChipRow, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import type { ClinicSession, Patient } from "@/types";
 
@@ -33,7 +30,6 @@ export function PhotosSection({ patient, sessions, canWrite }: Props) {
   const pairs = useMemo(() => pairBeforeAfter(mine), [mine]);
   const stats = photoStats(all, patient.id);
   const router = useRouter();
-  const bento = useClinicBento();
   const lastBackup = useDevice((s) => s.lastPhotoBackupAt);
   const backupDue = photoBackupStale(all, lastBackup, Date.now());
 
@@ -79,7 +75,7 @@ export function PhotosSection({ patient, sessions, canWrite }: Props) {
 
   return (
     <View>
-      {bento ? (
+      {(
         <BTile tone="light">
           <BTileHead icon="lock" label="صور المريض" />
           <BBig size={18}>{stats.count ? `${stats.count} صورة · ${fmtBytes(stats.bytes)}` : "لا صور بعد"}</BBig>
@@ -91,71 +87,27 @@ export function PhotosSection({ patient, sessions, canWrite }: Props) {
             </BActions>
           ) : null}
         </BTile>
-      ) : (
-      <Card>
-        <View className="flex-row items-center gap-2 mb-1">
-          <Ionicons name="lock-closed" size={16} color={Clr.good} />
-          <Text className="text-xs text-muted flex-1">مشفّرة على هذا الهاتف فقط، ولا تُزامَن ولا تدخل النسخة الاحتياطية العادية. للحفظ خارج الهاتف: «الأمان» ← نسخة الصور.</Text>
-        </View>
-        <Text className="text-xs text-muted">{stats.count ? `${stats.count} صورة · ${fmtBytes(stats.bytes)}` : "لا صور بعد."}</Text>
-        {canWrite ? (
-          <View className="flex-row gap-2 mt-3">
-            <View className="flex-1"><Button label="التقاط" icon="camera" onPress={() => add("camera")} /></View>
-            <View className="flex-1"><Button label="من المعرض" icon="images" variant="outline" onPress={() => add("library")} /></View>
-          </View>
-        ) : null}
-      </Card>
       )}
 
-      {backupDue && bento ? (
+      {backupDue ? (
         <View className="mt-3">
           <BAlert tone="warn" onPress={() => router.push("/security" as never)} text={`الصور بحاجة لنسخة احتياطية. ${lastBackup ? "مرّ أكثر من 14 يومًا أو أُضيفت صور جديدة بعد آخر نسخة." : "لم تُحفظ نسخة للصور بعد."} اضغط للانتقال إلى «الأمان».`} />
         </View>
       ) : null}
-      {backupDue && !bento ? (
-        <Pressable onPress={() => router.push("/security" as never)} className="mt-3 flex-row items-center gap-3 rounded-2xl p-3" style={{ backgroundColor: Clr.warnBg }}>
-          <Ionicons name="alert-circle-outline" size={22} color={Clr.warnInk} />
-          <View className="flex-1">
-            <Text w="semi">الصور بحاجة لنسخة احتياطية</Text>
-            <Text className="text-xs text-muted">{lastBackup ? "مرّ أكثر من 14 يومًا أو أُضيفت صور جديدة بعد آخر نسخة." : "لم تُحفظ نسخة للصور بعد."} اضغط للانتقال إلى «الأمان».</Text>
-          </View>
-        </Pressable>
-      ) : null}
 
-      {pairs.length && bento ? (
+      {pairs.length ? (
         <View className="mt-3">
           <BAlert tone="info" onPress={() => setPair([pairs[0].before, pairs[0].after])} text={`مقارنة قبل/بعد جاهزة. ${pairs.length > 1 ? `${pairs.length} مقارنات مطابقة بالسن أو الجلسة. اضغط لعرض أحدثها` : "مطابقة بالسن أو الجلسة. اضغط للعرض"}`} />
         </View>
       ) : null}
-      {pairs.length && !bento ? (
-        <Pressable onPress={() => setPair([pairs[0].before, pairs[0].after])} className="mt-3 flex-row items-center gap-3 rounded-2xl p-3" style={{ backgroundColor: Clr.accentBg }}>
-          <Ionicons name="git-compare-outline" size={22} color={Clr.accent} />
-          <View className="flex-1">
-            <Text w="semi">مقارنة قبل/بعد جاهزة</Text>
-            <Text className="text-xs text-muted">{pairs.length > 1 ? `${pairs.length} مقارنات مطابقة بالسن أو الجلسة. اضغط لعرض أحدثها` : "مطابقة بالسن أو الجلسة. اضغط للعرض"}</Text>
-          </View>
-        </Pressable>
-      ) : null}
 
-      {mine.length && bento ? (
+      {mine.length ? (
         <View className="mt-3">
           <BChipRow>
             {[{ value: "all" as const, label: "الكل" }, ...PHOTO_KINDS].map((k) => (
               <BChip key={k.value} label={k.label} selected={kind === k.value} onPress={() => setKind(k.value)} />
             ))}
           </BChipRow>
-        </View>
-      ) : null}
-      {mine.length && !bento ? (
-        <View className="flex-row flex-wrap gap-2 mt-3">
-          {[{ value: "all" as const, label: "الكل" }, ...PHOTO_KINDS].map((k) => {
-            const active = kind === k.value;
-            return (
-              <Pressable key={k.value} onPress={() => setKind(k.value)} className="rounded-full px-4 py-2 border" style={{ backgroundColor: active ? Clr.navy : Clr.surface, borderColor: active ? Clr.ink : Clr.line, minHeight: 40, justifyContent: "center" }}>
-                <Text w={active ? "bold" : "semi"} style={{ color: active ? Clr.white : Clr.soft }}>{k.label}</Text>
-              </Pressable>
-            );
-          })}
         </View>
       ) : null}
 

@@ -2,6 +2,7 @@ import { Linking, View } from "react-native";
 import { useRouter } from "expo-router";
 import { BActions, BBig, BBtn, BChip, BChipRow, BEmpty, BGrid, BInput, BPill, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import { TagPills } from "@/components/clinic/TagPills";
+import { DoctorFilterRow } from "@/components/clinic/DoctorFilterRow";
 import type { PatientList, PFilter } from "@/components/clinic/hub/usePatientList";
 import { BS, toneAt } from "@/design/bento";
 import { telLink, whatsappLink } from "@/lib/phone";
@@ -19,7 +20,7 @@ type Props = { list: PatientList; balanceById: Map<string, number>; rwPat: boole
 /** تبويب المرضى بشكل bento: بطاقتان في الصف */
 export function PatientsTabBento({ list, balanceById, rwPat, currency }: Props) {
   const router = useRouter();
-  const { query, setQuery, pFilter, setPFilter, shown, setShown, filtered, page } = list;
+  const { query, setQuery, pFilter, setPFilter, doctor, setDoctor, shown, setShown, filtered, page } = list;
   return (
     <View style={{ marginTop: BS.gapLg, gap: BS.gap }}>
       <BInput value={query} onChangeText={setQuery} placeholder="ابحث بالاسم أو الهاتف" accessibilityLabel="بحث المرضى" />
@@ -28,6 +29,7 @@ export function PatientsTabBento({ list, balanceById, rwPat, currency }: Props) 
           <BChip key={f.value} label={f.label} selected={pFilter === f.value} onPress={() => setPFilter(f.value)} />
         ))}
       </BChipRow>
+      <DoctorFilterRow value={doctor} onChange={setDoctor} />
 
       {filtered.length === 0 ? (
         query.trim() ? (

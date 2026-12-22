@@ -9,14 +9,14 @@ const screen = readFileSync("src/components/clinic/patient/PatientView.tsx", "ut
 
 const inOverview = [
   "PatientStatusHeader", "PatientTypePanel", "احجز موعدًا لبنود الخطة", "المستحق", "المدفوع", "المتبقي",
-  "التقويم", "اللثة", "المخبر والتعويضات", "إضافة ملف", "patient.notes", "الموعد القادم",
+  "التقويم", "اللثة", "المخبر", "إضافة ملف", "patient.notes", 
   "الهاتف", "العمر", "الجنس", "أسنان مسجّلة", "نسخ الرقم", "نسخ ملخص الرصيد",
   "قيد المعالجة — اضغط لإنهاء العلاج", "أنهى العلاج — اضغط لإعادة التفعيل", "appts.slice(0, 8)",
-  "STATUS_META", "مستندات PDF", "حذف المريض", "onDelete", "/clinic/patient-docs",
+  "statusMetaOf", "مستندات PDF", "حذف المريض", "onDelete", "/clinic/patient-docs",
 ];
 const inScreen = [
   "MedicalAlertBar", "TagPills", "ملف رقم", "مواليد", "اتصال", "واتساب", "موعد", "عليه",
-  "تعديل المريض", "OverviewSection", "TeethSection", "PhotosSection", "SessionsSection", "PaymentsSection",
+  "/clinic/patient-form", "الموعد القادم", "OverviewSection", "TeethSection", "PhotosSection", "SessionsSection", "PaymentsSection",
 ];
 
 let failed = 0;

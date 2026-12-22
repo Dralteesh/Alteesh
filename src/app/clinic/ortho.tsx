@@ -1,7 +1,6 @@
 import { toast } from "@/store/useToast";
 import { removeWithUndo } from "@/lib/undoDelete";
 import { restoreAt } from "@/lib/undoList";
-import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
@@ -15,7 +14,6 @@ import { Chip } from "@/components/ui/Chip";
 import { Field, FieldRow } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { Section } from "@/components/ui/Section";
-import { StickyBar } from "@/components/ui/StickyBar";
 import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { fmtDateShort, todayISO } from "@/lib/dates";
@@ -24,7 +22,6 @@ import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import type { OrthoCase } from "@/types/extras";
 import { withAccess } from "@/hooks/useRole";
-import { useClinicBento } from "@/hooks/useBento";
 import { BListCard, BListRow, BSectionTitle, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import { B } from "@/design/bento";
 
@@ -38,7 +35,6 @@ function OrthoScreen() {
   const save = useExtras((s) => s.saveOrtho);
   const cur = cases.find((o) => o.patientId === patientId);
   const green = TYPE_META.private.hex;
-  const bento = useClinicBento();
 
   const [f, setF] = useState({
     angleClass: cur?.angleClass,
@@ -129,30 +125,19 @@ function OrthoScreen() {
       subtitle={patient.name}
       back
       stats={[{ label: "الزيارات", value: visits.length }, { label: "الصنف", value: f.angleClass ?? "—" }]}
-      cta={bento ? { label: "حفظ الملف", onPress: saveAll, icon: "checkmark" } : undefined}
+      cta={{ label: "حفظ الملف", onPress: saveAll, icon: "checkmark" }}
       overlay={
-        bento ? undefined : (
-        <StickyBar>
-          <View className="flex-1">
-            <Button label="حفظ الملف" icon="checkmark" type="private" onPress={saveAll} />
-          </View>
-        </StickyBar>
-        )
+        undefined
       }
     >
       {last?.next ? (
-        bento ? (
+        (
           <BTile tone="blue">
             <BTileHead label={`للزيارة القادمة (${fmtDateShort(last.date)})`} icon="calendar-arrow" tone="blue" />
             <BSub tone="blue" numberOfLines={4}>
               {last.next}
             </BSub>
           </BTile>
-        ) : (
-        <Card accent="private" className="mb-3">
-          <Text className="text-xs text-muted">للزيارة القادمة ({fmtDateShort(last.date)})</Text>
-          <Text w="semi">{last.next}</Text>
-        </Card>
         )
       ) : null}
 
@@ -196,12 +181,8 @@ function OrthoScreen() {
         <DateField label="انتهاء العلاج" value={f.endDate} onChange={(v) => set("endDate", v)} clearable placeholder="غير محدد" />
       </Section>
 
-      {bento ? (
+      {(
         <BSectionTitle title="سجل الزيارات" />
-      ) : (
-        <Text w="bold" className="mt-5 mb-2">
-          سجل الزيارات
-        </Text>
       )}
       <Card>
         <DateField label="تاريخ الزيارة" value={vDate} onChange={(v) => setVDate(v ?? todayISO())} />
@@ -209,7 +190,7 @@ function OrthoScreen() {
         <Field label="الزيارة القادمة (اختياري)" value={vNext} onChangeText={setVNext} placeholder="سلك 016، إضافة مطاط صنف II" />
         <Button label="إضافة زيارة" icon="add" variant="soft" type="private" onPress={addVisit} />
       </Card>
-      {bento ? (
+      {(
         visits.length > 0 ? (
           <BListCard>
             {visits.map((v, i) => (
@@ -227,26 +208,7 @@ function OrthoScreen() {
             ))}
           </BListCard>
         ) : null
-      ) : visits.map((v) => (
-        <Card key={v.id} className="mt-2">
-          <View className="flex-row items-start justify-between">
-            <View className="flex-1">
-              <Text className="text-xs text-muted">{fmtDateShort(v.date)}</Text>
-              <Text w="semi">{v.done}</Text>
-              {v.next ? <Text className="text-sm text-muted mt-1">القادمة: {v.next}</Text> : null}
-              {v.note ? <Text className="text-sm text-muted mt-1">{v.note}</Text> : null}
-            </View>
-            <Pressable
-              hitSlop={8}
-              onPress={() =>
-                removeVisit(v.id)
-              }
-            >
-              <Ionicons name="trash-outline" size={18} color={Clr.faint} />
-            </Pressable>
-          </View>
-        </Card>
-      ))}
+      )}
     </Screen>
   );
 }

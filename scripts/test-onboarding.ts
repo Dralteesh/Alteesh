@@ -70,7 +70,7 @@ ok(/from "@\/lib\/onboardingFlow"/.test(ob), "onboarding يستعمل منطق o
 
 // ── الحالات الفارغة: زر إجراء يوجّه للخطوة التالية ──
 const day = read("src/components/clinic/hub/DayTab.tsx");
-ok((day.match(/actionLabel=\{rwAppt \? "حجز موعد"/g) ?? []).length === 2, "يوم بلا مواعيد (كلاسيكي وbento): زر حجز لمن يملك الصلاحية");
+ok((day.match(/actionLabel=\{rwAppt \? "حجز موعد"/g) ?? []).length === 1, "يوم بلا مواعيد: زر حجز لمن يملك الصلاحية");
 ok(/title="يوم فارغ"[^>]*actionLabel="إضافة" onAction=\{addHere\}/.test(read("src/app/(tabs)/calendar.tsx")), "التقويم: اليوم الفارغ فيه زر إضافة");
 ok(/title="لا مستندات بعد"[^>]*actionLabel="إضافة مستند" onAction=\{add\}/.test(read("src/app/(tabs)/documents.tsx")), "المستندات: الفارغة فيها زر إضافة");
 ok(/title="لا يوجد مرضى"/.test(read("src/components/clinic/hub/PatientsPane.tsx")) && /actionLabel=\{rwPat/.test(read("src/components/clinic/hub/PatientsPane.tsx")), "المرضى: الفارغة فيها زر مريض جديد");

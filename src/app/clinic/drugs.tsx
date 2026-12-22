@@ -1,14 +1,11 @@
 import { deleteWithUndo } from "@/lib/undoDelete";
 import { toast } from "@/store/useToast";
-import { Clr } from "@/design/ui";
-import { Pressable } from "@/components/ui/Press";
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { Fab } from "@/components/ui/Fab";
 import { Field, FieldRow } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
@@ -22,7 +19,6 @@ import { useTheme } from "@/hooks/useTheme";
 import { DRUG_FORMS, dosageText, parseNum } from "@/lib/dosage";
 import { useClinic } from "@/store/useClinic";
 import type { Drug, DrugForm } from "@/types";
-import { useClinicBento } from "@/hooks/useBento";
 import { BEmpty, BListCard, BListRow } from "@/components/bento/kit";
 import { B } from "@/design/bento";
 
@@ -30,7 +26,6 @@ import { B } from "@/design/bento";
 export default function DrugsScreen() {
   useTheme();
   const asTable = useWideTable();
-  const bento = useClinicBento();
   const rw = useRole().can("clinic_drugs", true);
   const drugs = useClinic((s) => s.drugs);
   const addDrug = useClinic((s) => s.addDrug);
@@ -86,7 +81,7 @@ export default function DrugsScreen() {
           onEdit={open}
           onRemove={(d) => deleteWithUndo(useClinic, "drugs", d.id, () => removeDrug(d.id), "حُذف الدواء من الدليل")}
         />
-      ) : bento ? (
+      ) : (
         drugs.length === 0 ? (
           <BEmpty icon="pills" title="لا أدوية بعد" hint="اضغط + لإضافة أول دواء (مثلًا أموكسيسيلين 500 ملغ)" />
         ) : (
@@ -105,22 +100,6 @@ export default function DrugsScreen() {
             ))}
           </BListCard>
         )
-      ) : drugs.length === 0 ? (
-        <EmptyState icon="medkit-outline" title="لا أدوية بعد" hint="اضغط + لإضافة أول دواء (مثلًا أموكسيسيلين 500 ملغ)" />
-      ) : (
-        drugs.map((d) => (
-          <Pressable key={d.id} onPress={() => open(d)}>
-            <Card className={`mb-2.5 ${d.active ? "" : "opacity-50"}`}>
-              <View className="flex-row items-center gap-3">
-                <View className="flex-1">
-                  <Text w="bold">{d.name}</Text>
-                  <Text className="text-sm text-muted">{dosageText(d)}</Text>
-                </View>
-                <Ionicons name="chevron-back" size={18} color={Clr.faint} />
-              </View>
-            </Card>
-          </Pressable>
-        ))
       )}
 
       <Sheet visible={editing.open} onClose={() => setEditing({ open: false })} title={editing.drug ? "تعديل دواء" : "دواء جديد"}>

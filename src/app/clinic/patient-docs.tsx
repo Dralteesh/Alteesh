@@ -1,19 +1,13 @@
 import { toast } from "@/store/useToast";
-import { Clr } from "@/design/ui";
 import { buildDocCtx } from "@/lib/docCtx";
-import { Pressable } from "@/components/ui/Press";
 import { useMemo, useState } from "react";
-import { Alert, View } from "react-native";
+import { Alert } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { PatientDocs } from "@/components/clinic/PatientDocs";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { SectionHeader } from "@/components/ui/EmptyState";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { todayISO } from "@/lib/dates";
 import { perioStats } from "@/lib/perio";
 import { sharePdf } from "@/lib/pdf";
 import { patientPlanFinance } from "@/lib/planFinance";
@@ -22,7 +16,6 @@ import { patientBalance, useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { useRole } from "@/hooks/useRole";
 import { useSettings } from "@/store/useSettings";
-import { useClinicBento } from "@/hooks/useBento";
 import { BListCard, BListRow, BSectionTitle } from "@/components/bento/kit";
 import { B } from "@/design/bento";
 
@@ -48,7 +41,6 @@ export default function PatientDocsScreen() {
   const doctorName = useSettings((s) => s.doctorName);
   const currency = useSettings((s) => s.currency);
   const green = TYPE_META.private.hex;
-  const bento = useClinicBento();
 
   const [sel, setSel] = useState<Set<Key>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -105,9 +97,9 @@ export default function PatientDocsScreen() {
       subtitle={patient.name}
       back
       stats={[{ label: "المحدد", value: sel.size }, { label: "الأنواع", value: items.length }]}
-      cta={bento ? { label: busy ? "جارٍ التجهيز..." : `تصدير المحدد (${sel.size})`, onPress: exportSelected, disabled: sel.size === 0 || busy, loading: busy, icon: "share-social" } : undefined}
+      cta={{ label: busy ? "جارٍ التجهيز..." : `تصدير المحدد (${sel.size})`, onPress: exportSelected, disabled: sel.size === 0 || busy, loading: busy, icon: "share-social" }}
     >
-      {bento ? (
+      {(
         <>
           <BSectionTitle title="تصدير مجمَّع في ملف واحد" />
           <BListCard>
@@ -129,30 +121,6 @@ export default function PatientDocsScreen() {
           <BSectionTitle title="مستندات مفردة" />
           <PatientDocs patient={patient} />
         </>
-      ) : (
-      <>
-      <SectionHeader title="تصدير مجمَّع في ملف واحد" />
-      <Card>
-        {items.map((it) => {
-          const on = sel.has(it.key);
-          const empty = it.n === 0;
-          return (
-            <Pressable key={it.key} disabled={empty} onPress={() => toggle(it.key)} className="flex-row items-center gap-3 py-3 border-b border-line" style={{ opacity: empty ? 0.4 : 1 }}>
-              <Ionicons name={on ? "checkbox" : "square-outline"} size={22} color={on ? green : Clr.faint} />
-              <View className="flex-1">
-                <Text w="semi">{it.label}</Text>
-                <Text className="text-xs text-muted">{empty ? "لا يوجد" : it.key === "statement" ? it.hint : `${it.n} • ${it.hint}`}</Text>
-              </View>
-            </Pressable>
-          );
-        })}
-        <View className="mt-3">
-          <Button label={busy ? "جارٍ التجهيز..." : `تصدير المحدد (${sel.size})`} icon="share-social" type="private" disabled={sel.size === 0 || busy} onPress={exportSelected} />
-        </View>
-      </Card>
-      <SectionHeader title="مستندات مفردة" />
-      <PatientDocs patient={patient} />
-      </>
       )}
     </Screen>
   );

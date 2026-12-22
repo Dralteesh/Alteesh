@@ -1,6 +1,5 @@
 import { View } from "react-native";
 import { useRouter } from "expo-router";
-import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { PatientStatusHeader } from "@/components/clinic/PatientStatusHeader";
@@ -13,7 +12,6 @@ import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { Chip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
-import { STATUS_META } from "@/constants/clinic";
 import { statusMetaOf } from "@/lib/apptConfirm";
 import { fmtDateShort, fmtTime } from "@/lib/dates";
 import { fmtMoney } from "@/lib/format";
@@ -22,7 +20,6 @@ import { useClinic } from "@/store/useClinic";
 import type { Appointment, Patient } from "@/types";
 import type { PatientMoney } from "./types";
 import { BBig, BBtn, BGrid, BSub, BTile, BTileHead } from "@/components/bento/kit";
-import { useClinicBento } from "@/hooks/useBento";
 
 type Props = {
   patient: Patient;
@@ -44,7 +41,6 @@ type Props = {
 
 export function OverviewSection({ patient, money, currency, appts, nextAppt, rwPat, rwAppt, hasOrtho, hasPerio, hasLab, canAddFile, toothCount, onAddFile, onDelete }: Props) {
   const router = useRouter();
-  const bento = useClinicBento();
   const allPlans = useClinic((s) => s.plans);
   const updatePatient = useClinic((s) => s.updatePatient);
 
@@ -73,7 +69,7 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
       {/* 1) الملخص: ما تحتاجه كل زيارة */}
       <PatientStatusHeader patientId={patient.id} />
       {rwAppt ? <NextStepBar patient={patient} onBookPlan={bookPlan} /> : null}
-      {bento ? (
+      {(
         <View style={{ marginTop: 8, gap: 8 }}>
           <BGrid>
             <BTile span={3} tone="blue">
@@ -107,78 +103,6 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
             </BTile>
           ) : null}
         </View>
-      ) : (
-      <>
-      {rwAppt && openItems(allPlans, patient.id).length ? (
-        <View className="mt-3">
-          <Button
-            label="احجز موعدًا لبنود الخطة"
-            icon="calendar"
-            type="private"
-            onPress={bookPlan}
-          />
-        </View>
-      ) : null}
-
-      <View className="flex-row gap-2.5 mt-3">
-        <View className="flex-1 rounded-2xl bg-hospital-soft p-3">
-          <Text className="text-xs text-hospital-ink">المستحق</Text>
-          <Text w="bold" className="text-hospital-ink">
-            {fmtMoney(money.charged, currency)}
-          </Text>
-        </View>
-        <View className="flex-1 rounded-2xl bg-private-soft p-3">
-          <Text className="text-xs text-private-ink">المدفوع</Text>
-          <Text w="bold" className="text-private-ink">
-            {fmtMoney(money.paid, currency)}
-          </Text>
-        </View>
-        <View className="flex-1 rounded-2xl p-3" style={{ backgroundColor: money.balance > 0 ? Clr.badBg : Clr.bgSoft }}>
-          <Text className="text-xs" style={{ color: money.balance > 0 ? Clr.bad : Clr.mute }}>
-            المتبقي
-          </Text>
-          <Text w="bold" style={{ color: money.balance > 0 ? Clr.bad : Clr.text2 }}>
-            {fmtMoney(money.balance, currency)}
-          </Text>
-        </View>
-      </View>
-
-      {patient.notes ? (
-        <Card className="mt-3">
-          <Text className="text-xs text-muted mb-1">ملاحظات</Text>
-          <Text>{patient.notes}</Text>
-        </Card>
-      ) : null}
-
-      {nextAppt ? (
-        <Card accent="private" className="mt-3">
-          <Text className="text-xs text-private-ink">الموعد القادم</Text>
-          <Text w="bold">
-            {fmtDateShort(nextAppt.date)} • {fmtTime(nextAppt.startTime)} • {nextAppt.procedure}
-          </Text>
-        </Card>
-      ) : null}
-
-      <View className="flex-row flex-wrap gap-2 mt-3">
-        {[
-          { l: "التقويم", i: "git-compare-outline", h: "/clinic/ortho", on: hasOrtho },
-          { l: "اللثة", i: "pulse-outline", h: "/clinic/perio", on: hasPerio },
-          { l: "المخبر والتعويضات", i: "construct-outline", h: "/clinic/lab", on: hasLab },
-        ]
-          .filter((x) => x.on)
-          .map((x) => (
-            <Chip
-              key={x.h}
-              label={x.l}
-              icon={x.i as never}
-              color={TYPE_META.private.hex}
-              onPress={() => router.push({ pathname: x.h as never, params: { patientId: patient.id } })}
-            />
-          ))}
-        {rwPat && canAddFile ? <Chip label="إضافة ملف" icon="add" color={Clr.mute} onPress={onAddFile} /> : null}
-      </View>
-
-      </>
       )}
 
       {/* 2) التفاصيل: أقسام تُطوى (لا شيء محذوف) */}

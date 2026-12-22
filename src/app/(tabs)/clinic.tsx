@@ -1,4 +1,3 @@
-import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { Logo } from "@/components/Logo";
 import { useTheme } from "@/hooks/useTheme";
@@ -6,12 +5,10 @@ import { TYPE_META } from "@/constants/shiftTypes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, View, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Chip";
 import { Fab } from "@/components/ui/Fab";
 import { Screen } from "@/components/ui/Screen";
-import { Text } from "@/components/ui/Text";
 import { Sheet } from "@/components/ui/Sheet";
 import { useRole } from "@/hooks/useRole";
 import { useVisibleConflicts } from "@/hooks/useVisibleConflicts";
@@ -21,7 +18,6 @@ import { useNeeds } from "@/hooks/useNeeds";
 import { doubleBookings } from "@/lib/conflicts";
 import { addDays, fmtDateFull, toISO, toMinutes } from "@/lib/dates";
 import { fmtMoneyP, useHideMoney } from "@/lib/privacy";
-import { useClinicBento } from "@/hooks/useBento";
 import { BAlert, BHeadLink } from "@/components/bento/kit";
 import { patientBalance, useClinic } from "@/store/useClinic";
 import { useClinicTools } from "@/store/useClinicTools";
@@ -31,7 +27,6 @@ import { useSettings } from "@/store/useSettings";
 import { useUiPrefs } from "@/store/useUiPrefs";
 import { NextApptCard } from "@/components/clinic/hub/NextApptCard";
 import { CompactSummary } from "@/components/clinic/hub/CompactSummary";
-import { SummaryRow } from "@/components/clinic/hub/SummaryRow";
 import { DayTab } from "@/components/clinic/hub/DayTab";
 import { PatientsTab } from "@/components/clinic/hub/PatientsTab";
 import { MoneyTab } from "@/components/clinic/hub/MoneyTab";
@@ -175,7 +170,6 @@ export default function ClinicScreen() {
   const balanceById = useMemo(() => new Map(balances.map((b) => [b.patient.id, b.balance])), [balances]);
 
   const conflicts = useVisibleConflicts();
-  const bento = useClinicBento();
   // ويندوز بشاشة عريضة: سطر واحد بدل البطاقات الكبيرة حتى تأخذ أعمدة اليوم مساحتها
   const winWidth = useWindowDimensions().width;
   const compact = Platform.OS === "web" && winWidth >= 1150;
@@ -186,7 +180,7 @@ export default function ClinicScreen() {
     <Screen
       clinic
       title={clinicName || "العيادة الخاصة"}
-      subtitle={bento ? fmtDateFull(today) : "مرضى • مواعيد • حسابات"}
+      subtitle={fmtDateFull(today)}
       topStart={
         <>
           <BHeadLink label="الأدوات" onPress={() => setToolsOpen(true)} />
@@ -208,44 +202,14 @@ export default function ClinicScreen() {
           <Logo uri={clinicLogo} size={46} clinic />
         </Pressable>
       }
-      right={bento ? undefined : (
-        <View className="flex-row items-center" style={{ gap: 8 }}>
-        <Pressable
-          onPress={() => setToolsOpen(true)}
-          className="w-10 h-10 rounded-full bg-surface border border-line items-center justify-center"
-          accessibilityLabel="أدوات العيادة"
-        >
-          <Ionicons name="grid-outline" size={20} color={Clr.ink} />
-        </Pressable>
-        <Pressable
-          onPress={() => router.push("/clinic/followups" as never)}
-          className="w-10 h-10 rounded-full bg-surface border border-line items-center justify-center"
-          accessibilityLabel="المتابعات"
-        >
-          <Ionicons name="notifications-outline" size={20} color={Clr.ink} />
-          {needs.length + todayCount > 0 ? (
-            <View style={{ position: "absolute", top: 7, end: 8, width: 9, height: 9, borderRadius: 5, backgroundColor: "#F97316", borderWidth: 1.5, borderColor: Clr.white }} />
-          ) : null}
-        </Pressable>
-        </View>
-      )}
+      right={undefined}
       overlay={
         <>
           {(tab === "money" ? can("clinic_payments", true) : rwAppt || rwPat) ? <Fab onPress={() => (tab === "money" ? setMoneyOpen(true) : setFabOpen(true))} color={TYPE_META.private.hex} /> : null}
         </>
       }
     >
-      {!bento && conflicts.length > 0 ? (
-        <Pressable
-          onPress={() => router.push("/sync-conflicts" as never)}
-          className="flex-row items-center justify-between rounded-2xl px-4 py-3 mb-3"
-          style={{ backgroundColor: "#FEF3C7" }}
-          accessibilityLabel="تعارضات المزامنة"
-        >
-          <Text w="semi" style={{ color: "#92400E" }}>تعارضات مزامنة تنتظر مراجعتك ({conflicts.length})</Text>
-          <Ionicons name="chevron-back" size={18} color="#92400E" />
-        </Pressable>
-      ) : null}
+      {null}
       {compact ? (
         <CompactSummary
           next={cardPrefs.some((c) => c.id === "next" && !c.hidden) && nextAppt ? { appt: nextAppt, name: byId.get(nextAppt.patientId)?.name ?? "مريض" } : undefined}
@@ -258,8 +222,7 @@ export default function ClinicScreen() {
       {(compact ? [] : cardPrefs).map((c) => {
         if (c.hidden) return null;
         if (c.id === "next") return nextAppt ? <NextApptCard key="next" appt={nextAppt} name={byId.get(nextAppt.patientId)?.name ?? "مريض"} /> : null;
-        if (bento) return null;
-        return <SummaryRow key="summary" todayCount={todayCount} activeCount={activeCount} totalDebt={canPay ? totalDebt : undefined} currency={currency} />;
+        return null;
       })}
 
       <Segmented

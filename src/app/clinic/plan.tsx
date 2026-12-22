@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { Button } from "@/components/ui/Button";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
 import { useTheme } from "@/hooks/useTheme";
@@ -26,9 +25,7 @@ import { ExpenseSheet } from "@/components/clinic/plan/ExpenseSheet";
 import { CostEditSheet } from "@/components/clinic/plan/CostEditSheet";
 import type { CostEdit } from "@/components/clinic/plan/types";
 import { View } from "react-native";
-import { useClinicBento } from "@/hooks/useBento";
 import { BBtn, BEmpty } from "@/components/bento/kit";
-import { B } from "@/design/bento";
 
 /** خطط علاج المريض: بنود مرتبة بتكلفة، وإنجاز البند يضيف جلسة لحساب المريض (الشاشة تحمل الحالة فقط) */
 function PlanScreen() {
@@ -38,7 +35,6 @@ function PlanScreen() {
   const canExp = can("clinic_expenses", true);
   useHideMoney();
   useTheme();
-  const bento = useClinicBento();
   const { patientId } = useLocalSearchParams<{ patientId: string }>();
   const currency = useSettings((s) => s.currency);
   const patient = useClinic((s) => s.patients.find((p) => p.id === patientId));
@@ -81,10 +77,10 @@ function PlanScreen() {
       subtitle={patient.name}
       back
       stats={[{ label: "الخطط", value: plans.length }, { label: "البنود المنجزة", value: `${plans.reduce((a, p) => a + p.items.filter((i) => i.done).length, 0)}/${plans.reduce((a, p) => a + p.items.length, 0)}` }]}
-      cta={bento && canPlan ? { label: "خطة جديدة", onPress: () => setNewOpen(true), icon: "add" } : undefined}
+      cta={canPlan ? { label: "خطة جديدة", onPress: () => setNewOpen(true), icon: "add" } : undefined}
     >
       <PlanSummaryCard patient={patient} bal={bal} fin={fin} plansTotal={plansTotal} currency={currency} />
-      {canPlan && bento ? (
+      {canPlan ? (
         <>
           <BBtn label="خطة معالجة لبية بالأسئلة" icon="pulse-outline" variant="soft" flex={false} onPress={() => setWizardOpen(true)} />
           <View className="h-2" />
@@ -102,10 +98,8 @@ function PlanScreen() {
 
       <View className="mt-3">
         {plans.length === 0 ? (
-          bento ? (
+          (
             <BEmpty icon="clipboard-alert" title="لا خطط" hint="أنشئ خطة وأضف بنودها بتكلفتها التقديرية" />
-          ) : (
-            <EmptyState icon="clipboard-outline" title="لا خطط" hint="أنشئ خطة وأضف بنودها بتكلفتها التقديرية" />
           )
         ) : (
           plans.map((plan) => (

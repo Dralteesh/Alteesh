@@ -116,6 +116,7 @@ export function PatientSessionsBento({ patient, money, currency, sessions, presc
       <BChipRow>
         <BChip label="خطط العلاج" onPress={() => go("/clinic/plan")} />
         {medical ? <BChip label="الفحوصات والتشخيص" onPress={() => go("/clinic/exams")} /> : null}
+        {medical ? <BChip label="سجل التشخيصات" onPress={() => go("/clinic/diagnosis")} /> : null}
         {medical ? <BChip label="الموافقات" onPress={() => go("/clinic/consents")} /> : null}
       </BChipRow>
 

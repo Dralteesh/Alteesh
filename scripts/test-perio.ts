@@ -52,7 +52,7 @@ eq("ترتيب رقمي للأسنان", sortedTeeth(chart({ "48": T([1, 1, 1, 1
 // ── الشاشة: عدم فقد بيانات
 const scr = readFileSync(`${__dirname}/../src/app/clinic/perio.tsx`, "utf8");
 const FILTER = "Object.fromEntries(Object.entries(editing.teeth).filter(([, t]) => t.bop || t.pd.some((v) => v != null) || t.rec != null || t.mob != null))";
-eq("الحفظ يمرّ بنفس المرشّح في الواجهتين (لا تباعد)", scr.split(FILTER).length - 1, 2);
+eq("الحفظ يمرّ بنفس المرشّح المرشّح الوحيد", scr.split(FILTER).length - 1, 1);
 eq("المرشّح يستعمل != null لا الصدق (كي لا يضيع عمق 0)", !/pd\.some\(Boolean\)|pd\.some\(\(v\) => v\)/.test(scr), true);
 eq("لا حفظ بلا سن مقاس", scr.includes('if (!Object.keys(teeth).length) return toast('), true);
 eq("التعديل يغيّر الأسنان والتاريخ فقط (الملاحظات باقية)", /updatePerio\(editing\.id, \{ teeth, date: editing\.date \}\)/.test(scr) && !/updatePerio\([^)]*notes/.test(scr), true);

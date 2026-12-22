@@ -1,20 +1,16 @@
 import { deleteWithUndo } from "@/lib/undoDelete";
 import { toast } from "@/store/useToast";
-import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useState } from "react";
 import { Alert, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { Fab } from "@/components/ui/Fab";
 import { Field, FieldRow } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { Sheet } from "@/components/ui/Sheet";
 import { useRole } from "@/hooks/useRole";
-import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { useTheme } from "@/hooks/useTheme";
 import { fmtUsd } from "@/lib/currency";
@@ -23,7 +19,6 @@ import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
 import type { PriceItem, TreatmentPackage } from "@/types/extras";
 import { useProcedures } from "@/hooks/useProcedures";
-import { useClinicBento } from "@/hooks/useBento";
 import { BBtn, BEmpty, BListCard, BListRow, BSectionTitle } from "@/components/bento/kit";
 import { B } from "@/design/bento";
 
@@ -35,7 +30,6 @@ export default function PricesScreen() {
   const canPkgW = can("clinic_packages", true);
   const procedures = useProcedures();
   useTheme();
-  const bento = useClinicBento();
   const currency = useSettings((s) => s.currency);
   const items = useExtras((s) => s.priceList);
   const addPrice = useExtras((s) => s.addPrice);
@@ -143,9 +137,9 @@ export default function PricesScreen() {
   return (
     <Screen title="أسعار الإجراءات" subtitle="لتسجيل الجلسات بنقرتين" back
       stats={[{ label: "الإجراءات", value: items.length }, { label: "بلا سعر", value: noPrice }]}
-      cta={bento && rw ? { label: "بند جديد", onPress: openNew, icon: "add" } : undefined}
-      overlay={rw && !bento ? <Fab color={green} onPress={openNew} /> : undefined}>
-      {bento ? (
+      cta={rw ? { label: "بند جديد", onPress: openNew, icon: "add" } : undefined}
+      overlay={rw && false ? <Fab color={green} onPress={openNew} /> : undefined}>
+      {(
         <>
           {items.length === 0 ? (
             <BEmpty icon="tag" title="لا أسعار بعد" hint="أضف الإجراءات التي تعملها مع أسعارها" actionLabel={rw ? "استيراد الإجراءات الشائعة" : undefined} onAction={rw ? importDefaults : undefined} />
@@ -192,70 +186,9 @@ export default function PricesScreen() {
             </>
           ) : null}
         </>
-      ) : items.length === 0 ? (
-        <>
-          <EmptyState icon="pricetags-outline" title="لا أسعار بعد" hint="أضف الإجراءات التي تعملها مع أسعارها" />
-          {rw ? <Button label="استيراد الإجراءات الشائعة" icon="download" variant="soft" type="private" onPress={importDefaults} /> : null}
-        </>
-      ) : (
-        <>
-          {items.map((p) => (
-            <Card key={p.id} className="mb-2.5" >
-              <View className="flex-row items-center gap-3">
-                <Pressable className="flex-1" onPress={() => openEdit(p)}>
-                  <Text w="semi" style={{ opacity: p.active ? 1 : 0.4 }}>
-                    {p.name}
-                  </Text>
-                  <Text className="text-xs text-muted">{p.active ? "فعّال" : "مخفي"}</Text>
-                </Pressable>
-                <Text w="bold" style={{ color: p.price > 0 ? Clr.goodInk : Clr.warn }}>
-                  {p.price > 0 ? fmt(p) : "بلا سعر"}
-                </Text>
-                {rw ? <><Pressable hitSlop={10} onPress={() => updatePrice(p.id, { active: !p.active })}>
-                  <Ionicons name={p.active ? "eye" : "eye-off"} size={20} color={Clr.mute} />
-                </Pressable>
-                <Pressable
-                  hitSlop={10}
-                  onPress={() =>
-                    deleteWithUndo(useExtras, "priceList", p.id, () => removePrice(p.id), "حُذف البند")
-                  }
-                >
-                  <Ionicons name="trash-outline" size={20} color={Clr.bad} />
-                </Pressable></> : null}
-              </View>
-            </Card>
-          ))}
-          {rw ? <View className="mt-2">
-            <Button label="استيراد الإجراءات الشائعة" icon="download" variant="soft" small onPress={importDefaults} />
-          </View> : null}
-        </>
       )}
 
-      {!bento && canPkg ? <>
-      <Text w="bold" className="mt-6 mb-2">
-        الحزم (سعر واحد لعدة إجراءات)
-      </Text>
-      {packages.map((p) => (
-        <Card key={p.id} className="mb-2.5">
-          <View className="flex-row items-center gap-3">
-            <Pressable className="flex-1" onPress={() => openPkg(p)}>
-              <Text w="semi">{p.name}</Text>
-              <Text className="text-xs text-muted">{p.procedures.join(" + ")}</Text>
-            </Pressable>
-            <Text w="bold" style={{ color: Clr.goodInk }}>{fmtMoney(p.price, currency)}</Text>
-            {canPkgW ? <Pressable
-              hitSlop={10}
-              onPress={() =>
-                deleteWithUndo(useExtras, "packages", p.id, () => removePackage(p.id), "حُذفت الحزمة")
-              }
-            >
-              <Ionicons name="trash-outline" size={20} color={Clr.bad} />
-            </Pressable> : null}
-          </View>
-        </Card>
-      ))}
-      {canPkgW ? <Button label="حزمة جديدة" icon="gift-outline" variant="soft" type="private" onPress={() => openPkg()} /> : null}
-      </> : null}
+      {null}
 
       <Sheet visible={pkgOpen} onClose={() => setPkgOpen(false)} title={pkgId ? "تعديل الحزمة" : "حزمة جديدة"}>
         <Field label="اسم الحزمة" value={pkgName} onChangeText={setPkgName} placeholder="مثال: تبييض + تنظيف" />

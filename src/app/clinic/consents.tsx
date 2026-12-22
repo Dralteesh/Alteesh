@@ -1,4 +1,3 @@
-import { Clr } from "@/design/ui";
 import { deleteWithUndo } from "@/lib/undoDelete";
 import { buildDocCtx } from "@/lib/docCtx";
 import { Pressable } from "@/components/ui/Press";
@@ -7,9 +6,6 @@ import { Alert, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { Chip } from "@/components/ui/Chip";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { Sheet } from "@/components/ui/Sheet";
@@ -26,7 +22,6 @@ import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
 import { withAccess } from "@/hooks/useRole";
-import { useClinicBento } from "@/hooks/useBento";
 import { BChip, BChipRow, BEmpty, BPill, BTile, BTileHead } from "@/components/bento/kit";
 import { B, toneAt } from "@/design/bento";
 
@@ -44,7 +39,6 @@ function ConsentsScreen() {
   const doctorName = useSettings((s) => s.doctorName);
   const currency = useSettings((s) => s.currency);
   const green = TYPE_META.private.hex;
-  const bento = useClinicBento();
 
   const [pick, setPick] = useState(false);
   const [draft, setDraft] = useState<{ templateId: string; title: string; body: string } | null>(null);
@@ -86,9 +80,9 @@ function ConsentsScreen() {
       subtitle={patient.name}
       back
       stats={[{ label: "النماذج", value: list.length }, { label: "بانتظار التوقيع", value: list.filter((c) => !c.signed).length }]}
-      cta={bento ? { label: "نموذج جديد", onPress: () => setPick(true), icon: "add" } : undefined}
+      cta={{ label: "نموذج جديد", onPress: () => setPick(true), icon: "add" }}
     >
-      {bento ? (
+      {(
         list.length === 0 ? (
           <BEmpty icon="docs" title="لا نماذج بعد" hint="أنشئ نموذج موافقة وصدّره PDF ليوقّعه المريض" />
         ) : (
@@ -113,51 +107,6 @@ function ConsentsScreen() {
             );
           })
         )
-      ) : (
-      <>
-      <Button label="نموذج جديد" icon="add" type="private" onPress={() => setPick(true)} />
-      <View className="mt-3">
-        {list.length === 0 ? (
-          <EmptyState icon="document-text-outline" title="لا نماذج بعد" hint="أنشئ نموذج موافقة وصدّره PDF ليوقّعه المريض" />
-        ) : (
-          list.map((c) => (
-            <Card key={c.id} className="mb-2">
-              <View className="flex-row items-start justify-between">
-                <View className="flex-1">
-                  <Text w="bold">{c.title}</Text>
-                  <Text className="text-xs text-muted">{fmtDateShort(c.date)}</Text>
-                </View>
-                <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: c.signed ? Clr.goodBg : Clr.warnBg }}>
-                  <Text w="semi" className="text-sm" style={{ color: c.signed ? Clr.goodInk : Clr.warnInk }}>
-                    {c.signed ? "موقَّع" : "بانتظار التوقيع"}
-                  </Text>
-                </View>
-              </View>
-              <View className="flex-row flex-wrap gap-2 mt-3">
-                <Chip label="PDF" icon="share-outline" color={green} onPress={() => !busy && print(c.title, c.body, c.signature)} />
-                <Chip label="وقّع على الشاشة" icon="create-outline" color={green} onPress={() => setSigningId(c.id)} />
-                <Chip label={c.signed ? "إلغاء التوقيع" : "تم التوقيع"} icon="checkmark" onPress={() => update(c.id, { signed: !c.signed, ...(c.signed ? { signature: undefined } : {}) })} />
-                <Pressable
-                  hitSlop={8}
-                  className="justify-center"
-                  onPress={() =>
-                    c.signed
-                      ? Alert.alert("حذف", "النموذج موقَّع. حذفه نهائيًا؟", [
-                          { text: "إلغاء", style: "cancel" },
-                          { text: "حذف", style: "destructive", onPress: () => remove(c.id) },
-                        ])
-                      : deleteWithUndo(useExtras, "consents", c.id, () => remove(c.id), "حُذف النموذج")
-                  }
-                >
-                  <Ionicons name="trash-outline" size={18} color={Clr.faint} />
-                </Pressable>
-              </View>
-            </Card>
-          ))
-        )}
-      </View>
-
-      </>
       )}
 
       <SignaturePad

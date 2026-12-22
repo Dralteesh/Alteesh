@@ -1,10 +1,8 @@
 import { Alert, View } from "react-native";
 import { ClinicDocsPanel, ClinicIdentityPanel, ClinicOnly, ProcedureLogos } from "@/components/settings/AppearanceParts";
 import { SettingsLink } from "@/components/settings/SettingsLink";
-import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
-import { SectionHeader as ClassicHeader } from "@/components/ui/EmptyState";
 import { Field, FieldRow } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
@@ -12,13 +10,12 @@ import { Clr } from "@/design/ui";
 import { useRole } from "@/hooks/useRole";
 import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
-import { useClinicBento } from "@/hooks/useBento";
 import { BBtn, BSectionTitle } from "@/components/bento/kit";
 import { DesktopDiag } from "@/components/clinic/DesktopDiag";
 
 /** عنوان قسم */
 function SectionHeader({ title, bento }: { title: string; bento: boolean }) {
-  return bento ? <BSectionTitle title={title} /> : <ClassicHeader title={title} />;
+  return <BSectionTitle title={title} />;
 }
 
 const REMINDER_OPTIONS = [0, 15, 30, 60, 120];
@@ -29,7 +26,6 @@ const REMINDER_OPTIONS = [0, 15, 30, 60, 120];
  */
 export default function ClinicSettingsScreen() {
   const s = useSettings();
-  const bento = useClinicBento();
   const { can } = useRole();
   const canEdit = can("clinic_settings", true);
   const resetClinic = useClinic((c) => c.resetAll);
@@ -46,20 +42,20 @@ export default function ClinicSettingsScreen() {
         </ClinicOnly>
       </Card>
 
-      <SectionHeader title="هوية العيادة" bento={bento} />
+      <SectionHeader title="هوية العيادة" bento={true} />
       <Card>
         <ClinicIdentityPanel />
       </Card>
 
-      <SectionHeader title="مستندات PDF (وصفة، فاتورة، كشف حساب...)" bento={bento} />
+      <SectionHeader title="مستندات PDF (وصفة، فاتورة، كشف حساب...)" bento={true} />
       <Card>
         <ClinicDocsPanel />
       </Card>
 
-      <SectionHeader title="شعارات العيادة في الخط الزمني" bento={bento} />
+      <SectionHeader title="شعارات العيادة في الخط الزمني" bento={true} />
       <ProcedureLogos />
 
-      <SectionHeader title="التذكير" bento={bento} />
+      <SectionHeader title="التذكير" bento={true} />
       <Card>
         <FieldRow label="تذكير مواعيد العيادة الخاصة قبل الموعد">
           <View className="flex-row flex-wrap gap-2">
@@ -76,12 +72,12 @@ export default function ClinicSettingsScreen() {
         </FieldRow>
       </Card>
 
-      <SectionHeader title="رسائل المرضى" bento={bento} />
+      <SectionHeader title="رسائل المرضى" bento={true} />
       <Card>
         <SettingsLink icon="logo-whatsapp" title="قوالب رسائل واتساب" hint="تذكير الموعد، التأكيد، المتبقي، الأقساط، الاستدعاء..." href="/wa-templates" last />
       </Card>
 
-      <SectionHeader title="صيانة البيانات" bento={bento} />
+      <SectionHeader title="صيانة البيانات" bento={true} />
       <Card>
         {can("clinic_payments") ? <SettingsLink icon="git-merge-outline" title="ربط الدفعات بالخطط" hint="إصلاح دفعات غير مربوطة بخطة" href="/clinic/link-payments" /> : null}
         {can("clinic_appointments") ? <SettingsLink icon="link-outline" title="ربط المواعيد بالخطة" hint="مواعيد قادمة قد تغطي بنودًا" href="/clinic/link-appts" /> : null}
@@ -95,10 +91,8 @@ export default function ClinicSettingsScreen() {
               { text: "إلغاء", style: "cancel" },
               { text: "حذف", style: "destructive", onPress: resetClinic },
             ]);
-          return bento ? (
+          return (
             <BBtn label="حذف بيانات العيادة الخاصة" icon="trash-outline" variant="bad" flex={false} onPress={confirmReset} />
-          ) : (
-            <Button label="حذف بيانات العيادة الخاصة" variant="danger" icon="trash-outline" onPress={confirmReset} />
           );
         })()}
       </Card>

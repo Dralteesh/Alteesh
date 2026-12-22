@@ -224,7 +224,7 @@ ok("planVisit لم يتغيّر: apptPatch كما كان (اختبارات ال�
 const card = read("src/components/clinic/VisitDayCard.tsx");
 ok("ب1: البطاقة تستعمل visitDay وvisitGroups وتُبنى عند الفتح فقط", /visitDay\(/.test(card) && /visitGroups\(/.test(card) && /open \? <VisitDayBody/.test(card));
 ok("ب1: الأقسام تُحجب بالصلاحيات", /can\("clinic_payments"\)/.test(card) && /can\("clinic_prescriptions"\)/.test(card) && /can\("clinic_lab_orders"\)/.test(card) && /can\("clinic_sterilization"\)/.test(card));
-ok("ب1: بطاقة واحدة لكل زيارة في القائمتين (كلاسيكي وbento)", /VisitDayToggle[^\n]*first=\{!!groups\.get\(s\.id\)\?\.first\}/.test(read("src/components/clinic/patient/SessionsSection.tsx")) && /VisitDayToggle[^\n]*first=\{!!groups\.get\(s\.id\)\?\.first\}/.test(read("src/components/bento/screens/PatientSessionsBento.tsx")));
+ok("ب1: بطاقة واحدة لكل زيارة في قائمة الجلسات", /VisitDayToggle[^\n]*first=\{!!groups\.get\(s\.id\)\?\.first\}/.test(read("src/components/bento/screens/PatientSessionsBento.tsx")));
 const vs = read("src/components/clinic/VisitSheet.tsx");
 ok("ج2: أزرار «سعر القائمة» و«قسط الخطة» تملأ المقبوض فقط", /listPriceSuggestion\(/.test(vs) && /dueInstallmentForPlan\(/.test(vs) && /suggest\(listSug\.total\)/.test(vs) && /suggest\(planInst\.item\.amount\)/.test(vs));
 ok("ج2: لا اقتراح لزيارة التقويم ولا لمن لا يكتب المدفوعات", /canPayW && chargeNow === 0 && !isOrthoVisit\(appt\)/.test(vs) && /canPayW && !isOrthoVisit\(appt\)/.test(vs));

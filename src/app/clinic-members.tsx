@@ -1,10 +1,7 @@
 import { toast } from "@/store/useToast";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Share, View } from "react-native";
-import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Chip } from "@/components/ui/Chip";
-import { Field } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
 import { ACTION_LABEL, createInvite, joinClinic, listAudit, listMemberGrants, listMembers, orgError, removeMember, renameClinic, ROLE_LABEL, setMemberGrants, tableLabel, useOrg, type AuditRow, type ClinicRole, type Member } from "@/lib/clinicOrg";
@@ -12,7 +9,6 @@ import { MemberPermsSheet } from "@/components/clinic/MemberPermsSheet";
 import type { Grants } from "@/lib/permissions";
 import { runSync, switchClinic } from "@/lib/syncRunner";
 import { useAuth } from "@/store/useAuth";
-import { useClinicBento } from "@/hooks/useBento";
 import { BBig, BBtn, BChip, BChipRow, BInput, BListCard, BListRow, BSectionTitle, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import { B } from "@/design/bento";
 
@@ -26,7 +22,6 @@ const INVITE_ROLES: { id: InviteRole; label: string; hint: string }[] = [
 const NO_GRANTS: Grants = {};
 
 export default function ClinicMembersScreen() {
-  const bento = useClinicBento();
   const userId = useAuth((s) => s.session?.user.id);
   const clinics = useOrg((s) => s.clinics);
   const activeId = useOrg((s) => s.activeId);
@@ -225,8 +220,7 @@ export default function ClinicMembersScreen() {
       { text: "انتقل", onPress: () => doSwitch(id) },
     ]);
 
-  if (bento) {
-    return (
+  return (
       <Screen
         title="العيادة والأعضاء"
         back
@@ -329,123 +323,4 @@ export default function ClinicMembersScreen() {
         {permsSheets}
       </Screen>
     );
-  }
-
-  return (
-    <Screen title="العيادة والأعضاء" back>
-      <Card>
-        <Text w="bold" className="text-lg">
-          {active.name}
-        </Text>
-        <Text className="text-muted text-sm mt-1">دورك: {ROLE_LABEL[active.role]}</Text>
-        {clinics.length > 1 ? (
-          <View className="mt-3">
-            <Text className="text-muted text-xs mb-2">عياداتك</Text>
-            <View className="flex-row flex-wrap gap-2">
-              {clinics.map((c) => (
-                <Chip key={c.id} label={`${c.name} · ${ROLE_LABEL[c.role]}`} selected={c.id === active.id} onPress={() => c.id !== active.id && askSwitch(c.id, c.name)} />
-              ))}
-            </View>
-          </View>
-        ) : null}
-      </Card>
-
-      <Text w="semi" className="mt-4 mb-2">
-        الأعضاء {loading ? "…" : `(${members.length})`}
-      </Text>
-      <Card>
-        {members.map((m, i) => (
-          <View key={m.uid} className={`flex-row items-center justify-between py-2 ${i ? "border-t border-line" : ""}`}>
-            <View style={{ flex: 1 }}>
-              <Text w="semi">{m.name || m.email || "عضو"}{m.uid === userId ? " (أنت)" : ""}</Text>
-              <Text className="text-muted text-xs">
-                {ROLE_LABEL[m.role]}
-                {grantsMap[m.uid] && Object.keys(grantsMap[m.uid]).length ? " · صلاحيات مخصَّصة" : ""}
-                {m.email && m.name ? ` · ${m.email}` : ""}
-              </Text>
-            </View>
-            {m.role !== "owner" && (isOwner || m.uid === userId) ? (
-              <View className="flex-row gap-2">
-                {canEditPerms(m) ? <Button small variant="outline" label="الصلاحيات" disabled={busy} onPress={() => setEditing(m)} /> : null}
-                <Button small variant="danger" label={m.uid === userId ? "مغادرة" : "إزالة"} disabled={busy} onPress={() => confirmRemove(m)} />
-              </View>
-            ) : null}
-          </View>
-        ))}
-      </Card>
-
-      {isOwner ? (
-        <>
-          <Text w="semi" className="mt-4 mb-2">
-            دعوة عضو
-          </Text>
-          <Card>
-            <View className="flex-row flex-wrap gap-2 mb-2">
-              {INVITE_ROLES.map((r) => (
-                <Chip key={r.id} label={r.label} selected={inviteRole === r.id} onPress={() => pickInviteRole(r.id)} />
-              ))}
-            </View>
-            <Text className="text-muted text-xs mb-3">{INVITE_ROLES.find((r) => r.id === inviteRole)?.hint}</Text>
-            <Button
-              label={inviteCustomCount ? `تخصيص الصلاحيات مسبقًا (${inviteCustomCount})` : "تخصيص الصلاحيات مسبقًا (اختياري)"}
-              variant="outline"
-              onPress={() => setInvitePerms(true)}
-            />
-            <View className="h-2" />
-            <Button label="إنشاء رمز دعوة (صالح 7 أيام)" icon="person-add" disabled={busy} onPress={makeInvite} />
-            {code ? (
-              <View className="mt-3 items-center">
-                <Text w="bold" style={{ fontSize: 26, letterSpacing: 4 }} selectable>
-                  {code}
-                </Text>
-                <Text className="text-muted text-xs mt-1">يُستعمل مرة واحدة. أرسله للعضو ليُدخله في «انضمام لعيادة».</Text>
-                <View className="h-2" />
-                <Button small variant="outline" label="مشاركة الرمز" icon="share-social" onPress={() => Share.share({ message: `رمز الانضمام إلى عيادة «${active.name}» (${ROLE_LABEL[inviteRole]}): ${code}` })} />
-              </View>
-            ) : null}
-          </Card>
-        </>
-      ) : null}
-
-      {isOwner ? (
-        <>
-          <Text w="semi" className="mt-4 mb-2">
-            إدارة العيادة
-          </Text>
-          <Card>
-            <Field label="اسم جديد للعيادة" value={newName} onChangeText={setNewName} />
-            <Button label="إعادة تسمية" variant="outline" disabled={busy || !newName.trim()} onPress={rename} />
-            <View className="h-3" />
-            <Button label={audit ? "تحديث سجل النشاط" : "سجل النشاط (آخر 50)"} icon="time" variant="outline" disabled={busy} onPress={showAudit} />
-            {audit ? (
-              <View className="mt-3">
-                {audit.length === 0 ? <Text className="text-muted text-sm">لا نشاط مسجَّل بعد.</Text> : null}
-                {audit.map((a, i) => (
-                  <View key={i} className={`py-2 ${i ? "border-t border-line" : ""}`}>
-                    <Text className="text-sm">
-                      <Text w="semi">{a.who}</Text> {ACTION_LABEL[a.action]} {tableLabel(a.table)}
-                      {a.label ? ` «${a.label}»` : ""}
-                    </Text>
-                    <Text className="text-muted text-xs">{new Date(a.at).toLocaleString("ar")}</Text>
-                  </View>
-                ))}
-              </View>
-            ) : null}
-          </Card>
-        </>
-      ) : null}
-
-      <Text w="semi" className="mt-4 mb-2">
-        انضمام لعيادة
-      </Text>
-      <Card>
-        <Field label="رمز الدعوة" value={joinCode} onChangeText={(t: string) => setJoinCode(t.toUpperCase())} autoCapitalize="characters" autoCorrect={false} />
-        <Button label="انضمام" icon="enter" variant="outline" disabled={busy} onPress={join} />
-      </Card>
-      <Text className="text-muted text-xs mt-3 mb-6">
-        بيانات العيادة مشتركة بين أعضائها وتُستبدل على هذا الجهاز عند تبديل العيادة. مخطّطك الشخصي (المناوبات والصلاة والمنبّهات) يبقى لك وحدك.
-      </Text>
-      {permsSheets}
-    </Screen>
-  );
 }

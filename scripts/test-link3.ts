@@ -100,8 +100,8 @@ eq("وصل العمل ← احجز التركيب بالسنّ والبند", [f
 // ───── تركيب ز
 const f2 = { card: read("src/components/clinic/VisitDayCard.tsx"), bar: read("src/components/clinic/NextStepBar.tsx"), scr: read("src/app/clinic/visit.tsx") };
 ok("الأسطر قابلة للضغط وتفتح مصادرها", ["/clinic/lab", "/clinic/consents", "/clinic/exams", "/clinic/sterilization", "/clinic/inventory"].every((r) => f2.card.includes(r)));
-ok("الزر في الوصفة والدفعة والصورة (كلاسيكي وbento)", [
-  "src/components/clinic/patient/SessionsSection.tsx", "src/components/bento/screens/PatientSessionsBento.tsx", "src/components/clinic/patient/PaymentsSection.tsx",
+ok("الزر في الوصفة والدفعة والصورة ", [
+  "src/components/bento/screens/PatientSessionsBento.tsx",
   "src/components/bento/screens/PatientPaymentsBento.tsx", "src/components/clinic/photos/PhotoViewer.tsx",
 ].every((p) => read(p).includes("<OpenVisitLink")));
 ok("الشريط يمرّر خطط المريض ويحمل السنّ والبند", f2.bar.includes("plans: plans.filter") && f2.bar.includes("planItemIds"));

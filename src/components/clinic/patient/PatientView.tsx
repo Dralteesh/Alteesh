@@ -1,4 +1,3 @@
-import { Clr } from "@/design/ui";
 import { useTheme } from "@/hooks/useTheme";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { useMemo, useState } from "react";
@@ -6,7 +5,7 @@ import { Alert, Linking, View } from "react-native";
 import { useRouter } from "expo-router";
 import { MedicalAlertBar } from "@/components/clinic/MedicalAlertBar";
 import { TagPills } from "@/components/clinic/TagPills";
-import { Button, IconButton } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Chip";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
@@ -14,7 +13,6 @@ import { Skeleton, SkeletonList } from "@/components/ui/Skeleton";
 import { useAfterInteractions } from "@/hooks/useAfterInteractions";
 import { fmtMoney } from "@/lib/format";
 import { fmtTime, relativeDay, toISO } from "@/lib/dates";
-import { useClinicBento } from "@/hooks/useBento";
 import { BBig, BHeadLink, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import { patientActions } from "@/lib/patientActions";
 import { telLink, whatsappLink } from "@/lib/phone";
@@ -51,7 +49,6 @@ type Props = {
 /** ملف المريض. تستعمله شاشة `clinic/patient/[id]` (كاملة) وشاشة `clinic/patients` (قائمة + تفاصيل على ويندوز) */
 export function PatientView({ id, embedded, onGone }: Props) {
   useTheme();
-  const bento = useClinicBento();
   const router = useRouter();
   const currency = useSettings((s) => s.currency);
 
@@ -171,15 +168,7 @@ export function PatientView({ id, embedded, onGone }: Props) {
       topStart={rwPat ? <BHeadLink label="تعديل" onPress={() => router.push({ pathname: "/clinic/patient-form", params: { id: patient.id } })} /> : undefined}
       stickyHeader={
         <View>
-          {!bento && canPay && money.balance > 0 ? (
-            <View className="flex-row items-center gap-2 mb-2">
-              <View className="rounded-full px-3 py-1" style={{ backgroundColor: Clr.badBg }} accessibilityLabel={`على المريض ${fmtMoney(money.balance, currency)}`}>
-                <Text w="semi" className="text-sm" style={{ color: Clr.badInk }}>
-                  عليه {fmtMoney(money.balance, currency)}
-                </Text>
-              </View>
-            </View>
-          ) : null}
+          {null}
           <View className="flex-row gap-2 mb-2">
             {rwAppt ? (
               <View className="flex-1">
@@ -224,7 +213,7 @@ export function PatientView({ id, embedded, onGone }: Props) {
         </View>
       }
       right={
-        !bento && rwPat ? <IconButton icon="create-outline" label="تعديل المريض" onPress={() => router.push({ pathname: "/clinic/patient-form", params: { id: patient.id } })} /> : undefined
+        undefined
       }
     >
       <MedicalAlertBar patient={patient} />
@@ -253,13 +242,13 @@ export function PatientView({ id, embedded, onGone }: Props) {
         </View>
       ) : null}
 
-      {bento ? (
+      {(
         <BTile tone="navy">
           <BTileHead tone="navy" icon="patient-tooth" label={nextAppt ? `الموعد القادم • ${relativeDay(nextAppt.date)} ${fmtTime(nextAppt.startTime)}` : "لا موعد قادم"} />
           <BBig tone="navy">{nextAppt ? nextAppt.procedure : patient.phone || "بدون هاتف"}</BBig>
           {nextAppt && patient.phone ? <BSub tone="navy">{patient.phone}</BSub> : null}
         </BTile>
-      ) : null}
+      )}
 
       {!ready ? (
         <View className="mt-4" accessibilityLabel="جارٍ التحميل">

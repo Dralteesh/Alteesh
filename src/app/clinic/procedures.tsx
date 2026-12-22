@@ -26,7 +26,6 @@ import { cleanQty, setSupplyQty, toggleSupply } from "@/lib/supplies";
 import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 import type { ProcedureDef, ProcedureIcon, ProcedureSupply } from "@/types";
-import { useClinicBento } from "@/hooks/useBento";
 import { BBtn } from "@/components/bento/kit";
 import { B } from "@/design/bento";
 
@@ -92,12 +91,12 @@ function Row({ item, index, count, activeIdx, overIdx, dragY, onReorder, onEdit,
   return (
     <Animated.View style={[{ height: ROW_H }, anim]}>
       <View
-        className={bento ? "flex-row items-center gap-2 px-2" : "flex-row items-center gap-2 bg-surface border border-line rounded-2xl px-2"}
-        style={bento ? { height: ROW_H - 8, backgroundColor: B.light, borderRadius: 24 } : { height: ROW_H - 8 }}
+        className={"flex-row items-center gap-2 px-2"}
+        style={{ height: ROW_H - 8, backgroundColor: B.light, borderRadius: 24 }}
       >
         <GestureDetector gesture={pan}>
-          <View className={bento ? "items-center justify-center" : "w-9 h-10 items-center justify-center"} style={bento ? { width: 44, height: 44 } : undefined} accessibilityLabel="اسحب لإعادة الترتيب">
-            <Ionicons name="reorder-three" size={24} color={bento ? B.muted : Clr.faint} />
+          <View className={"items-center justify-center"} style={{ width: 44, height: 44 }} accessibilityLabel="اسحب لإعادة الترتيب">
+            <Ionicons name="reorder-three" size={24} color={B.muted} />
           </View>
         </GestureDetector>
         <Pressable onPress={onEdit} className="flex-1 flex-row items-center gap-3">
@@ -109,8 +108,8 @@ function Row({ item, index, count, activeIdx, overIdx, dragY, onReorder, onEdit,
             <Text className="text-xs text-muted">{item.minutes} دقيقة{item.consentTemplateId ? " • تتطلب موافقة" : ""}{item.supplies?.length ? ` • ${item.supplies.length} مواد` : ""}</Text>
           </View>
         </Pressable>
-        <Pressable onPress={onDelete} hitSlop={8} className={bento ? "items-center justify-center" : "w-9 h-10 items-center justify-center"} style={bento ? { width: 44, height: 44 } : undefined} accessibilityLabel="حذف">
-          <Ionicons name="trash-outline" size={19} color={bento ? B.badInk : Clr.bad} />
+        <Pressable onPress={onDelete} hitSlop={8} className={"items-center justify-center"} style={{ width: 44, height: 44 }} accessibilityLabel="حذف">
+          <Ionicons name="trash-outline" size={19} color={B.badInk} />
         </Pressable>
       </View>
     </Animated.View>
@@ -120,7 +119,6 @@ function Row({ item, index, count, activeIdx, overIdx, dragY, onReorder, onEdit,
 /** تعديل الإجراءات: إضافة/حذف/ترتيب بالسحب، مدة افتراضية، كلمات مفتاحية، وأيقونة (من التطبيق أو Ionicons أو صورة من المعرض) */
 export default function ProceduresScreen() {
   useTheme();
-  const bento = useClinicBento();
   const update = useSettings((s) => s.update);
   const list = useProcedures();
   const hex = TYPE_META.private.hex;
@@ -200,7 +198,7 @@ export default function ProceduresScreen() {
       subtitle="الاسم والمدة والأيقونة والكلمات المفتاحية"
       back
       stats={[{ label: "الإجراءات", value: list.length }]}
-      cta={bento ? { label: "إجراء جديد", onPress: openNew, icon: "add" } : undefined}
+      cta={{ label: "إجراء جديد", onPress: openNew, icon: "add" }}
     >
       <View style={{ height: list.length * ROW_H }}>
         {list.map((p, i) => (
@@ -215,19 +213,14 @@ export default function ProceduresScreen() {
             onReorder={reorder}
             onEdit={() => openEdit(p)}
             onDelete={() => remove(p)}
-            bento={bento}
+            bento={true}
           />
         ))}
       </View>
-      {bento ? (
+      {(
         <View style={{ marginTop: 16 }}>
           <BBtn label="استعادة الافتراضي" icon="refresh" variant="soft" flex={false} onPress={restore} />
         </View>
-      ) : (
-      <View className="mt-4 gap-3">
-        <Button label="إجراء جديد" icon="add" type="private" onPress={openNew} />
-        <Button label="استعادة الافتراضي" icon="refresh" variant="ghost" onPress={restore} />
-      </View>
       )}
       <Text className="text-xs text-muted mt-3">
         الكلمات المفتاحية تُطابق الأسماء المكتوبة حرًّا (مثل «سحب عصب» ← معالجة لبية) فتظهر الأيقونة المناسبة تلقائيًا. الترتيب ينعكس في كل نماذج العيادة.
