@@ -1,9 +1,12 @@
 // ويندوز: البيانات التجريبية لوضعي اللقطات والاختبار الآلي (CI) فقط. المستخدم العادي يبدأ بعيادة فارغة عبر شاشة الإعداد الأول.
 // موضعها هنا لا في index.web.ts لأن Metro لا يختار ملف المدخل حسب المنصة.
 import { applyBackup } from "@/lib/backup";
-import { kvGet, kvSet } from "@/lib/kvdb";
+import { kvGet, kvRemove, kvSet } from "@/lib/kvdb";
+import { wipeLocal } from "@/lib/cloudSync";
 import { flushSecure } from "@/lib/secureStore";
 import { useClinic } from "@/store/useClinic";
+import { useExtras } from "@/store/useExtras";
+import { usePlanner } from "@/store/usePlanner";
 import { useSettings } from "@/store/useSettings";
 import { makeDemoBackup } from "../../scripts/demo-data";
 
@@ -43,6 +46,25 @@ if ((planner?.shot || planner?.e2e || webTrial) && !planner?.fresh) {
     const p = store.persist;
     const done = () => {
       if (--pending === 0) void seed();
+    };
+    if (p.hasHydrated()) done();
+    else p.onFinishHydration(done);
+  }
+}
+
+// نسخة المزامنة (المرحلة 4): بيانات الرابط التجريبي الوهمية تُمسح قبل أي دخول، كي لا تُرفع إلى حساب حقيقي
+if (process.env.EXPO_PUBLIC_WEB_SYNC === "1") {
+  const drop = async () => {
+    if (!(await kvGet(SEEDED))) return;
+    wipeLocal();
+    await flushSecure();
+    await kvRemove(SEEDED);
+  };
+  let pending = 4;
+  for (const store of [useClinic, useSettings, useExtras, usePlanner]) {
+    const p = store.persist;
+    const done = () => {
+      if (--pending === 0) void drop().catch((e) => console.log("[planner] demo wipe failed", String(e)));
     };
     if (p.hasHydrated()) done();
     else p.onFinishHydration(done);

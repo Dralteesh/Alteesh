@@ -233,7 +233,7 @@ ok("main.js: متغيّر النافذة على مستوى الملف (الحو�
 ok("ملفات التغليف الجديدة موجودة ومذكورة", ["notifier.js", "portable.js", "prompt.html", "prompt-preload.js"].every((f) => (desk.build.files as string[]).includes(f) && existsSync(join("desktop", f))));
 const seedSrc = read("src/lib/webSeed.web.ts");
 ok("البذرة التجريبية لوضعي CI ونسخة الويب التجريبية فقط (لا تُحمَّل للمستخدم العادي)", /if \(\(planner\?\.shot \|\| planner\?\.e2e \|\| webTrial\) && !planner\?\.fresh\) \{\s*let pending/.test(seedSrc) && seedSrc.includes('const webTrial = process.env.EXPO_PUBLIC_WEB_TRIAL === "1";'));
-ok("نسخة الويب التجريبية: لا اتصال بأي خادم خارجي", read("scripts/build-web-trial.sh").includes("connect-src 'self' data: blob:"));
+ok("نسخة الويب: لا اتصال إلا بالتطبيق وSupabase", read("scripts/build-web-trial.sh").includes("connect-src 'self' data: blob: https://sqtunbbzvimwzxljgxtp.supabase.co wss://sqtunbbzvimwzxljgxtp.supabase.co"));
 ok("main.js: النسخ الدوري خارج وضع اللقطات وفي المستندات", mainSrc.includes("Planner-Backups") && mainSrc.includes("if (!SHOT && !E2E)") && mainSrc.includes('app.on("before-quit", runBackup)'));
 ok("supabase.web.ts: الجلسة عبر جسر الأسرار", read("src/lib/supabase.web.ts").includes("planner?.secret"));
 

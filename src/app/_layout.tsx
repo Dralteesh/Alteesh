@@ -24,6 +24,7 @@ import { isViewerWindow, isWidgetWindow } from "@/lib/desktopWindows";
 import { GuidePrompt } from "@/components/guide/GuidePrompt";
 import { ThemeRoot } from "@/components/ThemeRoot";
 import { LockGate } from "@/components/LockGate";
+import { WebSyncBadge } from "@/components/WebSyncBadge";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
 import { ScreenGuard } from "@/components/ScreenGuard";
 import { CloudSync } from "@/components/CloudSync";
@@ -224,6 +225,7 @@ export default function RootLayout() {
       <QuickAddSheet />
       {isViewerWindow() ? null : <GuidePrompt />}
       <ToastHost />
+      <WebSyncBadge />
       <LockGate />
       <ScreenGuard />
       {SHOW_MASCOTS ? <SkullSplash /> : null}

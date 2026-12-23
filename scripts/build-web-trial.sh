@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# بناء نسخة الويب التجريبية (المرحلة 3): بيانات وهمية، بلا اتصال بالسحابة، وتُحفظ مشفّرة على الجهاز.
+# بناء نسخة الويب التجريبية (المرحلة 4): مزامنة مع Supabase، وتخزين مشفّر على الجهاز. جرّبها بحساب تجريبي.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 npm install --no-save --no-audit --no-fund react-dom@19.1.0 react-native-web@0.21.2 @expo/metro-runtime@6.1.2
-EXPO_PUBLIC_WEB_TRIAL=1 npx expo export --platform web --output-dir web-dist --clear
+EXPO_PUBLIC_WEB_SYNC=1 npx expo export --platform web --output-dir web-dist --clear
 # manifest والأيقونات وService Worker (العمل دون إنترنت)
 node scripts/make-pwa.js web-dist
-# connect-src يمنع أي اتصال خارجي: لا يمكن أن تصل البيانات الوهمية إلى حساب حقيقي
+# connect-src: لا اتصال إلا بالتطبيق نفسه وبـ Supabase
 cat > web-dist/_headers <<'HEADERS'
 /*
   X-Robots-Tag: noindex, nofollow
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
-  Content-Security-Policy: connect-src 'self' data: blob:
+  Content-Security-Policy: connect-src 'self' data: blob: https://sqtunbbzvimwzxljgxtp.supabase.co wss://sqtunbbzvimwzxljgxtp.supabase.co
 HEADERS
