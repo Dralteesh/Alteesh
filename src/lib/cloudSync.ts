@@ -1,3 +1,4 @@
+import { afterFilter, pullPages } from "@/lib/pullPages";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { secureStateStorage, flushSecure } from "@/lib/secureStore";
 import { mergeItems, stable } from "@/lib/syncMerge";
@@ -242,24 +243,21 @@ async function pull(userId: string, snap: Snap, clinicId: string | null) {
     if (clinicScoped && !clinicId) continue;
     const key = skey(slice, clinicId);
     const last = pullMap[key] ?? "1970-01-01T00:00:00Z";
-    const rows: PullRow[] = [];
+    let rows: PullRow[] = [];
     let missing = false;
-    for (let from = 0; ; from += 1000) {
-      let q = supabase.from(slice.table).select("id,data,deleted,updated_at");
-      if (clinicScoped) q = q.eq("clinic_id", clinicId!);
-      const { data, error } = await q
-        .gte("updated_at", last)
-        .order("updated_at", { ascending: true })
-        .range(from, from + 999);
-      if (error) {
-        if (isMissingTable(error)) {
-          missing = true;
-          break;
-        }
-        throw error;
-      }
-      rows.push(...((data ?? []) as PullRow[]));
-      if (!data || data.length < 1000) break;
+    try {
+      rows = await pullPages<PullRow>(async (after) => {
+        let q = supabase.from(slice.table).select("id,data,deleted,updated_at");
+        if (clinicScoped) q = q.eq("clinic_id", clinicId!);
+        q = q.gte("updated_at", last);
+        if (after) q = q.or(afterFilter(after));
+        const { data, error } = await q.order("updated_at", { ascending: true }).order("id", { ascending: true }).limit(1000);
+        if (error) throw error;
+        return (data ?? []) as PullRow[];
+      });
+    } catch (e) {
+      if (!isMissingTable(e as { code?: string; message?: string })) throw e;
+      missing = true;
     }
     if (missing || !rows.length) continue;
 

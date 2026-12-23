@@ -55,7 +55,7 @@ export const ROLE_TEMPLATE: Record<Exclude<ClinicRole, "owner">, Record<AreaId, 
   doctor: all(2),
   secretary: tpl({ patients: 2, appointments: 2, sessions: 2, payments: 2, lab: 2, inventory: 2, plans: 1, prices: 1, expenses: 1, drugs: 1, settings: 1 }),
   assistant: tpl({ patients: 1, appointments: 1, prices: 1, lab: 1, inventory: 1, drugs: 1, sterilization: 1, settings: 1 }),
-  nurse: tpl({ patients: 2, appointments: 1, sessions: 2, plans: 1, prices: 1, lab: 1, inventory: 2, drugs: 1, rx: 1, medical: 2, consents: 1, sterilization: 2, settings: 1 }),
+  nurse: tpl({ patients: 2, appointments: 1, sessions: 2, lab: 1, inventory: 2, drugs: 1, rx: 1, medical: 2, consents: 1, sterilization: 2, settings: 1 }),
 };
 
 /** قالب الدور (المالك = كل المجالات 2) */
@@ -88,6 +88,9 @@ export function diffFromTemplate(role: ClinicRole, levels: Record<AreaId, Level>
   for (const a of AREA_IDS) if (levels[a] !== base[a]) out[a] = levels[a];
   return out;
 }
+
+/** يرى المبالغ من فُتح له أي من: الدفعات، الخطط، الأسعار */
+export const canSeeMoney = (who: Who): boolean => ["clinic_payments", "clinic_treatment_plans", "clinic_price_list"].some((t) => canAccess(who, t));
 
 export function canAccess(who: Who, table: string, write = false): boolean {
   if (!who) return true; // بلا حساب/عيادات (وضع محلي): لا قيود

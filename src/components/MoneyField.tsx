@@ -5,7 +5,7 @@ import { Chip } from "@/components/ui/Chip";
 import { Field, FieldRow } from "@/components/ui/Field";
 import { Text } from "@/components/ui/Text";
 import { makeMoney, toBase, type Cur } from "@/lib/currency";
-import { fmtMoney, parseAmount } from "@/lib/format";
+import { fmtMoney, isMoneyHidden, parseAmount } from "@/lib/format";
 import { useSettings } from "@/store/useSettings";
 
 /** حالة حقل مبلغ بعملتين (عملة العيادة / دولار). result() يعيد amount بعملة العيادة وforeign إن كان بالدولار. */
@@ -45,6 +45,7 @@ export type MoneyInput = ReturnType<typeof useMoneyInput>;
 
 export function MoneyField({ label = "المبلغ", m, autoFocus }: { label?: string; m: MoneyInput; autoFocus?: boolean }) {
   const currency = useSettings((s) => s.currency);
+  if (isMoneyHidden()) return null;
   return (
     <View>
       <FieldRow label={label}>

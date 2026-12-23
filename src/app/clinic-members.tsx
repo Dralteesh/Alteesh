@@ -16,7 +16,7 @@ type InviteRole = Exclude<ClinicRole, "owner">;
 const INVITE_ROLES: { id: InviteRole; label: string; hint: string }[] = [
   { id: "doctor", label: "طبيب", hint: "كل الصلاحيات عدا إدارة الأعضاء" },
   { id: "secretary", label: "سكرتارية", hint: "مواعيد ومرضى ودفعات، بلا البيانات الطبية" },
-  { id: "nurse", label: "ممرضة", hint: "تعدّل المرضى والجلسات والفحوص والتعقيم والمخزون وترى المواعيد والوصفات، بلا المال" },
+  { id: "nurse", label: "ممرضة", hint: "تعدّل المرضى والجلسات والفحوص والتعقيم والمخزون وترى المواعيد والوصفات، بلا المال (إلا إن فتحته لها بنفسك)" },
   { id: "assistant", label: "مساعد", hint: "قراءة المواعيد والمرضى فقط" },
 ];
 const NO_GRANTS: Grants = {};

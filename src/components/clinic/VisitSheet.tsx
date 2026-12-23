@@ -20,7 +20,7 @@ import { pickPhoto, savePhoto } from "@/lib/patientPhotos";
 import { pairBeforeAfter, photosOf, type PatientPhoto, type PhotoKind } from "@/lib/photoModel";
 import { usePatientPhotos } from "@/store/usePatientPhotos";
 import { fmtDateShort, todayISO } from "@/lib/dates";
-import { fmtMoney } from "@/lib/format";
+import { fmtMoney, isMoneyHidden } from "@/lib/format";
 import { isImplantPlan, releasedDue, stageItemForAppt } from "@/lib/implantPlan";
 import { completeVisit, proposalsFor, type NextProposal } from "@/lib/visitFlow";
 import { autoVisitItems, FOLLOWUP_DEFAULT_DAYS, staysOpen } from "@/lib/visitPlan";
@@ -516,9 +516,9 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
         </View>
       ) : null}
       {target && money.text.trim() && !chair ? <Text className="text-xs text-muted mb-1">تُسجَّل الدفعة على الخطة: {target.plan.title}</Text> : null}
-      <Text className="text-xs text-muted mb-3">
+      {!canPayW ? null : <Text className="text-xs text-muted mb-3">
         الرصيد الحالي {fmtMoney(bal.balance, currency)} • بعد الزيارة {fmtMoney(afterBalance, currency)}
-      </Text>
+      </Text>}
       <Button large={chair} label="إنهاء الزيارة" icon="checkmark-done" type="private" onPress={() => confirm()} />
       <PhotoCompare pair={pair} all={patientPhotos} onClose={() => setPair(null)} onChange={setPair} />
     </Sheet>

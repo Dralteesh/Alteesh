@@ -86,7 +86,7 @@ window.__open=async function(b64,start,z,night){
     zoom=z||1;window.__night(night);msg('جارٍ فتح الملف…');
     pdfjsLib.GlobalWorkerOptions.workerSrc=window.__workerUrl||'${PDFJS}/pdf.worker.min.js';
     var raw=atob(b64),bytes=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-    pdf=await pdfjsLib.getDocument({data:bytes}).promise;total=pdf.numPages;
+    pdf=await pdfjsLib.getDocument({data:bytes,isEvalSupported:false}).promise;total=pdf.numPages;
     var w=document.getElementById('w');
     for(var a=0;a<total;a+=30){
       var ps=[];for(var b=a;b<Math.min(total,a+30);b++)ps.push(pdf.getPage(b+1));

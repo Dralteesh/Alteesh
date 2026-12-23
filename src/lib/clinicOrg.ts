@@ -1,3 +1,5 @@
+import { setMoneyHidden } from "@/lib/format";
+import { canSeeMoney } from "@/lib/permissions";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { supabase } from "@/lib/supabase";
@@ -71,6 +73,9 @@ export const useOrg = create<OrgState>((set, get) => ({
     if (activeId && activeId !== stored) await AsyncStorage.setItem(ACTIVE_KEY, activeId);
   },
 }));
+
+// يُسجَّل قبل أي شاشة، فيكون الإخفاء جاهزًا عند إعادة رسمها
+useOrg.subscribe((s) => setMoneyHidden(!canSeeMoney(s.clinics.find((c) => c.id === s.activeId) ?? null)));
 
 export const getLocalClinic = () => AsyncStorage.getItem(LOCAL_KEY);
 export const clearLocalClinic = () => AsyncStorage.removeItem(LOCAL_KEY);

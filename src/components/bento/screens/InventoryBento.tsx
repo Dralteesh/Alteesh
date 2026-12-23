@@ -1,3 +1,4 @@
+import { parseAmount } from "@/lib/format";
 import { useMemo, useState } from "react";
 import { Alert, FlatList, ScrollView, View } from "react-native";
 import { BBig, BBtn, BChip, BChipRow, BEmpty, BGrid, BListCard, BListRow, BScreen, BSectionTitle, BTile, BTileHead, type BPillTone } from "@/components/bento/kit";
@@ -72,7 +73,7 @@ export function InventoryBento() {
       name: name.trim(),
       unit: unit.trim() || "قطعة",
       minQuantity: Math.max(0, parseNum(min) ?? 0),
-      unitCost: Math.max(0, parseNum(cost) ?? 0),
+      unitCost: parseAmount(cost),
     };
     if (itemSheet.item) updateItem(itemSheet.item.id, base);
     else addItem({ ...base, quantity: Math.max(0, parseNum(qty) ?? 0) });

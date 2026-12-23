@@ -9,9 +9,10 @@ import { VisitDayToggle, useVisitGroups } from "@/components/clinic/VisitDayCard
 import { BBig, BBtn, BChip, BChipRow, BEmpty, BGrid, BListCard, BSectionTitle, BTile, BTileHead } from "@/components/bento/kit";
 import { foreignLabel } from "@/lib/currency";
 import { fmtDateShort } from "@/lib/dates";
-import { fmtMoney } from "@/lib/format";
+import { fmtMoney, isMoneyHidden } from "@/lib/format";
 import { deleteWithUndo } from "@/lib/undoDelete";
 import { useClinic } from "@/store/useClinic";
+import { useRole } from "@/hooks/useRole";
 import type { MoneyTarget } from "@/components/clinic/EditMoneySheet";
 import type { ClinicSession, Patient, Prescription } from "@/types";
 import type { PatientMoney } from "@/components/clinic/patient/types";
@@ -33,6 +34,7 @@ type Props = {
 /** قسم «الجلسات» في ملف المريض بشكل bento — الجلسات، التسجيل السريع، الخطط والفحوصات والموافقات، الوصفات */
 export function PatientSessionsBento({ patient, money, currency, sessions, prescriptions, medical, onOpenSession, onEditMoney, onShareRx }: Props) {
   const router = useRouter();
+  const { can } = useRole();
   const removePrescription = useClinic((s) => s.removePrescription);
   const groups = useVisitGroups(sessions);
   const go = (pathname: string) => router.push({ pathname: pathname as never, params: { patientId: patient.id } });
@@ -43,6 +45,7 @@ export function PatientSessionsBento({ patient, money, currency, sessions, presc
       <BBtn label="تسجيل جلسة" icon="add" big flex={false} onPress={onOpenSession} />
       <QuickSession patientId={patient.id} />
 
+      {can("clinic_payments") ? (
       <BGrid>
         <BTile span={2} tone="blue">
           <BTileHead tone="blue" label="المطلوب" />
@@ -63,6 +66,7 @@ export function PatientSessionsBento({ patient, money, currency, sessions, presc
           </BBig>
         </BTile>
       </BGrid>
+      ) : null}
 
       <BSectionTitle title="الجلسات" />
       {sessions.length === 0 ? (
@@ -98,14 +102,14 @@ export function PatientSessionsBento({ patient, money, currency, sessions, presc
                     {foreignLabel(s.foreign)}
                   </Text>
                 ) : null}
-                <Pressable
+                {isMoneyHidden() ? null : <Pressable
                   onPress={() => onEditMoney({ kind: "session", id: s.id })}
                   accessibilityLabel="تعديل الجلسة"
                   hitSlop={8}
                   style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
                 >
                   <Ionicons name="create-outline" size={20} color={B.muted} />
-                </Pressable>
+                </Pressable>}
               </View>
             </View>
           ))}

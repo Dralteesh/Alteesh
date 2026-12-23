@@ -14,7 +14,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
 import { statusMetaOf } from "@/lib/apptConfirm";
 import { fmtDateShort, fmtTime } from "@/lib/dates";
-import { fmtMoney } from "@/lib/format";
+import { fmtMoney, isMoneyHidden } from "@/lib/format";
 import { copyText } from "@/lib/nativeExtras";
 import { useClinic } from "@/store/useClinic";
 import type { Appointment, Patient } from "@/types";
@@ -72,11 +72,13 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
       {(
         <View style={{ marginTop: 8, gap: 8 }}>
           <BGrid>
+            {isMoneyHidden() ? null : (
             <BTile span={3} tone="blue">
               <BTileHead tone="blue" icon="wallet" label="المتبقي" />
               <BBig tone="blue">{fmtMoney(money.balance, currency)}</BBig>
               <BSub tone="blue" size={12}>{`المستحق ${fmtMoney(money.charged, currency)}\nالمدفوع ${fmtMoney(money.paid, currency)}`}</BSub>
             </BTile>
+            )}
             <BTile span={3} tone="beige">
               <BTileHead tone="beige" icon="report" label="خطة العلاج" />
               <BBig tone="beige">{planItems.length ? `${planItems.filter((i) => i.done).length} من ${planItems.length}` : "لا بنود"}</BBig>
@@ -163,7 +165,7 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
               variant="ghost"
               icon="copy-outline"
               label="نسخ ملخص الرصيد"
-              onPress={() => copyText(`${patient.name}\nالمتبقي: ${fmtMoney(money.balance, currency)}`, "الملخص")}
+              onPress={() => copyText(`${patient.name}${isMoneyHidden() ? "" : `\nالمتبقي: ${fmtMoney(money.balance, currency)}`}`, "الملخص")}
             />
           </View>
           <View className="mt-3">

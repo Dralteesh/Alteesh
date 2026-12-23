@@ -12,7 +12,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
 import { priceInBase } from "@/lib/currency";
 import { toISO } from "@/lib/dates";
-import { fmtMoney } from "@/lib/format";
+import { fmtMoney, isMoneyHidden } from "@/lib/format";
 import { uid } from "@/lib/id";
 import { applySessionTemplate, sanitizeSessionTemplates, sessionTemplateFrom } from "@/lib/templates";
 import { actWithUndo } from "@/lib/undoDelete";
@@ -20,6 +20,7 @@ import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
 import { useProcedures } from "@/hooks/useProcedures";
+import { useRole } from "@/hooks/useRole";
 
 type Props = {
   patientId: string;
@@ -32,6 +33,8 @@ type Props = {
 /** نافذة تسجيل جلسة (مع دفعة اختيارية عند الجلسة). تملك حالة النموذج كاملة */
 export function SessionSheet({ patientId, visible, onClose, prefill }: Props) {
   const procedures = useProcedures();
+  const { can } = useRole();
+  const noMoney = isMoneyHidden();
   const currency = useSettings((s) => s.currency);
   const usdRate = useSettings((s) => s.usdRate);
   const priceList = useExtras((s) => s.priceList);
@@ -98,17 +101,17 @@ export function SessionSheet({ patientId, visible, onClose, prefill }: Props) {
       return;
     }
     // المبلغ المطلوب من المريض يُسجَّل مع كل معالجة؛ إن كُتب بالدولار فلا بد من سعر الصرف
-    if (!(sMoney.value > 0)) {
+    if (!noMoney && !(sMoney.value > 0)) {
       toast("اكتب المبلغ المراد تحصيله من المريض لهذه المعالجة.", "warn");
       return;
     }
-    const m = sMoney.result();
+    const m = noMoney ? { amount: 0, foreign: undefined } : sMoney.result();
     if (!m) {
       toast("اكتب سعر الدولار اليوم.", "warn");
       return;
     }
-    const paid = sPaid.value > 0 ? sPaid.result() : null;
-    if (sPaid.value > 0 && !paid) {
+    const paid = !noMoney && sPaid.value > 0 ? sPaid.result() : null;
+    if (!noMoney && sPaid.value > 0 && !paid) {
       toast("اكتب سعر الدولار للمبلغ المدفوع.", "warn");
       return;
     }
@@ -151,7 +154,7 @@ export function SessionSheet({ patientId, visible, onClose, prefill }: Props) {
       <Field value={sProc} onChangeText={pickProcedure} placeholder="أو اكتب الإجراء" />
       <Field label="رقم السن" value={sTooth} onChangeText={setSTooth} placeholder="36" keyboardType="number-pad" />
       <MoneyField label="المبلغ المطلوب من المريض" m={sMoney} />
-      <MoneyField label="المدفوع الآن (اختياري — الباقي لاحقًا)" m={sPaid} />
+      {can("clinic_payments", true) ? <MoneyField label="المدفوع الآن (اختياري — الباقي لاحقًا)" m={sPaid} /> : null}
       {sMoney.value > 0 && sPaid.value > 0 && sMoney.cur === "base" && sPaid.cur === "base" ? (
         <Text className="text-sm text-muted mb-3">
           المتبقي بعد هذه الجلسة: {fmtMoney(Math.max(0, sMoney.value - sPaid.value), currency)}

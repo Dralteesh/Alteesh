@@ -43,7 +43,8 @@ for (const a of AREAS) for (const t of a.tables) areaTsMap[t] = a.id;
 eq("perm_area = جداول AREAS (جدول ← مجال)", Object.fromEntries(Object.entries(areaSqlMap).sort()), Object.fromEntries(Object.entries(areaTsMap).sort()));
 
 const tplSql: Record<string, Record<string, number>> = {};
-for (const m of bodyOf(src22, "function private.role_template(r text)").matchAll(/when '([a-z]+)' then\s*'(\{[^']*\})'::jsonb/g)) tplSql[m[1]] = JSON.parse(m[2]);
+const tplFile = files.filter((f) => /function private\.role_template\(/.test(sqlOf(f))).pop()!;
+for (const m of bodyOf(sqlOf(tplFile), "function private.role_template(r text)").matchAll(/when '([a-z]+)' then\s*'(\{[^']*\})'::jsonb/g)) tplSql[m[1]] = JSON.parse(m[2]);
 eq("role_template = ROLE_TEMPLATE (كل دور وكل مجال)", tplSql, JSON.parse(JSON.stringify(ROLE_TEMPLATE)));
 eq("كل قالب يغطي كل المجالات", Object.values(ROLE_TEMPLATE).map((t) => Object.keys(t).length), Object.values(ROLE_TEMPLATE).map(() => AREA_IDS.length));
 eq("الأدوار في CHECK (الأعضاء والدعوات) تشمل ممرضة", [/role in \('owner','doctor','secretary','assistant','nurse'\)/.test(src22), /role in \('doctor','secretary','assistant','nurse'\)/.test(src22)], [true, true]);

@@ -1,3 +1,4 @@
+import { isMoneyHidden } from "./format";
 import type { ForeignAmount } from "@/types";
 
 export type Cur = "base" | "usd";
@@ -17,6 +18,7 @@ export function makeMoney(cur: Cur, value: number, rate: number): { amount: numb
 
 /** 1250.5 -> "$1,250.5" */
 export function fmtUsd(n: number): string {
+  if (isMoneyHidden()) return "•••";
   const r = Math.round(n * 100) / 100;
   const [i, d] = String(r).split(".");
   return `$${i.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${d ? "." + d : ""}`;

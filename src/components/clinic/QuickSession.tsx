@@ -10,7 +10,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
 import { fmtUsd, priceInBase } from "@/lib/currency";
 import { toISO } from "@/lib/dates";
-import { fmtMoney } from "@/lib/format";
+import { fmtMoney, isMoneyHidden } from "@/lib/format";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
@@ -45,6 +45,8 @@ export function QuickSession({ patientId }: { patientId: string }) {
     setOpen(false);
     setTooth("");
   };
+
+  if (isMoneyHidden()) return null;
 
   return (
     <>
