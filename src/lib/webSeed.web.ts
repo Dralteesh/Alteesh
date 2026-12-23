@@ -7,6 +7,9 @@ import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 import { makeDemoBackup } from "../../scripts/demo-data";
 
+// شريط التحديث (web-pwa/register.js) يفرّغ الكتابات المؤجَّلة قبل إعادة التحميل
+(globalThis as any).__dpFlush = flushSecure;
+
 const SEEDED = "dp.demo.seeded";
 let started = false;
 const seed = async () => {
