@@ -28,8 +28,11 @@ const planner = (globalThis as any).planner;
 // اختبار CI الشامل فقط: يكشف المتجر ليُدخل الاختبار مريضًا ويتحقق من بقائه
 if (planner?.e2e) (globalThis as any).__planner = { useClinic };
 
-// البذر لوضعي CI فقط: الاستعمال العادي (وكذلك المتصفح) لا يُحمَّل فيه أي بيانات تجريبية
-if ((planner?.shot || planner?.e2e) && !planner?.fresh) {
+// نسخة الويب التجريبية (آيفون): يضبطها scripts/build-web-trial.sh وحده
+const webTrial = process.env.EXPO_PUBLIC_WEB_TRIAL === "1";
+
+// البذر لوضعي CI ولنسخة الويب التجريبية فقط: الاستعمال العادي لا يُحمَّل فيه أي بيانات تجريبية
+if ((planner?.shot || planner?.e2e || webTrial) && !planner?.fresh) {
   let pending = 2;
   for (const store of [useClinic, useSettings]) {
     const p = store.persist;

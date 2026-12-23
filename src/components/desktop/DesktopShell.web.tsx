@@ -61,7 +61,8 @@ export function DesktopShell({ children }: { children: ReactNode }) {
   const viewerPatientId = /^\/clinic\/patient\/([^/]+)/.exec(pathname)?.[1];
 
   // شاشات بلا شريط: الإعداد الأول، رنين المنبّه، واجهة Planner القديمة (لها تنقّلها الخاص)
-  const bare = viewer || pathname.startsWith("/onboarding") || pathname.startsWith("/planner");
+  // بعرض الهاتف (آيفون) لا شريط جانبي؛ نافذة ويندوز لا تنزل عن 640
+  const bare = viewer || win.width < 600 || pathname.startsWith("/onboarding") || pathname.startsWith("/planner");
   const collapsed = manualCollapsed || win.width < AUTO_COLLAPSE_BELOW;
 
   const items = useMemo(() => SIDEBAR.filter((n) => navAllowed(n, role)), [role]);
