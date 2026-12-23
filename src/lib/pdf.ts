@@ -46,6 +46,7 @@ export async function sharePdf(html: string, name: string): Promise<string | nul
     const withFont = css ? (html.includes("</head>") ? html.replace("</head>", `<style>${css}</style></head>`) : `<style>${css}</style>${html}`) : html;
     // 595×842 = A4 بالنقاط (مقاس الصفحة الافتراضي كان US Letter)
     const { uri } = await Print.printToFileAsync({ html: withFont, width: 595, height: 842 });
+    if (!uri) return null; // المتصفح: فُتحت نافذة الطباعة
     const dest = `${FileSystem.cacheDirectory}${safeName(name)}.pdf`;
     let out: string = uri;
     try {

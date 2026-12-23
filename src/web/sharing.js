@@ -12,8 +12,22 @@ module.exports = {
       await files.save(name, FS._bytesToB64(bytes));
       return;
     }
+    // الآيفون: ورقة المشاركة (واتساب، الملفات...). وإن رفضها المتصفح فتنزيل عادي
+    const ext = name.split(".").pop().toLowerCase();
+    const type = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", pdf: "application/pdf", json: "application/json", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }[ext] || "application/octet-stream";
+    if (typeof navigator !== "undefined" && navigator.canShare && typeof File !== "undefined") {
+      const data = { files: [new File([bytes], name, { type })] };
+      if (navigator.canShare(data)) {
+        try {
+          await navigator.share(data);
+          return;
+        } catch (e) {
+          if (e && e.name === "AbortError") return;
+        }
+      }
+    }
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([bytes]));
+    a.href = URL.createObjectURL(new Blob([bytes], { type }));
     a.download = name;
     a.click();
   },

@@ -19,7 +19,11 @@ const head = [
 let html = fs.readFileSync(htmlPath, "utf8");
 if (!html.includes("manifest.webmanifest")) {
   if (!html.includes("</head>")) throw new Error("index.html بلا </head>");
-  fs.writeFileSync(htmlPath, html.replace("</head>", head + "</head>"));
+  // viewport-fit=cover للحواف الآمنة، وخط 16px يمنع تكبير Safari عند الكتابة
+  const viewport = '<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover">';
+  const style = "<style>input,textarea,select{font-size:16px!important}</style>";
+  const page = /<meta name="viewport"[^>]*>/.test(html) ? html.replace(/<meta name="viewport"[^>]*>/, viewport) : html.replace("</head>", viewport + "</head>");
+  fs.writeFileSync(htmlPath, page.replace("</head>", head + style + "</head>"));
 }
 
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(path.join(dir, d.name)) : [path.join(dir, d.name)]));
