@@ -60,7 +60,10 @@ ok("preload: الودجت للقراءة، والإبلاغ بالقفل عبر 
 // ── الواجهة
 const layout = read("src/app/_layout.tsx");
 const branch = layout.indexOf("if (isWidgetWindow())");
-ok("_layout: فرع الودجت قبل الشريط والقفل والمزامنة", branch > 0 && branch < layout.indexOf("<DesktopShell>") && branch < layout.indexOf("<LockGate />") && branch < layout.indexOf("<CloudSync />"));
+// قبل الجاهزية يوجد قفل للمتصفح وحده (لا يعمل مع جسر planner)، فيُفحص الترتيب بدءًا من فرع الودجت
+const after = (tag: string) => layout.indexOf(tag, branch);
+ok("_layout: فرع الودجت قبل الشريط والقفل والمزامنة", branch > 0 && ["<DesktopShell>", "<LockGate />", "<CloudSync />"].every((t) => after(t) > branch) && layout.indexOf("<DesktopShell>") > branch && layout.indexOf("<CloudSync />") > branch);
+ok("_layout: قفل ما قبل الجاهزية للمتصفح فقط", layout.includes('Platform.OS !== "web" || !require("../web/idbStore").available()) return null;'));
 ok("_layout: لا إعداد أول ولا ترحيل ولا تحويل واجهة في نافذة الودجت", (layout.match(/isWidgetWindow\(\)/g) ?? []).length >= 5);
 ok("شاشة الودجت موجودة وتسجَّل في المكدّس", existsSync("src/app/widget.tsx") && layout.includes('<Stack.Screen name="widget" />'));
 ok("القفل يبلّغ الودجت", read("src/components/LockGate.web.tsx").includes("reportLocked(mode !== \"open\")"));
