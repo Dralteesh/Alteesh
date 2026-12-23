@@ -14,4 +14,7 @@ assert.equal(b.note, "حساسية بنسلين");
 assert.ok(b.flags.every(Boolean));
 for (const [t, k] of [["قلع جراحي", "extraction"], ["حشوة عصب", "endo"], ["حشوة كومبوزيت", "filling"], ["زرعة", "implant"], ["تقليح", undefined]] as const) assert.equal(detectPostOp(t), k, t);
 assert.ok(postOpMessage("extraction", "سارة", "").includes("سارة"));
+assert.ok(postOpMessage("filling", "ولي أمر سارة", "", true).includes("تخص المريض"));
+assert.ok(!postOpMessage("filling", "سارة", "").includes("تخص المريض"));
+assert.ok(postOpMessage("endo", "سارة", "").includes("الطوارئ"));
 console.log("patient-brief ok");

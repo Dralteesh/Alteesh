@@ -6,7 +6,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
 import { fmtDateShort } from "@/lib/dates";
-import { waName, waPhone } from "@/lib/guardian";
+import { toGuardian, waName, waPhone } from "@/lib/guardian";
 import { patientBrief } from "@/lib/patientBrief";
 import { whatsappLink } from "@/lib/phone";
 import { detectPostOp, POST_OP, POST_OP_IDS, postOpMessage, type PostOpId } from "@/lib/postOp";
@@ -26,7 +26,7 @@ export function PatientBrief({ patientId }: { patientId: string }) {
   const phone = waPhone(patient);
   const pick = (id: PostOpId) => {
     setKind(id);
-    setText(postOpMessage(id, waName(patient), clinicName));
+    setText(postOpMessage(id, waName(patient), clinicName, toGuardian(patient)));
   };
   const show = () => {
     const id = detectPostOp(b.last?.procedure);
