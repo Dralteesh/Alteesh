@@ -14,6 +14,7 @@ import { fmtMoney } from "@/lib/format";
 import { PATIENT_TYPES } from "@/lib/patientType";
 import { patientBalance, useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
+import { PatientBrief } from "@/components/clinic/PatientBrief";
 import { waText } from "@/lib/waText";
 
 /** «الحالة الآن» لمريض: الموعد القادم، المتبقي من الخطة، الرصيد، والأنواع الفعّالة — شريط واحد يربط الأقسام */
@@ -79,6 +80,7 @@ export function PatientStatusHeader({ patientId }: { patientId: string }) {
           />
         </View>
       ) : null}
+      <PatientBrief patientId={patientId} />
       {types.length ? (
         <View className="flex-row flex-wrap gap-1.5 mt-2">
           {types.map((k) => (

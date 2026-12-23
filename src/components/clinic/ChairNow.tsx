@@ -1,3 +1,4 @@
+import { PatientBrief } from "@/components/clinic/PatientBrief";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { MedicalAlertBar } from "@/components/clinic/MedicalAlertBar";
@@ -30,6 +31,7 @@ export function ChairNow({ rows, now, canAppt, onFinish, onFile, onSession }: { 
         const over = overrunMin(a, now);
         return (
           <Card key={a.id} accent="private" className="mb-2">
+          <PatientBrief patientId={a.patientId} />
             <View className="flex-row items-center justify-between">
               <View className="flex-1 pe-2">
                 <Text w="bold" className={chair ? "text-2xl" : "text-base"} numberOfLines={1}>{p?.name ?? "مريض محذوف"}</Text>
