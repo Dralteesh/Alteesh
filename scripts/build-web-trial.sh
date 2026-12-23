@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# بناء نسخة الويب التجريبية (المرحلة 1): بيانات وهمية، بلا اتصال بالسحابة، وتُحفظ مشفّرة على الجهاز.
+# بناء نسخة الويب التجريبية (المرحلة 2): بيانات وهمية، بلا اتصال بالسحابة، وتُحفظ مشفّرة على الجهاز.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 npm install --no-save --no-audit --no-fund react-dom@19.1.0 react-native-web@0.21.2 @expo/metro-runtime@6.1.2

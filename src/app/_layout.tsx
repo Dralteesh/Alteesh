@@ -165,7 +165,17 @@ export default function RootLayout() {
     return () => sub.remove();
   }, [ready, router]);
 
-  if (!ready) return null;
+  // المتصفح (آيفون): قراءة البيانات تنتظر كلمة المرور، فيُرسم القفل قبل الجاهزية
+  if (!ready) {
+    if (!fontsLoaded || Platform.OS !== "web" || !require("../web/idbStore").available()) return null;
+    return (
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <ThemeRoot>
+          <LockGate />
+        </ThemeRoot>
+      </GestureHandlerRootView>
+    );
+  }
 
   // نافذة ودجت سطح المكتب (ويندوز): شجرة دنيا بلا شريط جانبي ولا قفل ولا مزامنة، وخلفيتها شفافة
   if (isWidgetWindow()) {

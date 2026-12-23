@@ -1,7 +1,8 @@
 // ويندوز: قفل بكلمة مرور (بدل البصمة). يغطي التطبيق عند البدء وبعد 10 دقائق بلا نشاط.
 // هذا حاجز أمام من يجلس إلى الجهاز؛ حماية البيانات نفسها بتشفير حساب ويندوز (DPAPI).
+// في المتصفح (آيفون): كلمة المرور تفكّ مفتاح البيانات نفسه (web/idbStore).
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TextInput, View } from "react-native";
+import { Modal, TextInput, View } from "react-native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { reportLocked } from "@/lib/desktopWindows";
@@ -9,6 +10,7 @@ import { lockRequestSignal, lockedSignal } from "@/lib/desktopSignals";
 import { useLockUi } from "@/store/useLockUi";
 import { checkPassword, createLimiter, createRecord, verifyPassword, verifyRecovery, withNewPassword } from "../web/lockCore";
 
+const idb = require("../web/idbStore");
 const KEY = "dp.lock.v1";
 const IDLE_MS = 10 * 60 * 1000;
 const limiter = createLimiter();
@@ -18,7 +20,9 @@ type Rec = Awaited<ReturnType<typeof createRecord>>["record"];
 const bridge = () => (globalThis as any).planner as { secret: { get(k: string): Promise<string | null>; set(k: string, v: string): Promise<void> }; shot?: boolean } | undefined;
 
 export function LockGate() {
-  const [mode, setMode] = useState<Mode>("loading");
+  const [mode, setMode] = useState<Mode>(idb.available() && idb.isOpen() ? "open" : "loading");
+  const web = idb.available();
+  const commit = useRef<(() => Promise<void>) | null>(null);
   const rec = useRef<Rec | null>(null);
   const firstInput = useRef<TextInput>(null);
   const code = useRef("");
@@ -29,6 +33,10 @@ export function LockGate() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (web) {
+      if (!idb.isOpen()) idb.state().then((s: string) => setMode(s === "none" ? "setup" : "locked"), () => setErr("تعذّر فتح التخزين. أعد تحميل الصفحة."));
+      return;
+    }
     const b = bridge();
     if (!b || b.shot) return setMode("open"); // متصفح/تطوير أو وضع اللقطات الآلي
     b.secret
@@ -61,17 +69,25 @@ export function LockGate() {
 
   // قفل تلقائي بعد خمول
   useEffect(() => {
-    if (mode !== "open" || !bridge() || bridge()!.shot) return;
+    if (mode !== "open" || (!web && (!bridge() || bridge()!.shot))) return;
+    let last = Date.now();
     let t = setTimeout(() => setMode("locked"), IDLE_MS);
     const bump = () => {
+      last = Date.now();
       clearTimeout(t);
       t = setTimeout(() => setMode("locked"), IDLE_MS);
     };
+    // الآيفون يوقف المؤقتات في الخلفية: نقيس المدة عند العودة
+    const back = () => {
+      if (document.visibilityState === "visible" && Date.now() - last >= IDLE_MS) setMode("locked");
+    };
     const ev = ["pointerdown", "keydown", "wheel"];
     ev.forEach((e) => document.addEventListener(e, bump, true));
+    document.addEventListener("visibilitychange", back);
     return () => {
       clearTimeout(t);
       ev.forEach((e) => document.removeEventListener(e, bump, true));
+      document.removeEventListener("visibilitychange", back);
     };
   }, [mode]);
 
@@ -96,6 +112,14 @@ export function LockGate() {
   const doSetup = () =>
     run(async () => {
       if (pw !== pw2) throw new Error("كلمتا المرور غير متطابقتين");
+      if (web) {
+        const s = await idb.setup(pw);
+        commit.current = s.commit;
+        code.current = s.recoveryCode;
+        clear();
+        setMode("showcode");
+        return;
+      }
       const { record, recoveryCode } = await createRecord(pw);
       await bridge()!.secret.set(KEY, JSON.stringify(record));
       rec.current = record;
@@ -107,7 +131,7 @@ export function LockGate() {
     run(async () => {
       const wait = limiter.waitMs();
       if (wait > 0) throw new Error(`محاولات كثيرة. انتظر ${Math.ceil(wait / 1000)} ثانية`);
-      if (!(await verifyPassword(rec.current!, pw))) {
+      if (!(await (web ? idb.unlock(pw) : verifyPassword(rec.current!, pw)))) {
         limiter.fail();
         // نفرّغ الحقل ونعيد التركيز إليه ليكتب مباشرة (كان يبقى النص الخاطئ ويضيع التركيز)
         setPw("");
@@ -125,11 +149,16 @@ export function LockGate() {
       const bad = checkPassword(pw);
       if (bad) throw new Error(bad);
       if (pw !== pw2) throw new Error("كلمتا المرور غير متطابقتين");
-      if (!(await verifyRecovery(rec.current!, rc))) {
+      if (!(await (web ? idb.reset(rc, pw) : verifyRecovery(rec.current!, rc)))) {
         limiter.fail();
         throw new Error("رمز الاسترداد غير صحيح");
       }
       limiter.ok();
+      if (web) {
+        clear();
+        setMode("open");
+        return;
+      }
       const next = await withNewPassword(rec.current!, pw);
       await bridge()!.secret.set(KEY, JSON.stringify(next));
       rec.current = next;
@@ -152,7 +181,7 @@ export function LockGate() {
     />
   );
 
-  return (
+  const screen = (
     <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, backgroundColor: "#0e131c", alignItems: "center", justifyContent: "center", padding: 16 }}>
       {mode === "loading" ? null : (
         <View style={{ width: "100%", maxWidth: 380, backgroundColor: "#fff", borderRadius: 20, padding: 20, gap: 12 }}>
@@ -177,10 +206,15 @@ export function LockGate() {
               </Text>
               <Button
                 label="كتبته، متابعة"
-                onPress={() => {
-                  code.current = "";
-                  setMode("open");
-                }}
+                loading={busy}
+                onPress={() =>
+                  run(async () => {
+                    await commit.current?.(); // المتصفح: لا تُنشأ الخزنة قبل تدوين الرمز
+                    commit.current = null;
+                    code.current = "";
+                    setMode("open");
+                  })
+                }
               />
             </>
           )}
@@ -225,5 +259,13 @@ export function LockGate() {
         </View>
       )}
     </View>
+  );
+  // في المتصفح تُرسم النوافذ المنبثقة فوق الصفحة: القفل نافذة مثلها كي يغطيها
+  return web ? (
+    <Modal visible transparent animationType="none">
+      {screen}
+    </Modal>
+  ) : (
+    screen
   );
 }

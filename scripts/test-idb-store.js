@@ -34,11 +34,24 @@ const ok = (name, c) => {
 };
 (async () => {
   ok("متاح في المتصفح", idb.available());
+  ok("بلا كلمة مرور بعد", (await idb.state()) === "none");
+  let wrote = false;
+  const early = idb.set("early", "x").then(() => (wrote = true));
+  const s = await idb.setup("123456");
+  await new Promise((r) => setTimeout(r, 20));
+  ok("لا كتابة ولا خزنة قبل تأكيد الرمز", !wrote && !stores.meta.has("vault"));
+  await s.commit();
+  await early;
+  ok("الكتابة المنتظرة تتم بعد الفتح", wrote);
+  ok("كلمة خاطئة تُرفض", (await idb.unlock("000000")) === false);
+  ok("الكلمة الصحيحة تُقبل", await idb.unlock("123456"));
+  ok("رمز خاطئ يُرفض", (await idb.reset("AAAA-AAAA-AAAA", "654321")) === false);
+  ok("رمز الاسترداد يغيّر الكلمة", (await idb.reset(s.recoveryCode, "654321")) && (await idb.unlock("654321")) && !(await idb.unlock("123456")));
   await idb.set("a", "مريض وهمي");
   ok("يقرأ ما كتب", (await idb.get("a")) === "مريض وهمي");
   const row = stores.kv.get("a");
   ok("المخزَّن ليس نصًا صريحًا", !Buffer.from(row.data).toString("utf8").includes("مريض"));
-  ok("المفتاح غير قابل للتصدير", stores.meta.get("aes").extractable === false);
+  ok("لا مفتاح صريح في التخزين", [...stores.meta.keys()].join() === "vault");
   stores.kv.set("b", row);
   ok("قيمة منقولة لمفتاح آخر تُرفض", await idb.get("b").then(() => false, () => true));
   await idb.remove("a");
