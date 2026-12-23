@@ -10,7 +10,7 @@ const eq = (name: string, got: unknown, want: unknown) => {
   if (!ok) failed++;
   console.log(`${ok ? "✓" : "✗"} ${name}${ok ? "" : `\n    got:  ${JSON.stringify(got)}\n    want: ${JSON.stringify(want)}`}`);
 };
-const IDS = ["prayer", "weather", "week", "day", "smart", "clinic", "alarms", "docs", "knowledge", "places", "countdown", "recent"] as const;
+const IDS = ["prayer", "weather", "week", "day", "smart", "clinic", "docs", "recent"] as const;
 const home = (): HomeItem[] => IDS.map((id) => ({ id, hidden: false, span: "full", height: 0 }));
 
 // ── بطاقات العيادة

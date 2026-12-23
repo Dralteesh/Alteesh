@@ -90,10 +90,6 @@ export async function setupNotifications(): Promise<void> {
       name: "المهام",
       importance: Notifications.AndroidImportance.DEFAULT,
     });
-    await Notifications.setNotificationChannelAsync(CHANNEL.countdowns, {
-      name: "العدّادات (لحظاتي)",
-      importance: Notifications.AndroidImportance.HIGH,
-    });
   }
 
   // أزرار الإشعار. opensAppToForeground=true لأن الإجراءات الصامتة غير مضمونة على Android

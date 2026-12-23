@@ -58,15 +58,8 @@ export function HomeLookPanel() {
         <AppIdentityPanel />
       </Section>
 
-      <Section title="عناصر الرئيسية" badge="المنبّهات والمستندات" defaultOpen={false}>
+      <Section title="عناصر الرئيسية" badge="المستندات" defaultOpen={false}>
         <View className="flex-row items-center justify-between">
-          <View className="flex-1 pe-3">
-            <Text w="semi">إظهار المنبّهات القادمة</Text>
-            <Text className="text-xs text-muted">أخفها إن أردت رئيسية أخف</Text>
-          </View>
-          <Switch value={s.homeShowTasks} onValueChange={(v) => s.update({ homeShowTasks: v })} trackColor={{ true: Clr.accent, false: Clr.line2 }} thumbColor={Clr.white} />
-        </View>
-        <View className="flex-row items-center justify-between mt-4">
           <View className="flex-1 pe-3">
             <Text w="semi">إظهار المستندات الأخيرة</Text>
             <Text className="text-xs text-muted">آخر 3 مستندات أضفتها تحت المهام</Text>

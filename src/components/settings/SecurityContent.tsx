@@ -187,7 +187,7 @@ export function SecurityContent() {
           <View className="flex-1 pe-3">
             <Text w="semi">القفل ببصمة الهاتف أو رمزه</Text>
             <Text className="text-sm text-muted">
-              يُطلب عند فتح التطبيق وبعد غيابه المدة التي تختارها. لا يمنع رنين المنبّه. خاص بهذا الهاتف.
+              يُطلب عند فتح التطبيق وبعد غيابه المدة التي تختارها. خاص بهذا الهاتف.
             </Text>
           </View>
           <Switch value={lockEnabled} onValueChange={toggleLock} trackColor={{ true: Clr.good, false: Clr.line2 }} thumbColor={Clr.white} />
@@ -244,7 +244,7 @@ export function SecurityContent() {
           {stale ? " — يُنصح بنسخة أسبوعيًا" : ""}
         </Text>
         <Text className="text-xs text-muted mt-1 mb-3">
-          ملف واحد يضم المرضى والمواعيد والجلسات والدفعات والوصفات والمخزون والأحداث والمهام والمنبّهات والإعدادات. احفظه
+          ملف واحد يضم المرضى والمواعيد والجلسات والدفعات والوصفات والمخزون والأحداث والمهام والإعدادات. احفظه
           في Drive أو أرسله لنفسك. اكتب كلمة مرور لتشفيره (يلزم تذكّرها: لا يمكن استرجاع النسخة بدونها).
         </Text>
         <Field

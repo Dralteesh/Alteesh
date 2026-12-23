@@ -1,6 +1,5 @@
 // F2/F4: مداخل الوصول وعمق ≤ 3 وخريطة بلا ⚠: npx --yes tsx scripts/test-access-depth.ts
 import { readFileSync } from "node:fs";
-import { LAUNCH_HIDDEN } from "../src/lib/launchHidden";
 import { PATH_TABLE } from "../src/lib/permissions";
 
 let failed = 0;
@@ -20,12 +19,6 @@ ok("F4: كتالوج التشخيصات في أدوات العيادة", tools.i
 ok("F4: قوالب واتساب في أدوات العيادة", tools.includes('path: "/wa-templates"'));
 ok("F4: كتالوج التشخيصات محروس بصلاحية المرضى مثل التشخيص", PATH_TABLE["/clinic/diagnosis-catalog"] === PATH_TABLE["/clinic/diagnosis"]);
 
-// F2: النوم: مدخلان بضغطتين، محروسان بالعلم المخفي (قرار الإطلاق يبقى ساريًا)
-const settings = read("src/app/settings.tsx");
-ok("F2: الإعدادات ← النوم محروس بـ LAUNCH_HIDDEN.sleep", /LAUNCH_HIDDEN\.sleep \? null : <SettingsLink[^>]*href="\/sleep"/.test(settings));
-const al = read("src/components/home/UpcomingAlarmsCard.tsx");
-ok("F2: ضغط مطوّل على بطاقة المنبّهات ← النوم محروس بالعلم", al.includes("LAUNCH_HIDDEN.sleep ? []") && al.includes('"/sleep"'));
-ok("F2: بطاقة النوم في المنبّهات باقية ومحروسة", read("src/components/alarm/list/AlarmsHeader.tsx").includes("!LAUNCH_HIDDEN.sleep"));
-ok("F2: عند الإطلاق النوم ما زال مخفيًا (لا يتعارض مع القرار)", LAUNCH_HIDDEN.sleep === true);
+// F2 (النوم): حُذف مع قسم النوم والمنبّهات.
 
 process.exit(failed ? 1 : 0);

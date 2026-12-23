@@ -34,7 +34,7 @@ export function GuidePrompt() {
     return off;
   }, [hydrated]);
 
-  const blocked = pathname.startsWith("/onboarding") || pathname.startsWith("/ringing") || pathname.startsWith("/guide");
+  const blocked = pathname.startsWith("/onboarding") || pathname.startsWith("/guide");
   const mode = guideMode(seen);
 
   // مهلة قصيرة بعد الوصول للشاشة الرئيسية حتى لا تتزاحم مع التحميل

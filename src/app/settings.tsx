@@ -16,8 +16,6 @@ import { CITY, PRAYER_LABELS, PRAYER_METHODS, PRAYER_ORDER } from "@/lib/prayer"
 import { useClinic } from "@/store/useClinic";
 import { usePlanner } from "@/store/usePlanner";
 import { useSettings } from "@/store/useSettings";
-import { CHALLENGE_LABELS } from "@/lib/alarmChallenge";
-import type { AlarmChallenge, PrayerMethodKey } from "@/types";
 import { LAUNCH_HIDDEN } from "@/lib/launchHidden";
 
 const REMINDER_OPTIONS = [0, 15, 30, 60, 120];
@@ -86,29 +84,10 @@ export default function SettingsScreen() {
         <SettingsLink icon="briefcase-outline" title="أماكن العمل" hint="أنواع الدوام والمناوبة، الألوان، الأماكن الافتراضية" href="/workplaces" />
         <SettingsLink icon="color-palette-outline" title="المظهر" hint="الوضع الليلي، حجم الخط، الأنماط والكثافة، الرئيسية، ألوان الأنواع والشعارات" href="/appearance" />
         <SettingsLink icon="cloud-outline" title="الحساب والمزامنة" hint="نسخ احتياطي سحابي ومزامنة بين الأجهزة" href="/account" />
-        {LAUNCH_HIDDEN.sleep ? null : <SettingsLink icon="moon" title="النوم" hint="سجل النوم، درجته، أفضل وقت للنوم، وتقرير أسبوعي" href="/sleep" />}
-        <SettingsLink icon="hourglass-outline" title="لحظاتي (العدّادات)" hint="عدّ تنازلي وتصاعدي، تذكيرات، ودجات، نسخ مشفّر" href="/countdowns" />
         <SettingsLink icon="shield-checkmark-outline" title="الأمان والنسخ الاحتياطي" hint="قفل التطبيق، تصدير واستعادة بياناتك" href="/security" />
         <SettingsLink icon="bug-outline" title="أبلغ عن مشكلة" hint="اكتب ما حدث وأرسله بنفسك، لا يُرسل شيء تلقائيًا" href="/report-problem" />
         <SettingsLink icon="lock-closed-outline" title="سياسة الخصوصية" hint="ما يُحفظ وأين وكيف يُحذف" href="/privacy" />
         <SettingsLink icon="document-text-outline" title="شروط الاستخدام" hint="حدود التطبيق ومسؤوليتك" href="/terms" last />
-      </Card>
-
-      <SectionHeader title="المنبّه الإجباري" />
-      <Card>
-        <FieldRow label="تحدّي الإيقاف الافتراضي لمنبّهات المناوبات">
-          <View className="flex-row flex-wrap gap-2">
-            {(["math", "memory", "phrase", "shake", "hold", "none"] as AlarmChallenge[]).map((c) => (
-              <Chip
-                key={c}
-                label={CHALLENGE_LABELS[c].label}
-                selected={s.defaultAlarmChallenge === c}
-                color="#C2410C"
-                onPress={() => s.update({ defaultAlarmChallenge: c })}
-              />
-            ))}
-          </View>
-        </FieldRow>
       </Card>
 
       <SectionHeader title="الصلاة" />
@@ -167,10 +146,10 @@ export default function SettingsScreen() {
         </Text>
         <View className="gap-2">
           <Button
-            label="حذف الأحداث والمهام والملاحظات"
+            label="حذف الأحداث والمهام"
             variant="danger"
             icon="trash-outline"
-            onPress={() => confirm("حذف بيانات المخطّط", "سيتم حذف كل الأحداث والمهام والملاحظات نهائيًا.", resetPlanner)}
+            onPress={() => confirm("حذف بيانات المخطّط", "سيتم حذف كل الأحداث والمهام نهائيًا.", resetPlanner)}
           />
           <Button
             label="حذف بيانات العيادة الخاصة"

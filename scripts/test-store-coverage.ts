@@ -12,14 +12,10 @@ import { MIGRATIONS } from "../src/lib/backupFormat";
 
 type Kind = "backed" | "ownPath" | "cloud" | "notData" | "gap";
 const CLASS: Record<string, [Kind, string]> = {
-  useAlarms: ["backed", "data.alarms"],
   useClinic: ["backed", "data.clinic"],
   useExtras: ["backed", "data.extras"],
   usePlanner: ["backed", "data.planner"],
   useSettings: ["backed", "data.settings"],
-  useSleep: ["backed", "data.sleep"],
-  usePlaces: ["backed", "data.places (الأماكن والمسارات)"],
-  useCountdowns: ["ownPath", "countdowns/backup"],
   usePatientPhotos: ["ownPath", "photoBackup.ts (نسخة صور مستقلة مشفّرة)"],
   usePrayerLog: ["cloud", "تُزامَن مع السحابة؛ ليست في النسخة العادية"],
   useApptDraft: ["notData", "مسودة موعد"],
@@ -33,9 +29,7 @@ const CLASS: Record<string, [Kind, string]> = {
   useSyncConflicts: ["notData", "سجل تشخيص المزامنة"],
   useUiPrefs: ["notData", "تفضيلات الواجهة"],
   useWeather: ["notData", "ذاكرة مؤقتة للطقس"],
-  useZim: ["notData", "فهرس ملفات على الجهاز (مجمَّد)"],
   useDocs: ["gap", "بطاقات تشير إلى ملفات على الجوال: نسخ البطاقات وحدها يعيد بطاقات بلا ملفات، فتحتاج نسخ الملفات نفسها"],
-  useKnowledge: ["gap", "كتب/ملفات مع علامات وملاحظات تشير إليها؛ نفس مشكلة المستندات"],
 };
 
 let failed = 0;

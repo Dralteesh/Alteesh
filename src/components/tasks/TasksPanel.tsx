@@ -3,21 +3,17 @@ import { Pressable } from "@/components/ui/Press";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { NoteSheet } from "@/components/NoteSheet";
 import { TaskItem } from "@/components/TaskItem";
 import { TypeRail } from "@/components/TypeRail";
 import { TaskSheet } from "@/components/TaskSheet";
 import { Chip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { PressableScale } from "@/components/ui/PressableScale";
 import { Text } from "@/components/ui/Text";
-import { TYPE_META } from "@/constants/shiftTypes";
 import { todayISO } from "@/lib/dates";
 import { inputAlign } from "@/lib/rtl";
 import { usePlanner } from "@/store/usePlanner";
-import type { Note, ShiftType, Task } from "@/types";
+import type { ShiftType, Task } from "@/types";
 
-export type TasksMode = "tasks" | "notes";
 type Filter = "open" | "today" | "high" | "done";
 
 const FILTERS: { value: Filter; label: string }[] = [
@@ -28,22 +24,19 @@ const FILTERS: { value: Filter; label: string }[] = [
 ];
 
 /**
- * قائمة المهام والملاحظات (داخل التقويم).
- * addSignal: يزيد مع كل طلب إضافة من الزر العائم فتُفتح نافذة الإضافة المناسبة.
+ * قائمة المهام (داخل التقويم).
+ * addSignal: يزيد مع كل طلب إضافة من الزر العائم فتُفتح نافذة إضافة مهمة.
  */
-export function TasksPanel({ mode, addSignal }: { mode: TasksMode; addSignal: number }) {
+export function TasksPanel({ addSignal }: { addSignal: number }) {
   const tasks = usePlanner((s) => s.tasks);
-  const notes = usePlanner((s) => s.notes);
   const addTask = usePlanner((s) => s.addTask);
   const toggleTask = usePlanner((s) => s.toggleTask);
   const clearDone = usePlanner((s) => s.clearDoneTasks);
-  const togglePin = usePlanner((s) => s.togglePin);
 
   const [filter, setFilter] = useState<Filter>("open");
   const [typeFilter, setTypeFilter] = useState<ShiftType | "all">("all");
   const [quick, setQuick] = useState("");
   const [taskSheet, setTaskSheet] = useState<{ open: boolean; task?: Task }>({ open: false });
-  const [noteSheet, setNoteSheet] = useState<{ open: boolean; note?: Note }>({ open: false });
 
   const today = todayISO();
 
@@ -63,13 +56,6 @@ export function TasksPanel({ mode, addSignal }: { mode: TasksMode; addSignal: nu
   const doneCount = tasks.filter((t) => t.done).length;
   const openCount = tasks.length - doneCount;
 
-  const sortedNotes = useMemo(
-    () => [...notes].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt),
-    [notes],
-  );
-  const colA = sortedNotes.filter((_, i) => i % 2 === 0);
-  const colB = sortedNotes.filter((_, i) => i % 2 === 1);
-
   const submitQuick = () => {
     const t = quick.trim();
     if (!t) return;
@@ -77,42 +63,15 @@ export function TasksPanel({ mode, addSignal }: { mode: TasksMode; addSignal: nu
     setQuick("");
   };
 
-  const renderNote = (n: Note) => {
-    const m = n.type ? TYPE_META[n.type] : null;
-    return (
-      <PressableScale
-        key={n.id}
-        className="rounded-2xl p-3 mb-3"
-        style={{
-          backgroundColor: m ? m.soft : Clr.tint("#FFFBEB"),
-          borderWidth: 1,
-          borderColor: m ? m.hex : Clr.tint("#FDE68A"),
-        }}
-        onPress={() => setNoteSheet({ open: true, note: n })}
-        onLongPress={() => togglePin(n.id)}
-      >
-        {n.pinned ? (
-          <View className="mb-1">
-            <Ionicons name="pin" size={14} color={m ? m.inkHex : Clr.warnInk} />
-          </View>
-        ) : null}
-        <Text style={{ color: m ? m.inkHex : "#78350F" }} numberOfLines={8}>
-          {n.text}
-        </Text>
-      </PressableScale>
-    );
-  };
-
   useEffect(() => {
     if (addSignal <= 0) return;
-    if (mode === "tasks") setTaskSheet({ open: true });
-    else setNoteSheet({ open: true });
+    setTaskSheet({ open: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [addSignal]);
 
   return (
     <View>
-      {mode === "tasks" ? (
+      {(
         <View className="mt-4">
           {/* إضافة سريعة */}
           <View className="flex-row items-center gap-2 bg-surface border border-line rounded-2xl px-3 mb-3">
@@ -177,21 +136,9 @@ export function TasksPanel({ mode, addSignal }: { mode: TasksMode; addSignal: nu
             </Text>
           ) : null}
         </View>
-      ) : (
-        <View className="mt-4">
-          {sortedNotes.length === 0 ? (
-            <EmptyState icon="document-text-outline" title="لا ملاحظات" hint="اضغط + لإضافة ملاحظة. اضغط مطوّلًا على ملاحظة لتثبيتها." />
-          ) : (
-            <View className="flex-row gap-3">
-              <View className="flex-1">{colA.map(renderNote)}</View>
-              <View className="flex-1">{colB.map(renderNote)}</View>
-            </View>
-          )}
-        </View>
       )}
 
       <TaskSheet visible={taskSheet.open} task={taskSheet.task} onClose={() => setTaskSheet({ open: false })} />
-      <NoteSheet visible={noteSheet.open} note={noteSheet.note} onClose={() => setNoteSheet({ open: false })} />
     </View>
   );
 }

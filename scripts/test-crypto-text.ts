@@ -88,12 +88,12 @@ if ((GOLDEN as string) === "__GOLDEN__") {
   eq("متجه ذهبي: كلمة خاطئة تُرفض", dec(GOLDEN, "x").ok, false);
 }
 
-// ── نسخة كاملة: makeBackup ← تشفير ← فك ← parseBackup (مع سجلات النوم) ──
+// ── نسخة كاملة: makeBackup ← تشفير ← فك ← parseBackup  ──
 {
-  const bk = makeBackup({ events: [{ id: "e1" }] }, { patients: [{ id: "p1", name: "سعد" }] }, [{ id: "al1" }], { theme: "dark" }, {}, new Date(0), [{ id: "s1", date: "2026-12-01", bed: "23:00", wake: "06:00", quality: 4 }]);
+  const bk = makeBackup({ events: [{ id: "e1" }] }, { patients: [{ id: "p1", name: "سعد" }] }, { theme: "dark" }, {}, new Date(0));
   const r = dec(encryptBackupText(JSON.stringify(bk), "pw"), "pw");
   const p = r.ok ? parseBackup(r.plain) : null;
-  eq("نسخة كاملة مشفّرة تعود كما هي (مع النوم)", p && p.ok && p.backup.data, bk.data);
+  eq("نسخة كاملة مشفّرة تعود كما هي", p && p.ok && p.backup.data, bk.data);
 }
 
 console.log(failed ? `\n✗ فشل ${failed}` : "\n✓ كل اختبارات التشفير نجحت");

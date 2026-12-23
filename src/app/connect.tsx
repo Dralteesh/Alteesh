@@ -9,7 +9,6 @@ import { Card } from "@/components/ui/Card";
 import { SectionHeader } from "@/components/ui/EmptyState";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
-import { alarmSupported } from "@/lib/alarm";
 import { ensureNotificationPermission, sendTestNotification } from "@/lib/notifications";
 import { refreshWidgets } from "@/widgets/updateWidgets";
 import { LAUNCH_HIDDEN } from "@/lib/launchHidden";
@@ -75,7 +74,6 @@ export default function ConnectScreen() {
           الحالة
         </Text>
         <StatusRow ok={notifOk} label="إذن الإشعارات" />
-        <StatusRow ok={alarmSupported()} label="المنبّه الإجباري (يحتاج Development Build)" />
         {notifOk === false ? (
           <View className="mt-2">
             <Button label="طلب إذن الإشعارات" icon="notifications" onPress={askPermission} />
@@ -128,9 +126,6 @@ export default function ConnectScreen() {
           <Button label="إعدادات البطارية" icon="battery-charging" variant="outline" onPress={openBattery} />
           <Button label="إعدادات التطبيق في النظام" icon="settings" variant="outline" onPress={() => Linking.openSettings()} />
         </View>
-        <Text className="text-xs text-muted mt-3">
-          {LAUNCH_HIDDEN.watch ? "ملاحظة: المنبّه الإجباري يرنّ على الهاتف." : "ملاحظة: المنبّه الإجباري يرنّ على الهاتف. وصول أزرار الإيقاف إلى الساعة يعتمد على طراز الساعة ونظامها."}
-        </Text>
       </Card>
     </Screen>
   );

@@ -7,14 +7,11 @@ import { useOrg } from "@/lib/clinicOrg";
 import { omitClinic, pickClinic } from "@/lib/clinicSettings";
 import { canAccess } from "@/lib/permissions";
 import { supabase } from "@/lib/supabase";
-import { useAlarms } from "@/store/useAlarms";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { usePlanner } from "@/store/usePlanner";
-import { useCountdowns } from "@/store/useCountdowns";
 import { usePrayerLog } from "@/store/usePrayerLog";
 import { useQuranPrefs } from "@/store/useQuranPrefs";
-import { useSleep } from "@/store/useSleep";
 import { useWeather } from "@/store/useWeather";
 import { useSyncConflicts } from "@/store/useSyncConflicts";
 import { conflictKey, resolutionPlan, tableLabel, type SyncConflict } from "@/lib/syncConflictLog";
@@ -122,8 +119,6 @@ const clinicSettingsSlice: Slice = {
 const SLICES: Slice[] = [
   listSlice("planner_events", usePlanner, "events"),
   listSlice("planner_tasks", usePlanner, "tasks"),
-  listSlice("planner_notes", usePlanner, "notes"),
-  listSlice("planner_alarms", useAlarms, "alarms"),
   listSlice("clinic_patients", useClinic, "patients"),
   listSlice("clinic_appointments", useClinic, "appointments"),
   listSlice("clinic_sessions", useClinic, "sessions"),
@@ -146,8 +141,6 @@ const SLICES: Slice[] = [
   listSlice("clinic_perio_charts", useExtras, "perioCharts"),
   listSlice("clinic_dental_exams", useExtras, "dentalExams"),
   listSlice("clinic_invoices", useExtras, "invoices"),
-  listSlice("countdowns", useCountdowns, "items"),
-  listSlice("user_sleep_logs", useSleep, "logs"),
   prayerDaysSlice,
   quranSlice,
   weatherSlice,
@@ -230,10 +223,7 @@ export function wipeLocal() {
   usePlanner.getState().resetAll();
   useClinic.getState().resetAll();
   useExtras.getState().resetAll();
-  useAlarms.setState({ alarms: [] });
-  useCountdowns.getState().resetAll();
   useSettings.getState().reset();
-  useSleep.setState({ logs: [] });
   usePrayerLog.setState({ done: {} });
   // صور المرضى محلية فقط (لا سحابة): عند تبديل الحساب تُحذف مع بقية بيانات الجهاز (خصوصية الحساب السابق)
   void import("@/lib/patientPhotos").then((m) => m.deleteAllPhotoFiles());

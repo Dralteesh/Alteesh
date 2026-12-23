@@ -28,7 +28,7 @@ const DARK_VARS: Record<string, string> = {
 };
 
 /** شاشات لها ألوانها الخاصة (قرّاء، مصحف، طقس، تقرير نوم): تبقى بمتغيّرات النهار حتى في الوضع الليلي */
-const LIGHT_ROUTES = ["/knowledge-read", "/zim-read", "/quran", "/weather", "/sleep-report"];
+const LIGHT_ROUTES = ["/quran", "/weather"];
 const LIGHT_VARS: Record<string, string> = {
   "--c-bg": "244 244 244", "--c-surface": "255 255 255", "--c-line": "227 230 235", "--c-muted": "94 102 117",
   "--c-ink": "15 23 42", "--c-danger": "220 38 38",

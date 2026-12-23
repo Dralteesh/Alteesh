@@ -4,16 +4,13 @@ import { getOwner } from "@/lib/cloudSync";
 import { useOrg } from "@/lib/clinicOrg";
 import { runSync } from "@/lib/syncRunner";
 import { isOnline, onNetworkBack } from "@/lib/nativeExtras";
-import { useAlarms } from "@/store/useAlarms";
 import { useAuth } from "@/store/useAuth";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { usePlanner } from "@/store/usePlanner";
-import { useCountdowns } from "@/store/useCountdowns";
 import { usePrayerLog } from "@/store/usePrayerLog";
 import { useQuranPrefs } from "@/store/useQuranPrefs";
 import { useSettings } from "@/store/useSettings";
-import { useSleep } from "@/store/useSleep";
 import { useWeather } from "@/store/useWeather";
 
 /** مكوّن بلا واجهة: يزامن مع Supabase عند الدخول وعند عودة التطبيق وبعد كل تغيير (بمهلة 3 ثوانٍ). */
@@ -57,14 +54,9 @@ export function CloudSync() {
     const unsubs = [
       usePlanner.subscribe(schedule),
       useClinic.subscribe(schedule),
-      useAlarms.subscribe(schedule),
-      useCountdowns.subscribe(schedule),
       useSettings.subscribe(schedule),
       useExtras.subscribe(schedule),
-      // نتجاهل تغيّرات الحقول المحلية فقط (الجلسة الجارية، التخزين المؤقت، رقم الصفحة) كي لا تتكرر الطلبات
-      useSleep.subscribe((s, p) => {
-        if (s.logs !== p.logs) schedule();
-      }),
+      // نتجاهل تغيّرات الحقول المحلية فقط (التخزين المؤقت، رقم الصفحة) كي لا تتكرر الطلبات
       usePrayerLog.subscribe((s, p) => {
         if (s.done !== p.done) schedule();
       }),

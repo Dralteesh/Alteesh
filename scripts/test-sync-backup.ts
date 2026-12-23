@@ -57,13 +57,13 @@ eq("stable: null مختلف عن غياب القيمة", stable({ a: null }) ===
 
 // ── backupFormat ──
 {
-  const planner = { events: [{ id: "e1" }, { id: "" }, { nope: 1 }, "x", null], tasks: [{ id: "t1" }], notes: undefined };
+  const planner = { events: [{ id: "e1" }, { id: "" }, { nope: 1 }, "x", null], tasks: [{ id: "t1" }] };
   const clinic = { patients: [{ id: "p1", name: "م" }, { id: 5 }], appointments: [{ id: "a1" }] };
-  const b = makeBackup(planner, clinic, [{ id: "al1" }], { theme: "dark" }, { invoices: [{ id: "i1" }] }, new Date("2026-12-01T00:00:00Z"));
+  const b = makeBackup(planner, clinic, { theme: "dark" }, { invoices: [{ id: "i1" }] }, new Date("2026-12-01T00:00:00Z"));
   eq("نسخة: التطبيق والإصدار", [b.app, b.version], [BACKUP_APP, BACKUP_VERSION]);
   eq("نسخة: العناصر الفاسدة تُحذف (بلا id نصي)", b.data.planner.events, [{ id: "e1" }]);
   eq("نسخة: id رقمي يُرفض", b.data.clinic.patients, [{ id: "p1", name: "م" }]);
-  eq("نسخة: مفتاح غائب ← مصفوفة فارغة", b.data.planner.notes, []);
+  eq("نسخة: مفتاح غائب ← مصفوفة فارغة", b.data.planner.tasks.length === 1 && b.data.extras.packages, []);
   eq("نسخة: كل مفاتيح العيادة موجودة", Object.keys(b.data.clinic).length, 10);
   eq("نسخة: التاريخ", b.exportedAt, "2026-12-01T00:00:00.000Z");
 
@@ -76,7 +76,7 @@ eq("stable: null مختلف عن غياب القيمة", stable({ a: null }) ===
   eq("استعادة: بنية ناقصة", parseBackup(JSON.stringify({ app: BACKUP_APP, version: 1, data: {} })).ok, false);
   eq("استعادة: JSON ليس كائنًا", parseBackup("[1,2]").ok, false);
 
-  // نسخة قديمة بلا extras ولا alarms ولا تاريخ صالح
+  // نسخة قديمة بلا extras ولا تاريخ صالح
   const old = parseBackup(JSON.stringify({ app: BACKUP_APP, version: 1, exportedAt: "bad", data: { planner: {}, clinic: { patients: [{ id: "p" }] } } }));
   eq("استعادة: نسخة قديمة بلا extras تُقبل", old.ok, true);
   if (old.ok) {
@@ -85,15 +85,13 @@ eq("stable: null مختلف عن غياب القيمة", stable({ a: null }) ===
     eq("استعادة: المرضى محفوظون", old.backup.data.clinic.patients, [{ id: "p" }]);
   }
 
-  // سجلات النوم: اختيارية ومتوافقة مع القديم
-  eq("نوم: نسخة بلا وسيط نوم لا تحمل الحقل", "sleep" in b.data, false);
-  eq("نوم: نسخة قديمة لا تحمل الحقل (فلا تُمسح السجلات)", old.ok && old.backup.data.sleep, undefined);
-  const withSleep = makeBackup({}, {}, [], {}, {}, new Date(0), [{ id: "s1", date: "2026-12-01", bed: "23:00", wake: "06:00", quality: 4 }, { nope: 1 }]);
-  eq("نوم: العناصر الفاسدة تُحذف", withSleep.data.sleep?.length, 1);
-  const sr = parseBackup(JSON.stringify(withSleep));
-  eq("نوم: ذهاب وإياب بلا فقد", sr.ok && sr.backup.data.sleep, withSleep.data.sleep);
-  eq("نوم: مصفوفة فارغة تبقى فارغة (استعادة تفرّغ السجلات عمدًا)", makeBackup({}, {}, [], {}, {}, new Date(0), []).data.sleep, []);
-  eq("نوم: العدّاد", Object.fromEntries(backupCounts(withSleep).map((c) => [c.label, c.n]))["سجلات نوم"], 1);
+  // أقسام حُذفت (نوم/أماكن/منبّهات/ملاحظات): لا تدخل النسخة، ونسخة قديمة تحملها تُقرأ بتجاهلها
+  eq("حذف الأقسام: لا مفاتيح نوم/أماكن/منبّهات في النسخة", ["sleep", "places", "alarms"].some((k) => k in b.data), false);
+  eq("حذف الأقسام: لا ملاحظات في المخطِّط", "notes" in b.data.planner, false);
+  const legacy = parseBackup(JSON.stringify({ app: BACKUP_APP, version: 1, exportedAt: "2026-12-01T00:00:00Z", data: { planner: { events: [{ id: "e1" }], tasks: [], notes: [{ id: "n1" }] }, clinic: { patients: [{ id: "p" }] }, alarms: [{ id: "a" }], sleep: [{ id: "s" }], places: { places: [{ id: "pl" }], tracks: [] }, settings: {} } }));
+  eq("حذف الأقسام: نسخة قديمة تحملها تُقبل", legacy.ok, true);
+  if (legacy.ok) eq("حذف الأقسام: تُتجاهل ويبقى الباقي", [Object.keys(legacy.backup.data).sort(), legacy.backup.data.planner.events.length, legacy.backup.data.clinic.patients.length], [["clinic", "extras", "planner", "settings"], 1, 1]);
+  eq("حذف الأقسام: التقرير لا يشتكي من غياب المنبّهات", (() => { const r = inspectBackupText(JSON.stringify({ app: BACKUP_APP, version: 1, exportedAt: "2026-12-01T00:00:00Z", data: { planner: { events: [], tasks: [] }, clinic: {}, extras: {} } })); return r.ok && !r.missing.includes("منبّهات") && !r.missing.includes("ملاحظات"); })(), true);
 
   const counts = Object.fromEntries(backupCounts(b).map((c) => [c.label, c.n]));
   eq("عدّادات: مرضى", counts["مرضى"], 1);
@@ -141,7 +139,7 @@ eq("stable: null مختلف عن غياب القيمة", stable({ a: null }) ===
     stock: c.inventory.map((i: any) => i.quantity),
   });
   const before = money(clinic, extras);
-  const file = JSON.stringify(makeBackup({}, clinic, [], settings, extras, new Date("2027-02-01T00:00:00Z")));
+  const file = JSON.stringify(makeBackup({}, clinic, settings, extras, new Date("2027-02-01T00:00:00Z")));
   // «مسح»: لا شيء من الحالة القديمة يدخل الاستعادة، فكل ما بعدها يأتي من الملف وحده
   const parsed = parseBackup(file);
   eq("B4: النسخة تُقرأ", parsed.ok, true);
@@ -152,7 +150,7 @@ eq("stable: null مختلف عن غياب القيمة", stable({ a: null }) ===
     eq("B4: لا فقد في الإضافية المعبّأة", ["installPlans", "labOrders", "invoices", "priceList"].map((k) => (r.extras as any)[k].length), [1, 1, 1, 1]);
     eq("B4: الأرقام العشرية والعملة الأجنبية محفوظة حرفيًا", [(r.clinic as any).sessions[0].cost, (r.clinic as any).payments[1].foreign], [1250.5, { currency: "USD", amount: -8, rate: 12.5 }]);
     eq("B4: العملة والسعر وتاريخ الإقفال", r.settings, settings);
-    const p2 = parseBackup(JSON.stringify(makeBackup({}, r.clinic, [], r.settings, r.extras, new Date("2027-02-01T00:00:00Z"))));
+    const p2 = parseBackup(JSON.stringify(makeBackup({}, r.clinic, r.settings, r.extras, new Date("2027-02-01T00:00:00Z"))));
     const again = p2.ok ? restorePatches(p2.backup, Object.keys(settings)) : null;
     eq("B4: دورة ثانية تعطي الأرصدة نفسها", again && money(again.clinic, again.extras), before);
   }
@@ -187,13 +185,11 @@ eq("دخول: نص عادي", friendlyAuthError("boom"), "تعذّر إتمام 
 // ── تجربة نسخة (inspectBackupText) ──
 {
   const good = makeBackup(
-    { events: [{ id: "e1" }], tasks: [], notes: [] },
+    { events: [{ id: "e1" }], tasks: [] },
     { patients: [{ id: "p1" }], appointments: [{ id: "a1", patientId: "p1" }], sessions: [{ id: "s1", patientId: "p1" }], payments: [{ id: "y1", patientId: "p1" }] },
-    [{ id: "al1" }],
     {},
     {},
     new Date("2026-12-01T10:00:00Z"),
-    [],
   );
   const r1 = inspectBackupText(JSON.stringify(good));
   eq("تجربة: نسخة سليمة", r1.ok && r1.clean, true);
@@ -216,7 +212,7 @@ eq("دخول: نص عادي", friendlyAuthError("boom"), "تعذّر إتمام 
   eq("تجربة: التقرير يذكر عدم التغيير", formatReport(r2).includes("لم يتغيّر شيء في بياناتك"), true);
 
   // فارغة
-  const empty = inspectBackupText(JSON.stringify(makeBackup({}, {}, [], {}, {}, new Date("2026-12-01"), [])));
+  const empty = inspectBackupText(JSON.stringify(makeBackup({}, {}, {}, {}, new Date("2026-12-01"))));
   eq("تجربة: نسخة فارغة تُنبَّه", empty.ok && empty.empty && !empty.clean, true);
   eq("تجربة: تقرير الخطأ", formatReport({ ok: false, error: "س" }), "❌ س");
 }

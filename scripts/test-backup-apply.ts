@@ -1,7 +1,7 @@
 /**
  * استعادة النسخة (B5/B4 منطقيًا): npx --yes tsx scripts/test-backup-apply.ts
  * يختبر applyBackupWith: نسخة الأمان قبل الاستبدال، فشلها لا يمنع الاستعادة،
- * النسخ القديمة لا تمسح النوم والأماكن، والأرصدة تعود كما كانت بعد ذهاب وإياب.
+ * نسخ قديمة فيها نوم/أماكن/منبّهات/ملاحظات (أقسام حُذفت) تُقرأ دون خطأ، والأرصدة تعود كما كانت بعد ذهاب وإياب.
  */
 import { applyBackupWith, type ApplyIO } from "../src/lib/backupApply";
 import { makeBackup, parseBackup } from "../src/lib/backupFormat";
@@ -13,8 +13,8 @@ const eq = (name: string, got: unknown, want: unknown) => {
   console.log(`${ok ? "✓" : "✗"} ${name}${ok ? "" : `\n    got:  ${JSON.stringify(got)}\n    want: ${JSON.stringify(want)}`}`);
 };
 
-type Phone = { planner: any; clinic: any; extras: any; sleep: any; places: any; tracks: any; alarms: any; settings: any; log: string[]; safety: string | null };
-const emptyPhone = (): Phone => ({ planner: {}, clinic: {}, extras: {}, sleep: [{ id: "keep-sleep" }], places: [{ id: "keep-place" }], tracks: [{ id: "keep-track" }], alarms: [], settings: { currency: "ل.س", keepMe: 1 }, log: [], safety: null });
+type Phone = { planner: any; clinic: any; extras: any; settings: any; log: string[]; safety: string | null };
+const emptyPhone = (): Phone => ({ planner: {}, clinic: {}, extras: {}, settings: { currency: "ل.س", keepMe: 1 }, log: [], safety: null });
 const SETTING_KEYS = ["currency", "usdRate", "clinicName"];
 const io = (ph: Phone, opts: { safetyThrows?: boolean } = {}): ApplyIO => ({
   saveSafety: () => {
@@ -25,9 +25,6 @@ const io = (ph: Phone, opts: { safetyThrows?: boolean } = {}): ApplyIO => ({
   setPlanner: (p) => { ph.log.push("planner"); ph.planner = p; },
   setClinic: (p) => { ph.log.push("clinic"); ph.clinic = p; },
   setExtras: (p) => { ph.log.push("extras"); ph.extras = p; },
-  setSleep: (l) => { ph.log.push("sleep"); ph.sleep = l; },
-  setPlaces: (pl, tr) => { ph.log.push("places"); ph.places = pl; ph.tracks = tr; },
-  setAlarms: (a) => { ph.log.push("alarms"); ph.alarms = a; },
   setSettings: (p) => { ph.log.push("settings"); ph.settings = { ...ph.settings, ...p }; },
   settingKeys: SETTING_KEYS,
 });
@@ -45,7 +42,7 @@ const clinic = {
 const extras = { installPlans: [{ id: "ip1", patientId: "p1" }], labOrders: [{ id: "l1", patientId: "p1" }], invoices: [{ id: "v1", patientId: "p2" }] };
 const balance = (c: any, pid: string) => c.sessions.filter((s: any) => s.patientId === pid).reduce((n: number, s: any) => n + s.amount, 0) - c.payments.filter((p: any) => p.patientId === pid).reduce((n: number, p: any) => n + p.amount, 0);
 
-const full = makeBackup({ events: [{ id: "ev1" }] }, clinic, [{ id: "al1" }], { currency: "$", usdRate: 15000, notKnown: 9 }, extras, new Date(0), [{ id: "sl1" }], { places: [{ id: "pl9", name: "ع" }], tracks: [] });
+const full = makeBackup({ events: [{ id: "ev1" }] }, clinic, { currency: "$", usdRate: 15000, notKnown: 9 }, extras, new Date(0));
 
 // ── ذهاب وإياب: الأرصدة قبل/بعد متطابقة
 {
@@ -57,8 +54,7 @@ const full = makeBackup({ events: [{ id: "ev1" }] }, clinic, [{ id: "al1" }], { 
   eq("رصيد ليلى قبل/بعد (صفر)", [balance(clinic, "p2"), balance(ph.clinic, "p2")], [0, 0]);
   eq("الدفعات والجلسات والخطط والمصاريف كاملة", [ph.clinic.payments.length, ph.clinic.sessions.length, ph.clinic.plans.length, ph.clinic.expenses.length], [3, 2, 1, 1]);
   eq("الأقساط والمخبر والفواتير كاملة", [ph.extras.installPlans.length, ph.extras.labOrders.length, ph.extras.invoices.length], [1, 1, 1]);
-  eq("الأحداث والمنبّهات", [ph.planner.events.length, ph.alarms.length], [1, 1]);
-  eq("النوم والأماكن تُستبدل بما في النسخة", [ph.sleep, ph.places.map((p: any) => p.id)], [[{ id: "sl1" }], ["pl9"]]);
+  eq("الأحداث", ph.planner.events.length, 1);
 }
 // ── الترتيب: نسخة الأمان أولًا ثم الاستبدال
 {
@@ -67,7 +63,7 @@ const full = makeBackup({ events: [{ id: "ev1" }] }, clinic, [{ id: "al1" }], { 
   applyBackupWith(full, io(ph));
   eq("نسخة الأمان هي أول خطوة", ph.log[0], "safety");
   eq("نسخة الأمان التقطت الحالة القديمة قبل الاستبدال", JSON.parse(ph.safety!).clinic, { patients: [{ id: "old" }] });
-  eq("بعدها الاستبدال بالترتيب", ph.log, ["safety", "planner", "clinic", "extras", "sleep", "places", "alarms", "settings"]);
+  eq("بعدها الاستبدال بالترتيب", ph.log, ["safety", "planner", "clinic", "extras", "settings"]);
 }
 // ── فشل نسخة الأمان لا يمنع الاستعادة
 {
@@ -77,15 +73,19 @@ const full = makeBackup({ events: [{ id: "ev1" }] }, clinic, [{ id: "al1" }], { 
   eq("فشل نسخة الأمان لا يرمي", threw, false);
   eq("والاستعادة تتم رغم ذلك", ph.clinic.payments.length, 3);
 }
-// ── نسخة قديمة بلا نوم وأماكن: لا تمسح ما في الهاتف
+// ── نسخة قديمة فيها أقسام حُذفت (نوم/أماكن/منبّهات/ملاحظات): تُقرأ ويُتجاهل ما لا نعرفه
 {
-  const old = makeBackup({}, clinic, [], {}, {}, new Date(0));
-  const ph = emptyPhone();
-  applyBackupWith(old, io(ph));
-  eq("النوم يبقى", ph.sleep, [{ id: "keep-sleep" }]);
-  eq("الأماكن والمسارات تبقى", [ph.places, ph.tracks], [[{ id: "keep-place" }], [{ id: "keep-track" }]]);
-  eq("بيانات العيادة تُستبدل", ph.clinic.patients.length, 2);
-  eq("لم يُستدعَ setSleep ولا setPlaces", ph.log.includes("sleep") || ph.log.includes("places"), false);
+  const legacy = JSON.stringify({ app: "dentist-planner", version: 1, exportedAt: new Date(0).toISOString(), data: { planner: { events: [{ id: "ev1" }], tasks: [], notes: [{ id: "n1", text: "x" }] }, clinic, extras, alarms: [{ id: "al1" }], sleep: [{ id: "sl1" }], places: { places: [{ id: "pl9" }], tracks: [] }, settings: {} } });
+  const parsed = parseBackup(legacy);
+  eq("نسخة قديمة بأقسام محذوفة تُقرأ", parsed.ok, true);
+  if (parsed.ok) {
+    const keys = Object.keys(parsed.backup.data).sort();
+    eq("المفاتيح المحذوفة لا تدخل النسخة المنظّفة", keys, ["clinic", "extras", "planner", "settings"]);
+    eq("ولا مفتاح ملاحظات في المخطِّط", Object.keys(parsed.backup.data.planner).sort(), ["events", "tasks"]);
+    const ph = emptyPhone();
+    applyBackupWith(parsed.backup, io(ph));
+    eq("وتُستعاد بياناتها الباقية", [ph.planner.events.length, ph.clinic.patients.length], [1, 2]);
+  }
 }
 // ── الإعدادات: المعروف فقط، وغير المذكور في النسخة لا يُمسح
 {
@@ -95,13 +95,5 @@ const full = makeBackup({ events: [{ id: "ev1" }] }, clinic, [{ id: "al1" }], { 
   eq("إعداد غير معروف في النسخة لا يدخل", "notKnown" in ph.settings, false);
   eq("إعداد الهاتف غير المذكور يبقى", ph.settings.keepMe, 1);
 }
-// ── نسخة بقوائم فارغة تفرّغ عمدًا
-{
-  const empty = makeBackup({}, { patients: [] }, [], {}, {}, new Date(0), [], { places: [], tracks: [] });
-  const ph = emptyPhone();
-  applyBackupWith(empty, io(ph));
-  eq("نسخة فارغة صريحة تفرّغ النوم والأماكن", [ph.sleep, ph.places, ph.tracks], [[], [], []]);
-}
-
 if (failed) process.exit(1);
 console.log("\nكل فحوص استعادة النسخة نجحت");

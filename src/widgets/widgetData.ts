@@ -1,6 +1,6 @@
 import { peekSecure } from "@/lib/secureStore";
 import { agendaFor, type AgendaItem } from "@/lib/agenda";
-import { combine, fmtDateLong, fmtTime, fmtTimeDate, relativeDay, toISO } from "@/lib/dates";
+import { fmtDateLong, fmtTime, fmtTimeDate, relativeDay, toISO } from "@/lib/dates";
 import { CITY, PRAYER_LABELS, nextPrayer } from "@/lib/prayer";
 import { SURAHS, SURAH_START_PAGE } from "@/lib/quranMeta";
 import { fetchWeather, kindOf, labelOf, type City, type Kind, type Weather } from "@/lib/weather";
@@ -10,11 +10,7 @@ import { DEFAULT_SETTINGS } from "@/store/useSettings";
 import { STORAGE_KEYS } from "@/lib/storage";
 import { dayBoard, moneyBoard } from "@/lib/clinicBoard";
 import { fmtMoney } from "@/lib/format";
-import type { AlarmItem, Appointment, ClinicSession, Patient, Payment, PlannerEvent, Settings, Task } from "@/types";
-import type { Countdown } from "@/types/countdown";
-import { matchesFilter, sortCountdowns } from "@/lib/countdown/engine";
-import { compactOf, shortWhen } from "@/lib/countdown/format";
-import { gradientColors, inkOn, normalizeCountdown } from "@/lib/countdown/presets";
+import type { Appointment, ClinicSession, Patient, Payment, PlannerEvent, Settings, Task } from "@/types";
 
 export type WidgetData = {
   dateLabel: string;
@@ -112,31 +108,6 @@ export async function loadWeatherWidgetData(fresh = false): Promise<WeatherWidge
 }
 
 
-// ---------- ودجت المنبّه ----------
-export type AlarmWidgetData = { time: string; when: string; label: string; activeCount: number; hasNext: boolean };
-
-/** أقرب رنين بين المنبّهات الفعّالة (نسخة خفيفة: لا تستورد lib/alarm لأنه يحمّل مخزن الطقس) */
-export async function loadAlarmWidgetData(): Promise<AlarmWidgetData> {
-  const st = await readPersisted<{ alarms: AlarmItem[] }>(STORAGE_KEYS.alarms);
-  const alarms = (st.alarms ?? []).filter((a) => a.enabled);
-  const now = new Date();
-  let best: { at: Date; a: AlarmItem; iso: string } | null = null;
-  for (const a of alarms) {
-    for (let i = 0; i < 8; i++) {
-      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
-      const iso = toISO(d);
-      const ok = a.days.length === 0 ? a.onceDate === iso : a.days.includes(d.getDay());
-      if (!ok) continue;
-      const at = combine(iso, a.time);
-      if (at.getTime() <= now.getTime()) continue;
-      if (!best || at < best.at) best = { at, a, iso };
-      break;
-    }
-  }
-  if (!best) return { time: "--:--", when: "لا منبّه قادم", label: "", activeCount: alarms.length, hasNext: false };
-  return { time: fmtTime(best.a.time), when: relativeDay(best.iso), label: best.a.label, activeCount: alarms.length, hasNext: true };
-}
-
 // ---------- ودجت المهام ----------
 export type TasksWidgetData = { open: number; items: { title: string; priority: Task["priority"]; due?: string }[] };
 
@@ -225,43 +196,4 @@ export async function loadQuranWidgetData(): Promise<QuranWidgetData> {
   let idx = 0;
   for (let i = 0; i < SURAH_START_PAGE.length; i++) if (SURAH_START_PAGE[i] <= page) idx = i;
   return { page, surah: SURAHS[idx] };
-}
-
-// ---------- ودجت لحظاتي (العدّادات) ----------
-export type CdWidgetItem = {
-  id: string;
-  title: string;
-  emoji: string;
-  color: `#${string}`;
-  ink: `#${string}`;
-  value: string;
-  unit: string;
-  caption: string;
-  when: string;
-};
-export type CountdownWidgetData = { items: CdWidgetItem[]; total: number };
-
-/** أقرب العدّاد القادمة (المثبّتة أولًا). عند قفل التطبيق نخفي العناوين لأن الودجت يظهر بلا قفل. */
-export async function loadCountdownWidgetData(max = 3): Promise<CountdownWidgetData> {
-  const st = await readPersisted<{ items: Countdown[] }>(STORAGE_KEYS.countdowns);
-  const all = (Array.isArray(st.items) ? st.items : []).filter((x) => x && typeof x.id === "string").map((x) => normalizeCountdown(x));
-  const locked = await isLockOn();
-  const now = Date.now();
-  const upcoming = sortCountdowns(all.filter((c) => matchesFilter(c, "upcoming", now)), "nearest", now);
-  const items = upcoming.slice(0, max).map((cd) => {
-    const c = compactOf(cd, now);
-    const media = cd.bg.kind === "image" || cd.bg.kind === "video";
-    return {
-      id: cd.id,
-      title: locked ? "لحظة" : cd.title || "لحظة",
-      emoji: locked ? "⏳" : cd.emoji,
-      color: (cd.bg.kind === "gradient" ? gradientColors(cd)[0] : cd.color) as `#${string}`,
-      ink: (media ? "#FFFFFF" : inkOn(cd)) as `#${string}`,
-      value: c.value,
-      unit: c.unit,
-      caption: c.caption,
-      when: locked ? "" : shortWhen(cd),
-    };
-  });
-  return { items, total: upcoming.length };
 }

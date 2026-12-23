@@ -136,5 +136,5 @@ export function makeDemoBackup(n = 600, seed = 20261214, today = new Date("2026-
     createdAt: now - int(1, 340) * DAY,
   }));
 
-  return makeBackup({ events: [], tasks: [], notes: [] }, { patients, appointments, sessions, payments, plans, prescriptions, expenses }, [], {}, {}, today, []);
+  return makeBackup({ events: [], tasks: [] }, { patients, appointments, sessions, payments, plans, prescriptions, expenses }, {}, {}, today);
 }

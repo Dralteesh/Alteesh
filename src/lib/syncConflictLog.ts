@@ -57,9 +57,6 @@ const TABLES: Record<string, string> = {
   clinic_lab_orders: "طلب مخبر",
   planner_events: "حدث",
   planner_tasks: "مهمة",
-  planner_notes: "ملاحظة",
-  planner_alarms: "منبّه",
-  countdowns: "عدّاد",
 };
 export const tableLabel = (t: string) => TABLES[t] ?? t;
 

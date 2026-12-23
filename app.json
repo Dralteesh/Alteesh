@@ -118,16 +118,6 @@
               "updatePeriodMillis": 1800000
             },
             {
-              "name": "AlarmWidget",
-              "label": "المنبّه القادم",
-              "description": "أقرب منبّه فعّال ووقته",
-              "minWidth": "180dp",
-              "minHeight": "110dp",
-              "targetCellWidth": 3,
-              "targetCellHeight": 2,
-              "updatePeriodMillis": 1800000
-            },
-            {
               "name": "TasksWidget",
               "label": "المهام",
               "description": "المهام المفتوحة مرتّبة بالأهمية",
@@ -154,26 +144,6 @@
               "minWidth": "180dp",
               "minHeight": "110dp",
               "targetCellWidth": 3,
-              "targetCellHeight": 2,
-              "updatePeriodMillis": 1800000
-            },
-            {
-              "name": "CountdownWidget",
-              "label": "لحظتي القادمة",
-              "description": "أقرب لحظة بعدّاد تنازلي بلونها",
-              "minWidth": "110dp",
-              "minHeight": "110dp",
-              "targetCellWidth": 2,
-              "targetCellHeight": 2,
-              "updatePeriodMillis": 1800000
-            },
-            {
-              "name": "CountdownListWidget",
-              "label": "قائمة لحظاتي",
-              "description": "أقرب لحظاتك القادمة بألوانها",
-              "minWidth": "250dp",
-              "minHeight": "110dp",
-              "targetCellWidth": 4,
               "targetCellHeight": 2,
               "updatePeriodMillis": 1800000
             },

@@ -5,7 +5,6 @@ import { matchProcedure } from "@/lib/procedures";
 import { smartKindLabel, type SmartIntent } from "@/lib/smartParse";
 import type { AgendaInput } from "@/lib/agenda";
 import type { ProcedureDef, Settings } from "@/types";
-import { useAlarms } from "@/store/useAlarms";
 import { useClinic } from "@/store/useClinic";
 import { usePlanner } from "@/store/usePlanner";
 
@@ -43,8 +42,6 @@ export function previewIntent(intent: SmartIntent, input: AgendaInput, procedure
   let needsForm = false;
   const when = `${dayLabel(intent.date, today)}${intent.time ? ` ${fmtTime(intent.time)}` : ""}`;
 
-  if (intent.kind === "alarm" && !intent.time) missing.push("وقت المنبّه");
-
   if (intent.kind === "appointment") {
     if (!intent.time) missing.push("وقت الموعد");
     if (!intent.patientId) needsForm = true;
@@ -70,10 +67,7 @@ export function previewIntent(intent: SmartIntent, input: AgendaInput, procedure
     const proc = resolveProcedure(intent.procedure, procedures);
     summary = `موعد عيادة — ${intent.patientName ?? "اختر المريض"}${intent.procedure ? ` • ${proc.name}` : ""}`;
   }
-  if (intent.kind === "alarm" && intent.repeatDays?.length) {
-    summary += intent.repeatDays.length === 7 ? " • كل يوم" : " • أسبوعيًا";
-  }
-  if (intent.kind !== "note") summary += ` • ${when}`;
+  summary += ` • ${when}`;
   if (intent.priority === "high") summary += " • مهم";
   return { summary, missing, warnings, needsForm };
 }
@@ -86,24 +80,6 @@ export function applyIntent(intent: SmartIntent, procedures: ProcedureDef[], set
       const title = intent.time && intent.dateExplicit ? `${intent.title} — ${fmtTime(intent.time)}` : intent.title;
       planner.addTask({ title, priority: intent.priority ?? "normal", dueDate: intent.dateExplicit ? intent.date : undefined });
       return { ok: true, message: "أُضيفت المهمة" };
-    }
-    case "note": {
-      planner.addNote({ text: intent.title });
-      return { ok: true, message: "حُفظت الملاحظة" };
-    }
-    case "alarm": {
-      if (!intent.time) return { ok: false, message: "حدّد وقت المنبّه" };
-      const days = intent.repeatDays ?? [];
-      useAlarms.getState().addAlarm({
-        label: intent.title === "منبّه" ? "منبّه" : intent.title,
-        time: intent.time,
-        days,
-        onceDate: days.length === 0 ? intent.date : undefined,
-        enabled: true,
-        snoozeMinutes: 5,
-        maxSnoozes: 2,
-      });
-      return { ok: true, message: "ضُبط المنبّه" };
     }
     case "event": {
       if (!intent.time) return { ok: false, message: "حدّد وقت الحدث" };

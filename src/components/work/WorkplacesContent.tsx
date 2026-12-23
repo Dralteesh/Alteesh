@@ -25,14 +25,6 @@ const ICONS: IconName[] = [
   "medkit", "moon", "storefront", "sparkles", "briefcase", "business", "home", "school", "book", "car",
   "fitness", "heart", "people", "flask", "star", "bandage", "pulse", "walk", "restaurant", "construct",
 ];
-const ALARMS: { v: number | null; l: string }[] = [
-  { v: null, l: "بدون" },
-  { v: 0, l: "عند البدء" },
-  { v: 30, l: "قبل 30 د" },
-  { v: 60, l: "قبل ساعة" },
-  { v: 90, l: "قبل ساعة ونصف" },
-];
-
 function TypeEditor({ type, initialOpen = false }: { type: ShiftType; initialOpen?: boolean }) {
   const workplaces = useSettings((s) => s.workplaces);
   const typeColors = useSettings((s) => s.typeColors);
@@ -158,20 +150,6 @@ function TypeEditor({ type, initialOpen = false }: { type: ShiftType; initialOpe
               <Chip label="بدون" selected={!m.place} color={Clr.soft} onPress={() => patch({ place: "" })} />
               {places.map((p) => (
                 <Chip key={p} label={p} selected={m.place === p} color={color.hex} textColor={color.onSolid} onPress={() => patch({ place: p })} />
-              ))}
-            </View>
-          </FieldRow>
-
-          <FieldRow label="منبّه إجباري افتراضي">
-            <View className="flex-row flex-wrap gap-2">
-              {ALARMS.map((a) => (
-                <Chip
-                  key={String(a.v)}
-                  label={a.l}
-                  selected={m.defaults.alarmMinutes === a.v}
-                  color="#C2410C"
-                  onPress={() => patch({ alarmMinutes: a.v })}
-                />
               ))}
             </View>
           </FieldRow>

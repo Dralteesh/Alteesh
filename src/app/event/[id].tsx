@@ -32,14 +32,6 @@ const REMINDERS: { value: number | null; label: string }[] = [
   { value: 120, label: "ساعتان" },
 ];
 
-const ALARMS: { value: number | null; label: string }[] = [
-  { value: null, label: "بدون" },
-  { value: 0, label: "عند البدء" },
-  { value: 30, label: "قبل 30 د" },
-  { value: 60, label: "قبل ساعة" },
-  { value: 90, label: "قبل ساعة ونصف" },
-];
-
 export default function EventFormScreen() {
   useTheme();
   const router = useRouter();
@@ -75,7 +67,6 @@ export default function EventFormScreen() {
   const [reminder, setReminder] = useState<number | null>(
     existing ? existing.reminderMinutes : defaultReminder,
   );
-  const [alarm, setAlarm] = useState<number | null>(existing ? existing.alarmMinutes : TYPE_META[initialType].defaults.alarmMinutes);
 
   const meta = TYPE_META[type];
 
@@ -88,9 +79,7 @@ export default function EventFormScreen() {
       setEndTime(d.end);
       setExtraDays(d.endsNextDay ? 1 : 0);
       if (!titleTouched) setTitle(TYPE_META[t].defaultTitle);
-      // منبّه إجباري افتراضي حسب إعدادات مكان العمل (المناوبة: قبل ساعة)
-      setAlarm(d.alarmMinutes);
-      if (!locTouched) setLocation(TYPE_META[t].place);
+          if (!locTouched) setLocation(TYPE_META[t].place);
     }
   };
 
@@ -121,7 +110,7 @@ export default function EventFormScreen() {
       weekdays: repeat === "weekly" ? weekdays : undefined,
       repeatUntil: repeat === "weekly" ? repeatUntil : undefined,
       reminderMinutes: reminder,
-      alarmMinutes: alarm,
+      alarmMinutes: null,
     };
     const go = () => {
       // مكان جديد يُكتب يدويًا يُضاف لقائمة الأماكن المعروفة
@@ -291,21 +280,6 @@ export default function EventFormScreen() {
               />
             ))}
           </View>
-        </FieldRow>
-        <FieldRow label="منبّه إجباري بصوت متكرر">
-          <View className="flex-row flex-wrap gap-2">
-            {ALARMS.map((r) => (
-              <Chip
-                key={String(r.value)}
-                label={r.label}
-                icon="alarm-outline"
-                selected={alarm === r.value}
-                color={Clr.bad}
-                onPress={() => setAlarm(r.value)}
-              />
-            ))}
-          </View>
-          <Text className="text-xs text-muted mt-1.5">يحتاج Development Build وصلاحية المنبّهات الدقيقة.</Text>
         </FieldRow>
       </Card>
 

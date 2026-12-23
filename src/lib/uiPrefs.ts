@@ -6,19 +6,19 @@
 import type { BlockId, HomeItem } from "@/store/useHomeLayout";
 
 export type Density = "comfortable" | "compact";
-export type StartPage = "home" | "clinic" | "calendar" | "alarms" | "prayer";
+export type StartPage = "home" | "clinic" | "calendar" | "prayer";
 export type ClinicTab = "day" | "patients" | "money";
 export type ClinicCardId = "next" | "summary";
 export type ClinicCardPref = { id: ClinicCardId; hidden: boolean };
 export type PresetId = "general" | "ortho" | "implant" | "pedo";
 
 export const DENSITIES: Density[] = ["comfortable", "compact"];
-export const START_PAGES: StartPage[] = ["home", "clinic", "calendar", "alarms", "prayer"];
+export const START_PAGES: StartPage[] = ["home", "clinic", "calendar", "prayer"];
 export const CLINIC_TABS: ClinicTab[] = ["day", "patients", "money"];
 export const CLINIC_CARD_IDS: ClinicCardId[] = ["next", "summary"];
 
-export const START_LABEL: Record<StartPage, string> = { home: "الرئيسية", clinic: "العيادة", calendar: "التقويم", alarms: "المنبّه", prayer: "الصلاة" };
-export const START_ROUTE: Record<Exclude<StartPage, "home">, string> = { clinic: "/clinic", calendar: "/calendar", alarms: "/alarms", prayer: "/prayer" };
+export const START_LABEL: Record<StartPage, string> = { home: "الرئيسية", clinic: "العيادة", calendar: "التقويم", prayer: "الصلاة" };
+export const START_ROUTE: Record<Exclude<StartPage, "home">, string> = { clinic: "/clinic", calendar: "/calendar", prayer: "/prayer" };
 export const CLINIC_TAB_LABEL: Record<ClinicTab, string> = { day: "اليوم", patients: "المرضى", money: "المالية" };
 export const CLINIC_CARD_LABEL: Record<ClinicCardId, string> = { next: "الموعد القادم", summary: "ملخص اليوم والذمم" };
 export const DENSITY_LABEL: Record<Density, string> = { comfortable: "مريحة", compact: "مضغوطة" };
@@ -107,8 +107,8 @@ export const PRESETS: Preset[] = [
   {
     id: "general",
     label: "طب أسنان عام",
-    hint: "العيادة واليوم أولًا، مع الجدول والمساعد والمنبّهات.",
-    home: ["clinic", "day", "week", "smart", "alarms", "prayer", "weather", "docs"],
+    hint: "العيادة واليوم أولًا، مع الجدول والمساعد.",
+    home: ["clinic", "day", "week", "smart", "prayer", "weather", "docs"],
     startPage: "clinic",
     clinicTab: "day",
     clinicCards: ["next", "summary"],
@@ -117,7 +117,7 @@ export const PRESETS: Preset[] = [
     id: "ortho",
     label: "تقويم",
     hint: "متابعة مرضى طويلة: الجدول الأسبوعي، وتبويب المرضى مفتوح افتراضيًا.",
-    home: ["clinic", "week", "day", "alarms", "docs", "smart"],
+    home: ["clinic", "week", "day", "docs", "smart"],
     startPage: "clinic",
     clinicTab: "patients",
     clinicCards: ["next", "summary"],
@@ -126,7 +126,7 @@ export const PRESETS: Preset[] = [
     id: "implant",
     label: "زرع وجراحة",
     hint: "ملخص الذمم قبل الموعد القادم، مع المستندات الأخيرة (أشعة وموافقات).",
-    home: ["clinic", "day", "week", "smart", "alarms", "docs", "recent"],
+    home: ["clinic", "day", "week", "smart", "docs", "recent"],
     startPage: "clinic",
     clinicTab: "day",
     clinicCards: ["summary", "next"],
@@ -134,8 +134,8 @@ export const PRESETS: Preset[] = [
   {
     id: "pedo",
     label: "أطفال",
-    hint: "مبسّط: العيادة واليوم والجدول والمنبّهات فقط.",
-    home: ["clinic", "day", "week", "alarms", "prayer"],
+    hint: "مبسّط: العيادة واليوم والجدول فقط.",
+    home: ["clinic", "day", "week", "prayer"],
     startPage: "clinic",
     clinicTab: "day",
     clinicCards: ["next", "summary"],

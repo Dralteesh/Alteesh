@@ -29,14 +29,12 @@ import { ScreenGuard } from "@/components/ScreenGuard";
 import { CloudSync } from "@/components/CloudSync";
 import { SkullSplash } from "@/components/brand/SkullSplash";
 import { SHOW_MASCOTS } from "@/components/brand/mascotFlag";
-import { BatteryGuard } from "@/components/BatteryGuard";
 import { applySystemChrome } from "@/lib/nativeExtras";
 import { QuickAddSheet } from "@/components/QuickAddSheet";
 import { Text } from "@/components/ui/Text";
 import { ToastHost } from "@/components/ui/ToastHost";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { useIsDark } from "@/hooks/useIsDark";
-import { getAlarmModule } from "@/lib/alarm";
 import { handlePrayerResponse } from "@/lib/notifications";
 import { useHydrated } from "@/lib/hydration";
 import { useUiPrefs } from "@/store/useUiPrefs";
@@ -44,11 +42,9 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { runClinicLinkMigration } from "@/lib/migrateClinic";
 import { setupRTL } from "@/lib/rtl";
 import { drawerMode } from "@/lib/drawerRoutes";
-import { useAlarms } from "@/store/useAlarms";
 import { useClinic } from "@/store/useClinic";
 import { useDevice } from "@/store/useDevice";
 import { useExtras } from "@/store/useExtras";
-import { useCountdowns } from "@/store/useCountdowns";
 import { usePrayerLog } from "@/store/usePrayerLog";
 import { usePlanner } from "@/store/usePlanner";
 import { useSettings } from "@/store/useSettings";
@@ -81,7 +77,7 @@ export default function RootLayout() {
   }, [dark]);
   const planner = uiMode === "planner" || pathname.startsWith("/planner");
   const [fontsLoaded] = useFonts({ Cairo_400Regular, Cairo_600SemiBold, Cairo_700Bold, AmiriQuran_400Regular });
-  const hydrated = useHydrated([usePlanner, useClinic, useSettings, useAlarms, useDevice, usePrayerLog, useExtras, useCountdowns, useUiPrefs]);
+  const hydrated = useHydrated([usePlanner, useClinic, useSettings, useDevice, usePrayerLog, useExtras, useUiPrefs]);
   const ready = fontsLoaded && hydrated;
   useEffect(() => {
     if (fontsLoaded) perfSince("إقلاع: الخطوط جاهزة");
@@ -150,30 +146,11 @@ export default function RootLayout() {
     if (ready && !isWidgetWindow()) runClinicLinkMigration();
   }, [ready]);
 
-  // عند رنين منبّه إجباري: افتح شاشة الإيقاف/الغفوة
-  useEffect(() => {
-    const mod = getAlarmModule();
-    if (!mod || !ready || isWidgetWindow()) return;
-    mod.getCurrentAlarmPlaying().then((s) => {
-      if (s?.activeAlarmId) router.push({ pathname: "/ringing", params: { id: s.activeAlarmId } });
-    });
-    const sub = mod.onAlarmStateChange((id) => {
-      if (id) router.push({ pathname: "/ringing", params: { id } });
-    });
-    return () => sub.remove();
-  }, [ready, router]);
-
   // أزرار إشعار الصلاة («صليت» / «ذكّرني بعد 10 د») وهو يعمل أو بعد إقلاع بارد من الإشعار
   useEffect(() => {
     if (!ready || isWidgetWindow()) return;
     const onResponse = async (r: Notifications.NotificationResponse) => {
       try {
-        // الضغط على إشعار عدّاد يفتح شاشته
-        const cdId = r.notification.request.content.data?.cdId;
-        if (typeof cdId === "string" && r.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) {
-          router.push({ pathname: "/countdowns/[id]", params: { id: cdId } });
-          return;
-        }
         const isPrayer = await handlePrayerResponse(r);
         // الضغط العادي على إشعار صلاة يفتح شاشة الصلاة
         if (isPrayer && r.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) router.push("/prayer");
@@ -209,7 +186,6 @@ export default function RootLayout() {
       <StatusBar style={dark ? "light" : "dark"} />
       {isViewerWindow() ? null : <AppSync />}
       {isViewerWindow() ? null : <CloudSync />}
-      <BatteryGuard />
       {/* غلاف التجاوب: على الشاشات العريضة غير ويندوز (آيباد/أفقي) يوسَّط المحتوى بعرض أقصى؛ وفي ويندوز يملأ النافذة */}
       <View style={{ flex: 1, alignItems: WIDE ? "stretch" : "center", backgroundColor: planner ? "#EAF3FC" : Clr.page }}>
         <DesktopShell>
@@ -217,7 +193,6 @@ export default function RootLayout() {
             <Stack screenOptions={{ headerShown: false, animation: reduceMotion ? "none" : "default", contentStyle: { backgroundColor: planner ? "#EAF3FC" : Clr.page } }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
-              <Stack.Screen name="ringing" options={{ presentation: "fullScreenModal", gestureEnabled: false }} />
               <Stack.Screen name="clinic/patient-form" options={drawerOpts} />
               <Stack.Screen name="clinic/appointment-form" options={drawerOpts} />
               <Stack.Screen name="clinic/prescription-form" options={drawerOpts} />

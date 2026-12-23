@@ -1,13 +1,12 @@
 import { agendaFor, type AgendaInput } from "@/lib/agenda";
 import { ALERT_META, patientFlags, procedureWarnings } from "@/lib/alerts";
 import { findClashes, itemInterval } from "@/lib/conflicts";
-import { addDays, fmtDateShort, fmtTime, minutesToTime, toISO, toMinutes, weekdayOf } from "@/lib/dates";
+import { addDays, fmtDateShort, fmtTime, toISO, toMinutes } from "@/lib/dates";
 import { recallCandidates, lastVisitFrom, lastVisitIndex } from "@/lib/followups";
 import { fmtMoney } from "@/lib/format";
 import { sporeStatus } from "@/lib/sterilization";
 import { slotCandidates } from "@/lib/waitlist";
 import type {
-  AlarmItem,
   Appointment,
   ClinicSession,
   InventoryItem,
@@ -24,7 +23,6 @@ export type SmartLevel = "urgent" | "important" | "info";
 
 export type SmartAction =
   | { kind: "route"; label: string; path: string; params?: Record<string, string> }
-  | { kind: "alarm"; label: string; time: string; date: string; title: string }
   | { kind: "completeTask"; label: string; taskId: string };
 
 export type Suggestion = {
@@ -41,7 +39,6 @@ export type SmartInput = {
   now: Date;
   currency: string;
   tasks: Task[];
-  alarms: AlarmItem[];
   events: PlannerEvent[];
   appointments: Appointment[];
   patients: Patient[];
@@ -61,18 +58,6 @@ const dayWord = (date: string, today: string) =>
   date === today ? "اليوم" : date === addDays(today, 1) ? "غدًا" : date === addDays(today, 2) ? "بعد غد" : fmtDateShort(date);
 
 const names = (list: string[], max = 3) => (list.length <= max ? list.join("، ") : `${list.slice(0, max).join("، ")} و${list.length - max} آخرين`);
-
-/** هل يغطي منبّهٌ فعّال يوم date في المجال [from, to] دقيقة؟ */
-function alarmCovers(alarms: AlarmItem[], date: string, from: number, to: number): boolean {
-  const wd = weekdayOf(date);
-  return alarms.some((a) => {
-    if (!a.enabled) return false;
-    const ok = a.days.length === 0 ? a.onceDate === date : a.days.includes(wd);
-    if (!ok) return false;
-    const m = toMinutes(a.time);
-    return m >= from && m <= to;
-  });
-}
 
 export function buildSuggestions(inp: SmartInput): Suggestion[] {
   const out: Suggestion[] = [];
@@ -109,28 +94,6 @@ export function buildSuggestions(inp: SmartInput): Suggestion[] {
       detail: names(dueToday.map((t) => t.title)),
       action: dueToday.length === 1 ? { kind: "completeTask", label: "تمّت", taskId: dueToday[0].id } : { kind: "route", label: "افتح المهام", path: "/tasks" },
     });
-  }
-
-  // ───── منبّه ذكي لأول التزام غدًا ─────
-  const tomorrowItems = agendaFor(tomorrow, input).filter((i) => !i.continuation && !(i.status === "no_show"));
-  const first = tomorrowItems[0];
-  if (first) {
-    const start = toMinutes(first.startTime);
-    const ev = first.source === "event" ? inp.events.find((e) => e.id === first.refId) : undefined;
-    const evHasAlarm = !!ev && ev.alarmMinutes != null;
-    const lead = first.type === "hospital" ? 90 : 60;
-    const wake = start - lead;
-    if (!evHasAlarm && wake >= 0 && !alarmCovers(inp.alarms, tomorrow, Math.max(0, start - 240), start)) {
-      const time = minutesToTime(wake);
-      out.push({
-        id: `alarm-${tomorrow}`,
-        level: "important",
-        icon: "alarm",
-        title: `لا منبّه لـ«${first.title}» غدًا ${fmtTime(first.startTime)}`,
-        detail: `أقترح منبّهًا ${fmtTime(time)}`,
-        action: { kind: "alarm", label: `اضبط ${fmtTime(time)}`, time, date: tomorrow, title: first.title },
-      });
-    }
   }
 
   // ───── تعارضات الأسبوع القادم (مواعيد مع مواعيد أو أحداث) ─────

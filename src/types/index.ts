@@ -13,7 +13,7 @@ export type WorkplaceConfig = {
   endsNextDay: boolean;
   /** المكان الافتراضي الذي يُملأ تلقائيًا عند إنشاء حدث من هذا النوع */
   place: string;
-  /** منبّه إجباري افتراضي قبل البداية بالدقائق، أو null */
+  /** (قديم) كان منبّهًا إجباريًا؛ الميزة حُذفت ويُحفظ null */
   alarmMinutes: number | null;
   /** إخفاء النوع الأساسي من القوائم */
   hidden: boolean;
@@ -47,7 +47,7 @@ export type PlannerEvent = {
   repeatUntil?: string;
   /** تذكير (إشعار) قبل البداية بعدد الدقائق، أو null بدون */
   reminderMinutes: number | null;
-  /** منبّه إجباري قبل البداية بعدد الدقائق، أو null بدون */
+  /** (قديم) كان منبّهًا إجباريًا؛ الميزة حُذفت ويُحفظ null */
   alarmMinutes: number | null;
   /** أحداث أُنشئت معًا من «جدولة الدوامات»: تُحذف دفعة واحدة */
   seriesId?: string;
@@ -63,64 +63,6 @@ export type Task = {
   dueDate?: string;
   createdAt: number;
   doneAt?: number;
-};
-
-export type Note = {
-  id: string;
-  title?: string;
-  /** لون البطاقة (hex) أو فارغ للافتراضي */
-  color?: string;
-  text: string;
-  pinned: boolean;
-  type?: ShiftType;
-  createdAt: number;
-  updatedAt: number;
-};
-
-/** منبّه إجباري */
-export type AlarmItem = {
-  id: string;
-  label: string;
-  /** HH:mm */
-  time: string;
-  /** أيام التكرار 0..6، فارغة = مرة واحدة */
-  days: number[];
-  /** لمنبّه المرة الواحدة: تاريخ التشغيل المتوقع */
-  onceDate?: string;
-  enabled: boolean;
-  snoozeMinutes: number;
-  /** تحدٍّ يجب إتمامه قبل إيقاف الرنين (الافتراضي: بدون) */
-  challenge?: AlarmChallenge;
-  /** أقصى عدد غفوات مسموح (الافتراضي 2) */
-  maxSnoozes?: number;
-  /** إعدادات التحدّي (الكود المسجّل، الموقع، عدد الخطوات) */
-  challengeData?: AlarmChallengeData;
-  /** ربط المنبّه بالطقس: يُقدَّم الرنين shiftMin دقيقة إن توقّع الطقس الحالة خلال 3 ساعات بعده */
-  weatherLink?: { mode: "rain" | "heat" | "cold"; shiftMin: number };
-};
-
-export type AlarmChallenge =
-  | "none"
-  | "math"
-  | "hold"
-  | "phrase"
-  | "memory"
-  | "shake"
-  | "steps"
-  | "qr"
-  | "photo"
-  | "location";
-
-export type AlarmChallengeData = {
-  /** محتوى الباركود/QR المسجّل */
-  qr?: string;
-  /** الموقع المطلوب الوصول إليه */
-  lat?: number;
-  lng?: number;
-  /** نصف القطر بالأمتار */
-  radius?: number;
-  /** عدد الخطوات المطلوبة */
-  steps?: number;
 };
 
 // ---------- العيادة الخاصة ----------
@@ -616,8 +558,6 @@ export type Settings = {
   workplaces: Partial<Record<ShiftType, Partial<WorkplaceConfig>>>;
   /** قائمة أماكن العمل المعروفة (تظهر كخيارات سريعة في الحدث) */
   places: string[];
-  /** إظهار مهام اليوم في الشاشة الرئيسية */
-  homeShowTasks: boolean;
   /** إظهار «المستندات الأخيرة» في الشاشة الرئيسية */
   homeShowDocs: boolean;
   /** بنود الإضافة السريعة بترتيب المستخدم (null = القائمة الافتراضية) */
@@ -644,8 +584,6 @@ export type Settings = {
   procedures: ProcedureDef[] | null;
   /** كتالوج التشخيص القابل للتعديل؛ null = الافتراضي (src/constants/diagnosis.ts) */
   diagnosisCatalog: DiagnosisDef[] | null;
-  /** تحدٍّ الإيقاف الافتراضي لمنبّهات الأحداث (المناوبات) */
-  defaultAlarmChallenge: AlarmChallenge;
   /** اسم التطبيق الظاهر في الرأسية (فارغ = Dentist Planner) */
   appName: string;
   /** شعار التطبيق كنص data:image (فارغ = الأيقونة الافتراضية) */

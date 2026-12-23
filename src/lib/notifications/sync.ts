@@ -4,11 +4,9 @@ import { agendaFor, occursOn, type AgendaInput } from "@/lib/agenda";
 import { addDays, combine, fmtTime, toISO } from "@/lib/dates";
 import { useSettings } from "@/store/useSettings";
 import { usePrayerLog } from "@/store/usePrayerLog";
-import { useCountdowns } from "@/store/useCountdowns";
 import { useClinic } from "@/store/useClinic";
 import { useDevice } from "@/store/useDevice";
 import { fmtMoney } from "@/lib/format";
-import { buildCountdownItems } from "@/lib/countdown/notify";
 import type { PrayerKey, Settings, Task } from "@/types";
 import { CHANNEL, EVENT_DAYS, MANAGED_PREFIXES, MAX_SCHEDULED, PRAYER_PREFIXES, applyBudget, cancelManaged, enqueue, logScheduleDev, scheduleAll, startsWithAny, whenHydrated, type Planned } from "./core";
 import { buildPrayerItems, prayerQuietWindows, quietize } from "./prayerItems";
@@ -104,9 +102,6 @@ async function doSync({ agenda, tasks, settings }: SyncInput): Promise<void> {
       channel: CHANNEL.tasks,
     });
   }
-
-  // --- العدّادات التنازلية: تذكيرات متعددة + لحظة الحدث ---
-  items.push(...buildCountdownItems(useCountdowns.getState().items, Date.now(), CHANNEL.countdowns));
 
   // إشعارات غير مُدارة (التجريبية...) تُحسب من الميزانية أيضًا
   const unmanaged = (await Notifications.getAllScheduledNotificationsAsync()).length;

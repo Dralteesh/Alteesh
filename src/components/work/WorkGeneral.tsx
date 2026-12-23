@@ -35,13 +35,13 @@ export function WorkGeneral() {
 
       <SectionHeader title="البيانات" />
       <Card>
-        <Text className="text-sm text-muted mb-3">حذف كل الأحداث والمهام والملاحظات من هذا الجهاز نهائيًا.</Text>
+        <Text className="text-sm text-muted mb-3">حذف كل الأحداث والمهام من هذا الجهاز نهائيًا.</Text>
         <Button
-          label="حذف الأحداث والمهام والملاحظات"
+          label="حذف الأحداث والمهام"
           variant="danger"
           icon="trash-outline"
           onPress={() =>
-            Alert.alert("حذف بيانات المخطّط", "سيتم حذف كل الأحداث والمهام والملاحظات نهائيًا.", [
+            Alert.alert("حذف بيانات المخطّط", "سيتم حذف كل الأحداث والمهام نهائيًا.", [
               { text: "إلغاء", style: "cancel" },
               { text: "حذف", style: "destructive", onPress: resetPlanner },
             ])

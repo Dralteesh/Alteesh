@@ -6,8 +6,6 @@ import { disableQuick } from "@/lib/quickLogin";
 import { eraseAllSecure } from "@/lib/secureStore";
 import { useDocs } from "@/store/useDocs";
 import { useHomeLayout } from "@/store/useHomeLayout";
-import { useKnowledge } from "@/store/useKnowledge";
-import { usePlaces } from "@/store/usePlaces";
 import { useUiPrefs } from "@/store/useUiPrefs";
 
 async function emptyDir(dir: string | null, keep: (name: string) => boolean) {
@@ -51,15 +49,11 @@ export async function eraseAllDeviceData(): Promise<{ failed: string[] }> {
     wipeLocal();
     useOrg.getState().reset();
     useDocs.setState({ docs: [] });
-    useKnowledge.setState({ items: [], marks: [], notes: [] });
-    usePlaces.setState({ places: [], tracks: [] });
     useHomeLayout.getState().reset();
     useUiPrefs.getState().reset();
   });
   // native
   await step("native", async () => {
-    const { syncAlarms } = await import("@/lib/alarm");
-    await syncAlarms([], []);
     const N = await import("expo-notifications");
     await N.cancelAllScheduledNotificationsAsync();
   });

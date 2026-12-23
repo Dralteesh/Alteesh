@@ -1,7 +1,6 @@
 import { Clr } from "@/design/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, ScrollView, View } from "react-native";
-import { usePathname } from "expo-router";
 import * as LocalAuthentication from "expo-local-authentication";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/Button";
@@ -23,7 +22,6 @@ export function LockGate() {
     if (useDevice.persist.hasHydrated()) setHydrated(true);
     return off;
   }, [hydrated]);
-  const pathname = usePathname();
   // نبدأ مقفولين دائمًا: يُرفع القفل بعد المصادقة فقط (أو إن كان القفل غير مفعّل)
   const [locked, setLocked] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -87,7 +85,6 @@ export function LockGate() {
     useLockUi.setState({ covering });
   }, [covering]);
 
-  if (pathname.startsWith("/ringing")) return null;
   if (hydrated && (!enabled || !locked)) return null;
   const waiting = !hydrated;
 

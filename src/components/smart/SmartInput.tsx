@@ -13,13 +13,11 @@ import { parseSmart, smartKindLabel, type SmartIntent, type SmartKind } from "@/
 import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 
-const KINDS: SmartKind[] = ["task", "appointment", "alarm", "event", "note"];
+const KINDS: SmartKind[] = ["task", "appointment", "event"];
 const KIND_ICON: Record<SmartKind, string> = {
   task: "checkbox-outline",
   appointment: "calendar-outline",
-  alarm: "alarm-outline",
   event: "time-outline",
-  note: "create-outline",
 };
 
 /**

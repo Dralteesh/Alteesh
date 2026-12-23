@@ -8,8 +8,6 @@ export type { SmartKind, SmartIntent } from "./types";
 export { normAr } from "./text";
 
 function detectKind(t: string): SmartKind | null {
-  if (/(?:^| )(?:منبه|نبهني|ايقظني|صحيني|رنه|رنين)(?= |$)/.test(t)) return "alarm";
-  if (/(?:^| )(?:ملاحظه|دون|دوّن|سجل ملاحظه|فكره)(?= |$)/.test(t)) return "note";
   if (/(?:^| )(?:مهمه|ذكرني|تذكير|تذكرني|لا تنسني|لا انسي|اتذكر|لازم|يجب|علي ان)(?= |$)/.test(t)) return "task";
   if (/(?:^| )(?:موعد|حجز|احجز|مراجعه|مريض|مريضه|كشف)(?= |$)/.test(t)) return "appointment";
   if (/(?:^| )(?:دوام|مناوبه|محاضره|اجتماع|دوره|ورشه|مؤتمر|مناوبة)(?= |$)/.test(t)) return "event";
@@ -47,13 +45,12 @@ const CMD = new Set([
   "ذكرني", "تذكرني", "نبهني", "ايقظني", "صحيني", "اضف", "اضافه", "اضيف", "سجل", "اريد", "ابي", "ابغى", "بدي", "لو", "سمحت",
   "رجاء", "من فضلك", "موعد", "حجز", "احجز", "مهمه", "منبه", "تذكير", "مهم", "عاجل", "ضروري", "بسرعه", "اولويه", "جدا",
 ]);
-const NOTE_CMD = new Set(["ملاحظه", "دون", "فكره", "سجل", "اضف", "اضافه", "اكتب"]);
 const EDGE = new Set(["ان", "ب", "ل", "و", "في", "على", "الى", "من", "مع", "بعد", "قبل", "عند", "يوم", "الساعه", "ساعه", "ال"]);
 
 /** يبني العنوان من الكلمات المتبقية مع إبقاء الكتابة الأصلية (بهمزاتها) */
 function cleanTitle(restNorm: string, originalTokens: string[], normTokens: string[], kind: SmartKind): string {
   const restTokens = restNorm.split(" ").filter(Boolean);
-  const drop = kind === "note" ? NOTE_CMD : CMD;
+  const drop = CMD;
   const keep: string[] = [];
   let j = 0;
   for (const rt of restTokens) {
@@ -72,8 +69,6 @@ function cleanTitle(restNorm: string, originalTokens: string[], normTokens: stri
 
 const KIND_LABEL: Record<SmartKind, string> = {
   task: "مهمة",
-  alarm: "منبّه",
-  note: "ملاحظة",
   appointment: "موعد عيادة",
   event: "حدث",
 };
@@ -144,26 +139,17 @@ export function parseSmart(raw: string, now: Date, patients: Patient[] = []): Sm
     else kind = "task";
   }
 
-  // ضبط الوقت إن كان المنبّه بلا إشارة فترة (أُخذ منها افتراض الصباح في extractTime عبر kind السابق)
-  // إعادة حساب الوقت إن تغيّر النوع إلى منبّه بعد الاستخراج
-  let time = timeRes?.time;
-  if (timeRes && kind === "alarm" && !timeRes.relative) {
-    const again = extractTime(t, now, "alarm");
-    if (again) time = again.time;
-  }
+  const time = timeRes?.time;
 
   const today = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
   let date = dateRes?.date ?? today;
 
-  // وقت اليوم الماضي دون ذكر تاريخ ← الغد (للمنبّه والتذكير فقط)
-  if (!dateRes && time && (kind === "alarm" || kind === "task") && !timeRes?.relative) {
+  // وقت اليوم الماضي دون ذكر تاريخ ← الغد (للتذكير فقط)
+  if (!dateRes && time && kind === "task" && !timeRes?.relative) {
     const nowStr = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
     if (time <= nowStr) date = iso(plusDays(new Date(now.getFullYear(), now.getMonth(), now.getDate()), 1));
   }
   if (timeRes?.relative) date = iso(timeRes.relative);
-
-  const repeatDays: number[] | undefined =
-    kind === "alarm" && dateRes?.daily ? [0, 1, 2, 3, 4, 5, 6] : kind === "alarm" && dateRes?.weekly !== undefined ? [dateRes.weekly] : undefined;
 
   // العنوان
   const originalTokens = original.replace(/[،,؛;؟?!]/g, " ").replace(/:(?=\s|$)/g, " ").split(/\s+/).filter(Boolean);
@@ -172,7 +158,7 @@ export function parseSmart(raw: string, now: Date, patients: Patient[] = []): Sm
   if (kind === "appointment") {
     title = patient ? patient.name : title;
   } else if (!title) {
-    title = kind === "alarm" ? "منبّه" : kind === "event" ? "حدث" : kind === "note" ? "ملاحظة" : "مهمة";
+    title = kind === "event" ? "حدث" : "مهمة";
   }
 
   let eventType: ShiftType | undefined;
@@ -205,7 +191,6 @@ export function parseSmart(raw: string, now: Date, patients: Patient[] = []): Sm
     patientName: patient?.name,
     procedure,
     eventType,
-    repeatDays,
     confidence,
   };
 }

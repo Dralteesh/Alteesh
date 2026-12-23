@@ -146,10 +146,6 @@ jobs:
       - name: Crypto round-trip test
         run: npx --yes tsx scripts/test-crypto.ts
 
-      # نسخ العدّادات المشفّرة (dp-countdowns): ذهاب وإياب + ملف مجمّد؛ يحمي أي تعديل على فك AES
-      - name: Countdown backup crypto test
-        run: npx --yes tsx scripts/test-countdown-backup.ts
-
       # أقرب وقت فارغ للمواعيد التلقائية + تأكيد الأيام المغلقة ماليًا
       - name: Auto-slot and closed-days test
         run: npx --yes tsx scripts/test-slot-closed.ts

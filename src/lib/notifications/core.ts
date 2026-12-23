@@ -16,8 +16,6 @@ export const CHANNEL = {
    * صوت القناة في أندرويد لا يتغيّر بعد إنشائها، فرفعنا الرقم (v2) لقناة جديدة نظيفة.
    */
   adhan: "prayer_adhan_v2",
-  /** تذكيرات العدّادات (لحظاتي) */
-  countdowns: "countdowns",
 } as const;
 
 /** فئة الإشعار التي تحمل زري «صليت» و«ذكّرني بعد 10 د» (نفس المعرّف في الجدولة والتعريف) */
@@ -29,7 +27,7 @@ export const SNOOZE_MIN = 10;
 /**
  * البادئات التي يديرها التزامن فقط. أي إشعار آخر (مثل الإشعارات التجريبية) لا يُلمس. تكرارات الصلاة تبدأ بـ prayer-rep- فتدخل ضمن prayer-.
  */
-export const MANAGED_PREFIXES = ["prayer-", "event-", "appt-", "task-", "dhikr-", "cd-", "debt-", "backup-"] as const;
+export const MANAGED_PREFIXES = ["prayer-", "event-", "appt-", "task-", "dhikr-", "cd-" /* قديمة: تُلغى عند أول مزامنة بعد حذف العدّادات */, "debt-", "backup-"] as const;
 export const PRAYER_PREFIXES = ["prayer-", "dhikr-"] as const;
 
 /** Android يحدّ الإشعارات المجدولة (~500). نبقى تحت 400 */

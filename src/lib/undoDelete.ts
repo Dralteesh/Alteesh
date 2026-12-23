@@ -1,6 +1,5 @@
 import { usePlanner } from "@/store/usePlanner";
 import { useClinic } from "@/store/useClinic";
-import { usePlaces } from "@/store/usePlaces";
 import { useToast } from "@/store/useToast";
 import { warn } from "@/lib/haptics";
 import { restoreAt } from "@/lib/undoList";
@@ -28,30 +27,6 @@ export function deleteEventWithUndo(id: string) {
   useToast.getState().show("حُذف الحدث", {
     tone: "warn",
     action: { label: "تراجع", onPress: () => usePlanner.setState((s) => (s.events.some((e) => e.id === id) ? s : { events: [item, ...s.events] })) },
-  });
-}
-
-export function deletePlaceWithUndo(id: string) {
-  const st = usePlaces.getState();
-  const item = st.places.find((p) => p.id === id);
-  if (!item) return;
-  st.removePlace(id);
-  warn();
-  useToast.getState().show("حُذف المكان", {
-    tone: "warn",
-    action: { label: "تراجع", onPress: () => usePlaces.setState((s) => (s.places.some((p) => p.id === id) ? s : { places: [item, ...s.places] })) },
-  });
-}
-
-export function deleteTrackWithUndo(id: string) {
-  const st = usePlaces.getState();
-  const item = st.tracks.find((t) => t.id === id);
-  if (!item) return;
-  st.removeTrack(id);
-  warn();
-  useToast.getState().show("حُذف المسار", {
-    tone: "warn",
-    action: { label: "تراجع", onPress: () => usePlaces.setState((s) => (s.tracks.some((t) => t.id === id) ? s : { tracks: [item, ...s.tracks] })) },
   });
 }
 

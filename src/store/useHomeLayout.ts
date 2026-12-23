@@ -10,11 +10,7 @@ export type BlockId =
   | "day"
   | "smart"
   | "clinic"
-  | "alarms"
   | "docs"
-  | "knowledge"
-  | "places"
-  | "countdown"
   | "recent";
 
 export type Span = "third" | "half" | "twothird" | "full";
@@ -29,11 +25,7 @@ export const MIN_SPAN: Record<BlockId, Span> = {
   day: "full",
   smart: "half",
   clinic: "twothird",
-  alarms: "half",
   docs: "half",
-  knowledge: "third",
-  places: "third",
-  countdown: "half",
   recent: "half",
 };
 export const effectiveSpan = (id: BlockId, span: Span): Span =>
@@ -54,11 +46,7 @@ export const BLOCKS: BlockDef[] = [
   { id: "day", title: "اليوم المحدّد", icon: "today-outline", span: "full" },
   { id: "smart", title: "المساعد الذكي", icon: "sparkles-outline", span: "full" },
   { id: "clinic", title: "العيادة", icon: "medkit-outline", span: "full" },
-  { id: "alarms", title: "المنبّهات القادمة", icon: "alarm-outline", span: "full" },
   { id: "docs", title: "المستندات", icon: "document-text-outline", span: "full" },
-  { id: "knowledge", title: "المعرفة", icon: "library-outline", span: "half" },
-  { id: "places", title: "أماكني", icon: "map-outline", span: "half" },
-  { id: "countdown", title: "لحظاتي", icon: "hourglass-outline", span: "full" },
   { id: "recent", title: "المستندات الأخيرة", icon: "time-outline", span: "full" },
 ];
 

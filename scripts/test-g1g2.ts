@@ -28,8 +28,8 @@ const idx = ERASE_STEPS.filter((s) => s !== "signal").map((s) => era.indexOf(`st
 ok("كل الخطوات موجودة", idx.every((i) => i > 0));
 ok("الترتيب memory ثم native ثم secure ثم files", idx.every((v, i) => i === 0 || v > idx[i - 1]));
 ok("الذاكرة تُصفَّر قبل تفريغ التخزين (لا يُعاد كتابتها)", era.indexOf("wipeLocal()") < era.indexOf(`step("secure"`));
-ok("يشمل المستندات والمعرفة والأماكن", ["useDocs.setState", "useKnowledge.setState", "usePlaces.setState"].every((x) => era.includes(x)));
-ok("يلغي المنبّهات والإشعارات المجدولة والبصمة", era.includes("syncAlarms([], [])") && era.includes("cancelAllScheduledNotificationsAsync") && era.includes("disableQuick"));
+ok("يشمل المستندات", ["useDocs.setState"].every((x) => era.includes(x)));
+ok("يلغي الإشعارات المجدولة والبصمة", era.includes("cancelAllScheduledNotificationsAsync") && era.includes("disableQuick"));
 ok("يمسح مجلد التطبيق والكاش", era.includes("FileSystem.documentDirectory") && era.includes("FileSystem.cacheDirectory"));
 ok("فشل خطوة لا يوقف الباقي (try داخل step)", /const step = async[\s\S]*?try \{[\s\S]*?catch/.test(era));
 

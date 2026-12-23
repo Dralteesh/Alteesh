@@ -1,9 +1,12 @@
-/** صيغة النسخة الاحتياطية والتحقق منها (منطق نقي بلا اعتماد على React Native) */
+/**
+ * صيغة النسخة الاحتياطية والتحقق منها (منطق نقي بلا اعتماد على React Native).
+ * نسخ قديمة فيها ملاحظات أو منبّهات أو نوم أو أماكن (أقسام حُذفت من التطبيق) تُقرأ بتجاهل تلك المفاتيح دون خطأ.
+ */
 
 export const BACKUP_APP = "dentist-planner";
 export const BACKUP_VERSION = 1;
 
-export const PLANNER_KEYS = ["events", "tasks", "notes"] as const;
+export const PLANNER_KEYS = ["events", "tasks"] as const;
 export const CLINIC_KEYS = [
   "patients",
   "appointments",
@@ -20,19 +23,11 @@ export const CLINIC_KEYS = [
 /** بيانات العيادة الإضافية (store منفصل: useExtras) */
 export const EXTRAS_KEYS = ["priceList", "packages", "waitlist", "sterilization", "orthoCases", "consents", "installPlans", "labOrders", "perioCharts", "dentalExams", "invoices"] as const;
 
-/** سجلات النوم (store منفصل: useSleep). تُضاف كحقل اختياري كي تبقى النسخ القديمة صالحة */
-export const SLEEP_KEYS = ["logs"] as const;
-
 export type BackupData = {
   planner: Record<(typeof PLANNER_KEYS)[number], unknown[]>;
   clinic: Record<(typeof CLINIC_KEYS)[number], unknown[]>;
   /** قد يغيب في نسخ قديمة */
   extras: Record<(typeof EXTRAS_KEYS)[number], unknown[]>;
-  alarms: unknown[];
-  /** سجلات النوم؛ يغيب في النسخ القديمة (فلا تُمسح سجلات الهاتف عند استعادتها) */
-  sleep?: unknown[];
-  /** أماكني ومسارات GPS؛ يغيب في النسخ القديمة (فلا تُمسح أماكن الهاتف عند استعادتها) */
-  places?: { places: unknown[]; tracks: unknown[] };
   settings: Record<string, unknown>;
 };
 
@@ -48,12 +43,9 @@ function items(v: unknown): unknown[] {
 export function makeBackup(
   planner: Partial<Record<string, unknown>>,
   clinic: Partial<Record<string, unknown>>,
-  alarms: unknown,
   settings: Record<string, unknown>,
   extras: Partial<Record<string, unknown>> = {},
   now: Date = new Date(),
-  sleep?: unknown,
-  places?: unknown,
 ): Backup {
   const p = {} as BackupData["planner"];
   for (const k of PLANNER_KEYS) p[k] = items(planner[k]);
@@ -61,12 +53,11 @@ export function makeBackup(
   for (const k of CLINIC_KEYS) c[k] = items(clinic[k]);
   const x = {} as BackupData["extras"];
   for (const k of EXTRAS_KEYS) x[k] = items(extras[k]);
-  const pl = isObj(places) ? { places: items(places.places), tracks: items(places.tracks) } : undefined;
   return {
     app: BACKUP_APP,
     version: BACKUP_VERSION,
     exportedAt: now.toISOString(),
-    data: { planner: p, clinic: c, extras: x, alarms: items(alarms), ...(Array.isArray(sleep) ? { sleep: items(sleep) } : {}), ...(pl ? { places: pl } : {}), settings },
+    data: { planner: p, clinic: c, extras: x, settings },
   };
 }
 
@@ -107,7 +98,7 @@ export function parseBackup(text: string): { ok: true; backup: Backup } | { ok: 
   const at = new Date(String(mig.exportedAt));
   return {
     ok: true,
-    backup: makeBackup(d.planner, d.clinic, d.alarms, isObj(d.settings) ? d.settings : {}, isObj(d.extras) ? d.extras : {}, isNaN(at.getTime()) ? new Date(0) : at, d.sleep, d.places),
+    backup: makeBackup(d.planner, d.clinic, isObj(d.settings) ? d.settings : {}, isObj(d.extras) ? d.extras : {}, isNaN(at.getTime()) ? new Date(0) : at),
   };
 }
 
@@ -118,9 +109,6 @@ export function restorePatches(b: Backup, settingKeys: string[]) {
     planner: pick(PLANNER_KEYS, b.data.planner),
     clinic: pick(CLINIC_KEYS, b.data.clinic),
     extras: pick(EXTRAS_KEYS, b.data.extras),
-    sleep: b.data.sleep,
-    places: b.data.places,
-    alarms: b.data.alarms,
     settings: Object.fromEntries(settingKeys.filter((k) => k in b.data.settings).map((k) => [k, b.data.settings[k]])),
   };
 }
@@ -142,9 +130,6 @@ export function backupCounts(b: Backup): { label: string; n: number }[] {
     { label: "فواتير", n: b.data.extras.invoices.length },
     { label: "أحداث", n: b.data.planner.events.length },
     { label: "مهام", n: b.data.planner.tasks.length },
-    { label: "سجلات نوم", n: b.data.sleep?.length ?? 0 },
-    { label: "أماكن", n: b.data.places?.places.length ?? 0 },
-    { label: "مسارات GPS", n: b.data.places?.tracks.length ?? 0 },
   ];
 }
 
@@ -153,7 +138,6 @@ export function backupCounts(b: Backup): { label: string; n: number }[] {
 const KEY_LABELS: Record<string, string> = {
   events: "أحداث",
   tasks: "مهام",
-  notes: "ملاحظات",
   patients: "مرضى",
   appointments: "مواعيد العيادة",
   sessions: "جلسات",
@@ -175,7 +159,6 @@ const KEY_LABELS: Record<string, string> = {
   perioCharts: "فحوصات لثة",
   dentalExams: "فحوصات تشخيصية",
   invoices: "فواتير",
-  alarms: "منبّهات",
 };
 
 /** مجموعات فيها `patientId`: يُفحص أن المريض موجود في النسخة */
@@ -231,10 +214,6 @@ export function inspectBackupText(text: string): BackupReport {
   check(rawClinic, CLINIC_KEYS);
   if (rawExtras) check(rawExtras, EXTRAS_KEYS);
   else missing.push("بيانات العيادة الإضافية (فواتير، تقويم، مخبر...)");
-  if (Array.isArray(d.alarms)) {
-    const bad = d.alarms.length - items(d.alarms).length;
-    if (bad > 0) dropped.push({ label: KEY_LABELS.alarms, n: bad });
-  } else missing.push(KEY_LABELS.alarms);
 
   const ids = new Set((b.data.clinic.patients as { id: string }[]).map((p) => p.id));
   const orphans: { label: string; n: number }[] = [];

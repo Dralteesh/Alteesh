@@ -12,9 +12,7 @@ import { PrayerCard } from "@/components/PrayerCard";
 import { HomeEditor } from "@/components/home/HomeEditor";
 import { ClinicHomeCard } from "@/components/home/ClinicHomeCard";
 import { SmartCard } from "@/components/home/SmartCard";
-import { HomeCountdownCard } from "@/components/countdown/HomeCountdownCard";
 import { RecentDocs } from "@/components/home/RecentDocs";
-import { UpcomingAlarmsCard } from "@/components/home/UpcomingAlarmsCard";
 import { WeatherTile } from "@/components/home/WeatherTile";
 import { TimelineCard, remainingMinutes } from "@/components/home/TimelineRow";
 import { WeekTimeline } from "@/components/home/WeekTimeline";
@@ -28,8 +26,6 @@ import { NAV_ICONS, TREATMENT_ICONS } from "@/constants/icons";
 import { BlockBox, useCompact } from "@/components/home/BlockBox";
 import { SPAN_PCT, effectiveSpan, useHomeLayout, type BlockId } from "@/store/useHomeLayout";
 import { useDocs } from "@/store/useDocs";
-import { useKnowledge } from "@/store/useKnowledge";
-import { usePlaces } from "@/store/usePlaces";
 import { useAgenda, useAgendaInput } from "@/hooks/useAgenda";
 import { useNow } from "@/hooks/useNow";
 import { useOpenAgendaItem } from "@/hooks/useOpenAgendaItem";
@@ -99,12 +95,9 @@ export default function HomeScreen() {
   const prayerMethod = useSettings((s) => s.prayerMethod);
   const madhab = useSettings((s) => s.madhab);
   const prayerAdjust = useSettings((s) => s.prayerAdjust);
-  const showTasks = useSettings((s) => s.homeShowTasks);
   const showDocs = useSettings((s) => s.homeShowDocs);
   const showQuickAdd = useQuickAdd((s) => s.show);
   const docsCount = useDocs((s) => s.docs.length);
-  const knowCount = useKnowledge((s) => s.items.length);
-  const placesCount = usePlaces((s) => s.places.length);
 
   const input = useAgendaInput();
   const agenda = useAgenda(selected);
@@ -283,27 +276,7 @@ export default function HomeScreen() {
     ),
     smart: <SmartCard now={now} />,
     clinic: <ClinicHomeCard />,
-    alarms: showTasks ? <UpcomingAlarmsCard now={now} /> : null,
     docs: <DocsTile count={docsCount} onPress={() => router.push("/documents")} onLongPress={docsMenu} />,
-    knowledge: (
-        <Pressable onPress={() => router.push("/knowledge")} accessibilityLabel="المعرفة" className="bg-surface border border-line rounded-[24px] p-3">
-          <View className="w-11 h-11 rounded-2xl items-center justify-center mb-2" style={{ backgroundColor: Clr.blueSoft }}>
-            <Ionicons name="library" size={22} color="#2563EB" />
-          </View>
-          <Text w="bold">المعرفة</Text>
-          <Text className="text-xs text-muted">{knowCount > 0 ? `${knowCount} مادة • بلا إنترنت` : "مكتبة قراءة بلا إنترنت"}</Text>
-        </Pressable>
-    ),
-    places: (
-        <Pressable onPress={() => router.push("/places")} accessibilityLabel="أماكني" className="bg-surface border border-line rounded-[24px] p-3">
-          <View className="w-11 h-11 rounded-2xl items-center justify-center mb-2" style={{ backgroundColor: Clr.goodBg }}>
-            <Ionicons name="map" size={22} color={Clr.good} />
-          </View>
-          <Text w="bold">أماكني</Text>
-          <Text className="text-xs text-muted">{placesCount > 0 ? `${placesCount} مكان • مسارات GPS` : "مواقع ومسارات GPS"}</Text>
-        </Pressable>
-    ),
-    countdown: <HomeCountdownCard />,
     recent: showDocs ? <RecentDocs /> : null,
   };
 

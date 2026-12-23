@@ -1,11 +1,11 @@
 import type { Priority, ShiftType } from "@/types";
 
 /**
- * محلّل جمل عربية حرة (بلا إنترنت) يحوّل ما يكتبه الطبيب إلى مهمة أو منبّه أو موعد أو حدث أو ملاحظة.
+ * محلّل جمل عربية حرة (بلا إنترنت) يحوّل ما يكتبه الطبيب إلى مهمة أو موعد أو حدث.
  * مثال: «غدًا الساعة 5 مساءً موعد مع أحمد حشوة» ← موعد عيادة.
  */
 
-export type SmartKind = "task" | "alarm" | "note" | "appointment" | "event";
+export type SmartKind = "task" | "appointment" | "event";
 
 export type SmartIntent = {
   kind: SmartKind;
@@ -22,8 +22,6 @@ export type SmartIntent = {
   patientName?: string;
   procedure?: string;
   eventType?: ShiftType;
-  /** أيام تكرار للمنبّه (0=الأحد) إن قال «كل يوم» أو «كل خميس» */
-  repeatDays?: number[];
   /** ثقة التفسير 0..1 */
   confidence: number;
 };

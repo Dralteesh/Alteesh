@@ -43,19 +43,18 @@ export default function CalendarScreen() {
   const [mode, setMode] = useState<"month" | "days" | "week">("month");
   const [weekStart, setWeekStart] = useState(todayISO());
 
-  // أقسام: التقويم • المهام • الملاحظات (المهام والملاحظات انتقلت إلى هنا)
-  type Section = "calendar" | "tasks" | "notes";
+  // أقسام: التقويم • المهام (المهام انتقلت إلى هنا)
+  type Section = "calendar" | "tasks";
   const router = useRouter();
   const params = useLocalSearchParams<{ section?: string; t?: string }>();
   const [section, setSection] = useState<Section>("calendar");
   const [addSignal, setAddSignal] = useState(0);
   useEffect(() => {
-    if (params.section === "calendar" || params.section === "tasks" || params.section === "notes") setSection(params.section);
+    if (params.section === "calendar" || params.section === "tasks") setSection(params.section);
   }, [params.section, params.t]);
   const openCount = usePlanner((s) => s.tasks.filter((t) => !t.done).length);
-  const notesCount = usePlanner((s) => s.notes.length);
   const addHere = () => (section === "calendar" ? setAddOpen(true) : setAddSignal((n) => n + 1));
-  // الضغط المطوّل على الزر العائم = إضافة (حدث أو مهمة أو ملاحظة حسب القسم)
+  // الضغط المطوّل على الزر العائم = إضافة (حدث أو مهمة حسب القسم)
   useOnFabRequest("calendar", addHere);
 
   const dayAgenda = useAgenda(selected);
@@ -86,7 +85,7 @@ export default function CalendarScreen() {
     <Screen
       title="التقويم"
       back
-      subtitle={section === "tasks" ? `${openCount} مهمة مفتوحة` : section === "notes" ? `${notesCount} ملاحظة` : undefined}
+      subtitle={section === "tasks" ? `${openCount} مهمة مفتوحة` : undefined}
       right={
         <View className="flex-row items-center gap-2">
           {section === "calendar" ? (
@@ -105,13 +104,12 @@ export default function CalendarScreen() {
         options={[
           { value: "calendar", label: "التقويم" },
           { value: "tasks", label: "المهام" },
-          { value: "notes", label: "الملاحظات" },
         ]}
       />
       <View className="h-4" />
 
       {section !== "calendar" ? (
-        <TasksPanel mode={section} addSignal={addSignal} />
+        <TasksPanel addSignal={addSignal} />
       ) : (
         <>
       <Segmented

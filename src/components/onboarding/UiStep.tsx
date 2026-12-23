@@ -17,8 +17,6 @@ type Props = {
   homeEditable: boolean;
   shown: Record<string, boolean>;
   onToggleBlock: (id: string) => void;
-  showTasks: boolean;
-  onToggleTasks: () => void;
   onNext: () => void;
   onBack: () => void;
 };
@@ -39,7 +37,6 @@ export function UiStep(p: Props) {
             {BLOCKS.filter((b) => !isHiddenBlock(b.id)).map((b) => (
               <Chip key={b.id} label={b.title} icon={b.icon as IconName} selected={!!p.shown[b.id]} onPress={() => p.onToggleBlock(b.id)} />
             ))}
-            <Chip label="مهام اليوم" icon="checkbox-outline" selected={p.showTasks} onPress={p.onToggleTasks} />
           </View>
         </Card>
       ) : (

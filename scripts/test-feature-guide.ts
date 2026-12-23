@@ -57,7 +57,7 @@ ok("بلا بحث: كل البنود", guideSections("").reduce((n, s) => n + s.
 const layout = read("src/app/_layout.tsx");
 ok("_layout يركّب GuidePrompt (ليس في نافذة العرض)", /isViewerWindow\(\) \? null : <GuidePrompt \/>/.test(layout));
 const prompt = read("src/components/guide/GuidePrompt.tsx");
-ok("النافذة لا تظهر فوق الإعداد الأولي ولا القفل ولا المنبّه", /\/onboarding/.test(prompt) && /\/ringing/.test(prompt) && /covering/.test(prompt) && /onboarded/.test(prompt));
+ok("النافذة لا تظهر فوق الإعداد الأولي ولا القفل", /\/onboarding/.test(prompt) && /covering/.test(prompt) && /onboarded/.test(prompt));
 ok("النافذة تحفظ الإصدار المقروء في الجهاز", /guideSeen: GUIDE_VERSION/.test(prompt));
 ok("guideSeen محفوظ في partialize", /guideSeen: s\.guideSeen/.test(read("src/store/useDevice.ts")));
 ok("القفل (جوال وويندوز) يعلن حالته", /useLockUi/.test(read("src/components/LockGate.tsx")) && /useLockUi/.test(read("src/components/LockGate.web.tsx")));

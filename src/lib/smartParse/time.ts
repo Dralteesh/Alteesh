@@ -17,8 +17,7 @@ export function to24(h: number, p: PartPeriod, kind: SmartKind | null): number {
   if (p === "noon") return h === 12 ? 12 : h < 6 ? h + 12 : h;
   if (p === "pm") return h === 12 ? 12 : h + 12;
   if (p === "night") return h === 12 ? 0 : h >= 6 ? h + 12 : h;
-  // بلا إشارة: المنبّه صباحًا غالبًا، والمواعيد 1–6 عصرًا
-  if (kind === "alarm") return h === 12 ? 12 : h;
+  // بلا إشارة: المواعيد 1–6 عصرًا
   if (h >= 1 && h <= 6) return h + 12;
   return h;
 }

@@ -84,14 +84,10 @@ ok("E4: قراءات غير صالحة = null (تسارع صفر / مغنطيس 
 // ───────── E2/E3: حرّاس الجدولة (التجربة الفعلية على الجهاز) ─────────
 const sync = rd("src/components/AppSync.tsx");
 ok("E3: إعادة الجدولة عند عودة التطبيق للواجهة (يغطي تغيير المنطقة الزمنية)", /AppState\.addEventListener\("change", \(s\) => \{\s*if \(s === "active"\) run\(\)/.test(sync));
-ok("E3: تعديل موعد/حدث/مهمة/منبّه يعيد الجدولة (تبعيات run)", ["agenda", "tasks", "settings", "alarms"].every((d) => new RegExp(`\\[agenda, tasks, settings, alarms`).test(sync) && sync.includes(d)));
+ok("E3: تعديل موعد/حدث/مهمة يعيد الجدولة (تبعيات run)", ["agenda", "tasks", "settings"].every((d) => new RegExp(`\\[agenda, tasks, settings, prayerDone`).test(sync) && sync.includes(d)));
 ok("E3: التزامن يُلغي المُدار ثم يجدول (لا تكرار) ويحترم الميزانية", rd("src/lib/notifications/sync.ts").indexOf("cancelManaged(MANAGED_PREFIXES)") < rd("src/lib/notifications/sync.ts").indexOf("scheduleAll(applyBudget"));
 ok("E3: لا جدولة بلا إذن", rd("src/lib/notifications/sync.ts").includes("if (!granted) return;"));
-const al = rd("src/lib/alarm.ts");
-ok("E2: المنبّه يلغي القديم (بادئة dp:) ثم يجدول القادم", al.indexOf("mod.cancelAlarm(a.id)") > 0 && al.indexOf("mod.cancelAlarm(a.id)") < al.indexOf("mod.scheduleAlarm({\n        id: w.id"));
-ok("E2: المكتبة توثّق إعادة الجدولة بعد إعادة تشغيل الهاتف", al.includes("بعد إعادة تشغيل الهاتف"));
-ok("E2: لا منبّه في الماضي (at <= now يُتجاوز)", (al.match(/at\.getTime\(\) <= now\) continue/g) ?? []).length >= 2);
-ok("E2: حارس البطارية موجود ويُحمَّل", rd("src/components/BatteryGuard.tsx").includes("nextAlarmFire") && /BatteryGuard/.test(rd("src/app/_layout.tsx")));
+// E2 (المنبّه الأصلي وحارس البطارية): حُذف مع قسم المنبّهات.
 
 // ───────── E7: الطقس ─────────
 const wd = rd("src/components/weather/DetailsPage.tsx");

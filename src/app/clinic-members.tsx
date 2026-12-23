@@ -318,7 +318,7 @@ export default function ClinicMembersScreen() {
           <BBtn label="انضمام" icon="enter" variant="outline" flex={false} disabled={busy} onPress={join} />
         </BTile>
         <Text style={{ fontSize: 12, color: B.muted, marginBottom: 16 }}>
-          بيانات العيادة مشتركة بين أعضائها وتُستبدل على هذا الجهاز عند تبديل العيادة. مخطّطك الشخصي (المناوبات والصلاة والمنبّهات) يبقى لك وحدك.
+          بيانات العيادة مشتركة بين أعضائها وتُستبدل على هذا الجهاز عند تبديل العيادة. مخطّطك الشخصي (المناوبات والصلاة) يبقى لك وحدك.
         </Text>
         {permsSheets}
       </Screen>

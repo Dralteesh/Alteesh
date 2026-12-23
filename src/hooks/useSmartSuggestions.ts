@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { buildSuggestions, daySummary, type Suggestion } from "@/lib/smart";
 import { toISO } from "@/lib/dates";
-import { useAlarms } from "@/store/useAlarms";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { usePlanner } from "@/store/usePlanner";
@@ -12,7 +11,6 @@ import { useSmart } from "@/store/useSmart";
 export function useSmartSuggestions(now: Date, includeDismissed = false): { list: Suggestion[]; hidden: number; summary: string } {
   const tasks = usePlanner((s) => s.tasks);
   const events = usePlanner((s) => s.events);
-  const alarms = useAlarms((s) => s.alarms);
   const patients = useClinic((s) => s.patients);
   const appointments = useClinic((s) => s.appointments);
   const sessions = useClinic((s) => s.sessions);
@@ -33,7 +31,6 @@ export function useSmartSuggestions(now: Date, includeDismissed = false): { list
       now,
       currency,
       tasks,
-      alarms,
       events,
       appointments,
       patients,
@@ -52,5 +49,5 @@ export function useSmartSuggestions(now: Date, includeDismissed = false): { list
     return { list, hidden: all.length - all.filter((s) => !gone.has(s.id)).length, summary };
     // يُعاد الحساب كل دقيقة أو عند تغيّر البيانات
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [minuteKey, currency, tasks, alarms, events, appointments, patients, sessions, payments, inventory, plans, installPlans, labOrders, sterilization, waitlist, dismissed, dismissedDay, includeDismissed]);
+  }, [minuteKey, currency, tasks, events, appointments, patients, sessions, payments, inventory, plans, installPlans, labOrders, sterilization, waitlist, dismissed, dismissedDay, includeDismissed]);
 }

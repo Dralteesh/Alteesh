@@ -27,16 +27,18 @@ export const useQuickAdd = create<QuickAddState>((set) => ({
 /** وجهات جاهزة (تظهر كاختصارات عند إضافة اختصار جديد) */
 export const ROUTE_PRESETS: { route: string; label: string; icon: string }[] = [
   { route: "/tasks", label: "مهمة", icon: "checkbox-outline" },
-  { route: "/notes", label: "ملاحظة", icon: "create-outline" },
   { route: "/clinic/patient-form", label: "مريض جديد", icon: "person-add-outline" },
   { route: "/clinic/appointment-form", label: "موعد عيادة", icon: "calendar-outline" },
-  { route: "/alarm/new", label: "منبّه جديد", icon: "alarm-outline" },
   { route: "/calendar", label: "التقويم", icon: "calendar-number-outline" },
   { route: "/documents", label: "المستندات", icon: "document-text-outline" },
 ];
 
-/** القائمة الافتراضية: كل نوع نشط، ثم مهمة، ملاحظة، مريض جديد */
-const DEFAULT_ROUTES = ["/tasks", "/notes", "/clinic/patient-form"];
+/** القائمة الافتراضية: كل نوع نشط، ثم مهمة، مريض جديد */
+const DEFAULT_ROUTES = ["/tasks", "/clinic/patient-form"];
+
+/** شاشات حُذفت من التطبيق: اختصارات محفوظة تشير إليها تُسقَط عند القراءة (مثل /focus سابقًا) */
+const REMOVED_ROUTES = ["/notes", "/note/", "/alarm", "/alarms", "/ringing", "/sleep", "/countdowns", "/knowledge", "/zim", "/places"];
+const isRemovedRoute = (r?: string) => !!r && REMOVED_ROUTES.some((p) => r === p || r.startsWith(p + "/") || r.startsWith(p + "-") || r.startsWith(p + "?") || (p.endsWith("/") && r.startsWith(p)));
 
 const typeItem = (t: ShiftType): QuickAddItem => ({
   id: `type:${t}`,
@@ -62,7 +64,7 @@ export function defaultQuickAdd(types: ShiftType[]): QuickAddItem[] {
 export function resolveQuickAdd(saved: QuickAddItem[] | null | undefined, types: ShiftType[]): QuickAddItem[] {
   if (!saved || !Array.isArray(saved)) return defaultQuickAdd(types);
   const active = new Set(types);
-  const out = saved.filter((i) => i && !(i.kind === "route" && i.route === "/focus") && (i.kind !== "event-type" || (i.type && active.has(i.type))));
+  const out = saved.filter((i) => i && !(i.kind === "route" && (i.route === "/focus" || isRemovedRoute(i.route))) && (i.kind !== "event-type" || (i.type && active.has(i.type))));
   const have = new Set(out.filter((i) => i.kind === "event-type").map((i) => i.type));
   for (const t of types) if (!have.has(t)) out.push(typeItem(t));
   return out;

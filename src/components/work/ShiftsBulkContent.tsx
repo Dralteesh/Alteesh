@@ -41,7 +41,6 @@ export function ShiftsBulkContent() {
   const [startTime, setStartTime] = useState(d0.start);
   const [endTime, setEndTime] = useState(d0.end);
   const [endsNextDay, setEndsNextDay] = useState(d0.endsNextDay);
-  const [alarm, setAlarm] = useState(true);
 
   const [mode, setMode] = useState<Mode>("days");
   const now = new Date();
@@ -63,7 +62,6 @@ export function ShiftsBulkContent() {
     setStartTime(d.start);
     setEndTime(d.end);
     setEndsNextDay(d.endsNextDay);
-    setAlarm(d.alarmMinutes != null);
     if (!titleTouched) setTitle(TYPE_META[t].defaultTitle);
   };
 
@@ -80,7 +78,7 @@ export function ShiftsBulkContent() {
     endTime,
     endsNextDay,
     reminderMinutes: defaultReminder as number | null,
-    alarmMinutes: alarm ? (TYPE_META[type].defaults.alarmMinutes ?? 60) : (null as number | null),
+    alarmMinutes: null as number | null,
   };
 
   const { fresh, skipped } = useMemo(() => skipExisting(dates, events, tpl), [dates, events, type, startTime]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -154,12 +152,6 @@ export function ShiftsBulkContent() {
             ينتهي في اليوم التالي
           </Text>
           <Switch value={endsNextDay} onValueChange={setEndsNextDay} trackColor={{ true: meta.hex, false: Clr.line2 }} thumbColor={Clr.white} />
-        </View>
-        <View className="flex-row items-center justify-between">
-          <Text w="semi" className="flex-1">
-            منبّه إجباري قبل ساعة
-          </Text>
-          <Switch value={alarm} onValueChange={setAlarm} trackColor={{ true: Clr.bad, false: Clr.line2 }} thumbColor={Clr.white} />
         </View>
       </Card>
 

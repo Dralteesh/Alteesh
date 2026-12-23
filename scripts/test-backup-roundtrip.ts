@@ -43,7 +43,7 @@ const money = (c: typeof clinic, x: typeof extras) => ({
   close: (({ collected, charged, owing }) => ({ collected, charged, owing }))(dayClose(D, c.payments as never, c.sessions as never, c.appointments as never)),
 });
 
-const file = JSON.stringify(makeBackup({}, clinic, [], settings, extras));
+const file = JSON.stringify(makeBackup({}, clinic, settings, extras));
 const parsed = parseBackup(file);
 if (!parsed.ok) throw new Error(parsed.error);
 const r = restorePatches(parsed.backup, Object.keys(settings));
@@ -54,7 +54,7 @@ eq("الأرصدة والخطط والأقساط والإغلاق", money(c, x),
 for (const k of Object.keys(clinic) as (keyof typeof clinic)[]) eq(`العيادة: ${k}`, c[k], clinic[k]);
 for (const k of Object.keys(extras) as (keyof typeof extras)[]) eq(`الإضافية: ${k}`, x[k], extras[k]);
 eq("العملة وسعر الصرف والإقفال", r.settings, settings);
-const again = parseBackup(JSON.stringify(makeBackup({}, c, [], r.settings, x, new Date(parsed.backup.exportedAt))));
+const again = parseBackup(JSON.stringify(makeBackup({}, c, r.settings, x, new Date(parsed.backup.exportedAt))));
 eq("دورة ثانية مطابقة", again.ok && again.backup.data, parsed.backup.data);
 
 if (bad) { console.error(`${bad} من ${n} فشلت`); process.exit(1); }

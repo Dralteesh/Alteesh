@@ -88,7 +88,6 @@ export default function OnboardingScreen() {
   const [shown, setShown] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(useHomeLayout.getState().items.map((i) => [i.id, !i.hidden])),
   );
-  const [showTasks, setShowTasks] = useState(saved.homeShowTasks);
   const [lockOn, setLockOn] = useState(useDevice.getState().lockEnabled);
 
   // التفضيلات
@@ -262,12 +261,11 @@ export default function OnboardingScreen() {
 
   const nextFromUi = () => {
     if (classicHome) {
-      if (!Object.values(shown).some(Boolean) && !showTasks) {
+      if (!Object.values(shown).some(Boolean)) {
         toast("الرئيسية لا يمكن أن تكون فارغة.", "warn");
         return;
       }
       useHomeLayout.setState((st) => ({ items: st.items.map((i) => ({ ...i, hidden: !shown[i.id] })) }));
-      useSettings.getState().update({ homeShowTasks: showTasks });
     }
     goNext("ui");
   };
@@ -480,8 +478,6 @@ export default function OnboardingScreen() {
           homeEditable={classicHome}
           shown={shown}
           onToggleBlock={toggleBlock}
-          showTasks={showTasks}
-          onToggleTasks={() => setShowTasks((v) => !v)}
           onNext={nextFromUi}
           onBack={() => back("ui", "prayer")}
         />

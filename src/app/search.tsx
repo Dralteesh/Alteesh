@@ -27,7 +27,6 @@ const COLORS: Record<string, [string, string]> = {
   "/smart": ["#6366F1", "#E0E7FF"],
   "/calendar": [Clr.accent, Clr.privSoft],
   "/tasks": [Clr.good, Clr.goodBg],
-  "/notes": ["#CA8A04", Clr.warnBg],
   "/documents": [Clr.accent, Clr.privSoft],
   "/work-setup?tab=places": ["#EA580C", "#FFEDD5"],
 };
