@@ -2,11 +2,13 @@
 // بدل localStorage: فيدخل في النسخ الاحتياطي الدوري والمشفّر ويُستعاد معه، ولا يضيع بمسح بيانات المتصفح.
 // المفاتيح بالبادئة «as:». ما كان محفوظًا قديمًا في localStorage يُنقل عند أول قراءة ثم يُحذف منه.
 // خارج Electron (متصفح/تطوير) أو لمفتاح غير مسموح به: localStorage كما كان.
+const idb = require("./idbStore");
 const KEY_OK = /^[A-Za-z0-9_.:\-]{1,196}$/;
 const PREFIX = "as:";
 const bridge = () => {
   const b = globalThis.planner && globalThis.planner.kv;
-  return b && typeof b.get === "function" ? b : null;
+  if (b && typeof b.get === "function") return b;
+  return idb.available() ? idb : null;
 };
 const ls = () => {
   try {
@@ -35,7 +37,11 @@ const lsDel = (k) => {
     if (s) s.removeItem(k);
   } catch {}
 };
-const viaKv = (k) => !!bridge() && typeof k === "string" && KEY_OK.test(k);
+// قيود أسماء المفاتيح تخص جسر ويندوز؛ IndexedDB تقبل أي مفتاح
+const viaKv = (k) => {
+  const b = bridge();
+  return !!b && typeof k === "string" && (b === idb || KEY_OK.test(k));
+};
 
 async function getItem(k) {
   if (!viaKv(k)) return lsGet(k);
@@ -89,6 +95,7 @@ const AsyncStorage = {
     }
   },
   clear: async () => {
+    if (idb.available()) return idb.clear();
     throw new Error("clear غير مدعوم على ويندوز");
   },
 };

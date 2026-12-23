@@ -2,6 +2,7 @@
 // موضعها هنا لا في index.web.ts لأن Metro لا يختار ملف المدخل حسب المنصة.
 import { applyBackup } from "@/lib/backup";
 import { kvGet, kvSet } from "@/lib/kvdb";
+import { flushSecure } from "@/lib/secureStore";
 import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 import { makeDemoBackup } from "../../scripts/demo-data";
@@ -16,6 +17,7 @@ const seed = async () => {
   try {
     if (!(await kvGet(SEEDED)) && useClinic.getState().patients.length === 0) {
       applyBackup(makeDemoBackup(40, 20261214, new Date()));
+      await flushSecure(); // العلامة بعد وصول البيانات إلى القرص، لا قبلها
       await kvSet(SEEDED, "1");
     }
   } catch (e) {

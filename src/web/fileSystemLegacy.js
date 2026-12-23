@@ -1,7 +1,8 @@
 // ويندوز (المرحلة 3): بديل expo-file-system/legacy.
 // cache:// في الذاكرة (ملفات مؤقتة)، و doc:// يُحفظ على القرص عبر جسر التخزين (صور المرضى وغيرها).
 const mem = new Map();
-const kv = () => globalThis.planner && globalThis.planner.kv;
+const idb = require("./idbStore");
+const kv = () => (globalThis.planner && globalThis.planner.kv) || (idb.available() ? idb : null);
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
