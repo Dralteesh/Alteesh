@@ -13,7 +13,7 @@ import { useShortcutMenu } from "@/store/useShortcutMenu";
 import { useWeather } from "@/store/useWeather";
 
 /** مربع الطقس بجانب بطاقة الصلاة: سماء متدرّجة بلون الحالة + رسمة مجسّمة كبيرة (نفس لغة بطاقة الصلاة) */
-function WeatherTileBase({ fill }: { fill?: boolean } = {}) {
+function WeatherTileBase({ fill }: { fill?: boolean }) {
   const router = useRouter();
   const cities = useWeather((s) => s.cities);
   const index = useWeather((s) => s.index);
