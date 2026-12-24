@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { payBlockReason } from "@/lib/planConsent";
 import { Alert, FlatList, Linking, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { DateField } from "@/components/pickers";
@@ -70,6 +71,8 @@ export function InstallmentsBento({ buildItems }: { buildItems: BuildItems }) {
   };
 
   const pay = (plan: InstallPlan, item: InstallmentItem) => {
+    const block = payBlockReason(plan.treatmentPlanId);
+    if (block) return toast(block, "warn");
     addPayment({ patientId: plan.patientId, date: today, amount: item.amount, note: `قسط: ${plan.title}`, planId: plan.treatmentPlanId });
     // الدفعة الجديدة تُضاف في أول القائمة؛ نربطها بالقسط ليمكن التراجع عنها
     const added = useClinic.getState().payments[0];

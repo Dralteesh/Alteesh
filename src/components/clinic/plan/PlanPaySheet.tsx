@@ -6,6 +6,7 @@ import { Field } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
 import { toISO } from "@/lib/dates";
 import { useClinic } from "@/store/useClinic";
+import { payBlockReason } from "@/lib/planConsent";
 import { notify } from "./notify";
 
 export function PlanPaySheet({ planId, patientId, onClose }: { planId: string | null; patientId: string; onClose: () => void }) {
@@ -23,6 +24,8 @@ export function PlanPaySheet({ planId, patientId, onClose }: { planId: string | 
 
   const savePayment = () => {
     if (!planId) return;
+    const block = payBlockReason(planId);
+    if (block) return notify(block);
     const r = pm.result();
     if (!r) return notify("المبلغ مطلوب (وسعر الدولار إن كان بالدولار).");
     addPayment({ patientId, date: payDate, amount: r.amount, foreign: r.foreign, note: payNote.trim() || undefined, planId });

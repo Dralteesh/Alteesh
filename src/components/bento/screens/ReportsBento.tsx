@@ -98,7 +98,7 @@ export function ReportsBento() {
           <BChip key={p.value} label={p.label} selected={period === p.value} onPress={() => setPeriod(p.value)} />
         ))}
       </BChipRow>
-      <ReportExtras scope={scope} from={range.from} to={range.to} currency={currency} />
+      <ReportExtras scope={scope} from={range.from} to={range.to} currency={currency} seesProfit={seesProfit} />
 
       <BGrid>
         <BTile tone="blue" span={3}>

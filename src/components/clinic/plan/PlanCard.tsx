@@ -22,6 +22,8 @@ import type { Patient, TreatmentPlan } from "@/types";
 import type { CostEdit } from "./types";
 import { PlanApprovalRow } from "./PlanApprovalRow";
 import { approvalState } from "@/lib/planApproval";
+import { planConsentState } from "@/lib/planConsent";
+import { PlanConsentSheet } from "./PlanConsentSheet";
 import { PlanItemRow } from "./PlanItemRow";
 import { PlanStatementSheet } from "./PlanStatementSheet";
 import { PlanTimeline } from "./PlanTimeline";
@@ -60,6 +62,7 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
   const green = TYPE_META.private.hex;
   const [statement, setStatement] = useState(false);
   const [timeline, setTimeline] = useState(false);
+  const [consent, setConsent] = useState(false);
 
   const total = f?.net ?? 0;
   const done = plan.items.filter((i) => i.done);
@@ -139,7 +142,7 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
           type="private"
           onPress={() => {
             const a = approvalState(plan);
-            if (a === "valid") return onPay();
+            if (a === "valid" || planConsentState(plan) === "valid") return onPay();
             Alert.alert("الخطة غير موقّعة", a === "stale" ? "تعدّلت الخطة بعد توقيع المريض." : "لم يوقّع المريض على هذه الخطة بعد.", [
               { text: "إلغاء", style: "cancel" },
               { text: "تسجيل الدفعة", onPress: onPay },
@@ -162,7 +165,7 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
       >
         <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={16} color={Clr.accent} />
         <Text w="semi" className="text-sm" style={{ color: Clr.accent }}>
-          {expanded ? "إخفاء الإجراءات" : "المزيد: خصم، مصروف، تقسيط، حزمة، قالب، فاتورة، كشف البنود، الخط الزمني"}
+          {expanded ? "إخفاء الإجراءات" : "المزيد: خصم، مصروف، تقسيط، حزمة، قالب، فاتورة، كشف البنود، الخط الزمني، موافقة الأسعار"}
         </Text>
       </Pressable>
       {expanded ? (
@@ -196,6 +199,7 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
         ) : null}
         {canPlan ? <Button small label="حزمة" icon="gift-outline" variant="outline" onPress={onPackage} /> : null}
         {canPlan && plan.items.length > 0 ? <Button small label="حفظ كقالب" icon="bookmark-outline" variant="outline" onPress={onSaveTemplate} /> : null}
+        {canPlan && plan.items.length > 0 ? <Button small label="موافقة على الأسعار" icon="shield-checkmark-outline" variant="outline" onPress={() => setConsent(true)} /> : null}
         <Button small label="كشف البنود" icon="list-outline" variant="outline" onPress={() => setStatement(true)} />
         {plan.items.length > 1 ? <Button small label={timeline ? "إخفاء الخط الزمني" : "الخط الزمني"} icon="git-commit-outline" variant="outline" onPress={() => setTimeline((v) => !v)} /> : null}
         <Button small label="فاتورة" icon="receipt-outline" variant="outline" onPress={() => router.push({ pathname: "/clinic/invoices", params: { patientId: patient.id, planId: plan.id } } as never)} />
@@ -255,6 +259,7 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
       </View>
       ) : null}
       <PlanStatementSheet f={f} currency={currency} visible={statement} onClose={() => setStatement(false)} />
+      <PlanConsentSheet plan={consent ? plan : null} patient={patient} onClose={() => setConsent(false)} />
     </Card>
   );
 }

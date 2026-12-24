@@ -16,6 +16,8 @@ import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 
 export type MoneyTarget = { kind: "payment" | "session"; id: string } | null;
+import { payBlockReason } from "@/lib/planConsent";
+import { PaymentReceipt } from "@/components/clinic/PaymentReceipt";
 
 /**
  * تعديل دفعة أو ذمة (جلسة): المبلغ والتاريخ والملاحظة، وللدفعة خطة العلاج المنسوبة إليها.
@@ -62,6 +64,8 @@ export function EditMoneySheet({ target, onClose }: { target: MoneyTarget; onClo
 
   const apply = (v: number) => {
     if (payment) {
+      const block = planId !== payment.planId ? payBlockReason(planId) : null;
+      if (block) return toast(block, "warn");
       const signed = payment.refund ? -v : v;
       const changed = Math.round(signed) !== Math.round(payment.amount);
       updatePayment(payment.id, { amount: signed, date, note: note.trim() || undefined, planId, ...(changed ? { foreign: undefined } : {}) });
@@ -113,6 +117,7 @@ export function EditMoneySheet({ target, onClose }: { target: MoneyTarget; onClo
           </View>
         </FieldRow>
       ) : null}
+      {payment && !payment.refund ? <PaymentReceipt payment={payment} canWrite /> : null}
       <Button label="حفظ التعديل" icon="checkmark" type="private" onPress={save} />
       <View className="flex-row gap-2 mt-2">
         {payment && !payment.refund ? (
