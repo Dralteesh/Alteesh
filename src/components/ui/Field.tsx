@@ -1,3 +1,4 @@
+import { useInputInk } from "@/hooks/useInputInk";
 import { effectiveUiMode } from "@/lib/launchHidden";
 import { Clr } from "@/design/ui";
 import { useState, type ReactNode } from "react";
@@ -24,6 +25,7 @@ export function Field({ label, hint, error, style, onFocus, onBlur, ...rest }: P
   const bento = useBento();
   const dn = useDensity();
   const fontScale = useFontScale();
+  const { inkColor, bold } = useInputInk();
   return (
     <View style={{ marginBottom: dn.fieldGap }}>
       {label ? (
@@ -46,8 +48,9 @@ export function Field({ label, hint, error, style, onFocus, onBlur, ...rest }: P
         style={[
           {
             fontFamily: "Cairo_400Regular",
-            fontSize: Math.round((bento ? 14 : 16) * fontScale),
-            color: bento ? B.ink : pl ? PL.navy : Clr.ink,
+            fontSize: Math.round((bento ? 15 : 16) * fontScale),
+            ...(bento && bold ? { fontFamily: "Cairo_600SemiBold" } : null),
+            color: bento ? (inkColor ?? B.ink) : pl ? PL.navy : Clr.ink,
             backgroundColor: bento ? B.page : pl ? PL.white : Clr.surface2,
             borderWidth: focused || error ? 2 : 1,
             borderColor: error ? Clr.bad : focused ? (bento ? B.navy : pl ? PL.blue : "#6366F1") : bento ? B.line : pl ? PL.border : Clr.line,

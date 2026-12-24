@@ -21,9 +21,24 @@ export type ScaleInput = {
   nested?: boolean;
   /** شاشات مجمّدة (الصلاة والطقس والقرآن): الأحجام الصريحة تبقى كما كُتبت */
   keepExplicit?: boolean;
+  /** شاشات العيادة: ترفع الخط الصغير ليُقرأ من مسافة الكرسي (قبل تطبيق «حجم الخط») */
+  readable?: boolean;
 };
 
-export function scaledType(o: ScaleInput): { fontSize: number; lineHeight?: number } | null {
+/** أقل حجم مقروء: 9–10→13، 11–12→14، 13–14→15، وما فوقها كما هو */
+export function readablePx(px: number): number {
+  return px >= 15 ? px : Math.max(13, Math.round(px * 0.5 + 8));
+}
+
+export function scaledType(input: ScaleInput): { fontSize: number; lineHeight?: number } | null {
+  let o = input;
+  const own = o.fontSize ?? o.classPx;
+  if (o.readable && !o.keepExplicit && own != null && readablePx(own) > own) {
+    const k = readablePx(own) / own;
+    const lh = o.lineHeight ?? o.classLeading ?? (o.classPx ? o.classPx * 1.5 : null);
+    const fontSize = Math.round(readablePx(own) * o.scale);
+    return lh ? { fontSize, lineHeight: Math.round(Math.max(lh * k, readablePx(own) * 1.4) * o.scale) } : { fontSize };
+  }
   const { scale } = o;
   if (scale === 1) return null;
   const r = (n: number) => Math.round(n * scale);

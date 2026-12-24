@@ -2,6 +2,9 @@ import { createContext, useContext, type ReactNode } from "react";
 import { StyleSheet, Text as RNText, type TextProps } from "react-native";
 import { scaledType } from "@/lib/textScale";
 import { useSettings } from "@/store/useSettings";
+import { useBento } from "@/hooks/useBento";
+import { useIsDark } from "@/hooks/useIsDark";
+import { swapInk } from "@/lib/textInk";
 
 type Weight = "regular" | "semi" | "bold";
 
@@ -24,6 +27,9 @@ function sizeOf(className: string): number | null {
   if (!m) return null;
   return m[2] ? Number(m[2]) : SIZES[m[1]] ?? null;
 }
+
+/** صنف لون غير اللون الافتراضي: لا نغيّره */
+const COLOR_RE = /(?:^|\s)text-(?!(?:ink|xs|sm|base|lg|xl|[2-5]xl|center|right|left)(?=\s|$)|\[\d)/;
 
 const InText = createContext(false);
 const KeepExplicit = createContext(false);
@@ -62,8 +68,23 @@ export function Text({ w = "regular", className = "", style, maxScale, ...rest }
   const nested = useContext(InText);
   const keepExplicit = useContext(KeepExplicit);
 
+  // تحسينات القراءة خاصة بشاشات العيادة
+  const clinic = useBento();
+  const dark = useIsDark();
+  const ink = useSettings((s) => s.textInk);
+  const inkLogo = useSettings((s) => s.textInkLogo);
+  const bold = useSettings((s) => s.boldText);
+  const readable = clinic && !maxScale;
+  const weight: Weight = clinic && bold ? (w === "regular" ? "semi" : "bold") : w;
+
   let scaled: ReturnType<typeof scaledType> = null;
-  if (scale !== 1) {
+  let color: string | null = null;
+  if (clinic && !dark && ink && ink !== "navy") {
+    const own = StyleSheet.flatten(style)?.color;
+    // نص داخل نص بلا لون يرث لون أبيه
+    if (own !== undefined || (!nested && !COLOR_RE.test(className))) color = swapInk(own, ink, inkLogo);
+  }
+  if (scale !== 1 || readable) {
     const flat = StyleSheet.flatten(style);
     const leading = LEADING_RE.exec(className);
     scaled = scaledType({
@@ -74,6 +95,7 @@ export function Text({ w = "regular", className = "", style, maxScale, ...rest }
       lineHeight: flat?.lineHeight,
       nested,
       keepExplicit,
+      readable,
     });
   }
 
@@ -81,8 +103,8 @@ export function Text({ w = "regular", className = "", style, maxScale, ...rest }
     <RNText
       maxFontSizeMultiplier={1.3}
       {...rest}
-      style={scaled ? [style, scaled] : style}
-      className={`${FAMILY[w]} text-ink ${className}`}
+      style={scaled || color ? [style, scaled, color ? { color } : null] : style}
+      className={`${FAMILY[weight]} text-ink ${className}`}
     />
   );
   return nested ? node : <InText.Provider value={true}>{node}</InText.Provider>;

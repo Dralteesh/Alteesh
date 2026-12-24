@@ -1,5 +1,6 @@
 /** «حجم الخط»: npx tsx scripts/test-text-scale.ts */
 import { scaledType } from "../src/lib/textScale";
+import { swapInk } from "../src/lib/textInk";
 
 let failed = 0;
 const eq = (name: string, got: unknown, want: unknown) => {
@@ -17,6 +18,13 @@ eq("نص بلا حجم يكبر من 14", scaledType({ scale: 1.3, classPx: null
 eq("نص داخل نص يرث أباه", scaledType({ scale: 1.3, classPx: null, nested: true }), null);
 eq("الأرقام الكبيرة لا تكبر", scaledType({ scale: 1.3, classPx: null, fontSize: 56 }), null);
 eq("الشاشات المجمّدة كما هي", scaledType({ scale: 1.3, classPx: null, fontSize: 13, keepExplicit: true }), null);
+
+eq("العيادة: الصغير يكبر دون إعداد", scaledType({ scale: 1, classPx: null, fontSize: 11, readable: true }), { fontSize: 14 });
+eq("العيادة: صنف text-xs", scaledType({ scale: 1, classPx: 12, readable: true }), { fontSize: 14, lineHeight: 21 });
+eq("العيادة: الكبير كما هو", scaledType({ scale: 1, classPx: null, fontSize: 17, readable: true }), null);
+eq("لون: الكحلي لا يغيّر", swapInk("#0A3A5A", "navy"), null);
+eq("لون: أسود", swapInk("#0A3A5A", "black"), "#000000");
+eq("لون: الأبيض لا يُمسّ", swapInk("#FFFFFF", "black"), null);
 
 console.log(failed ? `\n✗ فشل ${failed}` : "\n✓ حجم الخط سليم");
 process.exit(failed ? 1 : 0);

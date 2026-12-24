@@ -18,6 +18,7 @@ import { BIcon } from "@/components/bento/BIcon";
 import type { BentoIconName } from "@/components/bento/icons";
 import { Pressable } from "@/components/ui/Press";
 import { Text, useFontScale } from "@/components/ui/Text";
+import { useInputInk } from "@/hooks/useInputInk";
 import { MicButton, useDictate } from "@/components/DictateField";
 import { B, BS, toneStyle, type BTone } from "@/design/bento";
 import { BentoContext } from "@/hooks/useBento";
@@ -591,6 +592,7 @@ function BInputBase({ label, style, mic, ...rest }: BInputProps & { mic?: ReactN
   const [focused, setFocused] = useState(false);
   const dn = useDensity();
   const fontScale = useFontScale();
+  const { inkColor, bold } = useInputInk();
   return (
     <View style={style}>
       {label ? <BLabel>{label}</BLabel> : null}
@@ -608,9 +610,9 @@ function BInputBase({ label, style, mic, ...rest }: BInputProps & { mic?: ReactN
           rest.onBlur?.(e);
         }}
         style={{
-          fontFamily: "Cairo_400Regular",
-          fontSize: Math.round(14 * fontScale),
-          color: B.ink,
+          fontFamily: bold ? "Cairo_600SemiBold" : "Cairo_400Regular",
+          fontSize: Math.round(15 * fontScale),
+          color: inkColor ?? B.ink,
           backgroundColor: B.page,
           minHeight: rest.multiline ? 90 : dn.fieldMin,
           borderRadius: BS.r.field,
@@ -665,7 +667,7 @@ export function BBar({ label, value, max, tone = "navy", valueLabel }: { label: 
   const fontScale = useFontScale();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 28 }}>
-      <Text w="semi" numberOfLines={1} style={{ width: Math.round(72 * fontScale), fontSize: 12, color: B.ink }}>
+      <Text w="semi" numberOfLines={1} style={{ width: Math.round(84 * fontScale), fontSize: 12, color: B.ink }}>
         {label}
       </Text>
       <View style={{ flex: 1, height: 14, borderRadius: 7, backgroundColor: B.page, overflow: "hidden", flexDirection: "row" }}>
