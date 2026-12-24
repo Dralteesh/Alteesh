@@ -212,7 +212,7 @@
 ## 13) الطبيب المسؤول وحالة الخطة (خطة التطوير — مرحلة 1)
 - **الطبيب المسؤول**: `Patient.doctorId` (معرّف عضو العيادة) و`Patient.doctorName` (نسخة الاسم لتبقى معروضة بلا اتصال). الأعضاء الصالحون: دور طبيب أو مالك (`lib/doctors.ts` نقي). جلب الأعضاء `hooks/useDoctors.ts` (ذاكرة مؤقتة بالجلسة، فشل الجلب = قائمة فارغة). الواجهة: `DoctorPicker` في `patient-form`، و`DoctorFilterRow` في `PatientsPane`/`PatientsTab` عبر `usePatientList` (`doctor`/`setDoctor`). كلاهما يختفي في العيادة ذات الطبيب الواحد. لا يوجد بعد تقييد صلاحيات «يرى مرضاه فقط».
 - **حالة الخطة**: `TreatmentPlan.status?` (يدوي: مسودة/موافق عليها/ملغاة)، و«قيد التنفيذ/منتهية» تُشتقّان من البنود في `lib/planStatus.ts#planStatus` (اقرأ الحالة منه دائمًا). تظهر شارة على `PlanCard` يضغطها من يملك صلاحية الخطط لتغيير الحالة. «موافق عليها» هنا يدوية مؤقتًا، وتُستبدل بموافقة المريض الفعلية في المرحلة 5. `planStatusCounts` جاهزة لتقارير المرحلة 6.
-- الاختبار: `scripts/test-phase1.ts`. الخطة الكاملة: `ROADMAP-CLINIC-PLAN.md`.
+- الاختبار: `scripts/test-phase1.ts`. الخطة الكاملة: `docs/PLAN.md`.
 
 ## 14) سجل التشخيصات (خطة التطوير — مرحلة 2)
 - **البيانات**: `Patient.diagnoses?: DiagnosisRecord[]` داخل المريض نفسه، فيُزامَن ويُنسخ احتياطيًا ويخضع لصلاحية `clinic_patients` دون جدول جديد. السجل: `{id, date, defId, name (نسخة الاسم), teeth? (FDI)، option?, note?, planned?}`.

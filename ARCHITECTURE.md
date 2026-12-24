@@ -73,7 +73,6 @@ src/
 **الطقس:** `(tabs)/weather` (مصدر Open-Meteo بلا مفتاح `lib/weather.ts`), `weather-map` (Windy), `weather-compare`, `lib/weatherInsights|weatherAlerts|skyWeather|weatherSvg`, `store/useWeather`.
 **لحظاتي (عدّادات):** `countdowns/*`, `lib/countdown/*` (محرّك نقي: engine/format/notify/presets/backup مشفّر), `store/useCountdowns`, `components/countdown/*`. `entitlements.ts`: BILLING_ENABLED=false (كل شيء مفتوح).
 **المستندات:** `(tabs)/documents`, `doc/[id]`, `components/docs/PdfReader` (pdf.js داخل WebView، يحفظ آخر صفحة/تكبير), `store/useDocs` (ملفات داخل مجلد التطبيق).
-**المعرفة وأماكني:** `knowledge`, `knowledge-read` (مكتبة نصية بحث عربي مطبَّع `lib/knowledge`), `zim`, `zim-read` (قارئ ZIM/Kiwix بجافاسكربت `lib/zim.ts`), `places` (أماكن ومسارات `lib/geo`, `usePlaces`).
 **المساعد الذكي:** `smart`, `components/smart/*`, `lib/smart.ts` (اقتراحات من بيانات التطبيق كلها، تتجدد كل دقيقة), `smartParse.ts` (محلّل جمل عربية: «غدًا الساعة 5 موعد مع سارة حشوة»), `smartActions/smartRun`, `useSmart` (ما تجاهله المستخدم).
 **النظام:** `settings`, `appearance` (ألوان/شعار), `security` (قفل + تشفير النسخ), `account` و`connect` (Supabase Auth/ربط), `income` (دخل).
 

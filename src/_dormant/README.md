@@ -13,3 +13,15 @@
 - الودجات: لكل ودجت أنشئ مكوّنًا في `src/widgets/`، وسجّله في `widget-task-handler.tsx`
   وفي إضافة `react-native-android-widget` داخل app.json، واكتب لقطة بيانات في `widgetData.ts`
   (سياق الودجت لا يحمّل متاجر التطبيق). يحتاج إعادة بناء التطبيق.
+
+## unused/
+ملفات لا يستوردها أي شيء في التطبيق، عُزلت 2026-12-24. للإرجاع انقل الملف إلى مكانه:
+- `src/components/calendar/WeekSchedule.tsx`
+- `src/components/clinic/hub/SummaryRow.tsx`
+- `src/components/home/TaskStack.tsx`
+- `src/components/home/WeekStrip.tsx`
+- `src/components/ui/StickyBar.tsx`
+- `src/components/weather/WeatherArt.tsx`
+- `src/hooks/useDraft.ts`
+- `src/lib/dailyClose.ts`
+- `src/lib/geo.ts`
