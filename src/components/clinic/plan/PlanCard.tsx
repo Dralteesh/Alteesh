@@ -29,6 +29,8 @@ import { PlanStatementSheet } from "./PlanStatementSheet";
 import { PlanTimeline } from "./PlanTimeline";
 
 type Props = {
+  /** بند يُميَّز بإطار (القادم من طلب المخبر) */
+  focusItemId?: string;
   plan: TreatmentPlan;
   f: PlanFin | undefined;
   patient: Patient;
@@ -48,7 +50,7 @@ type Props = {
   onEditMoney: (t: MoneyTarget) => void;
 };
 
-export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded, onToggleMore, onPay, onDiscount, onExpense, onPackage, onSaveTemplate, onAddItem, onDone, onEditCost, onEditMoney }: Props) {
+export function PlanCard({ focusItemId, plan, f, patient, currency, canPlan, canExp, expanded, onToggleMore, onPay, onDiscount, onExpense, onPackage, onSaveTemplate, onAddItem, onDone, onEditCost, onEditMoney }: Props) {
   const router = useRouter();
   const payments = useClinic((s) => s.payments);
   const removePlan = useClinic((s) => s.removePlan);
@@ -245,7 +247,9 @@ export function PlanCard({ plan, f, patient, currency, canPlan, canExp, expanded
       ))}
 
       {plan.items.map((it, n) => (
-        <PlanItemRow key={it.id} plan={plan} it={it} n={n} f={f} patientId={patient.id} currency={currency} canPlan={canPlan} labOrders={labOrders} onDone={onDone} onEditCost={onEditCost} />
+        <View key={it.id} style={it.id === focusItemId ? { borderWidth: 2, borderColor: Clr.accent, borderRadius: 12, paddingHorizontal: 6 } : undefined}>
+          <PlanItemRow plan={plan} it={it} n={n} f={f} patientId={patient.id} currency={currency} canPlan={canPlan} labOrders={labOrders} onDone={onDone} onEditCost={onEditCost} />
+        </View>
       ))}
       {canPlan ? (
       <View className="mt-2">

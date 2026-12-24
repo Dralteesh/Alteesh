@@ -1,3 +1,4 @@
+import { LabItemLink } from "@/components/clinic/LabItemLink";
 import { PatientNameLink } from "@/components/clinic/PatientNameLink";
 import { useOpenPatient } from "@/hooks/useOpenPatient";
 import { useEffect, useMemo, useState } from "react";
@@ -251,6 +252,7 @@ export function LabBento() {
                 </View>
                 <BPill label={late ? "متأخر" : STATUS[o.status]} tone={late ? "bad" : STATUS_TONE[o.status]} />
               </View>
+              <LabItemLink order={o} />
               <LabWarranty order={o} canEdit={rw} onChange={(patch) => updateLab(o.id, patch)} />
               {o.cost ? (
                 <BSub tone={tone}>

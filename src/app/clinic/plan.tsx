@@ -35,11 +35,13 @@ function PlanScreen() {
   const canExp = can("clinic_expenses", true);
   useHideMoney();
   useTheme();
-  const { patientId } = useLocalSearchParams<{ patientId: string }>();
+  const { patientId, itemId } = useLocalSearchParams<{ patientId: string; itemId?: string }>();
   const currency = useSettings((s) => s.currency);
   const patient = useClinic((s) => s.patients.find((p) => p.id === patientId));
   const allPlans = useClinic((s) => s.plans);
-  const plans = allPlans.filter((p) => p.patientId === patientId);
+  // القادم من المخبر: خطة البند المطلوب أولًا
+  const hasItem = (p: (typeof allPlans)[number]) => Number(p.items.some((i) => i.id === itemId));
+  const plans = allPlans.filter((p) => p.patientId === patientId).sort((a, b) => hasItem(b) - hasItem(a));
   const sessions = useClinic((s) => s.sessions);
   const payments = useClinic((s) => s.payments);
   const expenses = useClinic((s) => s.expenses);
@@ -106,6 +108,7 @@ function PlanScreen() {
             <PlanCard
               key={plan.id}
               plan={plan}
+              focusItemId={itemId}
               f={finOf.get(plan.id)}
               patient={patient}
               currency={currency}
