@@ -100,6 +100,17 @@ export default function OnboardingScreen() {
   /** الخطوة السابقة (null = لا رجوع). المدعو يتخطّى خطوتي العيادة والدوام لأنهما من إعدادات العيادة نفسها */
   const prevOf = (s: Step): Step | null => prevStep(s, joinedRole);
 
+  // الأقسام الاختيارية (الصلاة ومعها القرآن، والطقس): تبدأ مخفية بلا تنبيهات للتثبيت الجديد وحده.
+  // من استعمل التطبيق من قبل (onboarded) لا يتغيّر عنده شيء، ومن أرادها يفعّلها
+  useEffect(() => {
+    if (resume || useSettings.getState().onboarded) return;
+    const layout = useHomeLayout.getState();
+    for (const i of layout.items) if ((i.id === "prayer" || i.id === "weather") && !i.hidden) layout.toggleHidden(i.id);
+    const s = useSettings.getState();
+    const off = Object.fromEntries(Object.keys(s.prayerNotify).map((k) => [k, false])) as typeof s.prayerNotify;
+    s.update({ prayerNotify: off });
+  }, [resume]);
+
   // زر الرجوع في أندرويد: لا يخرج من الشاشة، بل يرجع خطوة
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
