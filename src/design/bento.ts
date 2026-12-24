@@ -41,10 +41,10 @@ export const B = {
   get glass() { return "rgba(255,255,255,.14)"; },
   get glass2() { return "rgba(255,255,255,.18)"; },
   /** خلفيات البطاقات */
-  get light() { return pick("#E7F3FB", "#17283A"); },
-  get beige() { return pick("#F5EEE4", "#2A251E"); },
-  get blue() { return pick("#C3E1F4", "#1D3C58"); },
-  get blue2() { return pick("#D6EBF7", "#21425F"); },
+  get light() { return pick("#EEF7FD", "#17283A"); },
+  get beige() { return pick("#F3F6FA", "#222C3D"); },
+  get blue() { return pick("#DCEFFB", "#1D3C58"); },
+  get blue2() { return pick("#E6F4FC", "#21425F"); },
   /** حدود */
   get line() { return pick("#B9C6D6", "#33415A"); },
   get line2() { return pick("#C9D9E6", "#2C3A52"); },
@@ -72,8 +72,8 @@ export function toneStyle(t: BTone): ToneStyle {
   switch (t) {
     // لون ثابت لكل معنى (مثل ألوان مبارد العصب): المواعيد أزرق، المال أخضر، المخبر بنفسجي
     case "appt": return { bg: B.blue, fg: B.ink, sub: B.muted };
-    case "money": return { bg: pick("#D3EFDF", "#163527"), fg: B.ink, sub: B.muted };
-    case "lab": return { bg: pick("#E8E0F8", "#2C2547"), fg: B.ink, sub: B.muted };
+    case "money": return { bg: pick("#E4F6EC", "#163527"), fg: B.ink, sub: B.muted };
+    case "lab": return { bg: pick("#EFEBFB", "#2C2547"), fg: B.ink, sub: B.muted };
     case "navy": return { bg: B.navy, fg: B.onNavy, sub: B.onNavySoft };
     case "beige": return { bg: B.beige, fg: B.ink, sub: B.muted };
     case "blue": return { bg: B.blue, fg: B.ink, sub: B.muted };

@@ -5,6 +5,7 @@ import { mergeItems, stable } from "@/lib/syncMerge";
 import { listSlice, type Slice } from "@/lib/listSlice";
 import { planPull, planPush, sendRows, type PullRow } from "@/lib/syncPlan";
 import { useOrg } from "@/lib/clinicOrg";
+import { seedOwnerBrand } from "@/lib/ownerBrand";
 import { omitClinic, pickClinic } from "@/lib/clinicSettings";
 import { canAccess } from "@/lib/permissions";
 import { supabase } from "@/lib/supabase";
@@ -380,6 +381,7 @@ export async function syncAll(userId: string, clinicId: string | null = null, mi
       if (clinicId && migrateLegacy) await migrateLegacyKeys(userId, snap, clinicId);
       try {
         await pull(userId, snap, clinicId);
+        await seedOwnerBrand(userId, !!clinicId && canAccess(activeRole(), "clinic_settings", true));
         await push(userId, snap, clinicId);
       } finally {
         // نحفظ ما أُنجز حتى لو فشلت مرحلة لاحقة

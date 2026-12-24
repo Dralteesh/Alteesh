@@ -300,7 +300,7 @@ export function BTileHead({ label, icon, iconSize = BS.icon.md, tone = "light" }
       <Text w="bold" numberOfLines={2} style={{ fontSize: 12, color: t.sub, flexShrink: 1, lineHeight: 18 }}>
         {label ?? ""}
       </Text>
-      {icon ? <BIcon name={icon} size={iconSize} /> : null}
+      {icon ? <BIcon name={icon} size={iconSize} backdrop={tone === "navy"} /> : null}
     </View>
   );
 }
