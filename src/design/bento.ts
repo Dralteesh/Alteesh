@@ -1,4 +1,6 @@
-import { isDark } from "@/lib/themeMode";
+import { headColor, tileColor } from "@/lib/cardColors";
+import { mix } from "@/lib/color";
+import { getCardColors, isDark } from "@/lib/themeMode";
 
 /**
  * نظام تصميم bento لقسم العيادة (الخيار الثاني «شكل العيادة»).
@@ -6,6 +8,15 @@ import { isDark } from "@/lib/themeMode";
  * ترويسة بزاوية سفلية 32، أقل ارتفاع للمس 44. الألوان getters لتنقلب في الوضع الليلي.
  */
 const pick = (l: string, d: string) => (isDark() ? d : l);
+
+const head = () => {
+  const c = getCardColors().brand;
+  return c ? headColor(c) : undefined;
+};
+const tile = (id: "light" | "beige" | "blue") => {
+  const c = getCardColors()[id];
+  return c ? tileColor(c, isDark()) : undefined;
+};
 
 /** قياسات (px) */
 export const BS = {
@@ -31,20 +42,20 @@ export const BS = {
 /** ألوان bento */
 export const B = {
   get page() { return pick("#FFFFFF", "#0E131C"); },
-  get navy() { return "#0A3A5A"; },
-  get head() { return pick("#0A3A5A", "#0B2F47"); },
+  get navy() { return head() ?? "#0A3A5A"; },
+  get head() { return head() ?? pick("#0A3A5A", "#0B2F47"); },
   get ink() { return pick("#0A3A5A", "#E6EBF5"); },
   get muted() { return pick("#526077", "#9AA7BC"); },
   get white() { return "#FFFFFF"; },
   get onNavy() { return "#FFFFFF"; },
-  get onNavySoft() { return "#B9D8EE"; },
+  get onNavySoft() { const h = head(); return h ? mix("#FFFFFF", h, 0.18) : "#B9D8EE"; },
   get glass() { return "rgba(255,255,255,.14)"; },
   get glass2() { return "rgba(255,255,255,.18)"; },
   /** خلفيات البطاقات */
-  get light() { return pick("#EEF7FD", "#17283A"); },
-  get beige() { return pick("#F3F6FA", "#222C3D"); },
-  get blue() { return pick("#DCEFFB", "#1D3C58"); },
-  get blue2() { return pick("#E6F4FC", "#21425F"); },
+  get light() { return tile("light") ?? pick("#EEF7FD", "#17283A"); },
+  get beige() { return tile("beige") ?? pick("#F3F6FA", "#222C3D"); },
+  get blue() { return tile("blue") ?? pick("#DCEFFB", "#1D3C58"); },
+  get blue2() { const c = tile("blue"); return c ? mix(c, isDark() ? "#0E131C" : "#FFFFFF", 0.3) : pick("#E6F4FC", "#21425F"); },
   /** حدود */
   get line() { return pick("#B9C6D6", "#33415A"); },
   get line2() { return pick("#C9D9E6", "#2C3A52"); },
@@ -59,7 +70,7 @@ export const B = {
   get badInk() { return pick("#991B1B", "#FCA5A5"); },
   get grayBg() { return pick("#F3F4F6", "#222B3C"); },
   get grayInk() { return pick("#374151", "#CBD5E1"); },
-  get accent() { return pick("#2F7FB5", "#5FB0E5"); },
+  get accent() { return (!isDark() && head()) || pick("#2F7FB5", "#5FB0E5"); },
   get bar2() { return pick("#2F7FB5", "#5FB0E5"); },
 };
 

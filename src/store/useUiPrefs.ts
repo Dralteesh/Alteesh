@@ -20,6 +20,7 @@ import {
   type PresetId,
   type StartPage,
 } from "@/lib/uiPrefs";
+import { sanitizeCardColors, type CardColors } from "@/lib/cardColors";
 import { normalizeTheme, type ThemeId } from "@/lib/themePalettes";
 
 /** لقطة ما قبل تطبيق النمط، للتراجع عنه */
@@ -33,6 +34,8 @@ type State = {
   typeColors: boolean;
   /** ثيم الألوان الفاتح (5.8) */
   theme: ThemeId;
+  cardColors: CardColors;
+  setCardColors: (c: CardColors) => void;
   startPage: StartPage;
   clinicTab: ClinicTab;
   clinicCards: ClinicCardPref[];
@@ -51,7 +54,7 @@ type State = {
   reset: () => void;
 };
 
-const initial = () => ({ density: "comfortable" as Density, chairMode: false, typeColors: false, theme: "default" as ThemeId, startPage: "home" as StartPage, clinicTab: "day" as ClinicTab, clinicCards: defaultClinicCards(), presetId: null as PresetId | null });
+const initial = () => ({ density: "comfortable" as Density, chairMode: false, typeColors: false, theme: "default" as ThemeId, cardColors: {} as CardColors, startPage: "home" as StartPage, clinicTab: "day" as ClinicTab, clinicCards: defaultClinicCards(), presetId: null as PresetId | null });
 
 export const useUiPrefs = create<State>()(
   persist(
@@ -63,6 +66,7 @@ export const useUiPrefs = create<State>()(
       setChairMode: (chairMode) => set({ chairMode }),
       setTypeColors: (typeColors) => set({ typeColors }),
       setTheme: (theme) => set({ theme }),
+      setCardColors: (cardColors) => set({ cardColors }),
       setStartPage: (startPage) => set({ startPage, presetId: null }),
       setClinicTab: (clinicTab) => set({ clinicTab, presetId: null }),
       moveClinicCard: (id, dir) => set((s) => ({ clinicCards: moveCard(s.clinicCards, id, dir), presetId: null })),
@@ -95,7 +99,7 @@ export const useUiPrefs = create<State>()(
     {
       name: "dp.uiprefs.v1",
       storage,
-      partialize: (s) => ({ density: s.density, chairMode: s.chairMode, typeColors: s.typeColors, theme: s.theme, startPage: s.startPage, clinicTab: s.clinicTab, clinicCards: s.clinicCards, presetId: s.presetId, undo: s.undo }),
+      partialize: (s) => ({ density: s.density, chairMode: s.chairMode, typeColors: s.typeColors, theme: s.theme, cardColors: s.cardColors, startPage: s.startPage, clinicTab: s.clinicTab, clinicCards: s.clinicCards, presetId: s.presetId, undo: s.undo }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<State>;
         return {
@@ -104,6 +108,7 @@ export const useUiPrefs = create<State>()(
           chairMode: p.chairMode === true,
           typeColors: p.typeColors === true,
           theme: normalizeTheme(p.theme),
+          cardColors: sanitizeCardColors(p.cardColors),
           startPage: pickEnum(p.startPage, START_PAGES, "home"),
           clinicTab: pickEnum(p.clinicTab, CLINIC_TABS, "day"),
           clinicCards: normalizeClinicCards(p.clinicCards),

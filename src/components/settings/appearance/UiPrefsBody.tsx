@@ -19,6 +19,7 @@ import {
   presetById,
 } from "@/lib/uiPrefs";
 import { THEMES, THEME_HINT, THEME_IDS, THEME_LABEL } from "@/lib/themePalettes";
+import { CardColorsBody } from "./CardColorsBody";
 import { useUiPrefs } from "@/store/useUiPrefs";
 import { toast } from "@/store/useToast";
 
@@ -125,6 +126,8 @@ export function UiPrefsBody() {
           );
         })}
       </Card>
+
+      <CardColorsBody />
 
       <SectionHeader title="كثافة العرض" />
       <Card>

@@ -8,7 +8,7 @@ import { SHIFT_TYPES, applyTypeSettings } from "@/constants/shiftTypes";
 import { PL } from "@/design/planner";
 import { useIsDark } from "@/hooks/useIsDark";
 import { rgbTriplet } from "@/lib/color";
-import { isDark, setDark, setThemeId } from "@/lib/themeMode";
+import { isDark, setCardColors, setDark, setThemeId } from "@/lib/themeMode";
 import { themeCssVars } from "@/lib/themePalettes";
 import { useUiPrefs } from "@/store/useUiPrefs";
 import { useSettings } from "@/store/useSettings";
@@ -52,6 +52,8 @@ export function ThemeRoot({ children }: { children: ReactNode }) {
   // ثيم الألوان للوضع النهاري وللواجهة الكلاسيكية فقط (الواجهة الجديدة لها ألوانها، والليلي له إعداده)
   const theme = uiMode === "planner" || dark ? "default" : prefTheme;
   setThemeId(theme);
+  const cardColors = useUiPrefs((s) => s.cardColors);
+  setCardColors(cardColors);
   const path = usePathname();
   const lightRoute = dark && LIGHT_ROUTES.some((r) => path === r || path.startsWith(r + "-") || path.startsWith(r + "/"));
   const style = useMemo(() => {
@@ -82,7 +84,7 @@ export function ThemeRoot({ children }: { children: ReactNode }) {
     return vars(v);
   }, [typeColors, workplaces, uiMode, dark, lightRoute, theme]);
   return (
-    <View key={`${dark ? "dark" : "light"}-${theme}`} style={[{ flex: 1 }, style]}>
+    <View key={`${dark ? "dark" : "light"}-${theme}-${JSON.stringify(cardColors)}`} style={[{ flex: 1 }, style]}>
       {children}
     </View>
   );
