@@ -5,7 +5,8 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const portable = require("./portable");
 
-const KEY_RE = /^[A-Za-z0-9_.:\-]{1,200}$/;
+// «#» لمفاتيح قطع البيانات الكبيرة (secureStore: key#gen.i)
+const KEY_RE = /^[A-Za-z0-9_.:#\-]{1,200}$/;
 const MAX = 64 * 1024 * 1024;
 
 const SECRET_SKIP = /^dp\.lock\.|^dp\.notifs\.|^sb-.*-auth-token/;

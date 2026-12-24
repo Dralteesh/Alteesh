@@ -60,7 +60,8 @@ export function useClinicToolList(): Tool[] {
   const allowed = useAllowedTools();
   return useMemo(() => {
     const known = new Set(allowed.map((t) => t.id));
-    const base = saved ? saved.filter((i) => known.has(i)) : DEFAULT_IDS;
+    // الافتراضي أيضًا يضم أدوات خارج المسموح (مثل «اليوم»): دون الفلترة يظهر عنصر فارغ وتتوقف الرئيسية
+    const base = (saved ?? DEFAULT_IDS).filter((i) => known.has(i));
     return [...new Set(base)].map((id) => allowed.find((t) => t.id === id)!);
   }, [saved?.join(), allowed]);
 }
