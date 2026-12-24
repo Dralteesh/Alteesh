@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Image, Vibration, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter, useLocalSearchParams, usePathname } from "expo-router";
+import { BackupReminderCard } from "@/components/home/BackupReminderCard";
 import { Ionicons } from "@expo/vector-icons";
 import { Logo } from "@/components/Logo";
 import { PrayerCard } from "@/components/PrayerCard";
@@ -313,6 +314,7 @@ export default function HomeScreen() {
       }
     >
       {editing ? null : <SetupLaterCard />}
+      {editing ? null : <BackupReminderCard />}
       {editing ? (
         <HomeEditor onDone={() => setEditing(false)} onLock={(l) => setScrollOn(!l)} />
       ) : (
