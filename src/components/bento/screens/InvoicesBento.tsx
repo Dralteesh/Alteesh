@@ -1,3 +1,4 @@
+import { useOpenPatient } from "@/hooks/useOpenPatient";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, FlatList, ScrollView, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
@@ -44,6 +45,7 @@ export function InvoicesBento() {
   const currency = useSettings((s) => s.currency);
   const byId = useMemo(() => new Map(patients.map((p) => [p.id, p])), [patients]);
 
+  const openPatient = useOpenPatient();
   const [open, setOpen] = useState(false);
   const [pid, setPid] = useState<string | undefined>(params.patientId);
   const [date, setDate] = useState(todayISO());
@@ -242,6 +244,7 @@ export function InvoicesBento() {
             <View style={cardRowStyle(index, list.length)}>
               <BListRow
                 title={`#${i.number} • ${p?.name ?? "مريض محذوف"}`}
+                onTitlePress={openPatient(p)}
                 sub={`${fmtDateShort(i.date)} • ${i.lines.length} بند`}
                 value={fmtMoney(sumOf(i.lines, i.discount), currency)}
                 last={index === list.length - 1}

@@ -80,6 +80,8 @@
 - الباقي: `ortho`, `lab`, `prices`, `invoices`, `installments`, `perio`, `exams`, `consents`, `inventory`, `expenses`, `reports`, `insights`, `sterilization`, `drugs`, `prescription-form`, `patient-form`, `patient-docs`, `procedures`, `import`.
 
 **المكوّنات (`src/components/clinic`)**: `ApptTeethSection` (مخطط + تحديد متعدد + ربط بنود)، `ApptTypeSettings` (أنواع المريض + إعدادات تقويم/زرع/عصب/تيجان/أطفال)، `VisitSheet` (إنهاء الزيارة)، `PatientStatusHeader` (الحالة الآن)، `NeedsList`, `DaySchedule`, `PatientTypePanel`, `PlanWizard`, `ToothPanel`, `MedicalAlertBar`, `ClinicToolsSheet`...
+
+أدوات العيادة (الدرج): الربح والإحصاءات والإغلاق و«اليوم» بلا بطاقات؛ الثلاثة الأولى تبويبات داخل بطاقة «التقارير والإغلاق». اسم المريض في المخبر والأقساط والفواتير يفتح ملفه (`useOpenPatient`).
 `src/components/Odontogram.tsx`: مخطط الأسنان؛ الخاصية الجديدة `highlight?: string[]` لتحديد متعدد.
 **Hooks**: `usePatientTypes` (أنواع بلا آثار جانبية)، `useNeeds(windowDays)`، `useSmartPatient` (⚠ ينشئ مواعيد تلقائية — لا تستعمله في العرض فقط).
 

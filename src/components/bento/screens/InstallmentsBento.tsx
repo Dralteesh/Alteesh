@@ -1,3 +1,4 @@
+import { useOpenPatient } from "@/hooks/useOpenPatient";
 import { useEffect, useMemo, useState } from "react";
 import { payBlockReason } from "@/lib/planConsent";
 import { Alert, FlatList, Linking, View } from "react-native";
@@ -38,6 +39,7 @@ export function InstallmentsBento({ buildItems }: { buildItems: BuildItems }) {
   const clinicName = useSettings((s) => s.clinicName);
   const byId = useMemo(() => new Map(patients.map((p) => [p.id, p])), [patients]);
   const today = todayISO();
+  const openPatient = useOpenPatient();
 
   const [open, setOpen] = useState(false);
   const [pid, setPid] = useState<string | undefined>(params.patientId);
@@ -140,7 +142,7 @@ export function InstallmentsBento({ buildItems }: { buildItems: BuildItems }) {
           const pt = byId.get(p.patientId);
           const lateSum = late.reduce((a, i) => a + i.amount, 0);
           return (
-            <BListCard title={pt?.name ?? "مريض محذوف"}>
+            <BListCard title={pt?.name ?? "مريض محذوف"} onTitlePress={openPatient(pt)}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap", paddingBottom: 4 }}>
                 <BSub numberOfLines={2}>
                   {p.title} • متبقٍ {rest.length} من {p.items.length}

@@ -1,4 +1,6 @@
 // جدول طلبات المخبر (ويندوز): يُستعمل في الشكلين الكلاسيكي وbento.
+import { PatientNameLink } from "@/components/clinic/PatientNameLink";
+import { useOpenPatient } from "@/hooks/useOpenPatient";
 import { Linking, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Chip } from "@/components/ui/Chip";
@@ -31,11 +33,12 @@ type Props = {
 
 export function LabTable({ rows, byId, currency, today, rw, onAdvance, onRemove }: Props) {
   const green = TYPE_META.private.hex;
+  const openPatient = useOpenPatient();
   const clinicName = useSettings((s) => s.clinicName);
   const isLate = (o: LabOrder) => o.status === "sent" && !!o.dueOn && o.dueOn < today;
   const columns: Column<LabOrder>[] = [
     { key: "work", title: "العمل", flex: 2, sort: (o) => o.work, render: (o) => <View><Text w="bold" numberOfLines={1}>{o.work}{o.tooth ? ` (سن ${o.tooth})` : ""}</Text>{labSpecText(o) ? <Text className="text-xs text-muted" numberOfLines={1}>{labSpecText(o)}</Text> : null}{o.status === "fitted" && o.warrantyUntil ? <Text className="text-xs text-muted" numberOfLines={1}>{warrantyInfo(o, today).state === "expired" ? "انتهت الكفالة" : `كفالة حتى ${fmtDateShort(o.warrantyUntil)}`}</Text> : null}</View> },
-    { key: "patient", title: "المريض", flex: 2, sort: (o) => byId.get(o.patientId)?.name ?? "", render: (o) => <Text numberOfLines={1}>{byId.get(o.patientId)?.name ?? "مريض محذوف"}</Text> },
+    { key: "patient", title: "المريض", flex: 2, sort: (o) => byId.get(o.patientId)?.name ?? "", render: (o) => <PatientNameLink name={byId.get(o.patientId)?.name ?? ""} onPress={openPatient(byId.get(o.patientId))}><Text numberOfLines={1} style={{ textDecorationLine: openPatient(byId.get(o.patientId)) ? "underline" : "none" }}>{byId.get(o.patientId)?.name ?? "مريض محذوف"}</Text></PatientNameLink> },
     { key: "lab", title: "المخبر", flex: 1, sort: (o) => o.labName ?? "", render: (o) => <Text className="text-sm" numberOfLines={1}>{o.labName ?? "—"}</Text> },
     { key: "sent", title: "أُرسل", width: 100, sort: (o) => o.sentOn, firstDir: "desc", render: (o) => <Text className="text-sm">{fmtDateShort(o.sentOn)}</Text> },
     { key: "due", title: "التسليم", width: 100, sort: (o) => o.dueOn ?? "", render: (o) => <Text className="text-sm">{o.dueOn ? fmtDateShort(o.dueOn) : "—"}</Text> },

@@ -1,3 +1,5 @@
+import { PatientNameLink } from "@/components/clinic/PatientNameLink";
+import { useOpenPatient } from "@/hooks/useOpenPatient";
 import { useEffect, useMemo, useState } from "react";
 import { FlatList, Linking, ScrollView, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
@@ -11,7 +13,8 @@ import { Chip } from "@/components/ui/Chip";
 import { Clr } from "@/design/ui";
 import { Field } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
-import { BS } from "@/design/bento";
+import { Text } from "@/components/ui/Text";
+import { BS, toneStyle } from "@/design/bento";
 import { useRole } from "@/hooks/useRole";
 import { fmtDateShort, todayISO } from "@/lib/dates";
 import { fmtMoney, parseAmount, toWesternDigits } from "@/lib/format";
@@ -48,6 +51,7 @@ export function LabBento() {
   const clinicName = useSettings((s) => s.clinicName);
   const byId = useMemo(() => new Map(patients.map((p) => [p.id, p])), [patients]);
   const today = todayISO();
+  const openPatient = useOpenPatient();
 
   const [tab, setTab] = useState<"open" | "done">("open");
   const [open, setOpen] = useState(false);
@@ -204,10 +208,12 @@ export function LabBento() {
                     {o.work}
                     {o.tooth ? ` (سن ${o.tooth})` : ""}
                   </BBig>
-                  <BSub tone={tone} numberOfLines={1}>
-                    {p?.name ?? "مريض محذوف"}
-                    {o.labName ? ` • ${o.labName}` : ""}
-                  </BSub>
+                  <PatientNameLink name={p?.name ?? ""} onPress={openPatient(p)}>
+                    <Text w="bold" numberOfLines={1} style={{ fontSize: 14, lineHeight: 22, color: toneStyle(tone).sub, textDecorationLine: openPatient(p) ? "underline" : "none" }}>
+                      {p?.name ?? "مريض محذوف"}
+                    </Text>
+                  </PatientNameLink>
+                  {o.labName ? <BSub tone={tone} numberOfLines={1}>{o.labName}</BSub> : null}
                   {labSpecText(o) ? <BSub tone={tone} numberOfLines={1}>{labSpecText(o)}</BSub> : null}
                   <BSub tone={tone} numberOfLines={1}>
                     {o.status === "impression" ? "سُجّل" : "أُرسل"} {fmtDateShort(o.sentOn)}

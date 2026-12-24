@@ -1,4 +1,6 @@
 // جدول الفواتير (ويندوز): يُستعمل في الشكلين الكلاسيكي وbento.
+import { PatientNameLink } from "@/components/clinic/PatientNameLink";
+import { useOpenPatient } from "@/hooks/useOpenPatient";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Chip } from "@/components/ui/Chip";
@@ -25,9 +27,10 @@ type Props = {
 
 export function InvoicesTable({ rows, byId, currency, busy, onPdf, onRemove }: Props) {
   const green = TYPE_META.private.hex;
+  const openPatient = useOpenPatient();
   const columns: Column<Invoice>[] = [
     { key: "number", title: "الرقم", width: 80, sort: (i) => i.number, firstDir: "desc", render: (i) => <Text w="bold">#{i.number}</Text> },
-    { key: "patient", title: "المريض", flex: 2, sort: (i) => byId.get(i.patientId)?.name ?? "", render: (i) => <Text w="semi" numberOfLines={1}>{byId.get(i.patientId)?.name ?? "مريض محذوف"}</Text> },
+    { key: "patient", title: "المريض", flex: 2, sort: (i) => byId.get(i.patientId)?.name ?? "", render: (i) => <PatientNameLink name={byId.get(i.patientId)?.name ?? ""} onPress={openPatient(byId.get(i.patientId))}><Text w="semi" numberOfLines={1} style={{ textDecorationLine: openPatient(byId.get(i.patientId)) ? "underline" : "none" }}>{byId.get(i.patientId)?.name ?? "مريض محذوف"}</Text></PatientNameLink> },
     { key: "date", title: "التاريخ", width: 120, sort: (i) => i.date, firstDir: "desc", render: (i) => <Text className="text-sm">{fmtDateShort(i.date)}</Text> },
     { key: "lines", title: "البنود", width: 80, sort: (i) => i.lines.length, firstDir: "desc", render: (i) => <Text className="text-sm">{i.lines.length}</Text> },
     { key: "total", title: "الصافي", width: 130, sort: (i) => invoiceNet(i.lines, i.discount), firstDir: "desc", render: (i) => <Text w="bold">{fmtMoney(invoiceNet(i.lines, i.discount), currency)}</Text> },

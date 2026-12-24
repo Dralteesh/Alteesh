@@ -1,3 +1,4 @@
+import { PatientNameLink } from "@/components/clinic/PatientNameLink";
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
@@ -479,14 +480,16 @@ export function BSectionTitle({ title, action, onAction }: { title: string; acti
 }
 
 /** بطاقة قائمة: صفوف يفصلها خط رفيع */
-export function BListCard({ children, tone = "light", title }: { children: ReactNode; tone?: BTone; title?: string }) {
+export function BListCard({ children, tone = "light", title, onTitlePress }: { children: ReactNode; tone?: BTone; title?: string; onTitlePress?: () => void }) {
   const t = toneStyle(tone);
   return (
     <View style={{ backgroundColor: t.bg, borderRadius: BS.r.tile, paddingHorizontal: 14, paddingVertical: 6 }}>
       {title ? (
-        <Text w="bold" style={{ fontSize: 15, color: t.fg, paddingTop: 8, paddingBottom: 4 }}>
-          {title}
-        </Text>
+        <PatientNameLink name={title} onPress={onTitlePress}>
+          <Text w="bold" style={{ fontSize: 15, color: t.fg, paddingTop: 8, paddingBottom: 4, textDecorationLine: onTitlePress ? "underline" : "none" }}>
+            {title}
+          </Text>
+        </PatientNameLink>
       ) : null}
       {children}
     </View>
@@ -502,11 +505,14 @@ export function BListRow({
   pill,
   pillTone,
   onPress,
+  onTitlePress,
   last,
   leading,
   trailing,
 }: {
   title: string;
+  /** ضغط العنوان وحده (يفتح ملف المريض) */
+  onTitlePress?: () => void;
   sub?: string;
   value?: string;
   valueSub?: string;
@@ -532,9 +538,11 @@ export function BListRow({
     >
       {leading}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text w="bold" numberOfLines={1} style={{ fontSize: 15, color: B.ink, lineHeight: 22 }}>
-          {title}
-        </Text>
+        <PatientNameLink name={title} onPress={onTitlePress}>
+          <Text w="bold" numberOfLines={1} style={{ fontSize: 15, color: B.ink, lineHeight: 22, textDecorationLine: onTitlePress ? "underline" : "none" }}>
+            {title}
+          </Text>
+        </PatientNameLink>
         {sub ? (
           <Text numberOfLines={1} style={{ fontSize: 13, color: B.muted, lineHeight: 20 }}>
             {sub}
