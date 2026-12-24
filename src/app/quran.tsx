@@ -9,7 +9,7 @@ import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PageView, NIGHT, PAPER, arNum } from "@/components/quran/PageView";
-import { Text } from "@/components/ui/Text";
+import { Text, keepSizes } from "@/components/ui/Text";
 import { GlassCard, NightShell, SoftChip } from "@/design/kit";
 import { DS } from "@/design/tokens";
 import {
@@ -38,7 +38,7 @@ const TRANSLATIONS: Array<[string, string]> = [
 const PAGES = Array.from({ length: 604 }, (_, i) => i + 1);
 
 /** القرآن: فهرس بنمط الشاشات الليلية + مصحف صفحة كاملة تُسحب أفقيًا */
-export default function QuranScreen() {
+function QuranScreen() {
   const prefs = useQuranPrefs();
   const [reader, setReader] = useState(false);
   const [startPage, setStartPage] = useState(prefs.lastPage);
@@ -333,3 +333,5 @@ function AyahSheet({ ayah, onClose, tr, onTr, bookmarked, onBookmark }: { ayah: 
     </Modal>
   );
 }
+
+export default keepSizes(QuranScreen);

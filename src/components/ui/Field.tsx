@@ -2,7 +2,7 @@ import { effectiveUiMode } from "@/lib/launchHidden";
 import { Clr } from "@/design/ui";
 import { useState, type ReactNode } from "react";
 import { TextInput, View, type TextInputProps } from "react-native";
-import { Text } from "@/components/ui/Text";
+import { Text, useFontScale } from "@/components/ui/Text";
 import { PL } from "@/design/planner";
 import { inputAlign } from "@/lib/rtl";
 import { useSettings } from "@/store/useSettings";
@@ -23,6 +23,7 @@ export function Field({ label, hint, error, style, onFocus, onBlur, ...rest }: P
   const pl = effectiveUiMode(useSettings((s) => s.uiMode)) === "planner";
   const bento = useBento();
   const dn = useDensity();
+  const fontScale = useFontScale();
   return (
     <View style={{ marginBottom: dn.fieldGap }}>
       {label ? (
@@ -45,7 +46,7 @@ export function Field({ label, hint, error, style, onFocus, onBlur, ...rest }: P
         style={[
           {
             fontFamily: "Cairo_400Regular",
-            fontSize: bento ? 14 : 16,
+            fontSize: Math.round((bento ? 14 : 16) * fontScale),
             color: bento ? B.ink : pl ? PL.navy : Clr.ink,
             backgroundColor: bento ? B.page : pl ? PL.white : Clr.surface2,
             borderWidth: focused || error ? 2 : 1,

@@ -76,7 +76,7 @@ export function WeekStrip({ selected, onSelect, onOpenCalendar, dotsFor }: Props
                 }}
               >
                 <View style={{ backgroundColor: head, paddingVertical: 3, alignItems: "center" }}>
-                  <Text w="bold" style={{ fontSize: 10, lineHeight: 15, color: headText }} numberOfLines={1}>
+                  <Text w="bold" style={{ fontSize: 10, lineHeight: 15, color: headText }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
                     {DAYS_SHORT[wd]}
                   </Text>
                 </View>

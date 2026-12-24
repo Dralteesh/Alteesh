@@ -37,9 +37,10 @@ type Props = {
   toothCount: number;
   onAddFile: () => void;
   onOpenTooth: (tooth: string) => void;
+  onOpenPayments: () => void;
 };
 
-export function OverviewSection({ patient, money, currency, appts, rwPat, rwAppt, hasOrtho, hasPerio, hasLab, canAddFile, toothCount, onAddFile, onOpenTooth }: Props) {
+export function OverviewSection({ patient, money, currency, appts, rwPat, rwAppt, hasOrtho, hasPerio, hasLab, canAddFile, toothCount, onAddFile, onOpenTooth, onOpenPayments }: Props) {
   const router = useRouter();
   const allPlans = useClinic((s) => s.plans);
   const updatePatient = useClinic((s) => s.updatePatient);
@@ -67,7 +68,7 @@ export function OverviewSection({ patient, money, currency, appts, rwPat, rwAppt
     <View className="mt-4">
       {/* 1) الملخص: ما تحتاجه كل زيارة */}
       <MiniTeethMap patient={patient} onOpen={onOpenTooth} />
-      <PatientStatusHeader patientId={patient.id} />
+      <PatientStatusHeader patientId={patient.id} onOpenPayments={onOpenPayments} />
       {rwAppt ? <NextStepBar patient={patient} onBookPlan={bookPlan} /> : null}
       {(
         <View style={{ marginTop: 8, gap: 8 }}>

@@ -16,7 +16,7 @@ export const FEATURES: Feature[] = [
   { title: "دخلي الشهري", hint: "الراتب والدوامات وصافي العيادة", icon: "cash", href: "/income", words: "دخل راتب اجور شهري ارباح" },
   { title: "جدولة الدوامات", hint: "املأ الشهر بالدوامات", icon: "calendar-number", href: "/work-setup", words: "جدوله دوامات مناوبات شهر تكرار نمط" },
   { title: "قائمة الأسعار", hint: "العيادة", icon: "pricetags", href: "/clinic/prices", words: "اسعار قائمه تسعيره اجرة" },
-  { title: "قائمة الانتظار", hint: "العيادة", icon: "hourglass", href: "/clinic/waitlist", words: "انتظار قائمه مرضى موعد شاغر" },
+  { title: "يحتاجون موعدًا", hint: "العيادة", icon: "hourglass", href: "/clinic/waitlist", words: "يحتاجون موعد انتظار قائمه مرضى شاغر" },
   { title: "تعديل الإجراءات", hint: "العيادة", icon: "construct", href: "/clinic/procedures", words: "اجراءات علاج ايقونات مدة كتالوج حشوة" },
   { title: "سجل التعقيم", hint: "العيادة", icon: "flask", href: "/clinic/sterilization", words: "تعقيم اوتوكلاف سجل اختبار اسبور" },
   { title: "الإعدادات", hint: "المظهر، الخط، الرئيسية، أبلغ عن مشكلة", icon: "settings", href: "/settings", words: "اعدادات الاعدادات ضبط خيارات مظهر خط" },

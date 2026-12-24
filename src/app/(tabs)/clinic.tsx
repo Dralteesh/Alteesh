@@ -184,7 +184,7 @@ export default function ClinicScreen() {
       topStart={
         <>
           <BHeadLink label="الأدوات" onPress={() => setToolsOpen(true)} />
-          <BHeadLink label={needs.length > 0 ? `المتابعة ${needs.length}` : "المتابعة"} onPress={() => router.push("/clinic/followups" as never)} />
+          <BHeadLink label={needs.length > 0 ? `يحتاجون موعدًا ${needs.length}` : "يحتاجون موعدًا"} onPress={() => router.push("/clinic/waitlist" as never)} />
         </>
       }
       stats={

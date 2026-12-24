@@ -32,7 +32,7 @@ return (
         {!existing && missing ? <Text numberOfLines={1} style={{ fontSize: 12, color: B.muted }}>{`ينقص: ${missing}`}</Text> : null}
         <View style={{ flexDirection: "row", gap: 6 }}>
           <BBtn label="حفظ الموعد" icon="checkmark" big onPress={onSave} />
-          {!existing ? <BBtn label="للانتظار" variant="soft" flex={false} big onPress={onWait} /> : null}
+          {!existing ? <BBtn label="يحتاج موعدًا" variant="soft" flex={false} big onPress={onWait} /> : null}
           {patient && date && startTime ? <BBtn label="للتقويم" variant="soft" flex={false} big onPress={toCalendar} /> : null}
           {existing ? <BBtn label="حذف" variant="bad" flex={false} big onPress={onDelete} /> : null}
         </View>

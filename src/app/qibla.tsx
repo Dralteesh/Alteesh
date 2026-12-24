@@ -4,7 +4,7 @@ import { Accelerometer, Magnetometer } from "expo-sensors";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
-import { Text } from "@/components/ui/Text";
+import { Text, keepSizes } from "@/components/ui/Text";
 import { GlassCard, NightShell } from "@/design/kit";
 import { DS } from "@/design/tokens";
 import { CITY } from "@/lib/prayer";
@@ -27,7 +27,7 @@ function distanceKm(lat: number, lng: number) {
 
 const pt = (deg: number, r: number) => ({ x: C + Math.sin(rad(deg)) * r, y: C - Math.cos(rad(deg)) * r });
 
-export default function QiblaScreen() {
+function QiblaScreen() {
   const location = useSettings((s) => s.location);
   const bearing = useMemo(() => qiblaBearing(CITY.lat, CITY.lng), [location]);
   const km = useMemo(() => Math.round(distanceKm(CITY.lat, CITY.lng)), [location]);
@@ -157,3 +157,5 @@ export default function QiblaScreen() {
     </NightShell>
   );
 }
+
+export default keepSizes(QiblaScreen);

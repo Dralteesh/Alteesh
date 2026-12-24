@@ -230,7 +230,7 @@ function AppointmentFormScreen() {
     if (!date || !startTime) {
       setTried(true);
       warn();
-      toast("حدّد اليوم والوقت، أو احفظ المريض في قائمة الانتظار", "warn");
+      toast("حدّد اليوم والوقت، أو اضغط «يحتاج موعدًا»", "warn");
       return;
     }
     if (!existing && advance.value > 0 && !advance.result()) {
@@ -254,7 +254,7 @@ function AppointmentFormScreen() {
     if (!patientId) {
       setTried(true);
       warn();
-      toast("اختر المريض لإضافته إلى قائمة الانتظار", "warn");
+      toast("اختر المريض لإضافته إلى «يحتاجون موعدًا»", "warn");
       return;
     }
     addWait({
@@ -266,7 +266,7 @@ function AppointmentFormScreen() {
       notes: notes.trim() || undefined,
     });
     success();
-    toast("أُضيف لقائمة الانتظار", "success");
+    toast("أُضيف إلى «يحتاجون موعدًا»", "success");
     router.back();
   };
 

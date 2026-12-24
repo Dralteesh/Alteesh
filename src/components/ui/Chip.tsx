@@ -127,7 +127,7 @@ export function Segmented<T extends string>({
               accessibilityState={{ selected: active }}
               style={{ flex: 1, minHeight: BS.touch, alignItems: "center", justifyContent: "center", borderRadius: BS.r.pill, backgroundColor: active ? B.navy : B.light }}
             >
-              <Text w={active ? "bold" : "semi"} style={{ fontSize: 13, color: active ? B.onNavy : B.ink }}>
+              <Text w={active ? "bold" : "semi"} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 13, color: active ? B.onNavy : B.ink }}>
                 {o.label}
               </Text>
             </Pressable>

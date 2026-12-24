@@ -150,7 +150,7 @@ const KEY_LABELS: Record<string, string> = {
   expenses: "مصاريف",
   priceList: "قائمة الأسعار",
   packages: "حزم",
-  waitlist: "قائمة الانتظار",
+  waitlist: "يحتاجون موعدًا (المضافون يدويًا)",
   sterilization: "سجلات تعقيم",
   orthoCases: "ملفات تقويم",
   consents: "نماذج موافقة",

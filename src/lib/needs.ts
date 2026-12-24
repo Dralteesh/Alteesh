@@ -197,7 +197,7 @@ export function computeNeeds(i: NeedsInput): NeedRow[] {
       key: `wait:${w.id}`,
       kind: "manual",
       patient: p,
-      reason: w.notes?.trim() || "في قائمة الانتظار",
+      reason: w.notes?.trim() || "أُضيف يدويًا",
       procedure: w.procedure,
       teeth: [],
       due: w.date ?? w.from,

@@ -25,7 +25,7 @@ export const AREA_GROUPS = ["العمل اليومي", "المال", "الطبي
 
 export const AREAS: AreaDef[] = [
   { id: "patients", label: "ملفات المرضى", group: "العمل اليومي", tables: ["clinic_patients"], max: 2 },
-  { id: "appointments", label: "المواعيد وقائمة الانتظار", group: "العمل اليومي", tables: ["clinic_appointments", "clinic_waitlist"], max: 2 },
+  { id: "appointments", label: "المواعيد و«يحتاجون موعدًا»", group: "العمل اليومي", tables: ["clinic_appointments", "clinic_waitlist"], max: 2 },
   { id: "sessions", label: "الجلسات والعلاج", group: "العمل اليومي", tables: ["clinic_sessions"], max: 2 },
   { id: "lab", label: "طلبات المخبر", group: "العمل اليومي", tables: ["clinic_lab_orders"], max: 2 },
   { id: "payments", label: "الدفعات والفواتير والأقساط", group: "المال", tables: ["clinic_payments", "clinic_invoices", "clinic_install_plans"], max: 2 },

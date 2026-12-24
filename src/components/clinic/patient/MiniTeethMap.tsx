@@ -52,7 +52,7 @@ export function MiniTeethMap({ patient, onOpen }: { patient: Patient; onOpen: (t
                     borderColor: meta && !gone ? meta.hex : "#C9D1D9",
                   }}
                 >
-                  <Text w="semi" style={{ fontSize: 9, color: meta && !gone ? Clr.white : Clr.mute }}>{c}</Text>
+                  <Text w="semi" maxScale={1.15} style={{ fontSize: 9, color: meta && !gone ? Clr.white : Clr.mute }}>{c}</Text>
                   {open.has(c) ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: "#F59E0B", borderWidth: 1, borderColor: Clr.white }} /> : null}
                 </Pressable>
               );

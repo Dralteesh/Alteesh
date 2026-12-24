@@ -70,7 +70,7 @@ function ageLabel(createdAt: number): string {
   return "منذ أكثر من شهر";
 }
 
-/** قائمة الانتظار بشكل bento: تبويبان («يحتاجون موعدًا» و«منتهية»)، صفوف ببطاقة قائمة واحدة، وزر «+ إضافة للانتظار» */
+/** «يحتاجون موعدًا» بشكل bento: تبويبان («الحاليون» و«منتهية»)، صفوف ببطاقة قائمة واحدة، وزر «+ إضافة مريض» */
 export function WaitlistBento() {
   useTheme();
   const router = useRouter();
@@ -210,13 +210,13 @@ export function WaitlistBento() {
           ) : null}
           {rw ? (
             <BActions style={{ alignItems: "center" }}>
-              <BBtn label="إعادة للانتظار" icon="refresh" variant="soft" onPress={() => setWaitStatus(w.id, "waiting")} />
+              <BBtn label="إعادة للقائمة" icon="refresh" variant="soft" onPress={() => setWaitStatus(w.id, "waiting")} />
               <BBtn
                 icon="trash-outline"
                 variant="bad"
                 flex={false}
-                accessibilityLabel="حذف من قائمة الانتظار"
-                onPress={() => deleteWithUndo(useExtras, "waitlist", w.id, () => removeWait(w.id), "حُذف من قائمة الانتظار")}
+                accessibilityLabel="حذف من القائمة"
+                onPress={() => deleteWithUndo(useExtras, "waitlist", w.id, () => removeWait(w.id), "حُذف من القائمة")}
               />
             </BActions>
           ) : null}
@@ -233,7 +233,7 @@ export function WaitlistBento() {
         ))}
       </BChipRow>
       <Text style={{ fontSize: 12, color: B.muted, lineHeight: 18 }}>
-        كل من له بند خطة بلا موعد، أو تقويم مستحق، أو عمل مخبر وصل، أو سُجّل يدويًا{rw ? ". اضغط «+ إضافة للانتظار» لإضافة مريض يدويًا." : "."}
+        كل من له بند خطة بلا موعد، أو تقويم مستحق، أو عمل مخبر وصل، أو سُجّل يدويًا{rw ? ". اضغط «+ إضافة مريض» لإضافته يدويًا." : "."}
       </Text>
       <LinkApptsHint />
     </View>
@@ -241,19 +241,19 @@ export function WaitlistBento() {
 
   return (
     <BScreen
-      title="قائمة الانتظار"
+      title="يحتاجون موعدًا"
       subtitle={`${needs.length} ينتظرون`}
       back
       scroll={false}
       stickyHeader={
         <BChipRow>
-          <BChip label={`يحتاجون موعدًا (${needs.length})`} selected={tab === "need"} onPress={() => setTab("need")} />
+          <BChip label={`الحاليون (${needs.length})`} selected={tab === "need"} onPress={() => setTab("need")} />
           <BChip label="منتهية" selected={tab === "closed"} onPress={() => setTab("closed")} />
         </BChipRow>
       }
-      cta={rw ? { label: "+ إضافة للانتظار", onPress: openNew } : undefined}
+      cta={rw ? { label: "+ إضافة مريض", onPress: openNew } : undefined}
       overlay={
-        <Sheet visible={open} onClose={() => setOpen(false)} title="إضافة للانتظار">
+        <Sheet visible={open} onClose={() => setOpen(false)} title="إضافة مريض للقائمة">
           <FieldRow label="المريض">
             {patientId ? (
               <Chip label={byId.get(patientId)?.name ?? ""} selected icon="checkmark" onPress={() => setPatientId(undefined)} />
@@ -318,7 +318,7 @@ export function WaitlistBento() {
               icon="todo-hourglass"
               title="لا أحد يحتاج موعدًا"
               hint={`لا بنود مستحقة خلال ${windowDays} يومًا`}
-              actionLabel={rw ? "إضافة للانتظار" : undefined}
+              actionLabel={rw ? "إضافة مريض" : undefined}
               onAction={rw ? openNew : undefined}
             />
           }

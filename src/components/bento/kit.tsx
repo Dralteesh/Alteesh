@@ -16,7 +16,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { BIcon } from "@/components/bento/BIcon";
 import type { BentoIconName } from "@/components/bento/icons";
 import { Pressable } from "@/components/ui/Press";
-import { Text } from "@/components/ui/Text";
+import { Text, useFontScale } from "@/components/ui/Text";
 import { MicButton, useDictate } from "@/components/DictateField";
 import { B, BS, toneStyle, type BTone } from "@/design/bento";
 import { BentoContext } from "@/hooks/useBento";
@@ -61,10 +61,10 @@ export type BScreenProps = {
 function StatChip({ s }: { s: BStat }) {
   const body = (
     <>
-      <Text w="semi" numberOfLines={1} style={{ fontSize: 12, color: B.onNavy, lineHeight: 18 }}>
+      <Text w="semi" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 12, color: B.onNavy, lineHeight: 18 }}>
         {s.label}
       </Text>
-      <Text w="bold" numberOfLines={1} style={{ fontSize: 17, color: B.onNavy, lineHeight: 24 }}>
+      <Text w="bold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontSize: 17, color: B.onNavy, lineHeight: 24 }}>
         {s.value}
       </Text>
     </>
@@ -148,7 +148,7 @@ export function BScreen({
               <View style={{ flex: 1 }} />
               {topEnd ??
                 (subtitle ? (
-                  <Text w="semi" numberOfLines={1} style={{ fontSize: 13, color: B.onNavySoft, flexShrink: 1 }}>
+                  <Text w="semi" numberOfLines={2} style={{ fontSize: 13, color: B.onNavySoft, flexShrink: 1 }}>
                     {subtitle}
                   </Text>
                 ) : null)}
@@ -308,7 +308,7 @@ export function BTileHead({ label, icon, iconSize = BS.icon.md, tone = "light" }
 export function BBig({ children, size = 20, tone = "light", numberOfLines = 1 }: { children: ReactNode; size?: number; tone?: BTone; numberOfLines?: number }) {
   const t = toneStyle(tone);
   return (
-    <Text w="bold" numberOfLines={numberOfLines} style={{ fontSize: size, lineHeight: Math.round(size * 1.25), color: t.fg }}>
+    <Text w="bold" numberOfLines={numberOfLines} adjustsFontSizeToFit={numberOfLines === 1} minimumFontScale={0.6} style={{ fontSize: size, lineHeight: Math.round(size * 1.25), color: t.fg }}>
       {children}
     </Text>
   );
@@ -404,7 +404,7 @@ export function BBtn({
         <Ionicons name={icon as never} size={18} color={c.fg} />
       ) : null}
       {label ? (
-        <Text w="semi" numberOfLines={1} style={{ fontSize: big ? 15 : 13, color: c.fg }}>
+        <Text w="semi" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontSize: big ? 15 : 13, color: c.fg }}>
           {label}
         </Text>
       ) : null}
@@ -582,6 +582,7 @@ type BInputProps = TextInputProps & { label?: string; style?: StyleProp<ViewStyl
 function BInputBase({ label, style, mic, ...rest }: BInputProps & { mic?: ReactNode }) {
   const [focused, setFocused] = useState(false);
   const dn = useDensity();
+  const fontScale = useFontScale();
   return (
     <View style={style}>
       {label ? <BLabel>{label}</BLabel> : null}
@@ -600,7 +601,7 @@ function BInputBase({ label, style, mic, ...rest }: BInputProps & { mic?: ReactN
         }}
         style={{
           fontFamily: "Cairo_400Regular",
-          fontSize: 14,
+          fontSize: Math.round(14 * fontScale),
           color: B.ink,
           backgroundColor: B.page,
           minHeight: rest.multiline ? 90 : dn.fieldMin,
@@ -653,9 +654,10 @@ export function BSwitchRow({ title, sub, value, onChange }: { title: string; sub
 /** شريط تقدّم أفقي للتقارير */
 export function BBar({ label, value, max, tone = "navy", valueLabel }: { label: string; value: number; max: number; tone?: "navy" | "accent"; valueLabel?: string }) {
   const pct = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
+  const fontScale = useFontScale();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 28 }}>
-      <Text w="semi" numberOfLines={1} style={{ width: 72, fontSize: 12, color: B.ink }}>
+      <Text w="semi" numberOfLines={1} style={{ width: Math.round(72 * fontScale), fontSize: 12, color: B.ink }}>
         {label}
       </Text>
       <View style={{ flex: 1, height: 14, borderRadius: 7, backgroundColor: B.page, overflow: "hidden", flexDirection: "row" }}>

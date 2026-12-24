@@ -17,9 +17,10 @@ type Props = {
   medical: boolean;
   onOpenSession: () => void;
   onEditMoney: (t: MoneyTarget) => void;
+  onOpenPayments: () => void;
 };
 
-export function SessionsSection({ patient, money, currency, sessions, prescriptions, medical, onOpenSession, onEditMoney }: Props) {
+export function SessionsSection({ patient, money, currency, sessions, prescriptions, medical, onOpenSession, onEditMoney, onOpenPayments }: Props) {
   const router = useRouter();
   const clinicName = useSettings((s) => s.clinicName);
   const removePrescription = useClinic((s) => s.removePrescription);
@@ -53,6 +54,7 @@ export function SessionsSection({ patient, money, currency, sessions, prescripti
         onOpenSession={onOpenSession}
         onEditMoney={onEditMoney}
         onShareRx={shareRx}
+        onOpenPayments={onOpenPayments}
       />
     );
 }

@@ -9,7 +9,7 @@ import { telLink } from "@/lib/phone";
 import { Ionicons } from "@expo/vector-icons";
 import { Sheet } from "@/components/ui/Sheet";
 import { useRole } from "@/hooks/useRole";
-import { Text } from "@/components/ui/Text";
+import { Text, useFontScale } from "@/components/ui/Text";
 import { DAYS_SHORT } from "@/constants/arabic";
 import { STATUS_META } from "@/constants/clinic";
 import { statusMetaOf } from "@/lib/apptConfirm";
@@ -65,6 +65,7 @@ export function DaySchedule({ date, onDate, today, appts, patients, input, dotDa
   const rw = useRole().can("clinic_appointments", true);
   const typeColors = useTypeColors();
   const [w, setW] = useState(0);
+  const row = Math.round(ROW * useFontScale());
   const [editOpen, setEditOpen] = useState(false);
   const scroller = useRef<ScrollView>(null);
   const current = useRef(idxOf(date, today));
@@ -106,10 +107,10 @@ export function DaySchedule({ date, onDate, today, appts, patients, input, dotDa
     }
     return { from: Math.floor(lo / 60) * 60, to: Math.min(24 * 60, Math.ceil(hi / 60) * 60) };
   }, [appts]);
-  const height = ((to - from) / 60) * ROW;
+  const height = ((to - from) / 60) * row;
   const hours: number[] = [];
   for (let m = from; m <= to; m += 60) hours.push(m);
-  const yOf = (min: number) => ((min - from) / 60) * ROW;
+  const yOf = (min: number) => ((min - from) / 60) * row;
 
   const move = (a: Appointment, newMin: number) => {
     const nm = Math.max(0, Math.min(24 * 60 - a.durationMin, newMin));
@@ -214,7 +215,7 @@ export function DaySchedule({ date, onDate, today, appts, patients, input, dotDa
               );
             })}
             {appts.map((a) => (
-              <ApptCard key={a.id} a={a} patient={patients.get(a.patientId)} typeColor={typeHex(visitTypes(a, patients.get(a.patientId))[0], typeColors)} yOf={yOf} clash={findClashes(date, a.startTime, a.durationMin, input, { appointmentId: a.id }).filter((c) => c.item.source === "event").length > 0} onDrop={(m) => move(a, m)} onOpen={() => { setEditOpen(false); onOpenPatient(a.patientId); }} onMenu={rw ? () => setMenu(a) : undefined} onSuggest={() => suggest(a)} />
+              <ApptCard key={a.id} row={row} a={a} patient={patients.get(a.patientId)} typeColor={typeHex(visitTypes(a, patients.get(a.patientId))[0], typeColors)} yOf={yOf} clash={findClashes(date, a.startTime, a.durationMin, input, { appointmentId: a.id }).filter((c) => c.item.source === "event").length > 0} onDrop={(m) => move(a, m)} onOpen={() => { setEditOpen(false); onOpenPatient(a.patientId); }} onMenu={rw ? () => setMenu(a) : undefined} onSuggest={() => suggest(a)} />
             ))}
           </View>
         </View>
@@ -269,14 +270,14 @@ export function DaySchedule({ date, onDate, today, appts, patients, input, dotDa
   );
 }
 
-function ApptCard({ a, patient, typeColor, yOf, clash, onDrop, onOpen, onMenu, onSuggest }: { a: Appointment; patient?: Patient; typeColor?: string; yOf: (m: number) => number; clash: boolean; onDrop: (min: number) => void; onOpen: () => void; onMenu?: () => void; onSuggest: () => void }) {
+function ApptCard({ row, a, patient, typeColor, yOf, clash, onDrop, onOpen, onMenu, onSuggest }: { row: number; a: Appointment; patient?: Patient; typeColor?: string; yOf: (m: number) => number; clash: boolean; onDrop: (min: number) => void; onOpen: () => void; onMenu?: () => void; onSuggest: () => void }) {
   const dy = useRef(new Animated.Value(0)).current;
   const [dragMin, setDragMin] = useState<number | null>(null);
   const startMin = toMinutes(a.startTime);
   const st = statusMetaOf(a);
-  const h = Math.max(46, (a.durationMin / 60) * ROW - 3);
-  const cbRef = useRef({ onDrop, startMin });
-  cbRef.current = { onDrop, startMin };
+  const h = Math.max(Math.round((46 * row) / ROW), (a.durationMin / 60) * row - 3);
+  const cbRef = useRef({ onDrop, startMin, row });
+  cbRef.current = { onDrop, startMin, row };
 
   const pan = useRef(
     PanResponder.create({
@@ -285,11 +286,11 @@ function ApptCard({ a, patient, typeColor, yOf, clash, onDrop, onOpen, onMenu, o
       onPanResponderTerminationRequest: () => false,
       onPanResponderMove: (_, g) => {
         dy.setValue(g.dy);
-        const m = Math.round((cbRef.current.startMin + (g.dy / ROW) * 60) / SNAP) * SNAP;
+        const m = Math.round((cbRef.current.startMin + (g.dy / cbRef.current.row) * 60) / SNAP) * SNAP;
         setDragMin(m);
       },
       onPanResponderRelease: (_, g) => {
-        const m = Math.round((cbRef.current.startMin + (g.dy / ROW) * 60) / SNAP) * SNAP;
+        const m = Math.round((cbRef.current.startMin + (g.dy / cbRef.current.row) * 60) / SNAP) * SNAP;
         setDragMin(null);
         Animated.timing(dy, { toValue: 0, duration: 120, useNativeDriver: false }).start();
         cbRef.current.onDrop(m);

@@ -29,10 +29,11 @@ type Props = {
   onOpenSession: () => void;
   onEditMoney: (t: MoneyTarget) => void;
   onShareRx: (rxId: string) => void;
+  onOpenPayments: () => void;
 };
 
 /** قسم «الجلسات» في ملف المريض بشكل bento — الجلسات، التسجيل السريع، الخطط والفحوصات والموافقات، الوصفات */
-export function PatientSessionsBento({ patient, money, currency, sessions, prescriptions, medical, onOpenSession, onEditMoney, onShareRx }: Props) {
+export function PatientSessionsBento({ patient, money, currency, sessions, prescriptions, medical, onOpenSession, onEditMoney, onShareRx, onOpenPayments }: Props) {
   const router = useRouter();
   const { can } = useRole();
   const removePrescription = useClinic((s) => s.removePrescription);
@@ -47,19 +48,19 @@ export function PatientSessionsBento({ patient, money, currency, sessions, presc
 
       {can("clinic_payments") ? (
       <BGrid>
-        <BTile span={2} tone="blue">
+        <BTile span={2} tone="blue" onPress={onOpenPayments} accessibilityLabel="المطلوب، افتح الدفعات">
           <BTileHead tone="blue" label="المطلوب" />
           <BBig tone="blue" size={15}>
             {fmtMoney(money.charged, currency)}
           </BBig>
         </BTile>
-        <BTile span={2} tone="good">
+        <BTile span={2} tone="good" onPress={onOpenPayments} accessibilityLabel="المدفوع، افتح الدفعات">
           <BTileHead tone="good" label="المدفوع" />
           <BBig tone="good" size={15}>
             {fmtMoney(money.paid, currency)}
           </BBig>
         </BTile>
-        <BTile span={2} tone={owes ? "bad" : "light"}>
+        <BTile span={2} tone={owes ? "bad" : "light"} onPress={onOpenPayments} accessibilityLabel="المتبقي، افتح الدفعات">
           <BTileHead tone={owes ? "bad" : "light"} label="المتبقي" />
           <BBig tone={owes ? "bad" : "light"} size={15}>
             {fmtMoney(Math.max(0, money.balance), currency)}

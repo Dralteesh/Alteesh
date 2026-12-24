@@ -14,7 +14,7 @@ import { WeatherHeader } from "@/components/weather/WeatherHeader";
 import { WeekPage } from "@/components/weather/WeekPage";
 import { W } from "@/components/weather/weatherBits";
 import { HOURS_SHOWN, isDayAt, skyOf } from "@/components/weather/weatherUtils";
-import { Text } from "@/components/ui/Text";
+import { Text, keepSizes } from "@/components/ui/Text";
 import { DS } from "@/design/tokens";
 import { clearWeatherReturn, takeWeatherReturn } from "@/lib/navReturn";
 import { kindOf, type Weather } from "@/lib/weather";
@@ -26,7 +26,7 @@ import { useWeather } from "@/store/useWeather";
  * شاشة الطقس: تحمل الحالة (المدينة، الساعة المختارة، الصفحة الحالية) وتوزّع العرض على مكوّنات `components/weather/`:
  * الصفحة 1 NowPage، الصفحة 2 PurpleToday، الصفحة 3 WeekPage، الصفحة 4 DetailsPage، والترويسة والنوافذ.
  */
-export default function WeatherScreen() {
+function WeatherScreen() {
   const insets = useSafeAreaInsets();
   // الوضع الأفقي: هوامش أقل وعمودان في الصفحات بدل صفحات رأسية مضغوطة
   const { width: winW, height: winH } = useWindowDimensions();
@@ -258,3 +258,5 @@ export default function WeatherScreen() {
     </View>
   );
 }
+
+export default keepSizes(WeatherScreen);

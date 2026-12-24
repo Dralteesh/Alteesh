@@ -244,6 +244,7 @@ export function PatientView({ id, embedded }: Props) {
             toothCount={toothCount}
             onAddFile={() => setAddFile(true)}
             onOpenTooth={(t) => { setToothSel(t); setSection("teeth"); }}
+            onOpenPayments={() => setSection("payments")}
           />
         )}
 
@@ -275,6 +276,7 @@ export function PatientView({ id, embedded }: Props) {
             medical={medical}
             onOpenSession={() => setSessionOpen(true)}
             onEditMoney={setEditMoney}
+            onOpenPayments={() => setSection("payments")}
           />
         )}
 

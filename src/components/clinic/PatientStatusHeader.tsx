@@ -1,6 +1,8 @@
 import { Clr } from "@/design/ui";
 import { useMemo } from "react";
 import { Linking, View } from "react-native";
+import { useRouter } from "expo-router";
+import { Pressable } from "@/components/ui/Press";
 import { Ionicons } from "@expo/vector-icons";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
@@ -20,7 +22,8 @@ import { useRole } from "@/hooks/useRole";
 import { nextApptOf } from "@/lib/nextAppt";
 
 /** «الحالة الآن» لمريض (المكان الوحيد لهذه الأرقام في الملف): الموعد القادم، خطة العلاج، الرصيد، والأنواع الفعّالة — شريط واحد يربط الأقسام */
-export function PatientStatusHeader({ patientId }: { patientId: string }) {
+export function PatientStatusHeader({ patientId, onOpenPayments }: { patientId: string; onOpenPayments?: () => void }) {
+  const router = useRouter();
   const currency = useSettings((s) => s.currency);
   const appointments = useClinic((s) => s.appointments);
   const plans = useClinic((s) => s.plans);
@@ -32,6 +35,8 @@ export function PatientStatusHeader({ patientId }: { patientId: string }) {
   const today = todayISO();
   const { can } = useRole();
   const seesMoney = can("clinic_payments");
+  const seesPlan = can("clinic_treatment_plans");
+  const rwAppt = can("clinic_appointments", true);
 
   const next = useMemo(() => nextApptOf(appointments, patientId, today), [appointments, patientId, today]);
   const sum = planSummary(plans, patientId);
@@ -39,13 +44,25 @@ export function PatientStatusHeader({ patientId }: { patientId: string }) {
   const items = plans.filter((p) => p.patientId === patientId).flatMap((p) => p.items);
   const isToday = next?.date === today;
 
-  const cell = (icon: "calendar-outline" | "clipboard-outline" | "wallet-outline", label: string, value: string, hex: string, sub?: string) => (
-    <View className="flex-1 rounded-2xl p-2.5" style={{ backgroundColor: hex + "18" }}>
+  // كل بطاقة تفتح قسمها (ولا تُضغط إن لم تسمح الصلاحية)
+  const openAppt = rwAppt ? () => router.push({ pathname: "/clinic/appointment-form", params: next ? { id: next.id } : { patientId } }) : undefined;
+  const openPlan = seesPlan ? () => router.push({ pathname: "/clinic/plan", params: { patientId } }) : undefined;
+
+  const cell = (icon: "calendar-outline" | "clipboard-outline" | "wallet-outline", label: string, value: string, hex: string, sub?: string, onPress?: () => void) => (
+    <Pressable
+      className="flex-1 rounded-2xl p-2.5"
+      style={{ backgroundColor: hex + "18" }}
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? "button" : undefined}
+      accessibilityLabel={`${label}: ${value}`}
+    >
       <View className="flex-row items-center gap-1">
         <Ionicons name={icon} size={13} color={hex} />
-        <Text className="text-xs" style={{ color: hex }}>
+        <Text className="text-xs flex-1" style={{ color: hex }}>
           {label}
         </Text>
+        {onPress ? <Ionicons name="chevron-back" size={13} color={hex} /> : null}
       </View>
       <Text w="bold" className="text-sm mt-0.5" style={{ color: hex }} numberOfLines={2}>
         {value}
@@ -55,7 +72,7 @@ export function PatientStatusHeader({ patientId }: { patientId: string }) {
           {sub}
         </Text>
       ) : null}
-    </View>
+    </Pressable>
   );
 
   return (
@@ -74,10 +91,12 @@ export function PatientStatusHeader({ patientId }: { patientId: string }) {
           isToday ? (next?.status === "arrived" ? "موعد اليوم • وصل" : "موعد اليوم") : "الموعد القادم",
           next ? `${isToday ? "" : `${fmtDateShort(next.date)} • `}${fmtTime(next.startTime)} • ${next.procedure}` : "لا يوجد",
           next ? Clr.info : Clr.warn,
+          undefined,
+          openAppt,
         )}
       </View>
       <View className="flex-row gap-2">
-        {cell("clipboard-outline", "خطة العلاج", items.length ? `${items.filter((i) => i.done).length} من ${items.length} منفّذ` : "لا بنود", Clr.teal, sum.open && seesMoney ? `كلفة الباقي ${fmtMoney(sum.openCost, currency)}` : undefined)}
+        {cell("clipboard-outline", "خطة العلاج", items.length ? `${items.filter((i) => i.done).length} من ${items.length} منفّذ` : "لا بنود", Clr.teal, sum.open && seesMoney ? `كلفة الباقي ${fmtMoney(sum.openCost, currency)}` : undefined, openPlan)}
         {seesMoney
           ? cell(
               "wallet-outline",
@@ -85,6 +104,7 @@ export function PatientStatusHeader({ patientId }: { patientId: string }) {
               bal.balance > 0 ? fmtMoney(bal.balance, currency) : bal.balance < 0 ? `له ${fmtMoney(-bal.balance, currency)}` : "مسدَّد",
               bal.balance > 0 ? Clr.bad : Clr.good,
               `المستحق ${fmtMoney(bal.charged, currency)}\nالمدفوع ${fmtMoney(bal.paid, currency)}`,
+              onOpenPayments,
             )
           : null}
       </View>

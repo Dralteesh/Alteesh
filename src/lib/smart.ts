@@ -194,8 +194,8 @@ export function buildSuggestions(inp: SmartInput): Suggestion[] {
         level: "important",
         icon: "hourglass",
         title: `موعد شاغر ${dayWord(a.date, today)} ${fmtTime(a.startTime)} يناسب ${cands[0].patient.name}`,
-        detail: cands.length > 1 ? `و${cands.length - 1} آخرين في قائمة الانتظار` : undefined,
-        action: { kind: "route", label: "قائمة الانتظار", path: "/clinic/waitlist" },
+        detail: cands.length > 1 ? `و${cands.length - 1} آخرين في «يحتاجون موعدًا»` : undefined,
+        action: { kind: "route", label: "يحتاجون موعدًا", path: "/clinic/waitlist" },
       });
       break;
     }

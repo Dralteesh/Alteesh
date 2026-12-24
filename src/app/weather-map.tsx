@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { WebView } from "react-native-webview";
-import { Text } from "@/components/ui/Text";
+import { Text, keepSizes } from "@/components/ui/Text";
 
 /** طبقات الخريطة التفاعلية (Windy): مطر، سحب، رياح، ضغط، حرارة، رطوبة، جودة هواء، أشعة شمس */
 const LAYERS: { key: string; label: string; icon: string }[] = [
@@ -21,7 +21,7 @@ const LAYERS: { key: string; label: string; icon: string }[] = [
   { key: "uvindex", label: "أشعة UV", icon: "sunny-outline" },
 ];
 
-export default function WeatherMapScreen() {
+function WeatherMapScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { lat, lng, name } = useLocalSearchParams<{ lat?: string; lng?: string; name?: string }>();
@@ -120,3 +120,5 @@ export default function WeatherMapScreen() {
     </View>
   );
 }
+
+export default keepSizes(WeatherMapScreen);

@@ -1,3 +1,4 @@
+import { keepSizes } from "@/components/ui/Text";
 import { PrayerCardClassic } from "@/components/prayer/PrayerCardClassic";
 import { PrayerCardScenic } from "@/components/prayer/PrayerCardScenic";
 import { useSettings } from "@/store/useSettings";
@@ -12,7 +13,9 @@ type Props = {
 };
 
 /** بطاقة الصلاة القادمة: تختار الواجهة الكلاسيكية أو الجبلية حسب إعداد prayerUi */
-export function PrayerCard(props: Props) {
+function PrayerCardBase(props: Props) {
   const ui = useSettings((s) => s.prayerUi);
   return ui === "scenic" ? <PrayerCardScenic {...props} /> : <PrayerCardClassic {...props} />;
 }
+
+export const PrayerCard = keepSizes(PrayerCardBase);

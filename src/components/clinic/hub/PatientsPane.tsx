@@ -6,7 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Button, IconButton } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Text } from "@/components/ui/Text";
+import { Text, useFontScale } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { Clr } from "@/design/ui";
 import { useRole } from "@/hooks/useRole";
@@ -29,13 +29,14 @@ import { procedureIcon } from "@/lib/procedures";
 
 const ROW_H = 64;
 const GAP = 4;
-const PITCH = ROW_H + GAP;
 
 type Props = { selectedId?: string; onSelect: (id: string) => void };
 
 export function PatientsPane({ selectedId, onSelect }: Props) {
   const router = useRouter();
   const { can } = useRole();
+  // الصف يكبر مع «حجم الخط» كي لا يُقصّ الاسم
+  const rowH = Math.round(ROW_H * useFontScale());
   const rwPat = can("clinic_patients", true);
   const canPay = can("clinic_payments");
   const currency = useSettings((s) => s.currency);
@@ -74,11 +75,11 @@ export function PatientsPane({ selectedId, onSelect }: Props) {
       const next = stepIndex(items.length, at, delta);
       if (next < 0) return;
       if (next >= n) setShown(shownFor(next, n, page));
-      const y = scrollToReveal(next * PITCH, ROW_H, scrollY.current, viewH.current);
+      const y = scrollToReveal(next * (rowH + GAP), rowH, scrollY.current, viewH.current);
       if (y !== null) scroller.current?.scrollTo({ y, animated: false });
       onSelect(items[next].id);
     },
-    [onSelect, page, setShown],
+    [onSelect, page, setShown, rowH],
   );
 
   useScreenShortcuts([
@@ -172,7 +173,7 @@ export function PatientsPane({ selectedId, onSelect }: Props) {
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
                 style={{
-                  height: ROW_H,
+                  height: rowH,
                   flexDirection: "row",
                   alignItems: "center",
                   gap: 12,

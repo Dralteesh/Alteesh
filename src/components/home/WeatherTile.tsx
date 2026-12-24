@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { Illustration } from "@/components/weather/Illustration";
 import { SkyGradient } from "@/components/prayer/PrayerScene";
 import { PressableScale } from "@/components/ui/PressableScale";
-import { Text } from "@/components/ui/Text";
+import { Text, keepSizes } from "@/components/ui/Text";
 import { kindOf, labelOf } from "@/lib/weather";
 import { kindGradient } from "@/lib/weatherSvg";
 import { fmtTemp } from "@/lib/weatherInsights";
@@ -13,7 +13,7 @@ import { useShortcutMenu } from "@/store/useShortcutMenu";
 import { useWeather } from "@/store/useWeather";
 
 /** مربع الطقس بجانب بطاقة الصلاة: سماء متدرّجة بلون الحالة + رسمة مجسّمة كبيرة (نفس لغة بطاقة الصلاة) */
-export function WeatherTile({ fill }: { fill?: boolean } = {}) {
+function WeatherTileBase({ fill }: { fill?: boolean } = {}) {
   const router = useRouter();
   const cities = useWeather((s) => s.cities);
   const index = useWeather((s) => s.index);
@@ -73,3 +73,5 @@ export function WeatherTile({ fill }: { fill?: boolean } = {}) {
     </PressableScale>
   );
 }
+
+export const WeatherTile = keepSizes(WeatherTileBase);

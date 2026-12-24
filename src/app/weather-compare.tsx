@@ -5,14 +5,14 @@ import { ActivityIndicator, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { Text } from "@/components/ui/Text";
+import { Text, keepSizes } from "@/components/ui/Text";
 import { ICON_OF, kindOf, labelOf } from "@/lib/weather";
 import { aqiInfo, fmtTemp, fmtWind, rainSoon, severeAlerts } from "@/lib/weatherInsights";
 import { useWeather } from "@/store/useWeather";
 import { screenBg } from "@/lib/ui";
 
 /** مقارنة الطقس بين مدنك المحفوظة جنبًا إلى جنب */
-export default function WeatherCompareScreen() {
+function WeatherCompareScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const cities = useWeather((s) => s.cities);
@@ -104,3 +104,5 @@ export default function WeatherCompareScreen() {
     </View>
   );
 }
+
+export default keepSizes(WeatherCompareScreen);

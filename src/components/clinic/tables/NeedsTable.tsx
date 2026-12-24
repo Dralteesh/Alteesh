@@ -101,7 +101,7 @@ export function NeedsTable({ rows, canWrite }: { rows: NeedRow[]; canWrite: bool
       openLabel={canWrite ? "حجز موعد للصف المحدد" : "فتح ملف المريض"}
       rowShortcuts={(r) => [
         ...(canWrite && r.patient.phone ? [{ spec: "Ctrl+Shift+W", label: "واتساب للصف المحدد", run: () => whatsapp(r) }] : []),
-        ...(canWrite && r.waitId ? [{ spec: "Delete", label: "إسقاط من الانتظار", run: () => drop(r) }] : []),
+        ...(canWrite && r.waitId ? [{ spec: "Delete", label: "إسقاط من القائمة", run: () => drop(r) }] : []),
       ]}
     />
   );
