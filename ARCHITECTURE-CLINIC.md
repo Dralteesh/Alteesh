@@ -246,3 +246,6 @@
 - `MiniTeethMap`: خريطة صغيرة أول «نظرة» (الحالة باللون، وبنود الخطة المفتوحة بنقطة)، والضغط يفتح قسم «الأسنان» على السن.
 - ألوان المعنى (`design/bento.ts`): `appt` للمواعيد، `money` للمال، `lab` للمخبر. لا لون حسب ترتيب البطاقة (`toneAt`) في العيادة.
 - قائمة المرضى بالهاتف (`PatientsTabBento`): سطر لكل مريض (الحرف، الاسم، الهاتف، المتبقي، مثلث التنبيه). السحب: واتساب/اتصال.
+
+## ربط المال (2026-12-24)
+`lib/linkMoney.ts` (نقية): `LabOrder.expenseId` لمصروف الأجرة، و`applyToInstallments/unpayInstallment` (دفعة واحدة قد تسدّد عدة أقساط). السؤال في `hooks/useInstallmentAsk.ts`. الاختبار: `scripts/test-link-money.ts`.

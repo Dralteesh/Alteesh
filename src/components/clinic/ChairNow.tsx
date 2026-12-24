@@ -12,7 +12,7 @@ import { fmtTime } from "@/lib/dates";
 import { useUiPrefs } from "@/store/useUiPrefs";
 import type { Appointment, Patient } from "@/types";
 
-export type ChairRow = { appt: Appointment; patient?: Patient; teeth: string[] };
+export type ChairRow = { appt: Appointment; patient?: Patient; teeth: string[]; lateInstall?: boolean };
 
 /** «على الكرسي الآن»: من بدأ علاجه ولم تنتهِ زيارته، مع المؤقت وتنبيهاته الطبية وزر الإنهاء */
 export function ChairNow({ rows, now, canAppt, onFinish, onFile, onSession, onMore }: { rows: ChairRow[]; now: number; canAppt: boolean; onFinish: (id: string) => void; onFile: (patientId: string) => void; /** يفتح «الجلسة الجارية» */ onSession?: (id: string) => void; /** بقية إجراءات الموعد (دفع، تأجيل، اتصال...) */ onMore?: (id: string) => void }) {
@@ -26,7 +26,7 @@ export function ChairNow({ rows, now, canAppt, onFinish, onFile, onSession, onMo
         <Text w="semi" className="mx-1.5 flex-1">على الكرسي الآن ({rows.length})</Text>
         <Chip label="وضع الكرسي" icon="timer-outline" selected={chair} onPress={() => setChair(!chair)} />
       </View>
-      {rows.map(({ appt: a, patient: p, teeth }) => {
+      {rows.map(({ appt: a, patient: p, teeth, lateInstall }) => {
         const m = chairMinutes(a, now) ?? 0;
         const over = overrunMin(a, now);
         return (
@@ -53,6 +53,7 @@ export function ChairNow({ rows, now, canAppt, onFinish, onFile, onSession, onMo
                 ⚠ تجاوز المدة المحجوزة بـ {fmtChair(over)}
               </Text>
             ) : null}
+            {lateInstall ? <Text w="semi" className="text-xs mt-1" style={{ color: Clr.bad }}>عليه قسط متأخر</Text> : null}
             {p ? <MedicalAlertBar patient={p} /> : null}
             <View className="flex-row items-center gap-2 mt-3">
               {onSession && canAppt ? (

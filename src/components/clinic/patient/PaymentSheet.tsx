@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useInstallmentAsk } from "@/hooks/useInstallmentAsk";
 import { toast } from "@/store/useToast";
 import { MoneyField, useMoneyInput } from "@/components/MoneyField";
 import { DateField } from "@/components/pickers";
@@ -11,10 +12,10 @@ import { Sheet } from "@/components/ui/Sheet";
 import { toISO } from "@/lib/dates";
 import { useClinic } from "@/store/useClinic";
 
-type Props = { patientId: string; visible: boolean; onClose: () => void };
+type Props = { patientId: string; visible: boolean; onClose: () => void; amount?: number; note?: string };
 
 /** نافذة تسجيل دفعة. تملك حالة النموذج كاملة */
-export function PaymentSheet({ patientId, visible, onClose }: Props) {
+export function PaymentSheet({ patientId, visible, onClose, amount, note }: Props) {
   const addPayment = useClinic((s) => s.addPayment);
   const [pDate, setPDate] = useState(toISO(new Date()));
   const pMoney = useMoneyInput();
@@ -23,6 +24,16 @@ export function PaymentSheet({ patientId, visible, onClose }: Props) {
   const [pending, setPending] = useState(false);
   const [receipt, setReceipt] = useState<{ uri: string; width: number; height: number; temp: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const askInstallment = useInstallmentAsk();
+  // قادم من فاتورة: يُملأ المبلغ والملاحظة ويمكن تعديلهما
+  useEffect(() => {
+    if (!visible || !amount) return;
+    pMoney.setCur("base");
+    pMoney.setText(String(amount));
+    setPNote(note ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
 
   const attach = async (source: "camera" | "library") => {
     const r = await pickPhoto(source);
@@ -48,13 +59,18 @@ export function PaymentSheet({ patientId, visible, onClose }: Props) {
         return;
       }
     }
-    addPayment({ patientId, date: pDate, amount: m.amount, foreign: m.foreign, note: pNote.trim() || undefined, status: pending ? "pending" : undefined, receiptId });
+    const commit = (planId?: string) => {
+      addPayment({ patientId, date: pDate, amount: m.amount, foreign: m.foreign, note: pNote.trim() || undefined, status: pending ? "pending" : undefined, receiptId, planId });
+      setPending(false);
+      setReceipt(null);
+      pMoney.reset();
+      setPNote("");
+    };
     setBusy(false);
-    setPending(false);
-    setReceipt(null);
     onClose();
-    pMoney.reset();
-    setPNote("");
+    // الدفعة «بانتظار التأكيد» لا تسدّد قسطًا
+    if (pending) commit();
+    else askInstallment(patientId, m.amount, commit, pDate);
   };
 
   return (

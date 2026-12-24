@@ -1,3 +1,4 @@
+import { unpayInstallment } from "@/lib/linkMoney";
 import { useOpenPatient } from "@/hooks/useOpenPatient";
 import { useEffect, useMemo, useState } from "react";
 import { payBlockReason } from "@/lib/planConsent";
@@ -83,7 +84,7 @@ export function InstallmentsBento({ buildItems }: { buildItems: BuildItems }) {
   };
   const unpay = (plan: InstallPlan, item: InstallmentItem) => {
     if (item.paymentId) removePayment(item.paymentId);
-    updatePlan(plan.id, { items: plan.items.map((i) => (i.id === item.id ? { ...i, paidOn: undefined, paymentId: undefined } : i)) });
+    updatePlan(plan.id, { items: unpayInstallment(plan.items, item) });
   };
 
   const header = (

@@ -1,4 +1,5 @@
 // جدول الذمم (تبويب المالية على ويندوز): Enter يفتح ملف المريض.
+import { PatientNameLink } from "@/components/clinic/PatientNameLink";
 import { Linking, View } from "react-native";
 import { Chip } from "@/components/ui/Chip";
 import { DataTable, type Column } from "@/components/ui/DataTable";
@@ -17,7 +18,7 @@ type Props = { rows: Debtor[]; currency: string; onOpen: (patientId: string) => 
 export function DebtorsTable({ rows, currency, onOpen, onPay }: Props) {
   const green = TYPE_META.private.hex;
   const columns: Column<Debtor>[] = [
-    { key: "name", title: "المريض", flex: 2, sort: (d) => d.patient.name, render: (d) => <Text w="semi" numberOfLines={1}>{d.patient.name}</Text> },
+    { key: "name", title: "المريض", flex: 2, sort: (d) => d.patient.name, render: (d) => <PatientNameLink name={d.patient.name} onPress={() => onOpen(d.patient.id)}><Text w="semi" numberOfLines={1} style={{ textDecorationLine: "underline" }}>{d.patient.name}</Text></PatientNameLink> },
     { key: "phone", title: "الهاتف", width: 140, sort: (d) => d.patient.phone ?? "", render: (d) => <Text className="text-sm text-muted">{d.patient.phone ?? "—"}</Text> },
     { key: "balance", title: "المتبقي", width: 140, sort: (d) => d.balance, firstDir: "desc", render: (d) => <Text w="bold" style={{ color: Clr.bad }}>{fmtMoneyP(d.balance, currency)}</Text> },
     {

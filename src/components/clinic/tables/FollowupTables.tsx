@@ -1,4 +1,6 @@
 // جداول شاشة «التذكير والمتابعة» على ويندوز (تذكير، استدعاء، المستحقة، القواعد).
+import { PatientNameLink } from "@/components/clinic/PatientNameLink";
+import { useOpenPatient } from "@/hooks/useOpenPatient";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Chip } from "@/components/ui/Chip";
@@ -16,6 +18,15 @@ import type { Appointment, FollowUpRule, Patient } from "@/types";
 const green = TYPE_META.private.hex;
 const daysText = (n: number) => (n >= 60 ? `${Math.round(n / 30)} أشهر` : `${n} يومًا`);
 
+function Name({ p }: { p?: Patient }) {
+  const open = useOpenPatient()(p);
+  return (
+    <PatientNameLink name={p?.name ?? ""} onPress={open}>
+      <Text w="bold" numberOfLines={1} style={{ textDecorationLine: open ? "underline" : "none" }}>{p?.name ?? "—"}</Text>
+    </PatientNameLink>
+  );
+}
+
 // ---------- تذكير مواعيد يوم ----------
 type RemindProps = {
   rows: Appointment[];
@@ -29,7 +40,7 @@ type RemindProps = {
 export function RemindTable({ rows, pat, links, canBook, onReminder, onLink }: RemindProps) {
   const columns: Column<Appointment>[] = [
     { key: "time", title: "الوقت", width: 90, sort: (a) => a.startTime, render: (a) => <Text w="semi">{fmtTime(a.startTime)}</Text> },
-    { key: "patient", title: "المريض", flex: 2, sort: (a) => pat(a.patientId)?.name ?? "", render: (a) => <Text w="bold" numberOfLines={1}>{pat(a.patientId)?.name ?? "—"}</Text> },
+    { key: "patient", title: "المريض", flex: 2, sort: (a) => pat(a.patientId)?.name ?? "", render: (a) => <Name p={pat(a.patientId)} /> },
     { key: "proc", title: "الإجراء", flex: 1, sort: (a) => a.procedure, render: (a) => <Text className="text-sm" numberOfLines={1}>{a.procedure}</Text> },
     {
       key: "state",
@@ -88,7 +99,7 @@ type RecallProps = { rows: Recall[]; onSend: (patientId: string) => void };
 
 export function RecallTable({ rows, onSend }: RecallProps) {
   const columns: Column<Recall>[] = [
-    { key: "name", title: "المريض", flex: 2, sort: (r) => r.patient.name, render: (r) => <Text w="bold" numberOfLines={1}>{r.patient.name}</Text> },
+    { key: "name", title: "المريض", flex: 2, sort: (r) => r.patient.name, render: (r) => <Name p={r.patient} /> },
     { key: "phone", title: "الهاتف", width: 140, render: (r) => <Text className="text-sm text-muted">{r.patient.phone ?? "—"}</Text> },
     { key: "last", title: "آخر زيارة", width: 120, sort: (r) => r.last, render: (r) => <Text className="text-sm">{r.last}</Text> },
     { key: "since", title: "منذ", width: 110, sort: (r) => r.daysSince, firstDir: "desc", render: (r) => <Text className="text-sm">{daysText(r.daysSince)}</Text> },
@@ -118,7 +129,7 @@ type DueProps = {
 
 export function DueTable({ rows, canBook, canRules, onBook, onWhatsapp, onSnooze }: DueProps) {
   const columns: Column<DueRow>[] = [
-    { key: "name", title: "المريض", flex: 2, sort: (d) => d.patient.name, render: (d) => <Text w="bold" numberOfLines={1}>{d.patient.name}</Text> },
+    { key: "name", title: "المريض", flex: 2, sort: (d) => d.patient.name, render: (d) => <Name p={d.patient} /> },
     { key: "rule", title: "المتابعة", flex: 2, sort: (d) => d.rule.label, render: (d) => <Text className="text-sm" numberOfLines={1}>{d.rule.label} • {periodLabel(d.rule.everyDays)}</Text> },
     { key: "last", title: "آخر مرة", width: 110, sort: (d) => d.last, render: (d) => <Text className="text-sm">{d.last}</Text> },
     {
@@ -169,7 +180,7 @@ type RulesProps = {
 
 export function RulesTable({ rows, canRules, onToggle, onRemove }: RulesProps) {
   const columns: Column<RuleRow>[] = [
-    { key: "name", title: "المريض", flex: 2, sort: (r) => r.patient.name, render: (r) => <Text w="bold" numberOfLines={1}>{r.patient.name}</Text> },
+    { key: "name", title: "المريض", flex: 2, sort: (r) => r.patient.name, render: (r) => <Name p={r.patient} /> },
     { key: "rule", title: "القاعدة", flex: 2, sort: (r) => r.rule.label, render: (r) => <Text className="text-sm" numberOfLines={1}>{r.rule.label}</Text> },
     { key: "every", title: "كل", width: 120, sort: (r) => r.rule.everyDays, render: (r) => <Text className="text-sm">{periodLabel(r.rule.everyDays)}</Text> },
     { key: "state", title: "الحالة", width: 90, sort: (r) => (r.rule.active ? 0 : 1), render: (r) => <Text className="text-sm" style={{ color: r.rule.active ? green : Clr.faint }}>{r.rule.active ? "فعّالة" : "موقوفة"}</Text> },

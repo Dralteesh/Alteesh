@@ -1,3 +1,6 @@
+import type { ReactNode } from "react";
+import { PatientNameLink } from "@/components/clinic/PatientNameLink";
+import { useOpenPatient } from "@/hooks/useOpenPatient";
 import { patientMatches } from "@/lib/patientSearch";
 import { removeWithUndo } from "@/lib/undoDelete";
 import { restoreAt } from "@/lib/undoList";
@@ -59,6 +62,11 @@ export default function FollowupsScreen() {
   }, [loadLinks]);
 
   const router = useRouter();
+  const openPatient = useOpenPatient();
+  /** اسم تحته خط يفتح الملف */
+  const nameLink = (p: Patient | undefined, node: ReactNode) => (
+    <PatientNameLink name={p?.name ?? ""} onPress={openPatient(p)}>{node}</PatientNameLink>
+  );
   const plans = useClinic((s) => s.plans);
   const labOrders = useExtras((s) => s.labOrders);
   const orthoCases = useExtras((s) => s.orthoCases);
@@ -229,7 +237,7 @@ export default function FollowupsScreen() {
                 due.map((d, i) => (
                   <BTile key={d.key} tone="appt">
                     <BTileHead tone="appt" icon="bell" label={`${d.rule.label} • ${periodLabel(d.rule.everyDays)}`} />
-                    <BBig tone="appt">{d.patient.name}</BBig>
+                    {nameLink(d.patient, <BBig tone="appt">{`${d.patient.name} ‹`}</BBig>)}
                     <BSub tone="appt">{`آخر مرة ${d.last}${d.hasUpcoming ? " • لديه موعد قادم" : ""}`}</BSub>
                     <BPill tone={d.daysLeft < 0 ? "bad" : "info"} label={d.daysLeft < 0 ? `متأخر ${-d.daysLeft} يومًا` : d.daysLeft === 0 ? "مستحق اليوم" : `بعد ${d.daysLeft} أيام`} />
                     <BActions>
@@ -249,7 +257,7 @@ export default function FollowupsScreen() {
                   {suggestions.map((x) => (
                     <View key={`${x.patient.id}:${x.tpl.label}`} className="flex-row items-center gap-3 bg-surface border border-line rounded-2xl px-3 py-2.5 mb-2">
                       <View className="flex-1">
-                        <Text w="semi">{x.patient.name}</Text>
+                        {nameLink(x.patient, <Text w="semi" style={{ textDecorationLine: "underline" }}>{x.patient.name}</Text>)}
                         <Text className="text-xs text-muted">
                           {x.tpl.label} {periodLabel(x.tpl.everyDays)}
                         </Text>
@@ -276,7 +284,7 @@ export default function FollowupsScreen() {
                 ) : (
                   allRules.map(({ patient, rule }, i) => (
                     <BTile key={`${patient.id}:${rule.id}`} tone="appt">
-                      <BBig tone="appt" size={16}>{patient.name}</BBig>
+                      {nameLink(patient, <BBig tone="appt" size={16}>{`${patient.name} ‹`}</BBig>)}
                       <BSub tone="appt">{`${rule.label} • ${periodLabel(rule.everyDays)}${rule.active ? "" : " • موقوفة"}`}</BSub>
                       {canRules ? (
                         <BActions>
@@ -333,7 +341,7 @@ const tone = "appt" as const;
 return (
                   <BTile key={a.id} tone={tone}>
                     <BTileHead tone={tone} icon="calendar-clock" label={`${fmtTime(a.startTime)} • ${a.procedure}`} />
-                    <BBig tone={tone}>{p?.name ?? "—"}</BBig>
+                    {nameLink(p, <BBig tone={tone}>{p ? `${p.name} ‹` : "—"}</BBig>)}
                     {!waPhone(p) ? <BPill tone="bad" label="لا رقم هاتف" /> : null}
                     {st.kind !== "none" ? (
                       <BPill
@@ -370,7 +378,7 @@ return (
           ) : (
             recall.map((r, i) => (
               <BTile key={r.patient.id} tone="appt">
-                <BBig tone="appt" size={16}>{r.patient.name}</BBig>
+                {nameLink(r.patient, <BBig tone="appt" size={16}>{`${r.patient.name} ‹`}</BBig>)}
                 <BSub tone="appt">{`آخر زيارة ${r.last} • منذ ${r.daysSince >= 60 ? `${Math.round(r.daysSince / 30)} أشهر` : `${r.daysSince} يومًا`}`}</BSub>
                 <BActions>
                   <BBtn label="واتساب" variant="good" onPress={() => sendRecall(r.patient.id)} />

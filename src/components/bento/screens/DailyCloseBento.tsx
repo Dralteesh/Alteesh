@@ -1,3 +1,4 @@
+import { useOpenPatient } from "@/hooks/useOpenPatient";
 import { dayClose } from "@/lib/dayClose";
 import { ReportsTabs } from "@/components/clinic/reports/ReportsTabs";
 import { useMemo, useState } from "react";
@@ -27,6 +28,7 @@ const STATUS_TONE: Record<string, BPillTone> = {
 
 /** الإغلاق اليومي بشكل bento: المقبوض، المستحق، المواعيد، المتبقي عند المرضى، وقفل اليوم */
 export function DailyCloseBento() {
+  const openPatient = useOpenPatient();
   useTheme();
   const currency = useSettings((s) => s.currency);
   const clinicName = useSettings((s) => s.clinicName);
@@ -105,6 +107,7 @@ export function DailyCloseBento() {
               <BListRow
                 key={o.id}
                 title={p?.name ?? "مريض"}
+                onTitlePress={openPatient(p)}
                 value={fmtMoney(o.bal, currency)}
                 last={i === d.owing.length - 1}
                 trailing={

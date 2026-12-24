@@ -1,3 +1,4 @@
+import { useOpenPatient } from "@/hooks/useOpenPatient";
 import { Linking, View } from "react-native";
 import { useRouter } from "expo-router";
 import { BBar, BBig, BBtn, BEmpty, BGrid, BListCard, BListRow, BSectionTitle, BSub, BTile, BTileHead } from "@/components/bento/kit";
@@ -28,6 +29,7 @@ type Props = {
 /** تبويب المالية بشكل bento */
 export function MoneyTabBento({ byId, balances, totalDebt, currency, onPay, onEditMoney }: Props) {
   const router = useRouter();
+  const openPatient = useOpenPatient();
   const sessions = useClinic((s) => s.sessions);
   const payments = useClinic((s) => s.payments);
   const planDebts = usePlanDebts();
@@ -117,6 +119,7 @@ export function MoneyTabBento({ byId, balances, totalDebt, currency, onPay, onEd
             <BListRow
               key={p.id}
               title={byId.get(p.patientId)?.name ?? "مريض محذوف"}
+              onTitlePress={openPatient(byId.get(p.patientId))}
               sub={fmtDateShort(p.date)}
               value={`${p.amount < 0 ? "−" : "+"}${money(Math.abs(p.amount))}`}
               last={i === recent.length - 1}

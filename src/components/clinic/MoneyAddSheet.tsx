@@ -1,3 +1,4 @@
+import { useInstallmentAsk } from "@/hooks/useInstallmentAsk";
 import { toast } from "@/store/useToast";
 import { Clr } from "@/design/ui";
 import { useEffect, useState } from "react";
@@ -26,6 +27,7 @@ export type MoneyMode = "payment" | "debt" | "refund";
 export function MoneyAddSheet({ visible, onClose, mode, patientId: initialPatient }: { visible: boolean; onClose: () => void; mode?: MoneyMode; patientId?: string }) {
   const addPayment = useClinic((s) => s.addPayment);
   const addSession = useClinic((s) => s.addSession);
+  const askInstallment = useInstallmentAsk();
   const m = useMoneyInput();
   const [step, setStep] = useState<MoneyMode | "pick">("pick");
   const [patientId, setPatientId] = useState<string | undefined>();
@@ -60,11 +62,13 @@ export function MoneyAddSheet({ visible, onClose, mode, patientId: initialPatien
     if (step === "refund") {
       addPayment({ patientId, date, amount: -Math.abs(r.amount), note: `استرداد: ${note.trim()}`, refund: true });
     } else if (step === "payment") {
-      addPayment({ patientId, date, amount: r.amount, foreign: r.foreign, note: note.trim() || undefined });
-      if (withReceipt) {
-        const id = useClinic.getState().payments[0]?.id;
-        if (id) shareReceipt(id).then((err) => err && Alert.alert("PDF", err));
-      }
+      askInstallment(patientId, r.amount, (planId) => {
+        addPayment({ patientId, date, amount: r.amount, foreign: r.foreign, note: note.trim() || undefined, planId });
+        if (withReceipt) {
+          const id = useClinic.getState().payments[0]?.id;
+          if (id) shareReceipt(id).then((err) => err && Alert.alert("PDF", err));
+        }
+      }, date);
     } else {
       addSession({
         patientId,

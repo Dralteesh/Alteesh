@@ -1,4 +1,5 @@
-import { parseAmount } from "@/lib/format";
+import { parseAmount, toWesternDigits } from "@/lib/format";
+import { todayISO } from "@/lib/dates";
 import { useMemo, useState } from "react";
 import { Alert, FlatList, ScrollView, View } from "react-native";
 import { BBig, BBtn, BChip, BChipRow, BEmpty, BGrid, BListCard, BListRow, BScreen, BSectionTitle, BTile, BTileHead, type BPillTone } from "@/components/bento/kit";
@@ -56,6 +57,8 @@ export function InventoryBento() {
   const [kind, setKind] = useState<StockMoveKind>("out");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
+  const [paidPrice, setPaidPrice] = useState("");
+  const canExpense = useRole().can("clinic_expenses", true);
 
   const openItem = (i?: InventoryItem) => {
     if (!rw) return;
@@ -84,6 +87,12 @@ export function InventoryBento() {
     const q = parseNum(amount);
     if (!move || q === undefined || q < 0) return toast("اكتب كمية صحيحة", "warn");
     moveStock(move.id, kind, q, note.trim() || undefined);
+    const spent = kind === "in" && canExpense && q > 0 ? parseAmount(toWesternDigits(paidPrice)) : 0;
+    if (spent > 0) {
+      useClinic.getState().addExpense({ date: todayISO(), category: "materials", amount: spent, note: `شراء ${move.name} (${q} ${move.unit})` });
+      toast("سُجّل المبلغ في المصاريف");
+    }
+    setPaidPrice("");
     setMove(null);
   };
 
@@ -229,6 +238,9 @@ export function InventoryBento() {
             </FieldRow>
             <Field label={kind === "adjust" ? "الكمية الفعلية بعد الجرد" : "الكمية"} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
             <Field label="ملاحظة" value={note} onChangeText={setNote} />
+            {kind === "in" && canExpense ? (
+              <Field label={`المبلغ المدفوع للكمية (${currency}) — اختياري`} value={paidPrice} onChangeText={setPaidPrice} keyboardType="decimal-pad" placeholder="اتركه فارغًا إن لم تُرد مصروفًا" />
+            ) : null}
             <Button label="حفظ الحركة" icon="checkmark" onPress={saveMove} />
           </>
         ) : null}
@@ -258,6 +270,7 @@ export function InventoryBento() {
               setMove(i);
               setKind("out");
               setAmount("");
+              setPaidPrice("");
               setNote("");
             }}
           />
@@ -302,6 +315,7 @@ export function InventoryBento() {
                         setMove(i);
                         setKind("out");
                         setAmount("");
+              setPaidPrice("");
                         setNote("");
                       }}
                     />

@@ -1,3 +1,4 @@
+import { useLateInstall } from "@/hooks/useLateInstall";
 import { Clr } from "@/design/ui";
 import { useMemo, useState } from "react";
 import { Alert, Linking, View } from "react-native";
@@ -83,6 +84,7 @@ export function TodayFlow() {
   const startAppt = useClinic((s) => s.startAppointment);
   const updateAppt = useClinic((s) => s.updateAppointment);
   const addPayment = useClinic((s) => s.addPayment);
+  const lateInstall = useLateInstall();
   const clinicName = useSettings((s) => s.clinicName);
   const today = toISO(new Date());
   const tomorrow = addDays(today, 1);
@@ -332,7 +334,7 @@ export function TodayFlow() {
         <LateLabCard alerts={lateLabs} nameOf={(id) => byId.get(id)?.name ?? "مريض محذوف"} clinic={clinicName || undefined} bento={true} />
         {mood ? <TodayMascot mood={mood} /> : null}
         <ChairNow
-          rows={inChair.map((a) => ({ appt: a, patient: byId.get(a.patientId), teeth: teethOf(a) }))}
+          rows={inChair.map((a) => ({ appt: a, patient: byId.get(a.patientId), teeth: teethOf(a), lateInstall: seesMoney && lateInstall.has(a.patientId) }))}
           now={now}
           canAppt={canAppt}
           onFinish={finish}
@@ -365,6 +367,7 @@ export function TodayFlow() {
                         </View>
                       ) : null}
                       <BPill label={st.label} tone={isConfirmed(a) ? "good" : "info"} />
+                      {seesMoney && lateInstall.has(a.patientId) ? <BPill label="عليه قسط متأخر" tone="bad" /> : null}
                       {p ? <MedicalAlertBar patient={p} compact /> : null}
                       {prep ? <DayPrepInfo prep={prep} sub={toneStyle(tone).sub} onMissing={(m) => onMissing(a, m)} /> : null}
                       {seesMoney ? (
@@ -394,7 +397,7 @@ export function TodayFlow() {
                     <View style={{ opacity: a.status === "done" || a.status === "no_show" ? 0.55 : 1 }}>
                       <BListRow
                         title={p?.name ?? "مريض محذوف"}
-                        sub={`${a.procedure}${teeth.length ? ` • سن ${teeth.join("،")}` : ""}${missing ? ` • ${missing}` : ""}`}
+                        sub={`${a.procedure}${teeth.length ? ` • سن ${teeth.join("،")}` : ""}${missing ? ` • ${missing}` : ""}${seesMoney && lateInstall.has(a.patientId) ? " • عليه قسط متأخر" : ""}`}
                         leading={
                           <View style={{ width: 62, alignItems: "center" }}>
                             <Text w="bold" className="text-xs">{fmtTime(a.startTime)}</Text>

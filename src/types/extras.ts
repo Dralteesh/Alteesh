@@ -185,6 +185,8 @@ export type LabOrder = {
   planId?: string;
   planItemId?: string;
   paid: boolean;
+  /** المصروف الذي سجّله «سُدّدت الأجرة» (يُحذف عند «إلغاء التسديد») */
+  expenseId?: string;
   notes?: string;
   /** الجلسة (الزيارة) التي نشأ فيها السجل (اختياري؛ القديم بلا ربط) — خطة الربط أ1 */
   sessionId?: string;

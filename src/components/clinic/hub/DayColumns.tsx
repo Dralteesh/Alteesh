@@ -2,6 +2,7 @@
  * «اليوم» بثلاثة أعمدة (ويندوز، شاشة عريضة). من اليمين (RTL): التنبيهات ومن يحتاج موعدًا،
  * ثم جدول اليوم في الوسط، ثم تفاصيل الموعد المحدَّد. الهاتف لا يعرض هذا المكوّن (انظر DayTab).
  */
+import { useLateInstall } from "@/hooks/useLateInstall";
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
@@ -61,6 +62,7 @@ const PILL: Record<AppointmentStatus, BPillTone> = {
 const range = (a: Appointment) => `${fmtTime(a.startTime)} – ${fmtTime(minutesToTime(toMinutes(a.startTime) + a.durationMin))}`;
 
 export function DayColumns({ strip, date, onDate, today, dayAppts, byId, clashes, needs, rwAppt, onToggle, onPostpone, onRemind }: Props) {
+  const lateInstall = useLateInstall();
   const router = useRouter();
   const [chosen, setChosen] = useState<string | null>(null);
   const now = new Date();
@@ -150,6 +152,7 @@ export function DayColumns({ strip, date, onDate, today, dayAppts, byId, clashes
             <BSub numberOfLines={4} size={15}>{sel.procedure}</BSub>
             {patient?.phone ? <BSub>{patient.phone}</BSub> : null}
             {balance > 0 ? <BPill label={`عليه ${fmtMoneyP(balance, currency)}`} tone="warn" /> : null}
+            {patient && lateInstall.has(patient.id) ? <BPill label="عليه قسط متأخر" tone="bad" /> : null}
             {patient ? <MedicalAlertBar patient={patient} /> : null}
             {rwAppt ? (
               <BActions style={{ flexWrap: "wrap" }}>

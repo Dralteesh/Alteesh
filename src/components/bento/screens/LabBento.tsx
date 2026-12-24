@@ -24,12 +24,14 @@ import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
 import { toast } from "@/store/useToast";
-import type { LabStatus } from "@/types/extras";
+import type { LabOrder, LabStatus } from "@/types/extras";
 import { LAB_NEXT_LABEL, LAB_STATUS_LABEL, labHasPiece, labNext, labOrderMessage, labSpecText } from "@/lib/labFlow";
 import { LabSpecFields } from "@/components/clinic/LabSpecFields";
 import { LabPlanLink } from "@/components/clinic/LabPlanLink";
 import type { LabLink } from "@/lib/labLink";
 import { LabWarranty } from "@/components/clinic/LabWarranty";
+import { askChoice } from "@/lib/confirmAction";
+import { manualLabExpense } from "@/lib/linkMoney";
 import { useLabAdvance } from "@/hooks/useLabAdvance";
 
 import { visitStamp } from "@/lib/visitStamp";
@@ -52,6 +54,33 @@ export function LabBento() {
   const byId = useMemo(() => new Map(patients.map((p) => [p.id, p])), [patients]);
   const today = todayISO();
   const openPatient = useOpenPatient();
+  const canExpense = useRole().can("clinic_expenses", true);
+
+  const togglePaid = (o: LabOrder) => {
+    if (o.paid) {
+      if (o.expenseId && canExpense) {
+        useClinic.getState().removeExpense(o.expenseId);
+        toast("حُذف مصروف الأجرة");
+      }
+      return updateLab(o.id, { paid: false, expenseId: o.expenseId && !canExpense ? o.expenseId : undefined });
+    }
+    // أُلغي التسديد سابقًا دون صلاحية المصاريف: المصروف باقٍ فلا يتكرر
+    if (o.expenseId && useClinic.getState().expenses.some((e) => e.id === o.expenseId)) return updateLab(o.id, { paid: true });
+    if (!canExpense || !o.cost) return updateLab(o.id, { paid: true });
+    const record = () => {
+      useClinic.getState().addExpense({ date: todayISO(), category: "lab", amount: o.cost!, note: `أجرة مخبر: ${o.work} — ${byId.get(o.patientId)?.name ?? ""}`, planId: o.planId });
+      updateLab(o.id, { paid: true, expenseId: useClinic.getState().expenses[0]?.id });
+      toast("سُجّلت الأجرة في المصاريف");
+    };
+    const manual = manualLabExpense(o, useClinic.getState().expenses, orders);
+    if (!manual) return record();
+    askChoice(
+      "مصروف مشابه موجود",
+      `يوجد مصروف مخبر بنفس المبلغ بتاريخ ${fmtDateShort(manual.date)}. هل هو لهذا الطلب؟`,
+      ["نعم، لا تكرّره", () => updateLab(o.id, { paid: true })],
+      ["لا، سجّل جديدًا", record],
+    );
+  };
 
   const [tab, setTab] = useState<"open" | "done">("open");
   const [open, setOpen] = useState(false);
@@ -231,7 +260,7 @@ export function LabBento() {
               {(rw && next) || (rw && o.cost) || o.labPhone || rw ? (
                 <BActions style={{ flexWrap: "wrap" }}>
                   {rw && next ? <BBtn label={NEXT_LABEL[o.status]} icon="checkmark" onPress={() => advance(o, next)} /> : null}
-                  {rw && o.cost ? <BBtn label={o.paid ? "إلغاء التسديد" : "سُدّدت الأجرة"} variant="soft" onPress={() => updateLab(o.id, { paid: !o.paid })} /> : null}
+                  {rw && o.cost ? <BBtn label={o.paid ? "إلغاء التسديد" : "سُدّدت الأجرة"} variant="soft" onPress={() => togglePaid(o)} /> : null}
                   {o.labPhone ? <BBtn icon="call" variant="soft" flex={false} accessibilityLabel="اتصال بالمخبر" onPress={() => Linking.openURL(telLink(o.labPhone!))} /> : null}
                   {o.labPhone && o.status !== "fitted" ? <BBtn icon="logo-whatsapp" variant="soft" flex={false} accessibilityLabel="واتساب للمخبر" onPress={() => Linking.openURL(whatsappLink(o.labPhone!, labOrderMessage(o, { patient: p?.name, clinic: clinicName || undefined, late })))} /> : null}
                   {rw ? (

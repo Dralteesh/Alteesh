@@ -1,3 +1,5 @@
+import { PaymentSheet } from "@/components/clinic/patient/PaymentSheet";
+import { useRole } from "@/hooks/useRole";
 import { useOpenPatient } from "@/hooks/useOpenPatient";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, FlatList, ScrollView, View } from "react-native";
@@ -57,6 +59,15 @@ export function InvoicesBento() {
   const [discount, setDiscount] = useState("");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
+  const canPay = useRole().can("clinic_payments", true);
+  const [paying, setPaying] = useState<Invoice | null>(null);
+  // المبلغ المقترح: صافي الفاتورة، ولا يتجاوز ما على المريض إن كان عليه أقل
+  const payAmount = useMemo(() => {
+    if (!paying) return undefined;
+    const net = sumOf(paying.lines, paying.discount);
+    const owed = patientBalance(paying.patientId, sessions, payments).balance;
+    return owed > 0 ? Math.min(net, owed) : net;
+  }, [paying, sessions, payments]);
 
   const billed = useMemo(() => billedSessionIds(invoices), [invoices]);
   const free = useMemo(
@@ -224,11 +235,16 @@ export function InvoicesBento() {
       scroll={false}
       stats={list.length > 0 ? [{ label: "عدد الفواتير", value: list.length }, { label: "إجمالي قيمتها", value: fmtMoney(listTotal, currency) }] : undefined}
       cta={{ label: "+ فاتورة جديدة", onPress: openNew }}
-      overlay={sheet}
+      overlay={
+        <>
+          {sheet}
+          {paying ? <PaymentSheet patientId={paying.patientId} visible onClose={() => setPaying(null)} amount={payAmount} note={`فاتورة رقم ${paying.number}`} /> : null}
+        </>
+      }
     >
       {asTable && list.length > 0 ? (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
-          <InvoicesTable rows={list} byId={byId} currency={currency} busy={busy} onPdf={pdf} onRemove={(i) => confirmDelete(i.id)} />
+          <InvoicesTable rows={list} byId={byId} currency={currency} busy={busy} onPdf={pdf} onRemove={(i) => confirmDelete(i.id)} onPay={canPay ? setPaying : undefined} />
         </ScrollView>
       ) : (
       <FlatList
@@ -250,6 +266,7 @@ export function InvoicesBento() {
                 last={index === list.length - 1}
                 trailing={
                   <View style={{ flexDirection: "row", gap: 4 }}>
+                    {canPay ? <BBtn icon="cash-outline" variant="soft" flex={false} accessibilityLabel={`سجّل دفعة للفاتورة ${i.number}`} onPress={() => setPaying(i)} /> : null}
                     <BBtn icon="share-outline" variant="soft" flex={false} accessibilityLabel={`تصدير PDF للفاتورة ${i.number}`} disabled={busy} onPress={() => pdf(i)} />
                     <BBtn icon="trash-outline" variant="bad" flex={false} accessibilityLabel="حذف الفاتورة" onPress={() => confirmDelete(i.id)} />
                   </View>

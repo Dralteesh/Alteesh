@@ -23,9 +23,10 @@ type Props = {
   busy: boolean;
   onPdf: (i: Invoice) => void;
   onRemove: (i: Invoice) => void;
+  onPay?: (i: Invoice) => void;
 };
 
-export function InvoicesTable({ rows, byId, currency, busy, onPdf, onRemove }: Props) {
+export function InvoicesTable({ rows, byId, currency, busy, onPdf, onRemove, onPay }: Props) {
   const green = TYPE_META.private.hex;
   const openPatient = useOpenPatient();
   const columns: Column<Invoice>[] = [
@@ -37,9 +38,10 @@ export function InvoicesTable({ rows, byId, currency, busy, onPdf, onRemove }: P
     {
       key: "actions",
       title: "",
-      width: 96,
+      width: onPay ? 190 : 96,
       render: (i) => (
         <View className="flex-row items-center gap-3">
+          {onPay ? <Chip label="دفعة" icon="cash-outline" color={green} onPress={() => onPay(i)} /> : null}
           <Chip label="PDF" icon="share-outline" color={green} onPress={() => !busy && onPdf(i)} />
           <Pressable hitSlop={8} accessibilityLabel="حذف الفاتورة" onPress={() => onRemove(i)}>
             <Ionicons name="trash-outline" size={18} color={Clr.faint} />
