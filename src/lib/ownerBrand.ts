@@ -1,5 +1,4 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { supabase } from "@/lib/supabase";
 import { useSettings } from "@/store/useSettings";
 
 /** شعارا صاحب التطبيق: يُزرعان مرة واحدة في إعدادات حسابه فقط، ثم يُزامَنان كأي شعار مخصّص */
@@ -14,13 +13,11 @@ function hash(s: string): number {
 }
 
 /** يُستدعى بعد السحب وقبل الرفع، فلا يطغى على شعار محفوظ في السحابة */
-export async function seedOwnerBrand(userId: string, canEditClinic: boolean): Promise<void> {
+export async function seedOwnerBrand(userId: string, email: string | undefined, canEditClinic: boolean): Promise<void> {
   try {
     const key = `dp.brand.seed.${userId}`;
     if (!canEditClinic || (await AsyncStorage.getItem(key))) return;
-    const { data } = await supabase.auth.getSession();
-    const user = data.session?.user;
-    if (user?.id !== userId || hash((user.email ?? "").trim().toLowerCase()) !== OWNER_HASH) return;
+    if (hash((email ?? "").trim().toLowerCase()) !== OWNER_HASH) return;
     const s = useSettings.getState();
     useSettings.setState({
       ...(!s.logo && !s.clinicLogo ? { logo: APP } : null),

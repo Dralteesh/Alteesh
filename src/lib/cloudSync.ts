@@ -381,7 +381,8 @@ export async function syncAll(userId: string, clinicId: string | null = null, mi
       if (clinicId && migrateLegacy) await migrateLegacyKeys(userId, snap, clinicId);
       try {
         await pull(userId, snap, clinicId);
-        await seedOwnerBrand(userId, !!clinicId && canAccess(activeRole(), "clinic_settings", true));
+        const user = (await supabase.auth.getSession()).data.session?.user;
+        await seedOwnerBrand(userId, user?.id === userId ? user.email : undefined, !!clinicId && canAccess(activeRole(), "clinic_settings", true));
         await push(userId, snap, clinicId);
       } finally {
         // نحفظ ما أُنجز حتى لو فشلت مرحلة لاحقة
