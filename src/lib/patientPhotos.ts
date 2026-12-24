@@ -8,6 +8,8 @@ import { useOrg } from "@/lib/clinicOrg";
 import { uid } from "@/lib/id";
 import { LOCAL_SCOPE, PHOTO_THUMB_SIDE, cleanPhotoMeta, cropRect, photoQuality, rectFromFrac, rotatedDims, type PhotoCrop, type PhotoCropRect, type PhotoRotation, isSafePhotoId, isPhotoType, type PatientPhoto, type PhotoKind, type PhotoType } from "@/lib/photoModel";
 import { PHOTO_BACKUP_APP, PHOTO_BACKUP_VERSION, checkComplete, mergePlan, openPart, partFileName, planParts, sealPart, type PhotoPart, type PhotoPartEntry } from "@/lib/photoBackup";
+import { kvRemove } from "@/lib/kvdb";
+import { PHOTO_SYNC_KV } from "@/lib/photoSyncPlan";
 import { openWithDeviceKey, sealWithDeviceKey } from "@/lib/secureStore";
 import { useDevice } from "@/store/useDevice";
 import { usePatientPhotos } from "@/store/usePatientPhotos";
@@ -212,6 +214,8 @@ export async function deletePhotos(ids: string[]) {
 /** يمسح كل الصور من الجهاز (تبديل الحساب أو حذف يدوي) */
 export async function deleteAllPhotoFiles() {
   clearPhotoCaches();
+  // سجل مزامنة الصور ومفتاحها يُمسحان معها، كي لا يُفهم المسح حذفًا يصل السحابة
+  await kvRemove(PHOTO_SYNC_KV);
   // ملفًا ملفًا: تخزين المتصفح لا يعرف المجلدات، فحذف المجلد وحده يُبقي الملفات
   for (const { id } of usePatientPhotos.getState().photos) {
     for (const uri of [fullPath(id), thumbPath(id)]) await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);

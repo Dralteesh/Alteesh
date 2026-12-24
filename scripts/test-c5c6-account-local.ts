@@ -63,7 +63,7 @@ const ALLOWED = new Set([
   "components/settings/DeleteAccountCard.tsx", "lib/clinicOrg.ts", "lib/cloudSync.ts", "lib/onboardingActions.ts", "lib/eraseAll.ts", "components/settings/EraseDeviceCard.tsx",
   "lib/syncPlan.ts", "lib/syncRunner.ts", "store/useApptLinks.ts", "store/useAuth.ts",
   // نسخة الويب (آيفون) وحدها: شارة «لم يُرسَل بعد»، ومسح البيانات التجريبية قبل المزامنة
-  "components/WebSyncBadge.web.tsx", "lib/webSeed.web.ts",
+  "components/WebSyncBadge.web.tsx", "lib/photoSync.ts", "components/settings/PhotoSyncCard.tsx", "lib/webSeed.web.ts",
 ]);
 const touching = files.filter((f) => AUTH_RE.test(src(f)) && !f.startsWith("types/"));
 const extra = touching.filter((f) => !ALLOWED.has(f));

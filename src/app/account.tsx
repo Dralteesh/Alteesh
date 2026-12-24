@@ -17,6 +17,7 @@ import { Text } from "@/components/ui/Text";
 import { countPending, getOwner, setOwner, wipeLocal } from "@/lib/cloudSync";
 import { clearLocalClinic, getLocalClinic, useOrg } from "@/lib/clinicOrg";
 import { runSync } from "@/lib/syncRunner";
+import { PhotoSyncCard } from "@/components/settings/PhotoSyncCard";
 import { router } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/store/useAuth";
@@ -213,6 +214,8 @@ export default function AccountScreen() {
         }}
       />
       {due ? <View className="h-3" /> : null}
+      {session ? <PhotoSyncCard userId={session.user.id} /> : null}
+
       <Card>
         {SHOW_MASCOTS ? (
           <View className="items-center mb-2">

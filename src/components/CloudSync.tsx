@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { syncPhotos } from "@/lib/photoSync";
 import { AppState } from "react-native";
 import { getOwner } from "@/lib/cloudSync";
 import { useOrg } from "@/lib/clinicOrg";
@@ -20,6 +21,12 @@ export function CloudSync() {
   const setSync = useAuth((s) => s.setSync);
 
   useEffect(() => init(), [init]);
+
+  // بعد كل مزامنة ناجحة: صور المرضى أيضًا (لا شيء إن لم تُفعَّل)
+  const lastSyncAt = useAuth((s) => s.lastSyncAt);
+  useEffect(() => {
+    if (userId && lastSyncAt) void syncPhotos(userId).catch((e) => console.log("[planner] photo sync", String(e)));
+  }, [userId, lastSyncAt]);
   // عند الخروج نمسح مؤشرات العيادة المحمّلة في الذاكرة
   useEffect(() => {
     if (!userId) useOrg.getState().reset();
