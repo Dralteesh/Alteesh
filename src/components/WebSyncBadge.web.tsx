@@ -19,6 +19,16 @@ export function WebSyncBadge() {
   const [pending, setPending] = useState(0);
 
   useEffect(() => {
+    // مرة واحدة على الآيفون: لا تنبيهات في نسخة المتصفح
+    if (!userId || (globalThis as any).planner) return;
+    try {
+      if (localStorage.getItem("dp.noAlertsSeen")) return;
+      window.alert("نسخة الآيفون لا ترسل تنبيهات ولا تذكيرات (المواعيد، الأدوية، الصلاة). اعتمد على تطبيق آخر للتذكير.");
+      localStorage.setItem("dp.noAlertsSeen", "1");
+    } catch {}
+  }, [userId]);
+
+  useEffect(() => {
     // في ويندوز (جسر planner) لا يظهر
     if (!userId || (globalThis as any).planner) return setPending(0);
     let off = false;

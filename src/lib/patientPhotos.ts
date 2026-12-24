@@ -212,6 +212,10 @@ export async function deletePhotos(ids: string[]) {
 /** يمسح كل الصور من الجهاز (تبديل الحساب أو حذف يدوي) */
 export async function deleteAllPhotoFiles() {
   clearPhotoCaches();
+  // ملفًا ملفًا: تخزين المتصفح لا يعرف المجلدات، فحذف المجلد وحده يُبقي الملفات
+  for (const { id } of usePatientPhotos.getState().photos) {
+    for (const uri of [fullPath(id), thumbPath(id)]) await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
+  }
   usePatientPhotos.getState().resetAll();
   await FileSystem.deleteAsync(DIR, { idempotent: true }).catch(() => undefined);
 }

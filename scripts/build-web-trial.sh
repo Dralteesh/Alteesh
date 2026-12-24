@@ -13,5 +13,5 @@ cat > web-dist/_headers <<'HEADERS'
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
-  Content-Security-Policy: connect-src 'self' data: blob: https://sqtunbbzvimwzxljgxtp.supabase.co wss://sqtunbbzvimwzxljgxtp.supabase.co
+  Content-Security-Policy: connect-src 'self' data: blob: https://sqtunbbzvimwzxljgxtp.supabase.co wss://sqtunbbzvimwzxljgxtp.supabase.co https://api.open-meteo.com https://geocoding-api.open-meteo.com https://air-quality-api.open-meteo.com https://api.alquran.cloud https://cdn.islamic.network https://server8.mp3quran.net
 HEADERS
