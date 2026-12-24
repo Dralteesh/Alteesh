@@ -42,18 +42,18 @@ export function MoneyTabBento({ byId, balances, totalDebt, currency, onPay, onEd
   return (
     <View style={{ marginTop: BS.gapLg, gap: BS.gap }}>
       <BGrid>
-        <BTile span={6} tone="navy">
-          <BTileHead tone="navy" icon="receipt" label="إجمالي الذمم المستحقة" />
-          <BBig tone="navy" size={32}>{money(totalDebt)}</BBig>
-          <BSub tone="navy">{`${owing.length} مريض عليهم رصيد`}</BSub>
+        <BTile span={6} tone="money">
+          <BTileHead tone="money" icon="receipt" label="إجمالي الذمم المستحقة" />
+          <BBig tone="money" size={32}>{money(totalDebt)}</BBig>
+          <BSub tone="money">{`${owing.length} مريض عليهم رصيد`}</BSub>
         </BTile>
-        <BTile span={3} tone="blue">
-          <BTileHead tone="blue" icon="growth" label="المقبوض هذا الشهر" />
-          <BBig tone="blue">{money(collected)}</BBig>
+        <BTile span={3} tone="money">
+          <BTileHead tone="money" icon="growth" label="المقبوض هذا الشهر" />
+          <BBig tone="money">{money(collected)}</BBig>
         </BTile>
-        <BTile span={3} tone="beige">
-          <BTileHead tone="beige" icon="coins-calendar" label="قيمة العلاج هذا الشهر" />
-          <BBig tone="beige">{money(charged)}</BBig>
+        <BTile span={3} tone="money">
+          <BTileHead tone="money" icon="coins-calendar" label="قيمة العلاج هذا الشهر" />
+          <BBig tone="money">{money(charged)}</BBig>
         </BTile>
       </BGrid>
 

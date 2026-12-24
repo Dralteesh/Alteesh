@@ -34,7 +34,6 @@ import { useApptLinks } from "@/store/useApptLinks";
 import { useWideTable } from "@/hooks/useWideTable";
 import { DueTable, RecallTable, RemindTable, RulesTable } from "@/components/clinic/tables/FollowupTables";
 import { BActions, BBig, BBtn, BPill, BSub, BTile, BTileHead } from "@/components/bento/kit";
-import { toneAt } from "@/design/bento";
 
 type Tab = "remind" | "recall" | "periodic";
 
@@ -228,10 +227,10 @@ export default function FollowupsScreen() {
                 />
               ) : (
                 due.map((d, i) => (
-                  <BTile key={d.key} tone={toneAt(i)}>
-                    <BTileHead tone={toneAt(i)} icon="bell" label={`${d.rule.label} • ${periodLabel(d.rule.everyDays)}`} />
-                    <BBig tone={toneAt(i)}>{d.patient.name}</BBig>
-                    <BSub tone={toneAt(i)}>{`آخر مرة ${d.last}${d.hasUpcoming ? " • لديه موعد قادم" : ""}`}</BSub>
+                  <BTile key={d.key} tone="appt">
+                    <BTileHead tone="appt" icon="bell" label={`${d.rule.label} • ${periodLabel(d.rule.everyDays)}`} />
+                    <BBig tone="appt">{d.patient.name}</BBig>
+                    <BSub tone="appt">{`آخر مرة ${d.last}${d.hasUpcoming ? " • لديه موعد قادم" : ""}`}</BSub>
                     <BPill tone={d.daysLeft < 0 ? "bad" : "info"} label={d.daysLeft < 0 ? `متأخر ${-d.daysLeft} يومًا` : d.daysLeft === 0 ? "مستحق اليوم" : `بعد ${d.daysLeft} أيام`} />
                     <BActions>
                       {canBook && !d.hasUpcoming ? <BBtn label="احجز" onPress={() => router.push({ pathname: "/clinic/appointment-form", params: { patientId: d.patient.id, procedure: d.rule.label, date: d.due > todayISO() ? d.due : todayISO() } })} /> : null}
@@ -276,9 +275,9 @@ export default function FollowupsScreen() {
                   />
                 ) : (
                   allRules.map(({ patient, rule }, i) => (
-                    <BTile key={`${patient.id}:${rule.id}`} tone={toneAt(i)}>
-                      <BBig tone={toneAt(i)} size={16}>{patient.name}</BBig>
-                      <BSub tone={toneAt(i)}>{`${rule.label} • ${periodLabel(rule.everyDays)}${rule.active ? "" : " • موقوفة"}`}</BSub>
+                    <BTile key={`${patient.id}:${rule.id}`} tone="appt">
+                      <BBig tone="appt" size={16}>{patient.name}</BBig>
+                      <BSub tone="appt">{`${rule.label} • ${periodLabel(rule.everyDays)}${rule.active ? "" : " • موقوفة"}`}</BSub>
                       {canRules ? (
                         <BActions>
                           <BBtn label={rule.active ? "إيقاف" : "تفعيل"} variant="soft" onPress={() => patchRule(patient, rule.id, { active: !rule.active })} />
@@ -330,7 +329,7 @@ export default function FollowupsScreen() {
             appts.map((a, i) => {
               const p = pat(a.patientId);
               const st = linkStatus(links[a.id]);
-const tone = toneAt(i);
+const tone = "appt" as const;
 return (
                   <BTile key={a.id} tone={tone}>
                     <BTileHead tone={tone} icon="calendar-clock" label={`${fmtTime(a.startTime)} • ${a.procedure}`} />
@@ -370,9 +369,9 @@ return (
             <RecallTable rows={recall} onSend={sendRecall} />
           ) : (
             recall.map((r, i) => (
-              <BTile key={r.patient.id} tone={toneAt(i)}>
-                <BBig tone={toneAt(i)} size={16}>{r.patient.name}</BBig>
-                <BSub tone={toneAt(i)}>{`آخر زيارة ${r.last} • منذ ${r.daysSince >= 60 ? `${Math.round(r.daysSince / 30)} أشهر` : `${r.daysSince} يومًا`}`}</BSub>
+              <BTile key={r.patient.id} tone="appt">
+                <BBig tone="appt" size={16}>{r.patient.name}</BBig>
+                <BSub tone="appt">{`آخر زيارة ${r.last} • منذ ${r.daysSince >= 60 ? `${Math.round(r.daysSince / 30)} أشهر` : `${r.daysSince} يومًا`}`}</BSub>
                 <BActions>
                   <BBtn label="واتساب" variant="good" onPress={() => sendRecall(r.patient.id)} />
                 </BActions>

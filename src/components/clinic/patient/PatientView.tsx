@@ -1,7 +1,10 @@
 import { useTheme } from "@/hooks/useTheme";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { useMemo, useState } from "react";
-import { Alert, Linking, View } from "react-native";
+import { Linking, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { Pressable } from "@/components/ui/Press";
+import { Sheet } from "@/components/ui/Sheet";
 import { useRouter } from "expo-router";
 import { MedicalAlertBar } from "@/components/clinic/MedicalAlertBar";
 import { TagPills } from "@/components/clinic/TagPills";
@@ -12,8 +15,7 @@ import { Text } from "@/components/ui/Text";
 import { Skeleton, SkeletonList } from "@/components/ui/Skeleton";
 import { useAfterInteractions } from "@/hooks/useAfterInteractions";
 import { fmtMoney } from "@/lib/format";
-import { fmtTime, relativeDay, toISO } from "@/lib/dates";
-import { BBig, BHeadLink, BSub, BTile, BTileHead } from "@/components/bento/kit";
+import { BHeadLink } from "@/components/bento/kit";
 import { patientActions } from "@/lib/patientActions";
 import { telLink, whatsappLink } from "@/lib/phone";
 import { waPhone, waName } from "@/lib/guardian";
@@ -41,13 +43,12 @@ const NONE_RX: Prescription[] = [];
 
 type Props = {
   id: string | undefined;
-  /** مضمَّن في شاشة مقسومة (ويندوز): بلا زر رجوع، وبعد الحذف يُستدعى onGone بدل الرجوع */
+  /** مضمَّن في شاشة مقسومة (ويندوز): بلا زر رجوع */
   embedded?: boolean;
-  onGone?: () => void;
 };
 
 /** ملف المريض. تستعمله شاشة `clinic/patient/[id]` (كاملة) وشاشة `clinic/patients` (قائمة + تفاصيل على ويندوز) */
-export function PatientView({ id, embedded, onGone }: Props) {
+export function PatientView({ id, embedded }: Props) {
   useTheme();
   const router = useRouter();
   const currency = useSettings((s) => s.currency);
@@ -56,7 +57,6 @@ export function PatientView({ id, embedded, onGone }: Props) {
   const appointments = useClinic((s) => s.appointments);
   const allSessions = useClinic((s) => s.sessions);
   const allPayments = useClinic((s) => s.payments);
-  const removePatient = useClinic((s) => s.removePatient);
   const allRx = useClinic((s) => s.prescriptions);
 
   const patient = patients.find((p) => p.id === id);
@@ -104,6 +104,7 @@ export function PatientView({ id, embedded, onGone }: Props) {
   /** رقم السن المختار من لوحة السن يُعبّأ في نافذة الجلسة (n يتزايد عند كل طلب) */
   const [prefill, setPrefill] = useState({ tooth: "", n: 0 });
   const [payOpen, setPayOpen] = useState(false);
+  const [more, setMore] = useState(false);
 
   // تحميل كسول: كل قائمة تُفلتر وتُرتَّب فقط حين يحتاجها التبويب المفتوح (نظرة لا تحتاج أيًّا منها)
   const needSessions = section === "teeth" || section === "sessions" || section === "payments";
@@ -133,26 +134,32 @@ export function PatientView({ id, embedded, onGone }: Props) {
     );
   }
 
-  const today = toISO(new Date());
-  const nextAppt = [...appts]
-    .filter((a) => a.date >= today && (a.status === "scheduled" || a.status === "arrived"))
-    .sort((a, b) => (a.date + a.startTime < b.date + b.startTime ? -1 : 1))[0];
-
-  const confirmDelete = () =>
-    Alert.alert("حذف المريض", "سيُحذف المريض مع كل مواعيده وجلساته ودفعاته نهائيًا.", [
-      { text: "إلغاء", style: "cancel" },
-      {
-        text: "حذف",
-        style: "destructive",
-        onPress: () => {
-          removePatient(patient.id);
-          if (embedded) onGone?.();
-          else router.back();
-        },
-      },
-    ]);
-
   const toothCount = Object.keys(patient.teeth).length;
+
+  const phone = waPhone(patient);
+  /** «المزيد»: الأقل استعمالًا */
+  const extra = patientActions(can)
+    .filter((a) => a.id === "rx" || a.id === "photo" || a.id === "docs")
+    .map((a) => ({
+      label: a.id === "docs" ? "مستندات PDF" : a.label,
+      icon: (a.id === "rx" ? "medkit-outline" : a.id === "photo" ? "camera-outline" : "document-text-outline") as keyof typeof Ionicons.glyphMap,
+      run: () => {
+        setMore(false);
+        if (a.id === "photo") setSection("photos");
+        else router.push({ pathname: a.route as never, params: { patientId: patient.id } });
+      },
+    }));
+  const quick: { label: string; icon: keyof typeof Ionicons.glyphMap; run: () => void }[] = [
+    ...(rwAppt ? [{ label: "موعد", icon: "calendar-outline" as const, run: () => router.push({ pathname: "/clinic/appointment-form", params: { patientId: patient.id } }) }] : []),
+    ...(can("clinic_payments", true) ? [{ label: "دفعة", icon: "cash-outline" as const, run: () => setPayOpen(true) }] : []),
+    ...(phone
+      ? [
+          { label: "اتصال", icon: "call-outline" as const, run: () => Linking.openURL(telLink(phone)) },
+          { label: "واتساب", icon: "logo-whatsapp" as const, run: () => Linking.openURL(whatsappLink(phone, `السلام عليكم ${waName(patient)}`)) },
+        ]
+      : []),
+    ...(extra.length ? [{ label: "المزيد", icon: "ellipsis-horizontal" as const, run: () => setMore(true) }] : []),
+  ];
 
   return (
     <Screen
@@ -160,7 +167,7 @@ export function PatientView({ id, embedded, onGone }: Props) {
       subtitle={patient.status === "active" ? "قيد المعالجة" : "أنهى العلاج"}
       back={!embedded}
       stats={[
-        ...(canPay
+        ...(canPay && section !== "overview"
           ? [{ label: "الرصيد", value: money.balance > 0 ? `عليه ${fmtMoney(money.balance, currency)}` : "لا متبقٍ", onPress: () => setSection("payments") }]
           : []),
         { label: "المواعيد", value: appts.length },
@@ -169,45 +176,15 @@ export function PatientView({ id, embedded, onGone }: Props) {
       stickyHeader={
         <View>
           {null}
-          <View className="flex-row gap-2 mb-2">
-            {rwAppt ? (
-              <View className="flex-1">
-                <Button small label="موعد" type="private" onPress={() => router.push({ pathname: "/clinic/appointment-form", params: { patientId: patient.id } })} />
-              </View>
-            ) : null}
-            {can("clinic_payments", true) ? (
-              <View className="flex-1">
-                <Button small label="دفعة" variant="soft" type="private" onPress={() => setPayOpen(true)} />
-              </View>
-            ) : null}
-            {waPhone(patient) ? (
-              <>
-                <View className="flex-1">
-                  <Button small label="اتصال" variant="soft" type="hospital" onPress={() => Linking.openURL(telLink(waPhone(patient)!))} />
+          <View className="flex-row mb-2">
+            {quick.map((a) => (
+              <Pressable key={a.label} onPress={a.run} accessibilityRole="button" accessibilityLabel={a.label} className="flex-1 items-center" style={{ minHeight: 56, gap: 2 }}>
+                <View className="items-center justify-center rounded-full" style={{ width: 38, height: 38, backgroundColor: TYPE_META.private.soft }}>
+                  <Ionicons name={a.icon} size={20} color={TYPE_META.private.inkHex} />
                 </View>
-                <View className="flex-1">
-                  <Button small label="واتساب" variant="soft" type="private" onPress={() => Linking.openURL(whatsappLink(waPhone(patient)!, `السلام عليكم ${waName(patient)}`))} />
-                </View>
-              </>
-            ) : null}
-          </View>
-          {/* D13: بقية الإجراءات اليومية بضغطة واحدة (الموعد والدفعة في الصف الأعلى) */}
-          <View className="flex-row gap-2 mb-2">
-            {patientActions(can)
-              .filter((a) => a.id === "rx" || a.id === "photo" || a.id === "docs")
-              .map((a) => (
-                <View key={a.id} className="flex-1">
-                  <Button
-                    small
-                    label={a.label}
-                    variant="soft"
-                    onPress={() => {
-                      if (a.id === "photo") setSection("photos");
-                      else router.push({ pathname: a.route as never, params: { patientId: patient.id } });
-                    }}
-                  />
-                </View>
-              ))}
+                <Text w="semi" className="text-xs" numberOfLines={1}>{a.label}</Text>
+              </Pressable>
+            ))}
           </View>
           <Segmented value={section} onChange={setSection} options={sectionOptions} />
         </View>
@@ -242,14 +219,6 @@ export function PatientView({ id, embedded, onGone }: Props) {
         </View>
       ) : null}
 
-      {(
-        <BTile tone="navy">
-          <BTileHead tone="navy" icon="patient-tooth" label={nextAppt ? `الموعد القادم • ${relativeDay(nextAppt.date)} ${fmtTime(nextAppt.startTime)}` : "لا موعد قادم"} />
-          <BBig tone="navy">{nextAppt ? nextAppt.procedure : patient.phone || "بدون هاتف"}</BBig>
-          {nextAppt && patient.phone ? <BSub tone="navy">{patient.phone}</BSub> : null}
-        </BTile>
-      )}
-
       {!ready ? (
         <View className="mt-4" accessibilityLabel="جارٍ التحميل">
           <Skeleton h={92} r={20} />
@@ -266,7 +235,6 @@ export function PatientView({ id, embedded, onGone }: Props) {
             money={money}
             currency={currency}
             appts={appts}
-            nextAppt={nextAppt}
             rwPat={rwPat}
             rwAppt={rwAppt}
             hasOrtho={hasOrtho}
@@ -275,7 +243,7 @@ export function PatientView({ id, embedded, onGone }: Props) {
             canAddFile={canAddFile}
             toothCount={toothCount}
             onAddFile={() => setAddFile(true)}
-            onDelete={confirmDelete}
+            onOpenTooth={(t) => { setToothSel(t); setSection("teeth"); }}
           />
         )}
 
@@ -325,6 +293,13 @@ export function PatientView({ id, embedded, onGone }: Props) {
       )}
 
       <SessionSheet patientId={patient.id} visible={sessionOpen} onClose={() => setSessionOpen(false)} prefill={prefill} />
+      <Sheet visible={more} onClose={() => setMore(false)} title="المزيد">
+        <View className="gap-2">
+          {extra.map((a) => (
+            <Button key={a.label} label={a.label} icon={a.icon} variant="soft" onPress={a.run} />
+          ))}
+        </View>
+      </Sheet>
       <PaymentSheet patientId={patient.id} visible={payOpen} onClose={() => setPayOpen(false)} />
       <AddFileSheet patientId={patient.id} visible={addFile} onClose={() => setAddFile(false)} hasOrtho={!addable.ortho} hasPerio={!addable.perio} hasLab={!addable.lab} can={can} />
       <EditMoneySheet target={editMoney} onClose={() => setEditMoney(null)} />

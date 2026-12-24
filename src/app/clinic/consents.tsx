@@ -23,7 +23,7 @@ import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
 import { withAccess } from "@/hooks/useRole";
 import { BChip, BChipRow, BEmpty, BPill, BTile, BTileHead } from "@/components/bento/kit";
-import { B, toneAt } from "@/design/bento";
+import { B } from "@/design/bento";
 
 import { visitStamp } from "@/lib/visitStamp";
 /** نماذج الموافقة المستنيرة: اختر نموذجًا، عدّل نصه، احفظه وصدّره PDF للتوقيع */
@@ -87,7 +87,7 @@ function ConsentsScreen() {
           <BEmpty icon="docs" title="لا نماذج بعد" hint="أنشئ نموذج موافقة وصدّره PDF ليوقّعه المريض" />
         ) : (
           list.map((c, i) => {
-            const t = toneAt(i);
+            const t = "light" as const;
             return (
               <BTile key={c.id} tone={t}>
                 <BTileHead label={c.title} icon="docs" tone={t} />

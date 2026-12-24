@@ -9,7 +9,7 @@ import { Section } from "@/components/ui/Section";
 import { warn } from "@/lib/haptics";
 import { toast, useToast } from "@/store/useToast";
 import { usePatientDraft } from "@/store/usePatientDraft";
-import { View } from "react-native";
+import { Alert, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { AlertFlagPicker } from "@/components/clinic/AlertFlagPicker";
 import { MedHistoryPicker } from "@/components/clinic/MedHistoryPicker";
@@ -35,6 +35,7 @@ function PatientFormScreen() {
   const patients = useClinic((s) => s.patients);
   const addPatient = useClinic((s) => s.addPatient);
   const updatePatient = useClinic((s) => s.updatePatient);
+  const removePatient = useClinic((s) => s.removePatient);
 
   const existing = id ? patients.find((p) => p.id === id) : undefined;
 
@@ -119,6 +120,20 @@ function PatientFormScreen() {
       router.replace({ pathname: "/clinic/patient/[id]", params: { id: newId } });
     }
   };
+
+  const confirmDelete = () =>
+    Alert.alert("حذف المريض", "سيُحذف المريض مع كل مواعيده وجلساته ودفعاته نهائيًا.", [
+      { text: "إلغاء", style: "cancel" },
+      {
+        text: "حذف",
+        style: "destructive",
+        onPress: () => {
+          // نرجع لقائمة المرضى لا لملف صار محذوفًا
+          router.dismissTo({ pathname: "/clinic/patients", params: { id: "" } });
+          removePatient(existing!.id);
+        },
+      },
+    ]);
 
   return (
     <Screen
@@ -225,6 +240,12 @@ function PatientFormScreen() {
         ) : null}
         <DictateField label="ملاحظات" value={notes} onChangeText={setNotes} placeholder="ملاحظات عامة" multiline />
       </Section>
+
+      {existing ? (
+        <View className="mt-6">
+          <Button label="حذف المريض" variant="danger" icon="trash-outline" onPress={confirmDelete} />
+        </View>
+      ) : null}
     </Screen>
   );
 }

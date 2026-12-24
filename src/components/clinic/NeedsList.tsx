@@ -57,7 +57,7 @@ export function NeedsList({ rows, compact }: { rows: NeedRow[]; compact?: boolea
       {rows.map((r) => {
         const k = KIND[r.kind];
         return (
-          <Card key={r.key} accent="private" className="mb-3">
+          <Card key={r.key} tone="appt" className="mb-3">
             <View className="flex-row items-center gap-3">
               <View className="w-10 h-10 rounded-full bg-private-soft items-center justify-center">
                 <Text w="bold" className="text-private-ink">

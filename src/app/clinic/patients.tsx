@@ -44,7 +44,7 @@ function PatientsScreen() {
       {split ? (
         <View style={{ flex: 1, minWidth: 0 }}>
           {selected ? (
-            <PatientView key={selected} id={selected} embedded onGone={() => router.setParams({ id: "" })} />
+            <PatientView key={selected} id={selected} embedded />
           ) : (
             <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 10, padding: 24 }}>
               <Ionicons name="people-outline" size={56} color={Clr.faint} />

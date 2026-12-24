@@ -87,19 +87,19 @@ export function InstallmentsBento({ buildItems }: { buildItems: BuildItems }) {
   const header = (
     <View style={{ gap: BS.gapLg, marginBottom: BS.gapLg }}>
       <BGrid>
-        <BTile tone="blue" span={3}>
-          <BTileHead label="مستحق هذا الأسبوع" icon="coins-calendar" tone="blue" />
-          <BBig size={24} tone="blue">
+        <BTile tone="money" span={3}>
+          <BTileHead label="مستحق هذا الأسبوع" icon="coins-calendar" tone="money" />
+          <BBig size={24} tone="money">
             {fmtMoney(sums.soon, currency)}
           </BBig>
         </BTile>
-        <BTile tone="beige" span={3}>
-          <BTileHead label="متأخر" icon="bell" tone="beige" />
-          <BBig size={24} tone="beige">
+        <BTile tone="money" span={3}>
+          <BTileHead label="متأخر" icon="bell" tone="money" />
+          <BBig size={24} tone="money">
             {fmtMoney(sums.late, currency)}
           </BBig>
         </BTile>
-        <BTile tone="light" span={6}>
+        <BTile tone="money" span={6}>
           <BTileHead label="إجمالي المتبقي" icon="wallet" />
           <BBig size={22}>{fmtMoney(sums.rest, currency)}</BBig>
         </BTile>

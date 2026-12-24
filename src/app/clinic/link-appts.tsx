@@ -11,7 +11,6 @@ import { fmtMoney } from "@/lib/format";
 import { itemNet } from "@/lib/planFinance";
 import { useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
-import { toneAt } from "@/design/bento";
 import { BAlert, BBig, BBtn, BEmpty, BPill, BSub, BTile } from "@/components/bento/kit";
 
 /**
@@ -53,7 +52,7 @@ function LinkApptsScreen() {
             {exact.length > 0 ? <BBtn label={`ربط المطابقة بالسن (${exact.length})`} icon="git-merge-outline" big flex={false} onPress={() => link(exact, `رُبط ${exact.length} موعد ببنوده.`)} /> : null}
             {list.map((x, i) => {
               const isExact = x.confidence === "exact";
-              const tone = toneAt(i);
+              const tone = "appt" as const;
               return (
                 <BTile key={x.appt.id} tone={tone} gap={6}>
                   <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>

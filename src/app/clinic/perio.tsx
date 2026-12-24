@@ -21,7 +21,7 @@ import { useSettings } from "@/store/useSettings";
 import type { PerioTooth } from "@/types/extras";
 import { withAccess } from "@/hooks/useRole";
 import { BBtn, BChip, BChipRow, BEmpty, BInput, BPill, BSub, BTile, BTileHead } from "@/components/bento/kit";
-import { B, toneAt } from "@/design/bento";
+import { B } from "@/design/bento";
 
 const SITES = ["وحشي", "وسط", "أنسي"];
 
@@ -196,7 +196,7 @@ function PerioScreen() {
             const st = perioStats(c.teeth);
             const prev = mine[i + 1] ? perioStats(mine[i + 1].teeth) : null;
             const diff = prev ? st.avg - prev.avg : null;
-            const t = toneAt(i);
+            const t = "light" as const;
             return (
               <BTile key={c.id} tone={t}>
                 <BTileHead label={fmtDateShort(c.date)} icon="dentition" tone={t} />

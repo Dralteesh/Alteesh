@@ -5,6 +5,8 @@ import { useRouter } from "expo-router";
 import { MoneyField, useMoneyInput } from "@/components/MoneyField";
 import { TodayMascot, type TodayMood } from "@/components/clinic/TodayMascot";
 import { MedicalAlertBar } from "@/components/clinic/MedicalAlertBar";
+import { patientFlags } from "@/lib/alerts";
+import { Ionicons } from "@expo/vector-icons";
 import { ChairNow } from "@/components/clinic/ChairNow";
 import { LiveSessionSheet } from "@/components/clinic/LiveSessionSheet";
 import { VisitSheet, visitNeedsSheet } from "@/components/clinic/VisitSheet";
@@ -33,7 +35,7 @@ import { patientBalance, useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 import { waText } from "@/lib/waText";
 import { BActions, BBig, BBtn, BListCard, BListRow, BPill, BSub, BTile, BTileHead } from "@/components/bento/kit";
-import { toneAt, toneStyle } from "@/design/bento";
+import { toneStyle } from "@/design/bento";
 import { DayPrepInfo } from "@/components/clinic/DayPrepInfo";
 import { TypeBadge } from "@/components/clinic/TypeBadge";
 import { useTypeColors } from "@/hooks/useTypeColors";
@@ -165,9 +167,13 @@ export function TodayFlow() {
     .filter((b) => b > 0)
     .reduce((a, b) => a + b, 0);
   const doneCount = list.filter((a) => a.status === "done").length;
-  /** أول موعد لم ينتهِ: يُعلَّم «التالي» ليعرف الطبيب أين وصل */
-  const nextId = list.find((a) => a.status !== "done")?.id;
   const inChair = list.filter(isInChair);
+  /** المريض التالي: من وصل وينتظر، وإلا أول «مجدول» */
+  const waiting = (a: (typeof list)[number]) => !isInChair(a) && !a.visitDone;
+  const nextAppt = list.find((a) => a.status === "arrived" && waiting(a)) ?? list.find((a) => a.status === "scheduled" && waiting(a));
+  /** بطاقة كبيرة واحدة فقط: من على الكرسي (في ChairNow)، وإلا التالي */
+  const hero = inChair.length ? undefined : nextAppt;
+  const others = list.filter((a) => !isInChair(a) && a.id !== hero?.id);
   const now = useChairNow(inChair.length > 0);
   const teethOf = (a: (typeof list)[number]) => {
     const items = plans.flatMap((pl) => pl.items).filter((i) => a.planItemIds?.includes(i.id));
@@ -290,7 +296,35 @@ export function TodayFlow() {
     else router.push({ pathname: "/clinic/patient/[id]", params: { id: a.patientId } });
   };
 
+  // سحب لليمين: الخطوة التالية (وصل ← بدء ← إنهاء). سحب لليسار: اتصال بالمريض
+  const swipeOf = (a: (typeof list)[number]): { left?: SwipeAction; right?: SwipeAction } => {
+    const p = byId.get(a.patientId);
+    const nextStep: SwipeAction | undefined = !canAppt
+      ? undefined
+      : a.status === "scheduled"
+        ? { label: "وصل", icon: "log-in-outline", color: STATUS_META.arrived.hex, onPress: () => setStatus(a.id, "arrived") }
+        : a.status === "arrived" && !a.startedAt && !a.visitDone
+          ? { label: "بدء", icon: "play-outline", color: STATUS_META.arrived.hex, onPress: () => start(a.id) }
+          : a.status === "arrived"
+            ? { label: "إنهاء", icon: "checkmark-done", color: STATUS_META.done.hex, onPress: () => finish(a.id) }
+            : undefined;
+    const callAct: SwipeAction | undefined = waPhone(p)
+      ? { label: "اتصال", icon: "call-outline", color: Clr.accent, onPress: () => Linking.openURL(`tel:${waPhone(p)}`) }
+      : undefined;
+    return { left: nextStep, right: callAct };
+  };
+
   const menuAppt = list.find((a) => a.id === menuFor);
+  const menuPatient = menuAppt ? byId.get(menuAppt.patientId) : undefined;
+  const menuPrep = menuAppt ? prepById.get(menuAppt.id) : undefined;
+  const menuMins = menuAppt?.status === "done" ? chairMinutes(menuAppt, now) : null;
+  const menuBal = menuAppt ? patientBalance(menuAppt.patientId, sessions, payments).balance : 0;
+  const menuActions = menuAppt ? [actionsFor(menuAppt).primary, ...actionsFor(menuAppt).rest].filter((x) => x !== null) : [];
+  /** تأخير قصير كي تُغلق ورقة الموعد قبل أن تفتح ورقة أخرى (نافذتان معًا تتعارضان) */
+  const fromMenu = (run: () => void) => {
+    setMenuFor(null);
+    setTimeout(run, 250);
+  };
 
   return (
     <>
@@ -304,74 +338,91 @@ export function TodayFlow() {
           onFinish={finish}
           onFile={(id) => router.push({ pathname: "/clinic/patient/[id]", params: { id } })}
           onSession={setLiveFor}
+          onMore={setMenuFor}
         />
-        {list.length === 0 ? null : (
-          list.map((a, index) => {
-            const p = byId.get(a.patientId);
-            const st = statusMetaOf(a);
-            const bal = patientBalance(a.patientId, sessions, payments).balance;
-            const items = plans.flatMap((pl) => pl.items).filter((i) => a.planItemIds?.includes(i.id));
-            const teeth = a.teeth?.length ? a.teeth : items.flatMap(itemTeeth);
-            const chair = isInChair(a);
-            const mins = chairMinutes(a, now);
-            // سحب لليمين: الخطوة التالية (وصل ← إنهاء). سحب لليسار: اتصال بالمريض
-            const nextStep: SwipeAction | undefined = !canAppt
-              ? undefined
-              : a.status === "scheduled"
-                ? { label: "وصل", icon: "log-in-outline", color: STATUS_META.arrived.hex, onPress: () => setStatus(a.id, "arrived") }
-                : a.status === "arrived" && !a.startedAt && !a.visitDone
-                  ? { label: "بدء", icon: "play-outline", color: STATUS_META.arrived.hex, onPress: () => start(a.id) }
-                  : a.status === "arrived"
-                    ? { label: "إنهاء", icon: "checkmark-done", color: STATUS_META.done.hex, onPress: () => finish(a.id) }
-                    : undefined;
-            const callAct: SwipeAction | undefined = waPhone(p)
-              ? { label: "اتصال", icon: "call-outline", color: Clr.accent, onPress: () => Linking.openURL(`tel:${waPhone(p)}`) }
-              : undefined;
-            const { primary, rest } = actionsFor(a);
-            const prep = prepById.get(a.id);
-            const badges = prep?.types.length ? (
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-                {prep.types.map((k) => (
-                  <TypeBadge key={k} type={k} color={typeHex(k, typeColors)} fg={toneStyle(toneAt(index)).sub} />
-                ))}
-              </View>
-            ) : null;
-            return (
-              <View key={a.id} className="mb-3">
-              <SwipeRow left={nextStep} right={callAct}>
-              {(
-                <BTile tone={toneAt(index)}>
-                  <BTileHead tone={toneAt(index)} icon={chair ? "chair" : "calendar-tooth"} label={`${a.id === nextId ? "التالي • " : ""}${fmtTime(a.startTime)} • ${a.durationMin} د`} />
-                  <BBig tone={toneAt(index)}>{p?.name ?? "مريض محذوف"}</BBig>
-                  <BSub tone={toneAt(index)}>{`${a.procedure}${teeth.length ? ` • سن ${[...new Set(teeth)].join("،")}` : ""}`}</BSub>
-                  {badges}
-                  <BPill label={chair ? "على الكرسي" : st.label} tone={chair ? "navy" : a.status === "done" || isConfirmed(a) ? "good" : a.status === "no_show" ? "bad" : "info"} />
-                  {mins !== null && (chair || a.status === "done") ? (
-                    <BSub tone={toneAt(index)} size={12}>{chair ? `⏱ مضى ${fmtChair(mins)} من ${a.durationMin} د` : `استغرق ${fmtChair(mins)} (المحجوز ${a.durationMin} د)`}</BSub>
-                  ) : null}
-                  {p ? <MedicalAlertBar patient={p} compact /> : null}
-                  {prep ? <DayPrepInfo prep={prep} sub={toneStyle(toneAt(index)).sub} onMissing={(m) => onMissing(a, m)} /> : null}
-                  {seesMoney ? (
-                    <BSub tone={toneAt(index)} size={12}>{`${bal > 0 ? `على المريض ${fmtMoney(bal, currency)}` : "حسابه مسدَّد"}${costOf(a.planItemIds) ? ` • تكلفة اليوم ${fmtMoney(costOf(a.planItemIds), currency)}` : ""}`}</BSub>
-                  ) : null}
-                  <BActions>
-                    {primary ? <BBtn label={primary.label} onPress={primary.run} /> : null}
-                    {rest.length ? <BBtn icon="ellipsis-horizontal" variant="soft" flex={false} accessibilityLabel={`إجراءات أخرى: ${p?.name ?? "مريض"}`} onPress={() => setMenuFor(a.id)} /> : null}
-                  </BActions>
-                </BTile>
-              )}
-              </SwipeRow>
-              </View>
-            );
-          })
-        )}
+        {hero
+          ? (() => {
+              const a = hero;
+              const p = byId.get(a.patientId);
+              const st = statusMetaOf(a);
+              const bal = patientBalance(a.patientId, sessions, payments).balance;
+              const teeth = teethOf(a);
+              const tone = "appt" as const;
+              const { primary, rest } = actionsFor(a);
+              const prep = prepById.get(a.id);
+              return (
+                <View className="mb-3">
+                  <SwipeRow {...swipeOf(a)}>
+                    <BTile tone={tone}>
+                      <BTileHead tone={tone} icon="calendar-tooth" label={`التالي • ${fmtTime(a.startTime)} • ${a.durationMin} د`} />
+                      <BBig tone={tone}>{p?.name ?? "مريض محذوف"}</BBig>
+                      <BSub tone={tone}>{`${a.procedure}${teeth.length ? ` • سن ${teeth.join("،")}` : ""}`}</BSub>
+                      {prep?.types.length ? (
+                        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+                          {prep.types.map((k) => (
+                            <TypeBadge key={k} type={k} color={typeHex(k, typeColors)} fg={toneStyle(tone).sub} />
+                          ))}
+                        </View>
+                      ) : null}
+                      <BPill label={st.label} tone={isConfirmed(a) ? "good" : "info"} />
+                      {p ? <MedicalAlertBar patient={p} compact /> : null}
+                      {prep ? <DayPrepInfo prep={prep} sub={toneStyle(tone).sub} onMissing={(m) => onMissing(a, m)} /> : null}
+                      {seesMoney ? (
+                        <BSub tone={tone} size={12}>{`${bal > 0 ? `على المريض ${fmtMoney(bal, currency)}` : "حسابه مسدَّد"}${costOf(a.planItemIds) ? ` • تكلفة اليوم ${fmtMoney(costOf(a.planItemIds), currency)}` : ""}`}</BSub>
+                      ) : null}
+                      <BActions>
+                        {primary ? <BBtn label={primary.label} onPress={primary.run} /> : null}
+                        {rest.length ? <BBtn icon="ellipsis-horizontal" variant="soft" flex={false} accessibilityLabel={`إجراءات أخرى: ${p?.name ?? "مريض"}`} onPress={() => setMenuFor(a.id)} /> : null}
+                      </BActions>
+                    </BTile>
+                  </SwipeRow>
+                </View>
+              );
+            })()
+          : null}
+        {others.length ? (
+          <View className="mb-3">
+            <BListCard title={hero || inChair.length ? "باقي اليوم" : "مواعيد اليوم"}>
+              {others.map((a, i) => {
+                const p = byId.get(a.patientId);
+                const teeth = teethOf(a);
+                const alert = !!p && (patientFlags(p).length > 0 || !!p.medicalAlerts?.trim());
+                const missing = a.status === "done" ? "" : missingShort(prepById.get(a.id)?.missing ?? []);
+                const isNext = a.id === nextAppt?.id;
+                return (
+                  <SwipeRow key={a.id} {...swipeOf(a)}>
+                    <View style={{ opacity: a.status === "done" || a.status === "no_show" ? 0.55 : 1 }}>
+                      <BListRow
+                        title={p?.name ?? "مريض محذوف"}
+                        sub={`${a.procedure}${teeth.length ? ` • سن ${teeth.join("،")}` : ""}${missing ? ` • ${missing}` : ""}`}
+                        leading={
+                          <View style={{ width: 62, alignItems: "center" }}>
+                            <Text w="bold" className="text-xs">{fmtTime(a.startTime)}</Text>
+                            {alert ? <Ionicons name="warning" size={14} color={Clr.bad} accessibilityLabel="تنبيه طبي" /> : null}
+                          </View>
+                        }
+                        trailing={
+                          isNext ? <BPill label="التالي" tone="navy" /> : a.status === "scheduled" && !isConfirmed(a) ? null : (
+                            <BPill label={statusMetaOf(a).label} tone={a.status === "done" || isConfirmed(a) ? "good" : a.status === "no_show" ? "bad" : "info"} />
+                          )
+                        }
+                        onPress={() => setMenuFor(a.id)}
+                        last={i === others.length - 1}
+                      />
+                    </View>
+                  </SwipeRow>
+                );
+              })}
+            </BListCard>
+          </View>
+        ) : null}
       </View>
 
       {seesMoney && list.length > 0 ? (
-        <BTile tone="navy">
-          <BTileHead tone="navy" icon="wallet" label="المال اليوم" />
-          <BBig tone="navy">{`مقبوض ${fmtMoneyP(collectedToday, currency)}`}</BBig>
-          <BSub tone="navy">{`ذمم مرضى اليوم ${fmtMoneyP(debtToday, currency)}`}</BSub>
+        <BTile tone="money">
+          <BTileHead tone="money" icon="wallet" label="المال اليوم" />
+          <BBig tone="money">{`مقبوض ${fmtMoneyP(collectedToday, currency)}`}</BBig>
+          <BSub tone="money">{`ذمم مرضى اليوم ${fmtMoneyP(debtToday, currency)}`}</BSub>
           <BActions>
             <BBtn label="كل المالية" onPress={() => router.push({ pathname: "/clinic", params: { tab: "money" } } as never)} />
           </BActions>
@@ -409,20 +460,20 @@ export function TodayFlow() {
 
       <Sheet visible={!!menuAppt} onClose={() => setMenuFor(null)} title={menuAppt ? byId.get(menuAppt.patientId)?.name ?? "الموعد" : ""}>
         <View className="gap-2">
-          {menuAppt
-            ? actionsFor(menuAppt).rest.map((x) => (
-                <Button
-                  key={x.label}
-                  label={x.label}
-                  icon={x.icon}
-                  variant="soft"
-                  onPress={() => {
-                    setMenuFor(null);
-                    x.run();
-                  }}
-                />
-              ))
-            : null}
+          {menuAppt ? (
+            <View className="mb-1">
+              <Text className="text-sm text-muted">
+                {`${fmtTime(menuAppt.startTime)} • ${menuAppt.durationMin} د • ${menuAppt.procedure}${teethOf(menuAppt).length ? ` • سن ${teethOf(menuAppt).join("،")}` : ""}`}
+              </Text>
+              {menuMins !== null ? <Text className="text-sm text-muted">{`استغرق ${fmtChair(menuMins)}`}</Text> : null}
+              {menuPatient ? <MedicalAlertBar patient={menuPatient} compact /> : null}
+              {menuPrep ? <DayPrepInfo prep={menuPrep} sub={toneStyle("light").sub} onMissing={(m) => fromMenu(() => onMissing(menuAppt, m))} /> : null}
+              {seesMoney ? <Text className="text-sm text-muted">{menuBal > 0 ? `على المريض ${fmtMoney(menuBal, currency)}` : "حسابه مسدَّد"}</Text> : null}
+            </View>
+          ) : null}
+          {menuActions.map((x) => (
+            <Button key={x.label} label={x.label} icon={x.icon} variant="soft" onPress={() => fromMenu(x.run)} />
+          ))}
         </View>
       </Sheet>
       <LiveSessionSheet

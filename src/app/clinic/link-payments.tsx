@@ -11,7 +11,6 @@ import { useSettings } from "@/store/useSettings";
 import type { Payment } from "@/types";
 import { loosePayments, suggestPlan } from "@/lib/linkPayments";
 import { withAccess } from "@/hooks/useRole";
-import { toneAt } from "@/design/bento";
 import { BBig, BBtn, BChip, BChipRow, BEmpty, BSub, BTile } from "@/components/bento/kit";
 
 /** الدفعات القديمة بلا خطة: اقتراح خطة لكل دفعة وتطبيقها فرديًا أو دفعة واحدة */
@@ -53,7 +52,7 @@ function LinkPaymentsScreen() {
             {loose.map((p, i) => {
               const mine = plans.filter((x) => x.patientId === p.patientId);
               const sel = pick(p);
-              const tone = toneAt(i);
+              const tone = "money" as const;
               return (
                 <BTile key={p.id} tone={tone} gap={6}>
                   <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>

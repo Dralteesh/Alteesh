@@ -31,12 +31,12 @@ export function PatientPaymentsBento({ patient, money, currency, payments, onPay
 
   return (
     <View style={{ marginTop: 8, gap: 8 }}>
-      <BTile tone={owes ? "blue" : "good"}>
-        <BTileHead tone={owes ? "blue" : "good"} icon="wallet" label={owes ? "المتبقي على المريض" : "الحساب مسدّد"} />
-        <BBig tone={owes ? "blue" : "good"} size={26}>
+      <BTile tone={owes ? "money" : "good"}>
+        <BTileHead tone={owes ? "money" : "good"} icon="wallet" label={owes ? "المتبقي على المريض" : "الحساب مسدّد"} />
+        <BBig tone={owes ? "money" : "good"} size={26}>
           {fmtMoney(Math.max(0, money.balance), currency)}
         </BBig>
-        <BSub tone={owes ? "blue" : "good"} size={12}>{`المستحق ${fmtMoney(money.charged, currency)}  •  المدفوع ${fmtMoney(money.paid, currency)}`}</BSub>
+        <BSub tone={owes ? "money" : "good"} size={12}>{`المستحق ${fmtMoney(money.charged, currency)}  •  المدفوع ${fmtMoney(money.paid, currency)}`}</BSub>
         <View style={{ flexDirection: "row", gap: 8, marginTop: 6 }}>
           <BBtn label="تسجيل دفعة" icon="cash" onPress={onPay} />
           <BBtn label="كشف الحساب" icon="share-social" variant="soft" onPress={onShareStatement} accessibilityLabel="مشاركة كشف الحساب" />
@@ -44,13 +44,13 @@ export function PatientPaymentsBento({ patient, money, currency, payments, onPay
       </BTile>
 
       <BGrid>
-        <BTile span={3} tone="light" onPress={() => router.push({ pathname: "/clinic/invoices", params: { patientId: patient.id } })} accessibilityLabel="الفواتير">
+        <BTile span={3} tone="money" onPress={() => router.push({ pathname: "/clinic/invoices", params: { patientId: patient.id } })} accessibilityLabel="الفواتير">
           <BTileHead icon="receipt" label="الفواتير" />
           <BBig size={16}>عرض الفواتير</BBig>
         </BTile>
-        <BTile span={3} tone="beige" onPress={() => router.push({ pathname: "/clinic/installments", params: { patientId: patient.id } })} accessibilityLabel="الأقساط">
-          <BTileHead tone="beige" icon="coins-calendar" label="الأقساط" />
-          <BBig tone="beige" size={16}>عرض الأقساط</BBig>
+        <BTile span={3} tone="money" onPress={() => router.push({ pathname: "/clinic/installments", params: { patientId: patient.id } })} accessibilityLabel="الأقساط">
+          <BTileHead tone="money" icon="coins-calendar" label="الأقساط" />
+          <BBig tone="money" size={16}>عرض الأقساط</BBig>
         </BTile>
       </BGrid>
 

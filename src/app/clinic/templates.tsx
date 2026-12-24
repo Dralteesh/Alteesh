@@ -13,7 +13,6 @@ import { sanitizeRxTemplates, sanitizeSessionTemplates, uniqueName } from "@/lib
 import { deleteWithUndo } from "@/lib/undoDelete";
 import { toast } from "@/store/useToast";
 import { useSettings } from "@/store/useSettings";
-import { toneAt } from "@/design/bento";
 import { BBig, BBtn, BEmpty, BSectionTitle, BSub, BTile } from "@/components/bento/kit";
 
 type Kind = "session" | "rx" | "plan";
@@ -68,9 +67,9 @@ function TemplatesScreen() {
           {total === 0 ? <BEmpty icon="docs" title="لا قوالب بعد" hint="اكتب ملاحظات جلسة أو وصفة متكررة ثم اضغط «حفظ كقالب»" /> : null}
           {sessionTpls.length > 0 ? <BSectionTitle title={`قوالب الجلسات (${sessionTpls.length})`} /> : null}
           {sessionTpls.map((t, i) => (
-            <BTile key={t.id} tone={toneAt(i)} gap={4}>
-              <BBig tone={toneAt(i)} size={15}>{t.name}</BBig>
-              <BSub tone={toneAt(i)} size={12} numberOfLines={3}>{`${t.procedure ? `${t.procedure} • ` : ""}${clip(t.notes.replace(/\s*\n\s*/g, "، "))}`}</BSub>
+            <BTile key={t.id} tone="light" gap={4}>
+              <BBig tone="light" size={15}>{t.name}</BBig>
+              <BSub tone="light" size={12} numberOfLines={3}>{`${t.procedure ? `${t.procedure} • ` : ""}${clip(t.notes.replace(/\s*\n\s*/g, "، "))}`}</BSub>
               <View style={{ flexDirection: "row", gap: 8, marginTop: 4 }}>
                 <BBtn label="إعادة تسمية" icon="create-outline" variant="soft" onPress={() => setEditing({ kind: "session", id: t.id, name: t.name })} />
                 <BBtn
@@ -85,9 +84,9 @@ function TemplatesScreen() {
           {canRx && rxTpls.length > 0 ? <BSectionTitle title={`قوالب الوصفات (${rxTpls.length})`} /> : null}
           {canRx
             ? rxTpls.map((t, i) => (
-                <BTile key={t.id} tone={toneAt(i)} gap={4}>
-                  <BBig tone={toneAt(i)} size={15}>{t.name}</BBig>
-                  <BSub tone={toneAt(i)} size={12} numberOfLines={3}>{`${t.lines.length} دواء: ${clip(t.lines.map((l) => l.drug).join("، "))}${t.notes ? ` • ${clip(t.notes, 40)}` : ""}`}</BSub>
+                <BTile key={t.id} tone="light" gap={4}>
+                  <BBig tone="light" size={15}>{t.name}</BBig>
+                  <BSub tone="light" size={12} numberOfLines={3}>{`${t.lines.length} دواء: ${clip(t.lines.map((l) => l.drug).join("، "))}${t.notes ? ` • ${clip(t.notes, 40)}` : ""}`}</BSub>
                   <View style={{ flexDirection: "row", gap: 8, marginTop: 4 }}>
                     <BBtn label="إعادة تسمية" icon="create-outline" variant="soft" onPress={() => setEditing({ kind: "rx", id: t.id, name: t.name })} />
                     <BBtn

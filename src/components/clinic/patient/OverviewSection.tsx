@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { Pressable } from "@/components/ui/Press";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { PatientStatusHeader } from "@/components/clinic/PatientStatusHeader";
+import { MiniTeethMap } from "@/components/clinic/patient/MiniTeethMap";
 import { PatientTypePanel } from "@/components/clinic/PatientTypePanel";
 import { NextStepBar } from "@/components/clinic/NextStepBar";
 import { openItems } from "@/lib/clinicLink";
@@ -26,7 +27,6 @@ type Props = {
   money: PatientMoney;
   currency: string;
   appts: Appointment[];
-  nextAppt?: Appointment;
   rwPat: boolean;
   rwAppt: boolean;
   hasOrtho: boolean;
@@ -36,10 +36,10 @@ type Props = {
   canAddFile: boolean;
   toothCount: number;
   onAddFile: () => void;
-  onDelete: () => void;
+  onOpenTooth: (tooth: string) => void;
 };
 
-export function OverviewSection({ patient, money, currency, appts, nextAppt, rwPat, rwAppt, hasOrtho, hasPerio, hasLab, canAddFile, toothCount, onAddFile, onDelete }: Props) {
+export function OverviewSection({ patient, money, currency, appts, rwPat, rwAppt, hasOrtho, hasPerio, hasLab, canAddFile, toothCount, onAddFile, onOpenTooth }: Props) {
   const router = useRouter();
   const allPlans = useClinic((s) => s.plans);
   const updatePatient = useClinic((s) => s.updatePatient);
@@ -47,7 +47,7 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
   const age = patient.birthYear ? new Date().getFullYear() - patient.birthYear : null;
   const gender = patient.gender === "male" ? "ذكر" : patient.gender === "female" ? "أنثى" : "—";
   const infoSummary = [patient.phone ? `الهاتف ${patient.phone}` : null, age !== null ? `العمر ${age}` : null].filter(Boolean).join(" • ");
-  const apptSummary = appts.length === 0 ? "لا مواعيد" : `${appts.length} موعد${nextAppt ? ` • القادم ${fmtDateShort(nextAppt.date)}` : ""}`;
+  const apptSummary = appts.length === 0 ? "لا مواعيد" : `${appts.length} موعد`;
 
   const bookPlan = () => {
     const o = openItems(allPlans, patient.id);
@@ -56,7 +56,6 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
       params: { patientId: patient.id, planItemIds: o.map((x) => x.item.id).join(","), teeth: [...new Set(o.flatMap((x) => (x.item.teeth ?? (x.item.tooth ? [x.item.tooth] : []))))].join(","), procedure: o[0].item.procedure },
     });
   };
-  const planItems = allPlans.filter((p) => p.patientId === patient.id).flatMap((p) => p.items);
   const canBookPlan = rwAppt && openItems(allPlans, patient.id).length > 0;
   const files = [
     { l: "التقويم", h: "/clinic/ortho", on: hasOrtho },
@@ -67,26 +66,15 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
   return (
     <View className="mt-4">
       {/* 1) الملخص: ما تحتاجه كل زيارة */}
+      <MiniTeethMap patient={patient} onOpen={onOpenTooth} />
       <PatientStatusHeader patientId={patient.id} />
       {rwAppt ? <NextStepBar patient={patient} onBookPlan={bookPlan} /> : null}
       {(
         <View style={{ marginTop: 8, gap: 8 }}>
+          {canBookPlan ? <BBtn label="احجز للبنود" variant="soft" flex={false} onPress={bookPlan} accessibilityLabel="احجز موعدًا لبنود الخطة" /> : null}
           <BGrid>
-            {isMoneyHidden() ? null : (
-            <BTile span={3} tone="blue">
-              <BTileHead tone="blue" icon="wallet" label="المتبقي" />
-              <BBig tone="blue">{fmtMoney(money.balance, currency)}</BBig>
-              <BSub tone="blue" size={12}>{`المستحق ${fmtMoney(money.charged, currency)}\nالمدفوع ${fmtMoney(money.paid, currency)}`}</BSub>
-            </BTile>
-            )}
-            <BTile span={3} tone="beige">
-              <BTileHead tone="beige" icon="report" label="خطة العلاج" />
-              <BBig tone="beige">{planItems.length ? `${planItems.filter((i) => i.done).length} من ${planItems.length}` : "لا بنود"}</BBig>
-              <BSub tone="beige" size={12}>بنود منفّذة</BSub>
-              {canBookPlan ? <BBtn label="احجز للبنود" variant="soft" flex={false} onPress={bookPlan} accessibilityLabel="احجز موعدًا لبنود الخطة" /> : null}
-            </BTile>
             {files.map((x) => (
-              <BTile key={x.h} span={3} tone="light" onPress={() => router.push({ pathname: x.h as never, params: { patientId: patient.id } })} accessibilityLabel={x.l}>
+              <BTile key={x.h} span={3} tone={x.h === "/clinic/lab" ? "lab" : "light"} onPress={() => router.push({ pathname: x.h as never, params: { patientId: patient.id } })} accessibilityLabel={x.l}>
                 <BTileHead icon="docs" label="ملف" />
                 <BBig size={16}>{x.l}</BBig>
               </BTile>
@@ -181,22 +169,6 @@ export function OverviewSection({ patient, money, currency, appts, nextAppt, rwP
         )}
       </CollapsibleSection>
 
-      <View className="mt-4 flex-row gap-2">
-        <View className="flex-1">
-          <Button
-            label="مستندات PDF"
-            icon="document-text"
-            variant="soft"
-            type="private"
-            onPress={() => router.push({ pathname: "/clinic/patient-docs", params: { patientId: patient.id } })}
-          />
-        </View>
-        {rwPat ? (
-          <View className="flex-1">
-            <Button label="حذف المريض" variant="danger" icon="trash-outline" onPress={onDelete} />
-          </View>
-        ) : null}
-      </View>
     </View>
   );
 }

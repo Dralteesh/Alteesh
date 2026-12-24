@@ -11,7 +11,7 @@ import { Chip } from "@/components/ui/Chip";
 import { Clr } from "@/design/ui";
 import { Field } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
-import { BS, toneAt } from "@/design/bento";
+import { BS } from "@/design/bento";
 import { useRole } from "@/hooks/useRole";
 import { fmtDateShort, todayISO } from "@/lib/dates";
 import { fmtMoney, parseAmount, toWesternDigits } from "@/lib/format";
@@ -195,7 +195,7 @@ export function LabBento() {
           const p = byId.get(o.patientId);
           const late = o.status === "sent" && !!o.dueOn && o.dueOn < today;
           const next = labNext(o.status);
-          const tone = toneAt(index);
+          const tone = "lab" as const;
           return (
             <BTile tone={tone} gap={4}>
               <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>

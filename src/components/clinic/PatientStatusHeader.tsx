@@ -16,8 +16,10 @@ import { patientBalance, useClinic } from "@/store/useClinic";
 import { useSettings } from "@/store/useSettings";
 import { PatientBrief } from "@/components/clinic/PatientBrief";
 import { waText } from "@/lib/waText";
+import { useRole } from "@/hooks/useRole";
+import { nextApptOf } from "@/lib/nextAppt";
 
-/** «الحالة الآن» لمريض: الموعد القادم، المتبقي من الخطة، الرصيد، والأنواع الفعّالة — شريط واحد يربط الأقسام */
+/** «الحالة الآن» لمريض (المكان الوحيد لهذه الأرقام في الملف): الموعد القادم، خطة العلاج، الرصيد، والأنواع الفعّالة — شريط واحد يربط الأقسام */
 export function PatientStatusHeader({ patientId }: { patientId: string }) {
   const currency = useSettings((s) => s.currency);
   const appointments = useClinic((s) => s.appointments);
@@ -28,18 +30,16 @@ export function PatientStatusHeader({ patientId }: { patientId: string }) {
   const patient = useClinic((s) => s.patients.find((p) => p.id === patientId));
   const clinicName = useSettings((s) => s.clinicName);
   const today = todayISO();
+  const { can } = useRole();
+  const seesMoney = can("clinic_payments");
 
-  const next = useMemo(
-    () =>
-      appointments
-        .filter((a) => a.patientId === patientId && a.status === "scheduled" && a.date >= today)
-        .sort((a, b) => (a.date === b.date ? (a.startTime < b.startTime ? -1 : 1) : a.date < b.date ? -1 : 1))[0],
-    [appointments, patientId, today],
-  );
+  const next = useMemo(() => nextApptOf(appointments, patientId, today), [appointments, patientId, today]);
   const sum = planSummary(plans, patientId);
   const bal = patientBalance(patientId, sessions, payments);
+  const items = plans.filter((p) => p.patientId === patientId).flatMap((p) => p.items);
+  const isToday = next?.date === today;
 
-  const cell = (icon: "calendar-outline" | "clipboard-outline" | "wallet-outline", label: string, value: string, hex: string) => (
+  const cell = (icon: "calendar-outline" | "clipboard-outline" | "wallet-outline", label: string, value: string, hex: string, sub?: string) => (
     <View className="flex-1 rounded-2xl p-2.5" style={{ backgroundColor: hex + "18" }}>
       <View className="flex-row items-center gap-1">
         <Ionicons name={icon} size={13} color={hex} />
@@ -50,6 +50,11 @@ export function PatientStatusHeader({ patientId }: { patientId: string }) {
       <Text w="bold" className="text-sm mt-0.5" style={{ color: hex }} numberOfLines={2}>
         {value}
       </Text>
+      {sub ? (
+        <Text className="text-xs mt-0.5" style={{ color: hex }} numberOfLines={2}>
+          {sub}
+        </Text>
+      ) : null}
     </View>
   );
 
@@ -63,12 +68,27 @@ export function PatientStatusHeader({ patientId }: { patientId: string }) {
           </Text>
         </View>
       ) : null}
-      <View className="flex-row gap-2">
-        {cell("calendar-outline", "الموعد القادم", next ? `${fmtDateShort(next.date)} ${fmtTime(next.startTime)}` : "لا يوجد", next ? Clr.info : Clr.warn)}
-        {cell("clipboard-outline", "المتبقي من الخطة", sum.open ? `${sum.open} بند • ${fmtMoney(sum.openCost, currency)}` : "لا بنود مفتوحة", Clr.teal)}
-        {cell("wallet-outline", "الرصيد", bal.balance > 0 ? fmtMoney(bal.balance, currency) : "مسدَّد", bal.balance > 0 ? Clr.bad : Clr.good)}
+      <View className="flex-row mb-2">
+        {cell(
+          "calendar-outline",
+          isToday ? (next?.status === "arrived" ? "موعد اليوم • وصل" : "موعد اليوم") : "الموعد القادم",
+          next ? `${isToday ? "" : `${fmtDateShort(next.date)} • `}${fmtTime(next.startTime)} • ${next.procedure}` : "لا يوجد",
+          next ? Clr.info : Clr.warn,
+        )}
       </View>
-      {bal.balance > 0 && waPhone(patient) ? (
+      <View className="flex-row gap-2">
+        {cell("clipboard-outline", "خطة العلاج", items.length ? `${items.filter((i) => i.done).length} من ${items.length} منفّذ` : "لا بنود", Clr.teal, sum.open && seesMoney ? `كلفة الباقي ${fmtMoney(sum.openCost, currency)}` : undefined)}
+        {seesMoney
+          ? cell(
+              "wallet-outline",
+              "المتبقي",
+              bal.balance > 0 ? fmtMoney(bal.balance, currency) : bal.balance < 0 ? `له ${fmtMoney(-bal.balance, currency)}` : "مسدَّد",
+              bal.balance > 0 ? Clr.bad : Clr.good,
+              `المستحق ${fmtMoney(bal.charged, currency)}\nالمدفوع ${fmtMoney(bal.paid, currency)}`,
+            )
+          : null}
+      </View>
+      {seesMoney && bal.balance > 0 && waPhone(patient) ? (
         <View className="flex-row mt-2">
           <Chip
             label="تذكير واتساب بالمتبقي"

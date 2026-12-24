@@ -154,7 +154,7 @@ eq("PATH_TABLE يحجب شاشة المرضى المقسومة بجدول الم
   const split = read("src/app/clinic/patients.tsx");
   ok("شاشة المريض الكاملة غلاف رفيع على PatientView ومحروسة", full.includes("<PatientView id={id} />") && full.includes('withAccess(PatientScreen, "clinic_patients")') && full.split("\n").length < 20);
   ok("الشاشة المقسومة تضمّن PatientView بوضع embedded وبمفتاح المريض (تصفير حالته عند التبديل)", split.includes("<PatientView key={selected}") && split.includes("embedded"));
-  ok("الوضع المضمَّن يخفي زر الرجوع ولا يستدعي router.back بعد الحذف", view.includes("back={!embedded}") && view.includes("if (embedded) onGone?.();"));
+  ok("الوضع المضمَّن يخفي زر الرجوع، والحذف من «تعديل» يرجع لقائمة المرضى", view.includes("back={!embedded}") && read("src/app/clinic/patient-form.tsx").includes("router.dismissTo"));
   ok("لا مرجع لـuseLocalSearchParams داخل PatientView (المعرّف من الخصائص)", !view.includes("useLocalSearchParams"));
   ok("الشاشة المقسومة تتراجع إلى شاشة كاملة حين تضيق النافذة", split.includes("SPLIT_MIN") && split.includes("router.replace"));
   const pane = read("src/components/clinic/hub/PatientsPane.tsx");

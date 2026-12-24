@@ -61,22 +61,22 @@ export function DailyCloseBento() {
       <DateField label="اليوم" value={date} onChange={(v) => v && setDate(v)} />
 
       <BGrid>
-        <BTile tone="navy" span={6}>
-          <BTileHead label="المقبوض اليوم" icon="growth" tone="navy" />
-          <BBig size={34} tone="navy">
+        <BTile tone="money" span={6}>
+          <BTileHead label="المقبوض اليوم" icon="growth" tone="money" />
+          <BBig size={34} tone="money">
             {fmtMoney(d.collected, currency)}
           </BBig>
-          <BSub tone="navy">{d.pays.length === 1 ? "من دفعة واحدة" : `من ${d.pays.length} دفعة`}</BSub>
+          <BSub tone="money">{d.pays.length === 1 ? "من دفعة واحدة" : `من ${d.pays.length} دفعة`}</BSub>
         </BTile>
-        <BTile tone="blue" span={3}>
-          <BTileHead label="المستحق الجديد" icon="receipt" tone="blue" />
-          <BBig size={24} tone="blue">
+        <BTile tone="money" span={3}>
+          <BTileHead label="المستحق الجديد" icon="receipt" tone="money" />
+          <BBig size={24} tone="money">
             {fmtMoney(d.charged, currency)}
           </BBig>
         </BTile>
-        <BTile tone="beige" span={3}>
-          <BTileHead label="عدد المواعيد" icon="calendar-plus" tone="beige" />
-          <BBig size={24} tone="beige">
+        <BTile tone="money" span={3}>
+          <BTileHead label="عدد المواعيد" icon="calendar-plus" tone="money" />
+          <BBig size={24} tone="money">
             {d.appts.length}
           </BBig>
           {statusEntries.length ? (
@@ -87,7 +87,7 @@ export function DailyCloseBento() {
             </View>
           ) : null}
         </BTile>
-        <BTile tone="light" span={6}>
+        <BTile tone="money" span={6}>
           <BTileHead label="المتبقي عند المرضى" icon="wallet" />
           <BBig size={22}>{fmtMoney(d.owingTotal, currency)}</BBig>
           <BSub>{d.owing.length === 1 ? "مريض واحد" : `${d.owing.length} مريضًا`}</BSub>
@@ -124,7 +124,7 @@ export function DailyCloseBento() {
         </BListCard>
       )}
 
-      <BTile tone={closed ? "good" : "light"}>
+      <BTile tone={closed ? "good" : "money"}>
         {closed ? (
           <>
             <BBig size={16} tone="good" numberOfLines={2}>

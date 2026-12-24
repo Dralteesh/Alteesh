@@ -149,27 +149,27 @@ export function ProfitBento() {
       {month === nowMonth ? <GoalBar showEmpty /> : null}
 
       <BGrid>
-        <BTile tone={r.net >= 0 ? "navy" : "bad"} span={6}>
-          <BTileHead label="صافي الربح" icon="growth" tone={r.net >= 0 ? "navy" : "bad"} />
-          <BBig size={34} tone={r.net >= 0 ? "navy" : "bad"}>
+        <BTile tone={r.net >= 0 ? "money" : "bad"} span={6}>
+          <BTileHead label="صافي الربح" icon="growth" tone={r.net >= 0 ? "money" : "bad"} />
+          <BBig size={34} tone={r.net >= 0 ? "money" : "bad"}>
             {fmtMoney(r.net, currency)}
           </BBig>
           {compare ? (
-            <BSub tone={r.net >= 0 ? "navy" : "bad"} numberOfLines={1}>
+            <BSub tone={r.net >= 0 ? "money" : "bad"} numberOfLines={1}>
               {compare}
             </BSub>
           ) : null}
         </BTile>
-        <BTile tone="beige" span={r.refunds > 0 ? 3 : 6}>
-          <BTileHead label="المستحق الجديد" icon="bars-dollar" tone="beige" />
-          <BBig size={22} tone="beige">
+        <BTile tone="money" span={r.refunds > 0 ? 3 : 6}>
+          <BTileHead label="المستحق الجديد" icon="bars-dollar" tone="money" />
+          <BBig size={22} tone="money">
             {fmtMoney(r.charged, currency)}
           </BBig>
         </BTile>
         {r.refunds > 0 ? (
-          <BTile tone="blue" span={3}>
-            <BTileHead label="منها استرداد" icon="refund" tone="blue" />
-            <BBig size={22} tone="blue">
+          <BTile tone="money" span={3}>
+            <BTileHead label="منها استرداد" icon="refund" tone="money" />
+            <BBig size={22} tone="money">
               {fmtMoney(r.refunds, currency)}
             </BBig>
           </BTile>

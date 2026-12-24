@@ -7,7 +7,7 @@ import { BBtn, BGrid, BHeadLink, BListCard, BListRow, BSectionTitle, BSub, BTile
 import { Sheet } from "@/components/ui/Sheet";
 import type { Tool } from "@/components/ui/ToolsSheet";
 import { Text } from "@/components/ui/Text";
-import { B, BS, toneAt } from "@/design/bento";
+import { B, BS } from "@/design/bento";
 import { useRecents } from "@/store/useRecents";
 
 const ICONS: Record<string, BentoIconName> = {
@@ -73,7 +73,7 @@ export function ToolsSheetBento({ visible, onClose, tools, defaultIds, saved, on
                 {g.title ? <BSectionTitle title={g.title} /> : null}
                 <BGrid>
                   {g.items.map((t, i) => (
-                    <BTile key={t.id} span={2} tone={toneAt(i)} minH={88} onPress={() => open(t)} accessibilityLabel={t.label}>
+                    <BTile key={t.id} span={2} tone="light" minH={88} onPress={() => open(t)} accessibilityLabel={t.label}>
                       <BIcon name={iconOf(t.id)} size={BS.icon.md} />
                       <Text w="bold" numberOfLines={2} style={{ fontSize: 12, lineHeight: 18, color: B.muted }}>
                         {t.label}

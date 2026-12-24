@@ -8,15 +8,15 @@ const overview = readFileSync("src/components/clinic/patient/OverviewSection.tsx
 const screen = readFileSync("src/components/clinic/patient/PatientView.tsx", "utf8");
 
 const inOverview = [
-  "PatientStatusHeader", "PatientTypePanel", "احجز موعدًا لبنود الخطة", "المستحق", "المدفوع", "المتبقي",
+  "PatientStatusHeader", "PatientTypePanel", "احجز موعدًا لبنود الخطة",
   "التقويم", "اللثة", "المخبر", "إضافة ملف", "patient.notes", 
   "الهاتف", "العمر", "الجنس", "أسنان مسجّلة", "نسخ الرقم", "نسخ ملخص الرصيد",
   "قيد المعالجة — اضغط لإنهاء العلاج", "أنهى العلاج — اضغط لإعادة التفعيل", "appts.slice(0, 8)",
-  "statusMetaOf", "مستندات PDF", "حذف المريض", "onDelete", "/clinic/patient-docs",
+  "statusMetaOf",
 ];
 const inScreen = [
   "MedicalAlertBar", "TagPills", "ملف رقم", "مواليد", "اتصال", "واتساب", "موعد", "عليه",
-  "/clinic/patient-form", "الموعد القادم", "OverviewSection", "TeethSection", "PhotosSection", "SessionsSection", "PaymentsSection",
+  "/clinic/patient-form", "OverviewSection", "TeethSection", "PhotosSection", "SessionsSection", "PaymentsSection",
 ];
 
 let failed = 0;
@@ -31,6 +31,10 @@ const check = (name: string, src: string, items: string[]) => {
 };
 check("نظرة", overview, inOverview);
 check("شاشة المريض", screen, inScreen);
+// الأرقام انتقلت إلى الملخص الواحد
+check("المزيد", screen, ["مستندات PDF"]);
+check("التعديل", readFileSync("src/app/clinic/patient-form.tsx", "utf8"), ["حذف المريض", "removePatient"]);
+check("الملخص", readFileSync("src/components/clinic/PatientStatusHeader.tsx", "utf8"), ["الموعد القادم", "المستحق", "المدفوع", "المتبقي"]);
 // الأقسام المطويّة لا تُخفي معلومة أساسية: الهاتف والعمر يظهران في سطر الملخص وهو مطويّ
 if (!/summary=\{infoSummary/.test(overview)) {
   failed++;

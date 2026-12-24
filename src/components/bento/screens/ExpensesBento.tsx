@@ -14,7 +14,7 @@ import { Field, FieldRow } from "@/components/ui/Field";
 import { Pressable } from "@/components/ui/Press";
 import { Sheet } from "@/components/ui/Sheet";
 import { EXPENSE_CATEGORIES } from "@/constants/clinic";
-import { B, BS, toneAt } from "@/design/bento";
+import { B, BS } from "@/design/bento";
 import { useRole } from "@/hooks/useRole";
 import { useTheme } from "@/hooks/useTheme";
 import { foreignLabel } from "@/lib/currency";
@@ -104,9 +104,9 @@ export function ExpensesBento() {
       {topCats.length > 0 ? (
         <BGrid>
           {topCats.map(([k, v], i) => (
-            <BTile key={k} tone={toneAt(i + 1)} span={topCats.length === 1 ? 6 : 3}>
-              <BTileHead label={EXPENSE_CATEGORIES[k]} icon={CAT_ICON[k]} tone={toneAt(i + 1)} />
-              <BBig size={24} tone={toneAt(i + 1)}>
+            <BTile key={k} tone="money" span={topCats.length === 1 ? 6 : 3}>
+              <BTileHead label={EXPENSE_CATEGORIES[k]} icon={CAT_ICON[k]} tone="money" />
+              <BBig size={24} tone="money">
                 {fmtMoney(v, currency)}
               </BBig>
             </BTile>

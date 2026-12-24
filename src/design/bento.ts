@@ -64,12 +64,16 @@ export const B = {
 };
 
 /** نغمات البطاقة */
-export type BTone = "navy" | "light" | "beige" | "blue" | "blue2" | "good" | "warn" | "bad" | "white";
+export type BTone = "navy" | "light" | "beige" | "blue" | "blue2" | "good" | "warn" | "bad" | "white" | "appt" | "money" | "lab";
 
 export type ToneStyle = { bg: string; fg: string; sub: string; border?: string };
 
 export function toneStyle(t: BTone): ToneStyle {
   switch (t) {
+    // لون ثابت لكل معنى (مثل ألوان مبارد العصب): المواعيد أزرق، المال أخضر، المخبر بنفسجي
+    case "appt": return { bg: B.blue, fg: B.ink, sub: B.muted };
+    case "money": return { bg: pick("#D3EFDF", "#163527"), fg: B.ink, sub: B.muted };
+    case "lab": return { bg: pick("#E8E0F8", "#2C2547"), fg: B.ink, sub: B.muted };
     case "navy": return { bg: B.navy, fg: B.onNavy, sub: B.onNavySoft };
     case "beige": return { bg: B.beige, fg: B.ink, sub: B.muted };
     case "blue": return { bg: B.blue, fg: B.ink, sub: B.muted };

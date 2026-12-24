@@ -1,10 +1,15 @@
 import { Linking, View } from "react-native";
 import { useRouter } from "expo-router";
-import { BActions, BBig, BBtn, BChip, BChipRow, BEmpty, BGrid, BInput, BPill, BSub, BTile, BTileHead } from "@/components/bento/kit";
-import { TagPills } from "@/components/clinic/TagPills";
+import { Ionicons } from "@expo/vector-icons";
+import { BBtn, BChip, BChipRow, BEmpty, BInput, BListCard, BListRow, BPill, BSub } from "@/components/bento/kit";
+import { SwipeRow } from "@/components/ui/SwipeRow";
+import { Text } from "@/components/ui/Text";
+import { patientFlags } from "@/lib/alerts";
+import { initial } from "@/lib/format";
+import { Clr } from "@/design/ui";
 import { DoctorFilterRow } from "@/components/clinic/DoctorFilterRow";
 import type { PatientList, PFilter } from "@/components/clinic/hub/usePatientList";
-import { BS, toneAt } from "@/design/bento";
+import { B, BS } from "@/design/bento";
 import { telLink, whatsappLink } from "@/lib/phone";
 import { waPhone } from "@/lib/guardian";
 import { fmtMoneyP } from "@/lib/privacy";
@@ -17,7 +22,7 @@ const FILTERS: { value: PFilter; label: string }[] = [
 
 type Props = { list: PatientList; balanceById: Map<string, number>; rwPat: boolean; currency: string };
 
-/** تبويب المرضى بشكل bento: بطاقتان في الصف */
+/** تبويب المرضى: سطر لكل مريض بأول حرف من اسمه */
 export function PatientsTabBento({ list, balanceById, rwPat, currency }: Props) {
   const router = useRouter();
   const { query, setQuery, pFilter, setPFilter, doctor, setDoctor, shown, setShown, filtered, page } = list;
@@ -46,30 +51,42 @@ export function PatientsTabBento({ list, balanceById, rwPat, currency }: Props) 
       ) : (
         <>
           <BSub size={12}>{`${filtered.length} مريض`}</BSub>
-          <BGrid>
-            {filtered.slice(0, shown).map((p, i) => {
+          <BListCard>
+            {filtered.slice(0, shown).map((p, i, arr) => {
               const bal = balanceById.get(p.id) ?? 0;
-              const tone = toneAt(i);
-              const open = () => router.push({ pathname: "/clinic/patient/[id]", params: { id: p.id } });
+              const phone = waPhone(p);
+              const alert = patientFlags(p).length > 0 || !!p.medicalAlerts?.trim();
+              const sub = [p.phone || "بدون هاتف", p.status === "finished" ? "أنهى العلاج" : null, ...(p.tags ?? [])].filter(Boolean).join(" • ");
               return (
-                <BTile key={p.id} span={3} tone={tone} onPress={open} accessibilityLabel={p.name}>
-                  <BTileHead tone={tone} icon="patient-plus" label={p.status === "finished" ? "أنهى العلاج" : "قيد المعالجة"} />
-                  <BBig tone={tone}>{p.name}</BBig>
-                  <BSub tone={tone} numberOfLines={1}>{bal > 0 ? `عليه ${fmtMoneyP(bal, currency)}` : "لا متبقٍ"}</BSub>
-                  {p.medicalAlerts ? <BPill label="تنبيه طبي" tone="bad" /> : null}
-                  {p.tags?.length ? <TagPills tags={p.tags} /> : null}
-                  {waPhone(p) ? (
-                    <BActions>
-                      <BBtn label="واتساب" variant="good" onPress={() => Linking.openURL(whatsappLink(waPhone(p)!, ""))} />
-                      <BBtn icon="call-outline" variant="soft" flex={false} accessibilityLabel="اتصال" onPress={() => Linking.openURL(telLink(waPhone(p)!))} />
-                    </BActions>
-                  ) : (
-                    <BSub tone={tone} size={12}>بدون هاتف</BSub>
-                  )}
-                </BTile>
+                // سحب السطر يُظهر واتساب والاتصال (وهما أيضًا داخل ملف المريض)
+                <SwipeRow
+                  key={p.id}
+                  left={phone ? { label: "واتساب", icon: "logo-whatsapp", color: Clr.good, onPress: () => Linking.openURL(whatsappLink(phone, "")) } : undefined}
+                  right={phone ? { label: "اتصال", icon: "call-outline", color: Clr.accent, onPress: () => Linking.openURL(telLink(phone)) } : undefined}
+                >
+                  <View>
+                    <BListRow
+                      title={p.name}
+                      sub={sub}
+                      leading={
+                        <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: B.blue }}>
+                          <Text w="bold" style={{ fontSize: 17, color: B.ink }}>{initial(p.name)}</Text>
+                        </View>
+                      }
+                      trailing={
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                          {alert ? <Ionicons name="warning" size={16} color={Clr.bad} accessibilityLabel="تنبيه طبي" /> : null}
+                          {bal > 0 ? <BPill label={fmtMoneyP(bal, currency)} tone="bad" /> : null}
+                        </View>
+                      }
+                      onPress={() => router.push({ pathname: "/clinic/patient/[id]", params: { id: p.id } })}
+                      last={i === arr.length - 1}
+                    />
+                  </View>
+                </SwipeRow>
               );
             })}
-          </BGrid>
+          </BListCard>
         </>
       )}
       {filtered.length > shown ? (

@@ -21,7 +21,7 @@ import type { DoubleBooking } from "@/lib/conflicts";
 import type { NeedRow } from "@/lib/needs";
 import { waText } from "@/lib/waText";
 import { BActions, BBig, BBtn, BChip, BEmpty, BPill, BSectionTitle, BSub, BTile, BTileHead, type BPillTone } from "@/components/bento/kit";
-import { BS, toneAt } from "@/design/bento";
+import { BS } from "@/design/bento";
 
 type Props = {
   date: string;
@@ -157,7 +157,7 @@ function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs
         ) : (
           cards.map((a, i) => {
             const p = byId.get(a.patientId);
-            const tone = toneAt(i);
+            const tone = "appt" as const;
             const end = minutesToTime(toMinutes(a.startTime) + a.durationMin);
             return (
               <BTile key={a.id} tone={tone} onPress={p ? () => router.push({ pathname: "/clinic/patient/[id]", params: { id: p.id } }) : undefined}>

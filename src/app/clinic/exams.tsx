@@ -21,7 +21,7 @@ import { useExtras } from "@/store/useExtras";
 import type { ExamDiagnosis } from "@/types/extras";
 import { withAccess } from "@/hooks/useRole";
 import { BChip, BEmpty, BListCard, BListRow, BSub, BTile, BTileHead } from "@/components/bento/kit";
-import { B, toneAt } from "@/design/bento";
+import { B } from "@/design/bento";
 
 import { visitStamp } from "@/lib/visitStamp";
 const label = (s: string) => (s === "healthy" ? "سليم" : (TOOTH_STATUS as Record<string, { label: string }>)[s]?.label ?? s);
@@ -80,7 +80,7 @@ function ExamsScreen() {
             <BEmpty icon="clipboard-alert" title="لا فحوصات" hint="سجّل أول فحص بعد تحديث مخطط الأسنان" />
           ) : (
             mine.map((e, i) => {
-              const t = toneAt(i);
+              const t = "light" as const;
               return (
                 <BTile key={e.id} tone={t}>
                   <BTileHead label={fmtDateShort(e.date)} icon="xray" tone={t} />

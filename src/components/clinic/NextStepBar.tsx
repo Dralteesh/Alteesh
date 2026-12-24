@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
-import { TYPE_META } from "@/constants/shiftTypes";
+import { B } from "@/design/bento";
 import { toISO } from "@/lib/dates";
 import { openItems, scheduledItemIds } from "@/lib/clinicLink";
 import { nextStep } from "@/lib/nextStep";
@@ -60,7 +60,7 @@ export function NextStepBar({ patient, onBookPlan }: { patient: Patient; onBookP
       accessibilityRole="button"
       accessibilityLabel={`الخطوة التالية: ${step.label}. ${step.hint}`}
       className="flex-row items-center gap-3 rounded-2xl px-4 py-3 mt-3"
-      style={{ backgroundColor: TYPE_META.private.hex, minHeight: 56 }}
+      style={{ backgroundColor: B.navy, minHeight: 56 }}
     >
       <Ionicons name={step.icon as never} size={22} color={"#FFFFFF"} />
       <View className="flex-1">

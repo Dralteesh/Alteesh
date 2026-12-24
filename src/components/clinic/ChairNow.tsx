@@ -15,7 +15,7 @@ import type { Appointment, Patient } from "@/types";
 export type ChairRow = { appt: Appointment; patient?: Patient; teeth: string[] };
 
 /** «على الكرسي الآن»: من بدأ علاجه ولم تنتهِ زيارته، مع المؤقت وتنبيهاته الطبية وزر الإنهاء */
-export function ChairNow({ rows, now, canAppt, onFinish, onFile, onSession }: { rows: ChairRow[]; now: number; canAppt: boolean; onFinish: (id: string) => void; onFile: (patientId: string) => void; /** يفتح «الجلسة الجارية» */ onSession?: (id: string) => void }) {
+export function ChairNow({ rows, now, canAppt, onFinish, onFile, onSession, onMore }: { rows: ChairRow[]; now: number; canAppt: boolean; onFinish: (id: string) => void; onFile: (patientId: string) => void; /** يفتح «الجلسة الجارية» */ onSession?: (id: string) => void; /** بقية إجراءات الموعد (دفع، تأجيل، اتصال...) */ onMore?: (id: string) => void }) {
   const chair = useUiPrefs((s) => s.chairMode);
   const setChair = useUiPrefs((s) => s.setChairMode);
   if (!rows.length) return null;
@@ -30,7 +30,7 @@ export function ChairNow({ rows, now, canAppt, onFinish, onFile, onSession }: { 
         const m = chairMinutes(a, now) ?? 0;
         const over = overrunMin(a, now);
         return (
-          <Card key={a.id} accent="private" className="mb-2">
+          <Card key={a.id} tone="appt" className="mb-2">
           <PatientBrief patientId={a.patientId} />
             <View className="flex-row items-center justify-between">
               <View className="flex-1 pe-2">
@@ -70,6 +70,7 @@ export function ChairNow({ rows, now, canAppt, onFinish, onFile, onSession }: { 
                   <Button small={!chair} large={chair} label="الملف" icon="person-outline" variant="soft" onPress={() => onFile(p.id)} />
                 </View>
               ) : null}
+              {onMore ? <Button small={!chair} large={chair} label="المزيد" variant="soft" onPress={() => onMore(a.id)} /> : null}
             </View>
           </Card>
         );
