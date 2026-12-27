@@ -103,25 +103,12 @@ export function PlanCard({ focusItemId, plan, f, patient, currency, canPlan, can
           accessibilityRole="button"
           accessibilityLabel={`حالة الخطة: ${PLAN_STATUS_LABEL[st]}`}
           hitSlop={8}
-          style={{ backgroundColor: stColor[st].bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, marginStart: 8, marginEnd: canPlan ? 10 : 0 }}
+          style={{ backgroundColor: stColor[st].bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, marginStart: 8, marginEnd: 0 }}
         >
           <Text w="semi" className="text-xs" style={{ color: stColor[st].fg }}>
             {PLAN_STATUS_LABEL[st]}
           </Text>
         </Pressable>
-        {canPlan ? (
-        <Pressable
-          hitSlop={10}
-          onPress={() =>
-            Alert.alert("حذف الخطة", "تُحذف الخطة فقط، أما الجلسات التي أُنجزت منها فتبقى في حساب المريض.", [
-              { text: "إلغاء", style: "cancel" },
-              { text: "حذف", style: "destructive", onPress: () => removePlan(plan.id) },
-            ])
-          }
-        >
-          <Ionicons name="trash-outline" size={18} color={Clr.bad} />
-        </Pressable>
-        ) : null}
       </View>
       <Text className="text-xs text-muted mt-1">
         {done.length}/{plan.items.length} منجز • الصافي {fmtMoneyP(total, currency)}{f && f.discount > 0 ? ` (خصم ${fmtMoneyP(f.discount, currency)})` : ""} • المنجز {fmtMoneyP(doneCost, currency)}
@@ -152,25 +139,42 @@ export function PlanCard({ focusItemId, plan, f, patient, currency, canPlan, can
           }}
         />
       </View>
-      <PlanApprovalRow plan={plan} patient={patient} currency={currency} canSign={canPlan} />
-      {f && f.expenses > 0 && can("@analytics") ? (
-        <Text className="text-xs text-muted mb-1">
-          مصاريف الخطة {fmtMoneyP(f.expenses, currency)} • الربح {fmtMoneyP(f.profit, currency)}
-        </Text>
+      {plan.items.map((it, n) => (
+        <View key={it.id} style={it.id === focusItemId ? { borderWidth: 2, borderColor: Clr.accent, borderRadius: 12, paddingHorizontal: 6 } : undefined}>
+          <PlanItemRow plan={plan} it={it} n={n} f={f} patientId={patient.id} currency={currency} canPlan={canPlan} labOrders={labOrders} onDone={onDone} onEditCost={onEditCost} />
+        </View>
+      ))}
+      {canPlan ? (
+      <View className="mt-2">
+        <Button
+          label="إضافة بند"
+          icon="add"
+          variant="soft"
+          small
+          onPress={onAddItem}
+        />
+      </View>
       ) : null}
       {/* الإجراءات الثانوية مطويّة حتى لا تتكدّس الأزرار؛ دفعة وبنود الخطة تبقى ظاهرة */}
       <Pressable
         onPress={() => onToggleMore()}
         accessibilityRole="button"
         accessibilityState={{ expanded: expanded }}
-        className="flex-row items-center gap-1 mb-2 self-start py-1"
+        className="flex-row items-center gap-1 mt-2 self-start py-2"
       >
         <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={16} color={Clr.accent} />
         <Text w="semi" className="text-sm" style={{ color: Clr.accent }}>
-          {expanded ? "إخفاء الإجراءات" : "المزيد: خصم، مصروف، تقسيط، حزمة، قالب، فاتورة، كشف البنود، الخط الزمني، موافقة الأسعار"}
+          {expanded ? "إخفاء الإجراءات" : "المزيد"}
         </Text>
       </Pressable>
       {expanded ? (
+      <View>
+      <PlanApprovalRow plan={plan} patient={patient} currency={currency} canSign={canPlan} />
+      {f && f.expenses > 0 && can("@analytics") ? (
+        <Text className="text-xs text-muted mb-1">
+          مصاريف الخطة {fmtMoneyP(f.expenses, currency)} • الربح {fmtMoneyP(f.profit, currency)}
+        </Text>
+      ) : null}
       <View className="flex-row flex-wrap gap-2 mb-2">
         {canPlan ? (
         <Button
@@ -206,7 +210,6 @@ export function PlanCard({ focusItemId, plan, f, patient, currency, canPlan, can
         {plan.items.length > 1 ? <Button small label={timeline ? "إخفاء الخط الزمني" : "الخط الزمني"} icon="git-commit-outline" variant="outline" onPress={() => setTimeline((v) => !v)} /> : null}
         <Button small label="فاتورة" icon="receipt-outline" variant="outline" onPress={() => router.push({ pathname: "/clinic/invoices", params: { patientId: patient.id, planId: plan.id } } as never)} />
       </View>
-      ) : null}
       {f && f.remaining > 0 && !installPlans.some((x) => x.treatmentPlanId === plan.id) ? (
         <View className="rounded-xl bg-slate-50 border border-line p-3 mb-2">
           <Text className="text-xs text-muted mb-2">اقتراح: قسّط المتبقي {fmtMoneyP(f.remaining, currency)} على 3 أقساط شهرية، وتُسجَّل دفعاتها على هذه الخطة.</Text>
@@ -229,7 +232,6 @@ export function PlanCard({ focusItemId, plan, f, patient, currency, canPlan, can
           </View>
         </View>
       ) : null}
-      {timeline ? <PlanTimeline plan={plan} /> : null}
       {planPays.map((x) => (
         <Pressable
           key={x.id}
@@ -246,22 +248,19 @@ export function PlanCard({ focusItemId, plan, f, patient, currency, canPlan, can
         </Pressable>
       ))}
 
-      {plan.items.map((it, n) => (
-        <View key={it.id} style={it.id === focusItemId ? { borderWidth: 2, borderColor: Clr.accent, borderRadius: 12, paddingHorizontal: 6 } : undefined}>
-          <PlanItemRow plan={plan} it={it} n={n} f={f} patientId={patient.id} currency={currency} canPlan={canPlan} labOrders={labOrders} onDone={onDone} onEditCost={onEditCost} />
-        </View>
-      ))}
       {canPlan ? (
-      <View className="mt-2">
-        <Button
-          label="إضافة بند"
-          icon="add"
-          variant="soft"
-          small
-          onPress={onAddItem}
-        />
+        <View className="self-start mb-2">
+          <Button small label="حذف الخطة" icon="trash-outline" variant="outline" onPress={() =>
+            Alert.alert("حذف الخطة", "تُحذف الخطة فقط، أما الجلسات التي أُنجزت منها فتبقى في حساب المريض.", [
+              { text: "إلغاء", style: "cancel" },
+              { text: "حذف", style: "destructive", onPress: () => removePlan(plan.id) },
+            ])
+          } />
+        </View>
+      ) : null}
       </View>
       ) : null}
+      {timeline ? <PlanTimeline plan={plan} /> : null}
       <PlanStatementSheet f={f} currency={currency} visible={statement} onClose={() => setStatement(false)} />
       <PlanConsentSheet plan={consent ? plan : null} patient={patient} onClose={() => setConsent(false)} />
     </Card>

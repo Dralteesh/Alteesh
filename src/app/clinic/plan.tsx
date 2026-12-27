@@ -1,7 +1,7 @@
 import { useOpenPatient } from "@/hooks/useOpenPatient";
 import { useState } from "react";
 import { useLocalSearchParams } from "expo-router";
-import { Button } from "@/components/ui/Button";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
 import { useTheme } from "@/hooks/useTheme";
@@ -85,22 +85,6 @@ function PlanScreen() {
       cta={canPlan ? { label: "خطة جديدة", onPress: () => setNewOpen(true), icon: "add" } : undefined}
     >
       <PlanSummaryCard patient={patient} bal={bal} fin={fin} plansTotal={plansTotal} currency={currency} />
-      {canPlan ? (
-        <>
-          <BBtn label="خطة معالجة لبية بالأسئلة" icon="pulse-outline" variant="soft" flex={false} onPress={() => setWizardOpen(true)} />
-          <View className="h-2" />
-          <BBtn label="خطة من قالب" icon="bookmark-outline" variant="soft" flex={false} onPress={() => setApplyTplOpen(true)} />
-        </>
-      ) : canPlan ? (
-        <>
-        <Button label="خطة جديدة" icon="add" type="private" onPress={() => setNewOpen(true)} />
-        <View className="h-2" />
-        <Button label="خطة معالجة لبية بالأسئلة" icon="pulse-outline" variant="soft" type="private" onPress={() => setWizardOpen(true)} />
-        <View className="h-2" />
-        <Button label="خطة من قالب" icon="bookmark-outline" variant="soft" type="private" onPress={() => setApplyTplOpen(true)} />
-        </>
-      ) : null}
-
       <View className="mt-3">
         {plans.length === 0 ? (
           (
@@ -132,6 +116,15 @@ function PlanScreen() {
           ))
         )}
       </View>
+
+      {canPlan ? (
+        <CollapsibleSection title="المزيد" summary="خطة لبية بالأسئلة • خطة من قالب">
+          <View style={{ gap: 8 }}>
+            <BBtn label="خطة معالجة لبية بالأسئلة" icon="pulse-outline" variant="soft" flex={false} onPress={() => setWizardOpen(true)} />
+            <BBtn label="خطة من قالب" icon="bookmark-outline" variant="soft" flex={false} onPress={() => setApplyTplOpen(true)} />
+          </View>
+        </CollapsibleSection>
+      ) : null}
 
       <NewPlanSheet
         visible={newOpen}

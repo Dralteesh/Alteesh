@@ -12,8 +12,12 @@ import type { ProcedureDef } from "@/types";
  * شبكة صور الإجراءات (منقولة من واجهة Planner): اضغط صورة لاختيار الإجراء، واضغط مطوّلًا لتعديل صورته.
  * تستبدل صفّ الأزرار النصية في نموذج الموعد؛ الاختيار يمرّ عبر `onPick` نفسه كما كان.
  */
-export function ProcedureGrid({ selected, onPick, accent = Clr.accent }: { selected: string; onPick: (p: ProcedureDef) => void; accent?: string }) {
-  const procedures = useProcedures();
+export function ProcedureGrid({ selected, onPick, accent = Clr.accent, limit }: { selected: string; onPick: (p: ProcedureDef) => void; accent?: string; /** أول كم إجراء يظهر (والمختار دائمًا)؛ بلا حد يظهر الكل */ limit?: number }) {
+  const all = useProcedures();
+  const top = limit ? all.slice(0, limit) : all;
+  const picked = all.find((p) => p.name === selected);
+  // المختار من خارج الأوائل يأخذ الخانة الأخيرة حتى لا يختفي
+  const procedures = limit && picked && !top.includes(picked) ? [...top.slice(0, -1), picked] : top;
   const [imgFor, setImgFor] = useState<ProcedureDef | null>(null);
   return (
     <View>
@@ -31,7 +35,7 @@ export function ProcedureGrid({ selected, onPick, accent = Clr.accent }: { selec
               style={{
                 width: "31%",
                 flexGrow: 1,
-                minHeight: 84,
+                minHeight: 76,
                 borderRadius: 16,
                 borderWidth: 2,
                 borderColor: on ? accent : Clr.line,

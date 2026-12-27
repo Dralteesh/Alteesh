@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Clr } from "@/design/ui";
+import { B } from "@/design/bento";
 import { Pressable } from "@/components/ui/Press";
 import { Alert, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -40,6 +41,8 @@ export function PlanItemRow({ plan, it, n, f, patientId, currency, canPlan, labO
   const green = TYPE_META.private.hex;
   const sessions = useClinic((s) => s.sessions);
   const [restOpen, setRestOpen] = useState(false);
+  const [more, setMore] = useState(false);
+  const hasMore = canPlan && (!it.done || n < plan.items.length - 1);
   // المرحلة 4: الشفاء يحجب هذا البند إن كان السابق مباشرة منجزًا وله راحة (الخريطة تُبنى عند الحاجة فقط)
   const prevRest = !it.done && plan.items[n - 1]?.rest;
   const eff = prevRest ? effectiveDue(plan.items, n, sessionDates(sessions)) : { due: it.dueOn, fromRest: false, healing: null };
@@ -68,7 +71,7 @@ export function PlanItemRow({ plan, it, n, f, patientId, currency, canPlan, labO
         />
       </Pressable>
       <View className="flex-1">
-        <Text w="semi" style={{ textDecorationLine: it.done ? "line-through" : "none", opacity: it.done ? 0.6 : 1 }}>
+        <Text w="bold" style={{ fontSize: 16, lineHeight: 24, textDecorationLine: it.done ? "line-through" : "none", opacity: it.done ? 0.6 : 1 }}>
           {n + 1}. {it.procedure}
           {itemTeeth(it).length ? ` • سن ${itemTeeth(it).join("،")}` : it.tooth ? ` • سن ${it.tooth}` : ""}
         </Text>
@@ -92,7 +95,7 @@ export function PlanItemRow({ plan, it, n, f, patientId, currency, canPlan, labO
               : "انتهت فترة الشفاء — جاهز للحجز"}
           </Text>
         ) : null}
-        {canPlan && n < plan.items.length - 1 ? (
+        {canPlan && n < plan.items.length - 1 && (it.rest || more) ? (
           <Pressable onPress={() => setRestOpen(true)} hitSlop={6} accessibilityRole="button" className="self-start py-0.5">
             <Text className="text-xs" style={{ color: Clr.accent }}>{it.rest ? `راحة بعده: ${restLabel(it.rest)} ✎` : "+ فترة راحة بعده"}</Text>
           </Pressable>
@@ -100,6 +103,25 @@ export function PlanItemRow({ plan, it, n, f, patientId, currency, canPlan, labO
           <Text className="text-xs text-muted">راحة بعده: {restLabel(it.rest)}</Text>
         ) : null}
         {restOpen ? <RestSheet itemId={it.id} current={it.rest} onClose={() => setRestOpen(false)} /> : null}
+        {!it.done ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="احجز موعدًا لهذا البند"
+            className="self-start flex-row items-center gap-1 rounded-full px-3 mt-1"
+            style={{ minHeight: 36, backgroundColor: B.light }}
+            hitSlop={6}
+            onPress={() => router.push({ pathname: "/clinic/appointment-form", params: { patientId: patientId, planItemIds: it.id, teeth: itemTeeth(it).join(","), procedure: it.procedure, ...(eff.due ? { date: eff.due } : {}) } })}
+          >
+            <Ionicons name="calendar-outline" size={16} color={B.ink} />
+            <Text w="semi" className="text-xs" style={{ color: B.ink }}>احجز</Text>
+          </Pressable>
+        ) : null}
+        {more && canPlan && !it.done ? (
+          <Pressable onPress={() => removePlanItem(plan.id, it.id)} accessibilityRole="button" className="self-start flex-row items-center gap-1 py-1 mt-1" hitSlop={6}>
+            <Ionicons name="trash-outline" size={14} color={Clr.bad} />
+            <Text className="text-xs" style={{ color: Clr.bad }}>حذف البند</Text>
+          </Pressable>
+        ) : null}
         {(() => {
           const st = f?.items.get(it.id);
           if (!st || itemNet(it) <= 0) return null;
@@ -131,17 +153,9 @@ export function PlanItemRow({ plan, it, n, f, patientId, currency, canPlan, labO
           );
         })()}
       </View>
-      {!it.done ? (
-        <Pressable
-          hitSlop={10}
-          onPress={() => router.push({ pathname: "/clinic/appointment-form", params: { patientId: patientId, planItemIds: it.id, teeth: itemTeeth(it).join(","), procedure: it.procedure, ...(eff.due ? { date: eff.due } : {}) } })}
-        >
-          <Ionicons name="calendar-outline" size={20} color={green} />
-        </Pressable>
-      ) : null}
-      {canPlan && !it.done ? (
-        <Pressable hitSlop={10} onPress={() => removePlanItem(plan.id, it.id)}>
-          <Ionicons name="close" size={18} color={Clr.faint} />
+      {hasMore ? (
+        <Pressable onPress={() => setMore((v) => !v)} accessibilityRole="button" accessibilityLabel="المزيد لهذا البند" accessibilityState={{ expanded: more }} style={{ minWidth: 40, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+          <Ionicons name={more ? "chevron-up" : "ellipsis-horizontal"} size={20} color={Clr.soft} />
         </Pressable>
       ) : null}
     </View>

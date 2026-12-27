@@ -149,6 +149,9 @@ export default function ClinicScreen() {
     );
   }), [appointments, today]);
 
+  // تبويب «اليوم» وفيه مرضى: البطاقة الكبيرة في التدفّق تغني عن «القادم» في الأعلى (كانت تعرض مريض الغد فوق مرضى اليوم)
+  const dayFlow = tab === "day" && date === today && todayCount > 0;
+
   // نقاط الأيام في شريط الأسبوع
   const apptDays = useMemo(() => {
     const m = new Map<string, number>();
@@ -222,7 +225,7 @@ export default function ClinicScreen() {
       ) : null}
       {(compact ? [] : cardPrefs).map((c) => {
         if (c.hidden) return null;
-        if (c.id === "next") return nextAppt ? <NextApptCard key="next" appt={nextAppt} name={byId.get(nextAppt.patientId)?.name ?? "مريض"} /> : null;
+        if (c.id === "next") return nextAppt && !dayFlow ? <NextApptCard key="next" appt={nextAppt} name={byId.get(nextAppt.patientId)?.name ?? "مريض"} /> : null;
         return null;
       })}
 

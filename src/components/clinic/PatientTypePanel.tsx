@@ -6,6 +6,7 @@ import { useRouter } from "expo-router";
 import Animated, { FadeIn, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { Card } from "@/components/ui/Card";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { BBtn, BChip } from "@/components/bento/kit";
 import { B } from "@/design/bento";
 import { Text } from "@/components/ui/Text";
@@ -221,6 +222,11 @@ function Action({ label, icon, onPress }: { label: string; icon: keyof typeof Io
  * أنواع المريض (تُكتشف تلقائيًا ويمكن تعديلها يدويًا) + الأقسام الخاصة بكل نوع.
  * بلا تبويب «نوع المريض»: يظهر قسم لكل نوع فعّال (يُكتشف من إجراءاته أو عمره)، ويمكن إضافة/إخفاء قسم يدويًا من «تعديل الأقسام».
  */
+/** ما ليس خطوة تالية ولا تنبيهًا: مطويّ */
+function Details({ children }: { children: ReactNode }) {
+  return <CollapsibleSection title="التفاصيل">{() => <View>{children}</View>}</CollapsibleSection>;
+}
+
 export function PatientTypePanel({ patientId }: { patientId: string }) {
   const router = useRouter();
   const patient = useClinic((s) => s.patients.find((p) => p.id === patientId));
@@ -389,6 +395,10 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
               </Text>
             </View>
           ))}
+          {myLabs.filter((o) => needsFittingBooking(o, appointments, today)).map((o) => (
+            <Action key={o.id} label={`وصل «${o.work}» — احجز موعد التركيب`} icon="calendar-outline" onPress={() => book("تاج / جسر")} />
+          ))}
+          <Details>
           {myLabs.length === 0 ? <Line>لا طلبات مخبر بعد.</Line> : null}
           {myLabs.map((o) => (
             <View key={o.id} className="mb-2">
@@ -404,10 +414,10 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
                 })}
               </View>
               <LabWarranty order={o} canEdit={can("clinic_lab_orders", true)} onChange={(patch) => updateLab(o.id, patch)} />
-              {needsFittingBooking(o, appointments, today) ? <Action label="وصل العمل — احجز موعد التركيب" icon="calendar-outline" onPress={() => book("تاج / جسر")} /> : null}
             </View>
           ))}
           <Action label={myLabs.length === 0 ? "طلب مخبر جديد" : "المخبر والتعويضات"} icon="construct-outline" onPress={() => router.push({ pathname: "/clinic/lab", params: { patientId } } as never)} />
+          </Details>
         </>
       );
     }
@@ -426,36 +436,24 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
       const canLab = can("clinic_lab_orders", true);
       return (
         <>
-          <View className="mb-2" style={{ gap: 2 }}>
-            <Text w="semi" className="text-xs mb-1">
-              موافقة الجراحة
-            </Text>
-            <Line>
-              {cons.state === "signed"
-                ? `✓ موقَّعة بتاريخ ${fmtDateShort(cons.record!.date)}${cons.afterSurgery ? " (بعد تاريخ الجراحة)" : ""}`
-                : cons.state === "pending"
-                  ? "محفوظة وبانتظار توقيع المريض."
-                  : "لم تُسجَّل موافقة زرع بعد."}
-            </Line>
-            {can("clinic_consents", true) && cons.state !== "signed" ? <Action label="وقّع موافقة الجراحة بالإصبع" icon="create-outline" onPress={signImplantConsent} /> : null}
-            {can("clinic_consents") && cons.state === "signed" ? (
-              <Action label="الموافقات (PDF)" icon="document-attach-outline" onPress={() => router.push({ pathname: "/clinic/consents", params: { patientId } } as never)} />
-            ) : null}
-          </View>
-          {tl ? <ImplantTimelineView tl={tl} hex={PATIENT_TYPES.implant.hex} /> : null}
-          {recs.length ? (
-            <View className="mb-2" style={{ gap: 2 }}>
-              <Text w="semi" className="text-xs mb-1">
-                سجل الزرعات
-              </Text>
-              {recs.map((r) => (
-                <Line key={r.date + recordLine(r)}>
-                  {fmtDateShort(r.date)} — {recordLine(r) || "بلا تفاصيل (أضف النظام والقياس والـLot في موعد الجراحة)"}
-                </Line>
+          {(() => {
+            const nx = tl?.steps.find((x) => x.state === "next" || x.state === "booked");
+            return nx ? <Line>الخطوة التالية: {nx.stage} — {nx.state === "booked" ? "محجوز" : nx.overdue ? "متأخر" : "متوقع"} {fmtDateShort(nx.date)}</Line> : null;
+          })()}
+              {lateLabs.map((l) => (
+                <View key={l.order.id} className="rounded-2xl p-3 mb-2" style={{ backgroundColor: B.badBg }}>
+                  <Text w="semi" className="text-xs" style={{ color: B.badInk }}>
+                    ⚠ تأخرت {PIECE_LABEL[l.piece]} «{l.order.work}» {l.daysLate} يوم عن موعدها{l.order.labName ? ` (${l.order.labName})` : ""}
+                  </Text>
+                </View>
               ))}
-            </View>
-          ) : null}
-          {can("clinic_payments") ? <ImplantPlanBlock patientId={patientId} tooth={tooth} hex={PATIENT_TYPES.implant.hex} /> : null}
+          {labs.filter((l) => l.needsBooking).map((l) => (
+            <Action key={l.order.id} label={`وصلت ال${PIECE_LABEL[l.piece]} — احجز موعد التركيب`} icon="calendar-outline" onPress={() => bookImplantPiece(l)} />
+          ))}
+          {can("clinic_consents", true) && cons.state !== "signed" ? <Action label="وقّع موافقة الجراحة بالإصبع" icon="create-outline" onPress={signImplantConsent} /> : null}
+          {f.length === 0 ? <Action label="حجز موعد زرع" icon="calendar-outline" onPress={() => book("زرع")} /> : null}
+          {after !== undefined ? (
+            <View>
           {surgery ? (
             <View className="mb-2">
               {after !== undefined ? (
@@ -477,18 +475,46 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
               <Text className="text-xs text-muted">النص عام وبلا جرعات، وتستطيع تعديله في واتساب قبل الإرسال.</Text>
             </View>
           ) : null}
+            </View>
+          ) : null}
+          <Details>
+          <View className="mb-2" style={{ gap: 2 }}>
+            <Text w="semi" className="text-xs mb-1">
+              موافقة الجراحة
+            </Text>
+            <Line>
+              {cons.state === "signed"
+                ? `✓ موقَّعة بتاريخ ${fmtDateShort(cons.record!.date)}${cons.afterSurgery ? " (بعد تاريخ الجراحة)" : ""}`
+                : cons.state === "pending"
+                  ? "محفوظة وبانتظار توقيع المريض."
+                  : "لم تُسجَّل موافقة زرع بعد."}
+            </Line>
+            {can("clinic_consents") && cons.state === "signed" ? (
+              <Action label="الموافقات (PDF)" icon="document-attach-outline" onPress={() => router.push({ pathname: "/clinic/consents", params: { patientId } } as never)} />
+            ) : null}
+          </View>
+          {tl ? <ImplantTimelineView tl={tl} hex={PATIENT_TYPES.implant.hex} /> : null}
+          {recs.length ? (
+            <View className="mb-2" style={{ gap: 2 }}>
+              <Text w="semi" className="text-xs mb-1">
+                سجل الزرعات
+              </Text>
+              {recs.map((r) => (
+                <Line key={r.date + recordLine(r)}>
+                  {fmtDateShort(r.date)} — {recordLine(r) || "بلا تفاصيل (أضف النظام والقياس والـLot في موعد الجراحة)"}
+                </Line>
+              ))}
+            </View>
+          ) : null}
+          {can("clinic_payments") ? <ImplantPlanBlock patientId={patientId} tooth={tooth} hex={PATIENT_TYPES.implant.hex} /> : null}
+          {after === undefined && surgery && waPhone(patient) ? (
+            <Action label="إرسال تعليمات ما بعد الجراحة (واتساب)" icon="logo-whatsapp" onPress={() => Linking.openURL(whatsappLink(waPhone(patient)!, implantAftercareText({ name: waName(patient), clinic: clinicName, doctor: doctorName })))} />
+          ) : null}
           {tl || labs.length ? (
             <View className="mb-2">
               <Text w="semi" className="text-xs mb-1">
                 مخبر الزرعة
               </Text>
-              {lateLabs.map((l) => (
-                <View key={l.order.id} className="rounded-2xl p-3 mb-2" style={{ backgroundColor: B.badBg }}>
-                  <Text w="semi" className="text-xs" style={{ color: B.badInk }}>
-                    ⚠ تأخرت {PIECE_LABEL[l.piece]} «{l.order.work}» {l.daysLate} يوم عن موعدها{l.order.labName ? ` (${l.order.labName})` : ""}
-                  </Text>
-                </View>
-              ))}
               {labs.length === 0 ? <Line>لا طلبات مخبر للزرعة بعد.</Line> : null}
               {labs.map((l) => (
                 <View key={l.order.id} className="mb-2">
@@ -502,7 +528,6 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
                       <Pill key={st.key} label={st.label} hex={Clr.warn} on={idx <= labStep(l.order.status)} onPress={() => advance(l.order, st.key)} />
                     ))}
                   </View>
-                  {l.needsBooking ? <Action label={`وصلت ال${PIECE_LABEL[l.piece]} — احجز موعد التركيب`} icon="calendar-outline" onPress={() => bookImplantPiece(l)} /> : null}
                 </View>
               ))}
               {canLab ? (
@@ -540,7 +565,7 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
             ))
           )}
           <Text className="text-xs text-muted">المواعيد افتراضية ويمكن تعديلها أو حذفها من قائمة المواعيد.</Text>
-          {f.length === 0 ? <Action label="حجز موعد زرع" icon="calendar-outline" onPress={() => book("زرع")} /> : null}
+          </Details>
         </>
       );
     }
@@ -549,12 +574,14 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
       const coop = coopHistory(appointments, patientId, 3);
       return (
         <>
-          <Line>تذكير بالفلورايد والسدّ الوقائي كل 6 أشهر.</Line>
           <Line>{f ? `الموعد القادم: ${fmtDateShort(f.date)}` : "يُنشأ التذكير تلقائيًا بعد أول جلسة."}</Line>
+          {f ? null : <Action label="حجز فلورايد/سدّ" icon="calendar-outline" onPress={() => book("فلورايد")} />}
+          <Details>
+          <Line>تذكير بالفلورايد والسدّ الوقائي كل 6 أشهر.</Line>
           <Line>
             {coop.length ? `تعاون الطفل: ${coop.map((c) => `${fmtDateShort(c.date)} ${c.coop}/4`).join(" • ")}` : "سجّل تعاون الطفل (1–4) عند «إنهاء الزيارة» ليظهر لك قبل الموعد التالي."}
           </Line>
-          {f ? null : <Action label="حجز فلورايد/سدّ" icon="calendar-outline" onPress={() => book("فلورايد")} />}
+          </Details>
         </>
       );
     }
@@ -586,7 +613,6 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
     };
     return (
       <>
-        <Line>جلسات العصب المسجّلة: {e.count} • الخطوات {es.doneCount}/{es.steps.length}</Line>
         {stalled ? (
           <View className="rounded-2xl p-3 mb-2" style={{ backgroundColor: B.badBg }}>
             <Text w="semi" className="text-xs" style={{ color: B.badInk }}>
@@ -594,11 +620,6 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
             </Text>
           </View>
         ) : null}
-        <View className="flex-row flex-wrap gap-2 mb-1">
-          {es.steps.map((st) => (
-            <Pill key={st.key} label={st.label} hex={Clr.warn} on={st.done} />
-          ))}
-        </View>
         {es.next ? <Action label={`الخطوة التالية: ${es.next.label}`} icon="arrow-forward-circle-outline" onPress={onNext} /> : <Line>✓ اكتملت خطوات العصب</Line>}
         {crown ? (
           <View className="rounded-2xl p-3 mt-2 mb-1" style={{ backgroundColor: B.page }}>
@@ -608,6 +629,13 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
             <Action label="احجز تحضير التاج" icon="ribbon-outline" onPress={() => bookCrownPrep(crown.tooth)} />
           </View>
         ) : null}
+        <Details>
+        <Line>جلسات العصب المسجّلة: {e.count} • الخطوات {es.doneCount}/{es.steps.length}</Line>
+        <View className="flex-row flex-wrap gap-2 mb-1">
+          {es.steps.map((st) => (
+            <Pill key={st.key} label={st.label} hex={Clr.warn} on={st.done} />
+          ))}
+        </View>
         {measured.length ? (
           <View className="mt-2">
             <Text w="semi" className="text-xs mb-0.5">
@@ -630,6 +658,7 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
           <Action label={measured.length ? "تعديل قياسات الأقنية" : "قياسات الأقنية"} icon="resize-outline" onPress={() => setCanalsFor(lastTooth ?? measured[0] ?? "")} />
           <Action label="موعد جلسة" icon="calendar-outline" onPress={() => book("معالجة لبية")} />
         </View>
+        </Details>
       </>
     );
   };
@@ -689,8 +718,14 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
             {() => (
               <>
                 {body(k)}
-                {typePhotoAction(k)}
-                <Action label={pdfBusy ? "جارٍ التجهيز..." : "ملخص PDF"} icon="document-text-outline" onPress={() => shareSummary(k)} />
+                <CollapsibleSection title="المزيد" summary="صور قبل/بعد • ملخص PDF">
+                  {() => (
+                    <View>
+                      {typePhotoAction(k)}
+                      <Action label={pdfBusy ? "جارٍ التجهيز..." : "ملخص PDF"} icon="document-text-outline" onPress={() => shareSummary(k)} />
+                    </View>
+                  )}
+                </CollapsibleSection>
               </>
             )}
           </Section>

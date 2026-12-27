@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { Alert, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -79,7 +80,6 @@ export function PhotosSection({ patient, sessions, canWrite }: Props) {
         <BTile tone="light">
           <BTileHead icon="lock" label="صور المريض" />
           <BBig size={18}>{stats.count ? `${stats.count} صورة · ${fmtBytes(stats.bytes)}` : "لا صور بعد"}</BBig>
-          <BSub numberOfLines={4} size={12}>مشفّرة على هذا الهاتف فقط، ولا تُزامَن ولا تدخل النسخة الاحتياطية العادية. للحفظ خارج الهاتف: «الأمان» ← نسخة الصور.</BSub>
           {canWrite ? (
             <BActions>
               <BBtn label="التقاط" icon="camera" onPress={() => add("camera")} />
@@ -88,6 +88,10 @@ export function PhotosSection({ patient, sessions, canWrite }: Props) {
           ) : null}
         </BTile>
       )}
+
+      <CollapsibleSection title="أين تُحفظ الصور؟" summary="على هذا الهاتف فقط">
+        <BSub numberOfLines={4} size={12}>مشفّرة على هذا الهاتف فقط، ولا تُزامَن ولا تدخل النسخة الاحتياطية العادية. للحفظ خارج الهاتف: «الأمان» ← نسخة الصور.</BSub>
+      </CollapsibleSection>
 
       {backupDue ? (
         <View className="mt-3">
@@ -101,10 +105,10 @@ export function PhotosSection({ patient, sessions, canWrite }: Props) {
         </View>
       ) : null}
 
-      {mine.length ? (
+      {new Set(mine.map((p) => p.kind)).size > 1 || kind !== "all" ? (
         <View className="mt-3">
           <BChipRow>
-            {[{ value: "all" as const, label: "الكل" }, ...PHOTO_KINDS].map((k) => (
+            {[{ value: "all" as const, label: "الكل" }, ...PHOTO_KINDS.filter((k) => k.value === kind || mine.some((p) => p.kind === k.value))].map((k) => (
               <BChip key={k.value} label={k.label} selected={kind === k.value} onPress={() => setKind(k.value)} />
             ))}
           </BChipRow>

@@ -6,6 +6,7 @@ import { Odontogram } from "@/components/Odontogram";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { Field, FieldRow } from "@/components/ui/Field";
 import { Pressable } from "@/components/ui/Press";
 import { Screen } from "@/components/ui/Screen";
@@ -40,6 +41,7 @@ function DiagnosisScreen() {
   const [picked, setPicked] = useState<string[]>([]);
   const [option, setOption] = useState<string>();
   const [note, setNote] = useState("");
+  const [moreFor, setMoreFor] = useState<string | null>(null);
   const hex = TYPE_META.private.hex;
   const def = catalog.find((d) => d.id === defId);
 
@@ -104,11 +106,11 @@ function DiagnosisScreen() {
             <Odontogram teeth={patient.teeth} onSelect={toggleTooth} highlight={picked} birthYear={patient.birthYear} dentition={patient.dentition} marks={patient.toothMarks} bridges={patient.bridges} />
           </>
         ) : null}
-        <Field label="ملاحظة" value={note} onChangeText={setNote} placeholder="اختياري" multiline />
+        <CollapsibleSection title="ملاحظة" summary={note || "اختياري"}>
+          <Field label="ملاحظة" value={note} onChangeText={setNote} placeholder="اختياري" multiline />
+        </CollapsibleSection>
+        <View className="h-3" />
         <Button label="حفظ التشخيص" icon="checkmark" type="private" onPress={save} />
-        <View className="mt-2 self-start">
-          <Button small variant="soft" label="كتالوج التشخيصات" icon="options-outline" onPress={() => router.push("/clinic/diagnosis-catalog" as never)} />
-        </View>
       </Card>
 
       <Text w="bold" className="mt-4 mb-2">السجل ({records.length})</Text>
@@ -117,11 +119,11 @@ function DiagnosisScreen() {
         <Card key={r.id} className="mb-3">
           <View className="flex-row items-center">
             <View className="flex-1">
-              <Text w="semi">{recordLabel(r)}</Text>
+              <Text w="bold" style={{ fontSize: 16, lineHeight: 24 }}>{recordLabel(r)}</Text>
               <Text className="text-xs text-muted">{r.date}</Text>
             </View>
-            <Pressable onPress={() => remove(r)} hitSlop={10} accessibilityLabel="حذف التشخيص">
-              <Ionicons name="trash-outline" size={18} color={Clr.bad} />
+            <Pressable onPress={() => setMoreFor(moreFor === r.id ? null : r.id)} accessibilityRole="button" accessibilityLabel="المزيد لهذا التشخيص" accessibilityState={{ expanded: moreFor === r.id }} style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+              <Ionicons name={moreFor === r.id ? "chevron-up" : "ellipsis-horizontal"} size={20} color={Clr.soft} />
             </Pressable>
           </View>
           {r.note ? <Text className="text-sm mt-1">{r.note}</Text> : null}
@@ -132,8 +134,19 @@ function DiagnosisScreen() {
               <Button small variant="soft" type="private" label="إنشاء بنود خطة" icon="clipboard-outline" onPress={() => generate(r)} />
             )}
           </View>
+          {moreFor === r.id ? (
+            <View className="mt-2 self-start">
+              <Button small variant="outline" label="حذف التشخيص" icon="trash-outline" onPress={() => remove(r)} />
+            </View>
+          ) : null}
         </Card>
       ))}
+
+      <CollapsibleSection title="المزيد" summary="كتالوج التشخيصات" defaultOpen={catalog.length === 0}>
+        <View className="mt-2 self-start">
+          <Button small variant="soft" label="كتالوج التشخيصات" icon="options-outline" onPress={() => router.push("/clinic/diagnosis-catalog" as never)} />
+        </View>
+      </CollapsibleSection>
     </Screen>
   );
 }

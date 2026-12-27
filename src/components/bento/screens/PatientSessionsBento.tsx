@@ -4,9 +4,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { B } from "@/design/bento";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { QuickSession } from "@/components/clinic/QuickSession";
 import { VisitDayToggle, useVisitGroups } from "@/components/clinic/VisitDayCard";
-import { BBig, BBtn, BChip, BChipRow, BEmpty, BGrid, BListCard, BSectionTitle, BTile, BTileHead } from "@/components/bento/kit";
+import { BActions, BBig, BBtn, BChip, BChipRow, BEmpty, BListCard, BSectionTitle, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import { foreignLabel } from "@/lib/currency";
 import { fmtDateShort } from "@/lib/dates";
 import { fmtMoney, isMoneyHidden } from "@/lib/format";
@@ -43,31 +44,20 @@ export function PatientSessionsBento({ patient, money, currency, sessions, presc
 
   return (
     <View style={{ marginTop: 8, gap: 8 }}>
-      <BBtn label="تسجيل جلسة" icon="add" big flex={false} onPress={onOpenSession} />
-      <QuickSession patientId={patient.id} />
-
       {can("clinic_payments") ? (
-      <BGrid>
-        <BTile span={2} tone="blue" onPress={onOpenPayments} accessibilityLabel="المطلوب، افتح الدفعات">
-          <BTileHead tone="blue" label="المطلوب" />
-          <BBig tone="blue" size={15}>
-            {fmtMoney(money.charged, currency)}
-          </BBig>
+        <BTile tone={owes ? "money" : "good"}>
+          <BTileHead tone={owes ? "money" : "good"} icon="wallet" label={owes ? "المتبقي على المريض" : "الحساب مسدّد"} />
+          <BBig tone={owes ? "money" : "good"} size={26}>{fmtMoney(Math.max(0, money.balance), currency)}</BBig>
+          <BSub tone={owes ? "money" : "good"} size={12}>{`المستحق ${fmtMoney(money.charged, currency)}  •  المدفوع ${fmtMoney(money.paid, currency)}`}</BSub>
+          <BActions>
+            <BBtn label="تسجيل جلسة" icon="add" onPress={onOpenSession} />
+            <BBtn label="الدفعات" icon="cash" variant="soft" onPress={onOpenPayments} />
+          </BActions>
         </BTile>
-        <BTile span={2} tone="good" onPress={onOpenPayments} accessibilityLabel="المدفوع، افتح الدفعات">
-          <BTileHead tone="good" label="المدفوع" />
-          <BBig tone="good" size={15}>
-            {fmtMoney(money.paid, currency)}
-          </BBig>
-        </BTile>
-        <BTile span={2} tone={owes ? "bad" : "light"} onPress={onOpenPayments} accessibilityLabel="المتبقي، افتح الدفعات">
-          <BTileHead tone={owes ? "bad" : "light"} label="المتبقي" />
-          <BBig tone={owes ? "bad" : "light"} size={15}>
-            {fmtMoney(Math.max(0, money.balance), currency)}
-          </BBig>
-        </BTile>
-      </BGrid>
-      ) : null}
+      ) : (
+        <BBtn label="تسجيل جلسة" icon="add" big flex={false} onPress={onOpenSession} />
+      )}
+      <QuickSession patientId={patient.id} />
 
       <BSectionTitle title="الجلسات" />
       {sessions.length === 0 ? (
@@ -117,17 +107,18 @@ export function PatientSessionsBento({ patient, money, currency, sessions, presc
         </BListCard>
       )}
 
-      <BSectionTitle title="الفحص والتخطيط" />
+      <CollapsibleSection title="الفحص والتخطيط" summary={medical ? "الخطط والفحوصات والتشخيصات والموافقات" : "خطط العلاج"}>
       <BChipRow>
         <BChip label="خطط العلاج" onPress={() => go("/clinic/plan")} />
         {medical ? <BChip label="الفحوصات والتشخيص" onPress={() => go("/clinic/exams")} /> : null}
         {medical ? <BChip label="سجل التشخيصات" onPress={() => go("/clinic/diagnosis")} /> : null}
         {medical ? <BChip label="الموافقات" onPress={() => go("/clinic/consents")} /> : null}
       </BChipRow>
+      </CollapsibleSection>
 
       {medical ? (
-        <>
-          <BSectionTitle title="الوصفات" />
+        <CollapsibleSection title="الوصفات" summary={prescriptions.length ? `${prescriptions.length} وصفة • آخرها ${fmtDateShort(prescriptions[0].date)}` : "لا وصفات • أضف وصفة جديدة"}>
+        <View style={{ gap: 8 }}>
           <BBtn label="وصفة جديدة" icon="document-text" flex={false} onPress={() => go("/clinic/prescription-form")} />
           {prescriptions.length === 0 ? (
             <BEmpty icon="pills" title="لا وصفات" hint="أضف وصفة وشاركها مع المريض" />
@@ -164,7 +155,8 @@ export function PatientSessionsBento({ patient, money, currency, sessions, presc
               </BListCard>
             ))
           )}
-        </>
+        </View>
+        </CollapsibleSection>
       ) : null}
     </View>
   );

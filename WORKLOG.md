@@ -12,6 +12,12 @@
 ## السجل
 | التاريخ | الأداة | الحالة | المهمة (مرحلة من `docs/PLAN.md`) | الملفات | ملاحظات / لم يُشغَّل |
 |---|---|---|---|---|---|
+| 2026-12-27 | Claude | تم (بانتظار الجهاز) | المرحلة 2 البند 7: الأسنان والصور | `Odontogram`, `PhotosSection` | لم يُشغَّل tsc الكامل ولا expo export |
+| 2026-12-27 | Claude | تم (بانتظار الجهاز) | المرحلة 2 البند 6: الزرع والعصب والتيجان والأطفال | `PatientTypePanel` | فحوص tsx خضراء عدا 10 ينقصها حزم؛ لم يُشغَّل tsc الكامل ولا expo export |
+| 2026-12-27 | Claude | تم (بانتظار الجهاز) | المرحلة 2 البند 6: شاشة التقويم | `ortho.tsx` | لم يُشغَّل tsc الكامل ولا expo export ولا جهاز |
+| 2026-12-27 | Claude | تم (بانتظار الجهاز) | المرحلة 2 البند 5: شاشة التشخيص | `diagnosis.tsx` | لم يُشغَّل tsc الكامل ولا expo export ولا جهاز |
+| 2026-12-27 | Claude | تم (بانتظار الجهاز) | المرحلة 2 البند 5: شاشة خطة العلاج | `plan.tsx`, `PlanCard`, `PlanItemRow` | لم يُشغَّل tsc الكامل ولا expo export ولا جهاز |
+| 2026-12-27 | Claude | تم (بانتظار الجهاز) | المرحلة 1 البند 4: توحيد تبويبي الجلسات والأسنان | `PatientSessionsBento`, `TeethSection` | لم يُشغَّل tsc الكامل ولا expo export ولا جهاز |
 | 2026-12-27 | Claude | تم (بانتظار البناء) | إصلاح فشل البناء: شاشات محذوفة بقيت في GitHub أُضيفت لخطوة حذف القديم | `.github/workflows/build-android.yml` | test-features نجح بمحاكاة محلية؛ لم يُشغَّل بناء GitHub |
 | 2026-12-27 | Claude | تم (بانتظار الجهاز) | شعارات المالك: التطبيق والعيادة و10 أيقونات علاج | `assets/`، `desktop/build/icon.png`، `web-pwa/icon-*` | صور فقط. أصل شعار التطبيق صغير (284 بكسل)؛ لم يُجرَّب على جهاز |
 | 2026-12-27 | Claude | تم (بانتظار الجهاز) | توحيد بطاقات «نظرة» وترويسة ملف المريض على Bento | `PatientStatusHeader`, `PatientView`, `OverviewSection`, `PatientSections`, `MiniTeethMap`, `MedicalAlertBar`, `NextStepBar` | لم يُشغَّل tsc ولا expo export ولا جهاز. ثم أُكملت `PatientTypePanel` و`ToothPanel`، وأزرار الدفعة والتذكير وحجز البنود داخل البطاقات |

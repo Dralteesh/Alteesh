@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { Odontogram } from "@/components/Odontogram";
 import { AffectedTeethTable } from "@/components/clinic/AffectedTeethTable";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { ToothPanel } from "@/components/clinic/ToothPanel";
 import { SectionHeader } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
@@ -83,8 +84,12 @@ export function TeethSection({ patient, sessions, rwPat, tooth, onSelectTooth, o
 
       {showEruption(patient, effectiveDentition(patient)) ? <EruptionCard patient={patient} today={toISO(new Date())} onPick={onSelectTooth} /> : null}
 
-      <AffectedTeethTable patient={patient} onPick={onSelectTooth} />
 
+      {toothCount > 0 || Object.keys(patient.toothMarks ?? {}).length || Object.keys(patient.toothNotes ?? {}).length || patient.bridges?.length ? (
+        <CollapsibleSection title="ملخص الأسنان" summary={toothCount ? `${toothCount} أسنان مسجّلة` : "علامات وملاحظات وجسور"}>
+          {() => (
+            <View>
+              <AffectedTeethTable patient={patient} onPick={onSelectTooth} />
       {toothCount > 0 ? (
         <View style={{ marginTop: 8, gap: 8 }}>
           <BSectionTitle title="ملخص الحالات" />
@@ -105,6 +110,10 @@ export function TeethSection({ patient, sessions, rwPat, tooth, onSelectTooth, o
             })}
           </BGrid>
         </View>
+      ) : null}
+            </View>
+          )}
+        </CollapsibleSection>
       ) : null}
       
     </View>

@@ -205,7 +205,7 @@ export function Odontogram({ teeth, selected, onSelect, dentition: dentProp, onD
       const sh = shapes[code];
       if (!sh || band(sh.cy) !== vb) continue;
       const d = Math.hypot(sh.cx - vx, sh.cy - vy);
-      if (d <= u(30) && (!best || d < best.d)) best = { code, d };
+      if (d <= u(44) && (!best || d < best.d)) best = { code, d };
     }
     return best?.code ?? null;
   };
@@ -224,7 +224,7 @@ export function Odontogram({ teeth, selected, onSelect, dentition: dentProp, onD
   const Seg = ({ id, label }: { id: Dentition; label: string }) => (
     <Pressable
       onPress={() => setDentition(id)}
-      style={{ paddingHorizontal: 14, paddingVertical: 5, borderRadius: 14, backgroundColor: dentition === id ? INK : "transparent" }}
+      style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, backgroundColor: dentition === id ? INK : "transparent" }}
       accessibilityLabel={label}
     >
       <Text w="semi" style={{ fontSize: 12, color: dentition === id ? Clr.white : INK }}>
@@ -234,7 +234,7 @@ export function Odontogram({ teeth, selected, onSelect, dentition: dentProp, onD
   );
 
   const circleBtn = (icon: "chevron-forward" | "chevron-back", label: string, on: () => void) => (
-    <Pressable onPress={on} hitSlop={8} accessibilityLabel={label} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: SOFT, alignItems: "center", justifyContent: "center" }}>
+    <Pressable onPress={on} hitSlop={8} accessibilityLabel={label} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: SOFT, alignItems: "center", justifyContent: "center" }}>
       <Ionicons name={icon} size={20} color={INK} />
     </Pressable>
   );

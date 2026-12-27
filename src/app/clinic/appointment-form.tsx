@@ -8,7 +8,8 @@ import { useTheme } from "@/hooks/useTheme";
 import { useMemo, useState } from "react";
 import { Alert, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Card } from "@/components/ui/Card";
+import { BListCard } from "@/components/bento/kit";
+import { FoldRow } from "@/components/clinic/TodayHero";
 import { useEndoPlanPrompt } from "@/components/clinic/PlanWizard";
 import { ApptTeethSection } from "@/components/clinic/ApptTeethSection";
 import { ApptPlanSection } from "@/components/clinic/ApptPlanSection";
@@ -21,10 +22,9 @@ import { hasOpenEndoPlan } from "@/lib/planWizard";
 import { isEndoProcedure } from "@/lib/patientType";
 import { parseExtraParam } from "@/lib/typeVisit";
 import { Screen } from "@/components/ui/Screen";
-import { Text } from "@/components/ui/Text";
 import { useAgendaInput } from "@/hooks/useAgenda";
 import { findClashes } from "@/lib/conflicts";
-import { minutesToTime, toMinutes, fmtDateShort, fmtTime } from "@/lib/dates";
+import { minutesToTime, toMinutes } from "@/lib/dates";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
@@ -36,7 +36,7 @@ import { PatientCard } from "@/components/clinic/appt/PatientCard";
 import { PatientPickSheet } from "@/components/clinic/appt/PatientPickSheet";
 import { ProcedureSection } from "@/components/clinic/appt/ProcedureSection";
 import { WhenSection } from "@/components/clinic/appt/WhenSection";
-import { NotesSection } from "@/components/clinic/appt/NotesSection";
+import { NotesSection, StatusSection } from "@/components/clinic/appt/NotesSection";
 import { AdvanceSection } from "@/components/clinic/appt/AdvanceSection";
 import { useApptDraftSync } from "@/components/clinic/appt/useApptDraftSync";
 import { resolvePlanItems, addAdvancePayment } from "@/components/clinic/appt/planItems";
@@ -102,6 +102,7 @@ function AppointmentFormScreen() {
   const [costs, setCosts] = useState<Record<string, string>>({});
   /** دفعة مقدّمة اختيارية عند الحجز */
   const advance = useMoneyInput();
+  const [details, setDetails] = useState(false);
 
   const clearDraft = useApptDraft((s) => s.clearDraft);
   useApptDraftSync({
@@ -234,6 +235,7 @@ function AppointmentFormScreen() {
       return;
     }
     if (!existing && advance.value > 0 && !advance.result()) {
+      setDetails(true);
       toast("اكتب سعر الدولار ليُحسب مبلغ الدفعة.", "warn");
       return;
     }
@@ -276,16 +278,19 @@ function AppointmentFormScreen() {
     router.back();
   };
 
+  const filled = [
+    teeth.length ? `سن ${teeth.join("،")}` : null,
+    linked.length ? `بنود من الخطة (${linked.length})` : null,
+    notes.trim() ? "ملاحظة" : null,
+    !existing && advance.value > 0 ? "دفعة مقدّمة" : null,
+  ].filter(Boolean);
+  const detailsLabel = filled.length ? `تفاصيل اختيارية: ${filled.join(" • ")}` : "تفاصيل اختيارية (الأسنان، الخطة، ملاحظة، دفعة)";
+
   return (
     <Screen
       title={existing ? "تعديل الموعد" : "موعد جديد"}
       subtitle="العيادة الخاصة"
       back
-      stats={[
-        { label: "اليوم", value: date ? fmtDateShort(date) : "—" },
-        { label: "الوقت", value: startTime ? fmtTime(startTime) : "—" },
-        { label: "المدة", value: `${duration} د` },
-      ]}
       overlay={
         <SaveBar
           existing={!!existing}
@@ -304,12 +309,21 @@ function AppointmentFormScreen() {
     >
       <PatientCard patient={patient} patientId={patientId} tried={tried} procedure={procedure} onPick={() => setPickOpen(true)} />
 
-      {patient ? <PatientStatusHeader patientId={patient.id} /> : null}
-
       <View className="mt-3">
         <ProcedureSection existing={!!existing} procedure={procedure} setProcedure={setProcedure} setDuration={setDuration} />
         <WhenSection existing={!!existing} tried={tried} date={date} setDate={setDate} startTime={startTime} setStartTime={setStartTime} endTime={endTime} duration={duration} setDuration={setDuration} />
       </View>
+      {existing ? <StatusSection status={status} setStatus={setStatus} /> : null}
+
+      {/* كل ما ليس لازمًا للحفظ مطويّ، وعنوانه يذكر ما فيه من تعبئة */}
+      <View style={{ marginTop: 12 }}>
+        <BListCard>
+          <FoldRow label={detailsLabel} open={details} onPress={() => setDetails((v) => !v)} />
+        </BListCard>
+      </View>
+      {details ? (
+        <>
+      {patient ? <PatientStatusHeader patientId={patient.id} /> : null}
 
       {patient ? (
         <ApptTypeSettings
@@ -328,14 +342,7 @@ function AppointmentFormScreen() {
 
       {patient ? (
         <ApptTeethSection patient={patient} teeth={teeth} onToggleTooth={toggleTooth} opens={[]} linked={linked} onToggleItem={toggleItem} />
-      ) : (
-        <Card className="mt-3">
-          <Text w="bold" className="mb-1">
-            الأسنان
-          </Text>
-          <Text className="text-xs text-muted">اختر المريض أولًا ليظهر مخطط أسنانه وخطة علاجه.</Text>
-        </Card>
-      )}
+      ) : null}
 
       {/* تظهر الخطة حين يكون فيها ما يُعرض: أسنان محددة أو بنود مرتبطة أو مفتوحة */}
       {patient && (teeth.length || linked.length || opens.length) ? (
@@ -356,10 +363,13 @@ function AppointmentFormScreen() {
         />
       ) : null}
 
-      <NotesSection existing={!!existing} notes={notes} setNotes={setNotes} status={status} setStatus={setStatus} />
-      <VisitSheet apptId={finishing?.id || null} onClose={() => setFinishing((f) => f && { ...f, id: "" })} onSettled={() => finishing?.leave()} />
+      <NotesSection notes={notes} setNotes={setNotes} />
 
       {!existing && patient ? <AdvanceSection advance={advance} /> : null}
+        </>
+      ) : null}
+
+      <VisitSheet apptId={finishing?.id || null} onClose={() => setFinishing((f) => f && { ...f, id: "" })} onSettled={() => finishing?.leave()} />
 
       <PatientPickSheet
         visible={pickOpen}

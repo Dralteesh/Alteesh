@@ -7,6 +7,8 @@ import { shareReceipt } from "@/lib/receipt";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { MoneyField, useMoneyInput } from "@/components/MoneyField";
+import { FoldRow } from "@/components/clinic/TodayHero";
+import { B } from "@/design/bento";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
@@ -90,6 +92,9 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
   const [coop, setCoopLevel] = useState<number | undefined>(undefined);
   const [reward, setReward] = useState<Reward | null>(null);
   const [after, setAfter] = useState<AfterVisit | null>(null);
+  // المطويّ: بنود الخطة الأخرى، والإضافات (ملاحظة، صور، موعد تالٍ، مواد...)
+  const [showOther, setShowOther] = useState(false);
+  const [showExtras, setShowExtras] = useState(false);
   const closeReward = () => { setReward(null); if (!after) onSettled?.(); };
   const afterSheet = <AfterVisitSheet visit={reward ? null : after} onClose={() => { setAfter(null); onSettled?.(); }} />;
   const { can } = useRole();
@@ -135,6 +140,8 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
     setCoopLevel(appt?.extra?.pedo?.coop);
     setPair(null);
     money.reset();
+    setShowOther(false);
+    setShowExtras(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apptId]);
 
@@ -170,6 +177,7 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
     );
 
   const bal = patientBalance(patient.id, sessions, payments);
+  const ink = { color: B.ink };
   const all = [...linkedOpen, ...otherOpen];
   const chargeNow = all.filter((x) => checked.has(x.id)).reduce((a, x) => a + x.cost, 0);
   const afterBalance = bal.balance + chargeNow - (money.text.trim() ? money.value || 0 : 0);
@@ -291,10 +299,25 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
     }
   };
 
+  const otherDone = otherOpen.filter((x) => checked.has(x.id)).length;
+  // ما يحدث وحده عند الإنهاء يبقى مكتوبًا فوق المطويّ، فلا يُخصم أو يُنشأ شيء دون أن تراه
+  const usedSupplies = supplyLines.filter((l) => !skipSupply.has(l.itemId));
+  const auto = [
+    usedSupplies.length ? `خصم ${usedSupplies.length} من المخزون${usedSupplies.some((l) => l.short > 0) ? " (فيها نقص)" : ""}` : null,
+    makeLab && labDrafts.length ? "طلب مخبر للتاج" : null,
+    accepted.size ? `تسجيل المرحلة التالية (${accepted.size})` : null,
+    linkCycle && cycleSuggestion && all.some((x) => checked.has(x.id)) ? "ربط دورة التعقيم" : null,
+  ].filter(Boolean);
+  const nextCount = followUpSuggestions.length + typeSuggestions.length + (planFollowUp ? 1 : 0);
+  const extrasLabel = [
+    "إضافات",
+    [note.trim() ? "ملاحظة مكتوبة" : "ملاحظة", canPhotos ? "صور" : null, nextCount ? `حجز الموعد التالي (${nextCount})` : null, kid ? "تعاون الطفل" : null].filter(Boolean).join("، "),
+  ].join(": ");
+
   const row = (x: { id: string; label: string; cost: number }) => (
     <Pressable key={x.id} onPress={() => toggle(x.id)} className={`flex-row items-center gap-3 border-t border-line ${chair ? "py-4" : "py-2"}`}>
       <Ionicons name={checked.has(x.id) ? "checkbox" : "square-outline"} size={chair ? 32 : 22} color={checked.has(x.id) ? green : Clr.faint} />
-      <Text w="semi" className={chair ? "flex-1 text-lg" : "flex-1"}>
+      <Text w="semi" className={chair ? "flex-1 text-lg" : "flex-1"} style={ink}>
         {x.label}
         {staysOpen(x.label) && !checked.has(x.id) ? " • يبقى مفتوحًا" : ""}
       </Text>
@@ -305,27 +328,75 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
   return (
     <>
     <Sheet visible={!!apptId} onClose={() => { onClose(); onSettled?.(); }} title="إنهاء الزيارة">
-      <Text w="bold" className={chair ? "text-xl" : ""}>{patient.name}</Text>
+      <Text w="bold" className={chair ? "text-xl" : ""} style={ink}>{patient.name}</Text>
       <Text className={chair ? "text-base text-muted mb-2" : "text-xs text-muted mb-2"}>
         {fmtDateShort(appt.date)} • {appt.procedure}
         {appt.teeth?.length ? ` • أسنان ${appt.teeth.join("،")}` : ""}
       </Text>
 
-      {all.length ? (
+      {linkedOpen.length ? (
         <View className="mb-2">
-          <Text w="semi" className="text-sm mb-1">
+          <Text w="semi" className="text-sm mb-1" style={ink}>
             ما أُنجز في هذه الزيارة
           </Text>
           {linkedOpen.map(row)}
-          {otherOpen.length ? (
-            <Text className="text-xs text-muted mt-2">بنود أخرى مفتوحة في خطته:</Text>
-          ) : null}
-          {otherOpen.map(row)}
         </View>
-      ) : chair ? null : (
-        <Text className="text-sm text-muted mb-2">لا بنود مفتوحة في خطة المريض؛ سيُغلق الموعد فقط.</Text>
-      )}
+      ) : null}
+      {otherOpen.length ? (
+        <View className="mb-2">
+          <FoldRow label={otherDone ? `بنود أخرى من خطته (معلَّم ${otherDone})` : `أنجزت بندًا آخر من خطته؟ (${otherOpen.length})`} open={showOther} onPress={() => setShowOther((v) => !v)} />
+          {showOther ? otherOpen.map(row) : null}
+        </View>
+      ) : null}
+      {chargeNow > 0 ? (
+        <View className="flex-row items-center justify-between mb-2">
+          <Text w="semi" style={ink}>كلفة الزيارة</Text>
+          <Text w="bold" className={chair ? "text-2xl" : "text-xl"} style={ink}>{fmtMoney(chargeNow, currency)}</Text>
+        </View>
+      ) : null}
 
+      {dueInst ? (
+        <Pressable onPress={() => setPayInst((v) => !v)} className={`flex-row items-center gap-3 py-2 mb-2 border-t border-b border-line ${money.text.trim() ? "opacity-40" : ""}`} disabled={!!money.text.trim()}>
+          <Ionicons name={instOn ? "checkbox" : "square-outline"} size={chair ? 32 : 22} color={instOn ? green : Clr.faint} />
+          <View className="flex-1">
+            <Text w="semi" className={chair ? "text-lg" : ""} style={ink}>
+              دفع المريض قسط التقويم {fmtMoney(dueInst.item.amount, currency)}؟
+            </Text>
+            <Text className="text-xs text-muted">
+              {dueInst.late ? "متأخر" : "مستحق"} {fmtDateShort(dueInst.item.due)} • «{dueInst.plan.title}»{money.text.trim() ? " • مبلغ المقبوض المكتوب يغني عنه" : ""}
+            </Text>
+          </View>
+        </Pressable>
+      ) : null}
+      <MoneyField label="المقبوض الآن (اختياري)" m={money} />
+      {chargeNow > 0 || listSug || planInst || (target && target.remaining > 0) ? (
+        <View className="flex-row flex-wrap gap-2 mb-2">
+          {chargeNow > 0 ? <Chip label="كامل كلفة الزيارة" onPress={() => suggest(chargeNow)} /> : null}
+          {listSug ? <Chip label={`سعر القائمة ${fmtMoney(listSug.total, currency)}${listSug.count > 1 ? ` (${listSug.count} أسنان)` : ""}`} onPress={() => suggest(listSug.total)} /> : null}
+          {planInst ? <Chip label={`قسط الخطة ${fmtMoney(planInst.item.amount, currency)}${planInst.late ? " • متأخر" : ""}`} color={green} onPress={() => suggest(planInst.item.amount)} /> : null}
+          {target && isImplantPlan(target.plan) && releasedDue(target, [...checked]) > 0 ? (
+            <Chip label={`مستحق مراحل الزرع ${fmtMoney(releasedDue(target, [...checked]), currency)}`} color={green} onPress={() => suggest(releasedDue(target, [...checked]))} />
+          ) : null}
+          {target && target.remaining > 0 ? <Chip label={`متبقي «${target.plan.title}» ${fmtMoney(target.remaining, currency)}`} color={green} onPress={() => suggest(target.remaining)} /> : null}
+        </View>
+      ) : null}
+      {target && money.text.trim() && !chair ? <Text className="text-xs text-muted mb-1">تُسجَّل الدفعة على الخطة: {target.plan.title}</Text> : null}
+      {canPayW && (money.text.trim() || instOn) ? (
+        <View className="flex-row mb-2">
+          <Chip label="إرسال إيصال PDF بعد الحفظ" icon={withReceipt ? "checkmark" : "share-outline"} selected={withReceipt} onPress={() => setWithReceipt((v) => !v)} />
+        </View>
+      ) : null}
+      {!canPayW ? null : <Text className="text-xs text-muted mb-3">
+        الرصيد الحالي {fmtMoney(bal.balance, currency)} • بعد الزيارة {fmtMoney(afterBalance, currency)}
+      </Text>}
+      <Button large={chair} label="إنهاء الزيارة" icon="checkmark-done" type="private" onPress={() => confirm()} />
+      {auto.length ? <Text className="text-xs text-muted mt-2">{`يُنفَّذ مع الإنهاء: ${auto.join(" • ")}`}</Text> : null}
+
+      <View className="mt-2">
+        <FoldRow label={extrasLabel} open={showExtras} onPress={() => setShowExtras((v) => !v)} />
+      </View>
+      {showExtras ? (
+        <>
       <DictateField
         label="ملاحظة الزيارة (اختياري)"
         value={note}
@@ -338,7 +409,7 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
 
       {canPhotos ? (
         <View className="mb-3">
-          <Text w="semi" className="text-sm mb-1">صور الزيارة (اختياري)</Text>
+          <Text w="semi" className="text-sm mb-1" style={ink}>صور الزيارة (اختياري)</Text>
           <View className="flex-row gap-2">
             <View className="flex-1">
               <Button small={!chair} large={chair} variant="soft" icon="camera" label={nBefore ? `قبل ✓ (${nBefore})` : "التقاط «قبل»"} disabled={snapBusy} onPress={() => snap("before")} />
@@ -354,7 +425,7 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
 
       {proposals.length ? (
         <View className="mb-2">
-          <Text w="semi" className="text-sm mb-1">
+          <Text w="semi" className="text-sm mb-1" style={ink}>
             المرحلة التالية (تظهر في «يحتاجون موعدًا»)
           </Text>
           {proposals.map((p) => {
@@ -374,7 +445,7 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
               >
                 <Ionicons name={on ? "checkbox" : "square-outline"} size={22} color={on ? green : Clr.faint} />
                 <View className="flex-1">
-                  <Text w="semi">
+                  <Text w="semi" style={ink}>
                     {p.step.label}
                     {p.teeth.length ? ` • سن ${p.teeth.join("،")}` : ""}
                   </Text>
@@ -388,11 +459,11 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
 
       {followUpSuggestions.length ? (
         <View className="mb-2">
-          <Text w="semi" className="text-sm mb-1">متابعة دورية مقترحة (اختياري)</Text>
+          <Text w="semi" className="text-sm mb-1" style={ink}>متابعة دورية مقترحة (اختياري)</Text>
           {followUpSuggestions.map((suggestion) => (
             <View key={suggestion.rule.id} className="flex-row items-center gap-3 py-2 border-t border-line">
               <View className="flex-1">
-                <Text w="semi">{suggestion.rule.label}</Text>
+                <Text w="semi" style={ink}>{suggestion.rule.label}</Text>
                 <Text className="text-xs text-muted">
                   {periodLabel(suggestion.rule.everyDays)} • {fmtDateShort(suggestion.due)}
                 </Text>
@@ -406,7 +477,7 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
 
       {kid ? (
         <View className="mb-2">
-          <Text w="semi" className="text-sm mb-1">تعاون الطفل اليوم (اختياري)</Text>
+          <Text w="semi" className="text-sm mb-1" style={ink}>تعاون الطفل اليوم (اختياري)</Text>
           <View className="flex-row flex-wrap gap-2">
             {COOP_LEVELS.map((c) => (
               <Chip key={c.v} label={`${c.v} • ${c.label}`} selected={coop === c.v} color={PATIENT_TYPES.pedo.hex} onPress={() => setCoopLevel(coop === c.v ? undefined : c.v)} />
@@ -418,7 +489,7 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
 
       {typeSuggestions.length ? (
         <View className="mb-2">
-          <Text w="semi" className="text-sm mb-1">متابعة حسب النمط (اختياري)</Text>
+          <Text w="semi" className="text-sm mb-1" style={ink}>متابعة حسب النمط (اختياري)</Text>
           {typeSuggestions.map((tf) => (
             <View key={tf.key} className="flex-row items-center gap-3 py-2 border-t border-line">
               <View className="flex-1">
@@ -436,7 +507,7 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
 
       {supplyLines.length ? (
         <View className="mb-2">
-          <Text w="semi" className="text-sm mb-1">المواد المستهلكة (تُخصم من المخزون)</Text>
+          <Text w="semi" className="text-sm mb-1" style={ink}>المواد المستهلكة (تُخصم من المخزون)</Text>
           {supplyLines.map((l) => {
             const on = !skipSupply.has(l.itemId);
             return (
@@ -454,7 +525,7 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
               >
                 <Ionicons name={on ? "checkbox" : "square-outline"} size={chair ? 32 : 22} color={on ? green : Clr.faint} />
                 <View className="flex-1">
-                  <Text w="semi" className={chair ? "text-lg" : ""}>{l.name} ×{l.qty} {l.unit}</Text>
+                  <Text w="semi" className={chair ? "text-lg" : ""} style={ink}>{l.name} ×{l.qty} {l.unit}</Text>
                   <Text className="text-xs text-muted">{l.short > 0 ? `المتاح ${l.available} فقط — يُخصم المتاح ويُنبَّه للنقص` : `المتاح ${l.available}`}</Text>
                 </View>
               </Pressable>
@@ -467,7 +538,7 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
         <Pressable onPress={() => setMakeLab((v) => !v)} className="flex-row items-center gap-3 py-2 mb-2 border-t border-b border-line">
           <Ionicons name={makeLab ? "checkbox" : "square-outline"} size={chair ? 32 : 22} color={makeLab ? green : Clr.faint} />
           <View className="flex-1">
-            <Text w="semi" className={chair ? "text-lg" : ""}>إنشاء طلب مخبر للتاج</Text>
+            <Text w="semi" className={chair ? "text-lg" : ""} style={ink}>إنشاء طلب مخبر للتاج</Text>
             <Text className="text-xs text-muted">{labDrafts.map(crownLabLine).join("، ")} • بحالة «انطباع» (لم يُرسل)</Text>
           </View>
         </Pressable>
@@ -477,7 +548,7 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
         <Pressable onPress={() => setLinkCycle((v) => !v)} className="flex-row items-center gap-3 py-2 mb-2 border-t border-b border-line">
           <Ionicons name={linkCycle ? "checkbox" : "square-outline"} size={chair ? 32 : 22} color={linkCycle ? green : Clr.faint} />
           <View className="flex-1">
-            <Text w="semi" className={chair ? "text-lg" : ""}>ربط دورة التعقيم بهذه الجلسة</Text>
+            <Text w="semi" className={chair ? "text-lg" : ""} style={ink}>ربط دورة التعقيم بهذه الجلسة</Text>
             <Text className="text-xs text-muted">
               {cycleSuggestion.device}{cycleSuggestion.load ? ` • ${cycleSuggestion.load}` : ""} • {fmtDateShort(cycleSuggestion.date)} {cycleSuggestion.time}
             </Text>
@@ -487,10 +558,10 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
 
       {planFollowUp ? (
         <View className="mb-2">
-          <Text w="semi" className="text-sm mb-1">المتابعة التالية من الخطة (اختياري)</Text>
+          <Text w="semi" className="text-sm mb-1" style={ink}>المتابعة التالية من الخطة (اختياري)</Text>
           <View className="flex-row items-center gap-3 py-2 border-t border-line">
             <View className="flex-1">
-              <Text w="semi">
+              <Text w="semi" style={ink}>
                 {planFollowUp.procedure}
                 {planFollowUp.teeth.length ? ` • سن ${planFollowUp.teeth.join("،")}` : ""}
               </Text>
@@ -503,42 +574,8 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
           {chair ? null : <Text className="text-xs text-muted">يفتح نموذج الموعد ببند الخطة والسنّ والتاريخ المقترح؛ عدّل الوقت واحفظ. أو أنهِ الزيارة دون حجز.</Text>}
         </View>
       ) : null}
-
-      {dueInst ? (
-        <Pressable onPress={() => setPayInst((v) => !v)} className={`flex-row items-center gap-3 py-2 mb-2 border-t border-b border-line ${money.text.trim() ? "opacity-40" : ""}`} disabled={!!money.text.trim()}>
-          <Ionicons name={instOn ? "checkbox" : "square-outline"} size={chair ? 32 : 22} color={instOn ? green : Clr.faint} />
-          <View className="flex-1">
-            <Text w="semi" className={chair ? "text-lg" : ""}>
-              دفع المريض قسط التقويم {fmtMoney(dueInst.item.amount, currency)}؟
-            </Text>
-            <Text className="text-xs text-muted">
-              {dueInst.late ? "متأخر" : "مستحق"} {fmtDateShort(dueInst.item.due)} • «{dueInst.plan.title}»{money.text.trim() ? " • مبلغ مكتوب أدناه يغني عنه" : ""}
-            </Text>
-          </View>
-        </Pressable>
+        </>
       ) : null}
-      <MoneyField label="المقبوض الآن (اختياري)" m={money} />
-      {chargeNow > 0 || listSug || planInst || (target && target.remaining > 0) ? (
-        <View className="flex-row flex-wrap gap-2 mb-2">
-          {chargeNow > 0 ? <Chip label={`كلفة الزيارة ${fmtMoney(chargeNow, currency)}`} onPress={() => suggest(chargeNow)} /> : null}
-          {listSug ? <Chip label={`سعر القائمة ${fmtMoney(listSug.total, currency)}${listSug.count > 1 ? ` (${listSug.count} أسنان)` : ""}`} onPress={() => suggest(listSug.total)} /> : null}
-          {planInst ? <Chip label={`قسط الخطة ${fmtMoney(planInst.item.amount, currency)}${planInst.late ? " • متأخر" : ""}`} color={green} onPress={() => suggest(planInst.item.amount)} /> : null}
-          {target && isImplantPlan(target.plan) && releasedDue(target, [...checked]) > 0 ? (
-            <Chip label={`مستحق مراحل الزرع ${fmtMoney(releasedDue(target, [...checked]), currency)}`} color={green} onPress={() => suggest(releasedDue(target, [...checked]))} />
-          ) : null}
-          {target && target.remaining > 0 ? <Chip label={`متبقي «${target.plan.title}» ${fmtMoney(target.remaining, currency)}`} color={green} onPress={() => suggest(target.remaining)} /> : null}
-        </View>
-      ) : null}
-      {target && money.text.trim() && !chair ? <Text className="text-xs text-muted mb-1">تُسجَّل الدفعة على الخطة: {target.plan.title}</Text> : null}
-      {canPayW && (money.text.trim() || instOn) ? (
-        <View className="flex-row mb-2">
-          <Chip label="إرسال إيصال PDF بعد الحفظ" icon={withReceipt ? "checkmark" : "share-outline"} selected={withReceipt} onPress={() => setWithReceipt((v) => !v)} />
-        </View>
-      ) : null}
-      {!canPayW ? null : <Text className="text-xs text-muted mb-3">
-        الرصيد الحالي {fmtMoney(bal.balance, currency)} • بعد الزيارة {fmtMoney(afterBalance, currency)}
-      </Text>}
-      <Button large={chair} label="إنهاء الزيارة" icon="checkmark-done" type="private" onPress={() => confirm()} />
       <PhotoCompare pair={pair} all={patientPhotos} onClose={() => setPair(null)} onChange={setPair} />
     </Sheet>
     <PedoReward reward={reward} onClose={closeReward} />

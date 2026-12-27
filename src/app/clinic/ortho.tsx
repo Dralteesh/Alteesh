@@ -12,6 +12,7 @@ import { DictateField } from "@/components/DictateField";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { Field, FieldRow } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { Section } from "@/components/ui/Section";
@@ -23,7 +24,7 @@ import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import type { OrthoCase } from "@/types/extras";
 import { withAccess } from "@/hooks/useRole";
-import { BListCard, BListRow, BSectionTitle, BSub, BTile, BTileHead } from "@/components/bento/kit";
+import { BBig, BListCard, BListRow, BSectionTitle, BTile, BTileHead } from "@/components/bento/kit";
 import { B } from "@/design/bento";
 
 const CLASSES: Array<NonNullable<OrthoCase["angleClass"]>> = ["I", "II-1", "II-2", "III"];
@@ -56,6 +57,7 @@ function OrthoScreen() {
   const [vDate, setVDate] = useState(todayISO());
   const [vDone, setVDone] = useState("");
   const [vNext, setVNext] = useState("");
+  const [allVisits, setAllVisits] = useState(false);
 
   // إن وصلت بيانات من المزامنة بعد فتح الشاشة ولم يبدأ المستخدم بالكتابة
   useEffect(() => {
@@ -121,29 +123,8 @@ function OrthoScreen() {
   const visits = [...(cur?.visits ?? [])].sort((a, b) => (a.date < b.date ? 1 : -1));
   const last = visits.find((v) => v.next);
 
-  return (
-    <Screen
-      title="ملف التقويم"
-      subtitle={patient.name}
-      onSubtitlePress={openPatient(patient)}
-      back
-      stats={[{ label: "الزيارات", value: visits.length }, { label: "الصنف", value: f.angleClass ?? "—" }]}
-      cta={{ label: "حفظ الملف", onPress: saveAll, icon: "checkmark" }}
-      overlay={
-        undefined
-      }
-    >
-      {last?.next ? (
-        (
-          <BTile tone="blue">
-            <BTileHead label={`للزيارة القادمة (${fmtDateShort(last.date)})`} icon="calendar-arrow" tone="blue" />
-            <BSub tone="blue" numberOfLines={4}>
-              {last.next}
-            </BSub>
-          </BTile>
-        )
-      ) : null}
-
+  const fileSections = (
+    <>
       <Section
         title="التقييم"
         badge={[f.angleClass ? `صنف ${f.angleClass}` : null, f.overjet ? `OJ ${f.overjet}` : null, f.overbite ? `OB ${f.overbite}` : null].filter(Boolean).join(" • ") || "فارغ"}
@@ -183,25 +164,51 @@ function OrthoScreen() {
         <DateField label="بدء العلاج" value={f.startDate} onChange={(v) => set("startDate", v)} clearable placeholder="غير محدد" />
         <DateField label="انتهاء العلاج" value={f.endDate} onChange={(v) => set("endDate", v)} clearable placeholder="غير محدد" />
       </Section>
+    </>
+  );
+
+  return (
+    <Screen
+      title="ملف التقويم"
+      subtitle={patient.name}
+      onSubtitlePress={openPatient(patient)}
+      back
+      stats={[{ label: "الزيارات", value: visits.length }, { label: "الصنف", value: f.angleClass ?? "—" }]}
+      cta={{ label: "حفظ الملف", onPress: saveAll, icon: "checkmark" }}
+      overlay={
+        undefined
+      }
+    >
+      <BTile tone="blue">
+        <BTileHead label={last ? `الخطوة التالية (من زيارة ${fmtDateShort(last.date)})` : "الخطوة التالية"} icon="calendar-arrow" tone="blue" />
+        <BBig tone="blue" size={18} numberOfLines={4}>{last?.next ?? "لم تُسجَّل بعد"}</BBig>
+      </BTile>
+
+      {!cur ? fileSections : null}
 
       {(
-        <BSectionTitle title="سجل الزيارات" />
+        <BSectionTitle title="زيارة اليوم" />
       )}
       <Card>
-        <DateField label="تاريخ الزيارة" value={vDate} onChange={(v) => setVDate(v ?? todayISO())} />
         <Field label="ما أُجري" value={vDone} onChangeText={setVDone} placeholder="تبديل سلك 014 نيتي، ربط مطاط..." />
         <Field label="الزيارة القادمة (اختياري)" value={vNext} onChangeText={setVNext} placeholder="سلك 016، إضافة مطاط صنف II" />
+        <CollapsibleSection title="تاريخ الزيارة" summary={fmtDateShort(vDate)}>
+          <DateField label="تاريخ الزيارة" value={vDate} onChange={(v) => setVDate(v ?? todayISO())} />
+        </CollapsibleSection>
+        <View className="h-3" />
         <Button label="إضافة زيارة" icon="add" variant="soft" type="private" onPress={addVisit} />
       </Card>
       {(
         visits.length > 0 ? (
+          <>
+          <BSectionTitle title="سجل الزيارات" />
           <BListCard>
-            {visits.map((v, i) => (
+            {(allVisits ? visits : visits.slice(0, 3)).map((v, i) => (
               <BListRow
                 key={v.id}
                 title={v.done}
                 sub={`${fmtDateShort(v.date)}${v.next ? ` • القادمة: ${v.next}` : ""}${v.note ? ` • ${v.note}` : ""}`}
-                last={i === visits.length - 1}
+                last={i === (allVisits ? visits.length : Math.min(visits.length, 3)) - 1}
                 trailing={
                   <Pressable accessibilityLabel="حذف الزيارة" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }} onPress={() => removeVisit(v.id)}>
                     <Ionicons name="trash-outline" size={20} color={B.badInk} />
@@ -210,8 +217,13 @@ function OrthoScreen() {
               />
             ))}
           </BListCard>
+          {visits.length > 3 ? (
+            <Button small variant="soft" label={allVisits ? "آخر 3 فقط" : `كل الزيارات (${visits.length})`} onPress={() => setAllVisits((v) => !v)} />
+          ) : null}
+          </>
         ) : null
       )}
+      {cur ? fileSections : null}
     </Screen>
   );
 }
