@@ -3,11 +3,11 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { Button, IconButton } from "@/components/ui/Button";
-import { Chip } from "@/components/ui/Chip";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { IconButton } from "@/components/ui/Button";
+import { BBtn, BChip, BChipRow, BEmpty, BPill } from "@/components/bento/kit";
+import { B, BS } from "@/design/bento";
+import { patientFlags } from "@/lib/alerts";
 import { Text, useFontScale } from "@/components/ui/Text";
-import { TYPE_META } from "@/constants/shiftTypes";
 import { Clr } from "@/design/ui";
 import { useRole } from "@/hooks/useRole";
 import { useScreenShortcuts } from "@/hooks/useScreenShortcuts";
@@ -27,8 +27,8 @@ import { useProcedures } from "@/hooks/useProcedures";
 import { lastProcedureMap } from "@/lib/lastProcedure";
 import { procedureIcon } from "@/lib/procedures";
 
-const ROW_H = 64;
-const GAP = 4;
+const ROW_H = 72;
+const GAP = BS.gap;
 
 type Props = { selectedId?: string; onSelect: (id: string) => void };
 
@@ -91,7 +91,7 @@ export function PatientsPane({ selectedId, onSelect }: Props) {
   ]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: Clr.surface }}>
+    <View style={{ flex: 1, backgroundColor: B.page }}>
       <View style={{ paddingHorizontal: 16, paddingTop: 18, paddingBottom: 10, gap: 12 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <View style={{ flex: 1 }}>
@@ -101,10 +101,10 @@ export function PatientsPane({ selectedId, onSelect }: Props) {
             <Text style={{ fontSize: 12.5, color: Clr.mute, textAlign: "right" }}>{`${filtered.length} من ${patients.length}`}</Text>
           </View>
           {selectedId && canOpenViewer() ? <IconButton icon="open-outline" label="فتح الملف في نافذة منفصلة (Ctrl+Shift+O)" onPress={() => void openPatientViewer(selectedId)} /> : null}
-          {rwPat ? <Button small label="مريض جديد" icon="add" onPress={() => router.push("/clinic/patient-form")} /> : null}
+          {rwPat ? <BBtn label="مريض جديد" icon="add" flex={false} onPress={() => router.push("/clinic/patient-form")} /> : null}
         </View>
 
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: Clr.bgSoft, borderRadius: 14, paddingHorizontal: 12 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: BS.field, backgroundColor: B.light, borderRadius: BS.r.field, paddingHorizontal: 12 }}>
           <Ionicons name="search" size={19} color={Clr.faint} />
           <TextInput
             ref={searchRef}
@@ -132,20 +132,20 @@ export function PatientsPane({ selectedId, onSelect }: Props) {
           ) : null}
         </View>
 
-        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-          <Chip label="قيد المعالجة" selected={pFilter === "active"} color={TYPE_META.private.hex} onPress={() => setPFilter("active")} />
-          <Chip label="أنهى العلاج" selected={pFilter === "finished"} color={TYPE_META.private.hex} onPress={() => setPFilter("finished")} />
-          <Chip label="الكل" selected={pFilter === "all"} color={TYPE_META.private.hex} onPress={() => setPFilter("all")} />
-        </View>
+        <BChipRow>
+          <BChip label="قيد المعالجة" selected={pFilter === "active"} onPress={() => setPFilter("active")} />
+          <BChip label="أنهى العلاج" selected={pFilter === "finished"} onPress={() => setPFilter("finished")} />
+          <BChip label="الكل" selected={pFilter === "all"} onPress={() => setPFilter("all")} />
+        </BChipRow>
         <DoctorFilterRow value={doctor} onChange={setDoctor} />
       </View>
 
       {filtered.length === 0 ? (
         <View style={{ paddingHorizontal: 16 }}>
           {query.trim() ? (
-            <EmptyState icon="search-outline" title="لا نتائج" hint={`لا مريض يطابق «${query.trim()}»`} actionLabel="مسح البحث" onAction={() => setQuery("")} />
+            <BEmpty icon="search" title="لا نتائج" hint={`لا مريض يطابق «${query.trim()}»`} actionLabel="مسح البحث" onAction={() => setQuery("")} />
           ) : (
-            <EmptyState icon="people-outline" title="لا يوجد مرضى" hint="أضف أول مريض لتبدأ" actionLabel={rwPat ? "مريض جديد" : undefined} onAction={rwPat ? () => router.push("/clinic/patient-form") : undefined} />
+            <BEmpty icon="people" title="لا يوجد مرضى" hint="أضف أول مريض لتبدأ" actionLabel={rwPat ? "مريض جديد" : undefined} onAction={rwPat ? () => router.push("/clinic/patient-form") : undefined} />
           )}
         </View>
       ) : (
@@ -178,15 +178,15 @@ export function PatientsPane({ selectedId, onSelect }: Props) {
                   alignItems: "center",
                   gap: 12,
                   paddingHorizontal: 10,
-                  borderRadius: 14,
-                  backgroundColor: on ? Clr.accentBg : hover === p.id ? Clr.bgSoft : "transparent",
-                  borderWidth: 1,
-                  borderColor: on ? Clr.accent : "transparent",
+                  borderRadius: BS.r.tile,
+                  backgroundColor: on || hover === p.id ? B.blue : B.light,
+                  borderWidth: 2,
+                  borderColor: on ? B.navy : "transparent",
                 }}
               >
                 <View>
-                  <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: on ? Clr.accent : Clr.bgSoft }}>
-                    <Text w="bold" style={{ fontSize: 17, color: on ? Clr.white : Clr.soft }}>
+                  <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: on ? B.navy : B.blue }}>
+                    <Text w="bold" style={{ fontSize: 17, color: on ? B.onNavy : B.ink }}>
                       {initial(p.name)}
                     </Text>
                   </View>
@@ -194,26 +194,20 @@ export function PatientsPane({ selectedId, onSelect }: Props) {
                 </View>
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    <Text w="bold" numberOfLines={1} style={{ flexShrink: 1, fontSize: 15, color: Clr.ink, textAlign: "right" }}>
+                    <Text w="bold" numberOfLines={1} style={{ flexShrink: 1, fontSize: 15, color: B.ink, textAlign: "right" }}>
                       {p.name}
                     </Text>
-                    {p.medicalAlerts ? <Ionicons name="warning" size={15} color={Clr.bad} /> : null}
-                  </View>
-                  <Text numberOfLines={1} style={{ fontSize: 12, color: Clr.mute, textAlign: "right", writingDirection: p.phone ? "ltr" : "rtl" }}>
+                                      </View>
+                  <Text numberOfLines={1} style={{ fontSize: 12, color: B.muted, textAlign: "right", writingDirection: p.phone ? "ltr" : "rtl" }}>
                     {p.phone || (p.fileNumber ? `ملف ${p.fileNumber}` : "بدون هاتف")}
                   </Text>
                 </View>
-                {bal > 0 ? (
-                  <View style={{ borderRadius: 999, backgroundColor: Clr.badBg, paddingHorizontal: 9, paddingVertical: 3 }}>
-                    <Text w="semi" style={{ fontSize: 11.5, color: Clr.badInk }}>
-                      {fmtMoneyP(bal, currency)}
-                    </Text>
-                  </View>
-                ) : null}
+                {patientFlags(p).length > 0 || p.medicalAlerts?.trim() ? <Ionicons name="warning" size={16} color={Clr.bad} accessibilityLabel="تنبيه طبي" /> : null}
+                {bal > 0 ? <BPill label={fmtMoneyP(bal, currency)} tone="bad" /> : null}
               </Pressable>
             );
           })}
-          {filtered.length > shown ? <Button small variant="soft" label={`عرض المزيد (${filtered.length - shown})`} icon="chevron-down" onPress={() => setShown((n) => n + page)} /> : null}
+          {filtered.length > shown ? <BBtn variant="soft" flex={false} label={`عرض المزيد (${filtered.length - shown})`} icon="chevron-down" onPress={() => setShown((n) => n + page)} /> : null}
         </ScrollView>
       )}
       <View style={{ paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: 1, borderTopColor: Clr.line }}>
