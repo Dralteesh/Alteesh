@@ -167,7 +167,8 @@ export default function ClinicScreen() {
   );
   const totalDebt = balances.reduce((a, b) => a + Math.max(0, b.balance), 0);
 
-  const balanceById = useMemo(() => new Map(balances.map((b) => [b.patient.id, b.balance])), [balances]);
+  // الأرصدة لا تُمرَّر لمن لا يرى المال
+  const balanceById = useMemo(() => new Map(canPay ? balances.map((b) => [b.patient.id, b.balance] as const) : []), [canPay, balances]);
 
   const conflicts = useVisibleConflicts();
   // ويندوز بشاشة عريضة: سطر واحد بدل البطاقات الكبيرة حتى تأخذ أعمدة اليوم مساحتها
