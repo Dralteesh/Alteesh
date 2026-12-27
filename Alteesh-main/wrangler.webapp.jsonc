@@ -1,0 +1,7 @@
+// نسخة الويب التجريبية (مشروع Cloudflare منفصل عن صفحة المرضى clinic)
+{
+  "name": "dentist-web",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": { "directory": "./web-dist", "not_found_handling": "single-page-application" }
+}
