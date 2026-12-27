@@ -50,7 +50,7 @@ export function ProcedureGrid({ selected, onPick, accent = Clr.accent }: { selec
           );
         })}
       </View>
-      <Text style={{ fontSize: 11, color: Clr.soft, textAlign: "center", marginTop: 6 }}>اضغط مطوّلًا على إجراء لتعديل صورته</Text>
+      <Text style={{ fontSize: 12, color: Clr.soft, textAlign: "center", marginTop: 6 }}>اضغط مطوّلًا على إجراء لتعديل صورته</Text>
       <ProcedureImageSheet proc={imgFor} onClose={() => setImgFor(null)} />
     </View>
   );

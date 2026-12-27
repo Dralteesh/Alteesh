@@ -21,7 +21,7 @@ const PERIODS: { value: Period | "all"; label: string }[] = [
 
 /** سطر نصي صغير حين لا بيانات في القسم */
 function EmptyLine({ text }: { text: string }) {
-  return <Text style={{ fontSize: 13, color: B.muted, textAlign: "center", paddingVertical: 16 }}>{text}</Text>;
+  return <Text style={{ fontSize: 14, color: B.muted, textAlign: "center", paddingVertical: 16 }}>{text}</Text>;
 }
 
 /** إحصاءات العيادة بشكل bento: العلاجات والأسنان والأيام والأعمار والجنس وعدم الحضور وتقسيم الدخل (بيانات ودوال الكلاسيكي نفسها) */

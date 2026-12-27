@@ -23,7 +23,7 @@ export function TypeBadge({ type, color, fg }: { type: PatientTypeKey; color?: s
         opacity: color ? 1 : 0.85,
       }}
     >
-      <Text w="semi" style={{ fontSize: 11, color: ink }}>
+      <Text w="semi" style={{ fontSize: 12, color: ink }}>
         {PATIENT_TYPES[type].label}
       </Text>
     </View>

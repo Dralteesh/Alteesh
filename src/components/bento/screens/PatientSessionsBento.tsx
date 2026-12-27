@@ -80,15 +80,15 @@ export function PatientSessionsBento({ patient, money, currency, sessions, presc
               style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, minHeight: 52, paddingVertical: 8, borderBottomWidth: i === sessions.length - 1 ? 0 : 1, borderBottomColor: B.line2 }}
             >
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text w="bold" numberOfLines={2} style={{ fontSize: 15, color: B.ink, lineHeight: 22 }}>
+                <Text w="bold" numberOfLines={2} style={{ fontSize: 16, color: B.ink, lineHeight: 22 }}>
                   {s.procedure}
                 </Text>
-                <Text numberOfLines={1} style={{ fontSize: 13, color: B.muted, lineHeight: 20 }}>
+                <Text numberOfLines={1} style={{ fontSize: 14, color: B.muted, lineHeight: 20 }}>
                   {fmtDateShort(s.date)}
                   {s.tooth ? ` • السن ${s.tooth}` : ""}
                 </Text>
                 {s.notes ? (
-                  <Text numberOfLines={4} style={{ fontSize: 13, color: B.ink, lineHeight: 20, marginTop: 2 }}>
+                  <Text numberOfLines={4} style={{ fontSize: 14, color: B.ink, lineHeight: 20, marginTop: 2 }}>
                     {s.notes}
                   </Text>
                 ) : null}
@@ -135,7 +135,7 @@ export function PatientSessionsBento({ patient, money, currency, sessions, presc
             prescriptions.map((rx) => (
               <BListCard key={rx.id}>
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 4 }}>
-                  <Text w="bold" style={{ fontSize: 15, color: B.ink }}>
+                  <Text w="bold" style={{ fontSize: 16, color: B.ink }}>
                     {fmtDateShort(rx.date)}
                   </Text>
                   <View style={{ flexDirection: "row", gap: 4 }}>
@@ -154,11 +154,11 @@ export function PatientSessionsBento({ patient, money, currency, sessions, presc
                     <Text w="semi" style={{ fontSize: 14, color: B.ink }}>
                       {i + 1}. {l.drug}
                     </Text>
-                    {l.dosage ? <Text style={{ fontSize: 13, color: B.muted, lineHeight: 20 }}>{l.dosage}</Text> : null}
+                    {l.dosage ? <Text style={{ fontSize: 14, color: B.muted, lineHeight: 20 }}>{l.dosage}</Text> : null}
                   </View>
                 ))}
                 {rx.notes ? (
-                  <Text style={{ fontSize: 13, color: B.ink, lineHeight: 20, paddingVertical: 6 }}>ملاحظات: {rx.notes}</Text>
+                  <Text style={{ fontSize: 14, color: B.ink, lineHeight: 20, paddingVertical: 6 }}>ملاحظات: {rx.notes}</Text>
                 ) : null}
               <OpenVisitLink patientId={patient.id} sessionId={rx.sessionId} />
               </BListCard>

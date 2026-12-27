@@ -23,7 +23,7 @@ export function ProcedureSection({ existing, procedure, setProcedure, setDuratio
         </View>
         <BInput label="أو اكتب إجراءً آخر" value={procedure} onChangeText={setProcedure} />
         <Pressable onPress={() => router.push("/clinic/procedures" as never)} hitSlop={8} style={{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center" }}>
-          <Text w="semi" style={{ fontSize: 13, color: B.accent }}>
+          <Text w="semi" style={{ fontSize: 14, color: B.accent }}>
             تعديل الإجراءات ›
           </Text>
         </Pressable>

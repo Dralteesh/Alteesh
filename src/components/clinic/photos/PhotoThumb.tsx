@@ -47,7 +47,7 @@ export const PhotoThumb = memo(function PhotoThumb({ photo, size, onPress, which
       )}
       {showKind ? (
         <View style={{ position: "absolute", bottom: 4, start: 4, backgroundColor: "rgba(15,23,42,0.72)", borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}>
-          <Text style={{ color: "#fff", fontSize: 11 }}>{photoKindLabel(photo.kind)}</Text>
+          <Text style={{ color: "#fff", fontSize: 12 }}>{photoKindLabel(photo.kind)}</Text>
         </View>
       ) : null}
     </Pressable>

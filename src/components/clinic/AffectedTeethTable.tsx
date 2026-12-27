@@ -75,7 +75,7 @@ export function AffectedTeethTable({ patient, onPick }: { patient: Patient; onPi
         </Text>
         <PressableScale className="flex-row items-center gap-1.5 rounded-full px-3 py-1.5" style={{ backgroundColor: Clr.tint("#E7F3FF") }} onPress={share}>
           <Ionicons name="share-outline" size={16} color={ODONTO_BG} />
-          <Text w="semi" style={{ fontSize: 12.5, color: ODONTO_BG }}>
+          <Text w="semi" style={{ fontSize: 12, color: ODONTO_BG }}>
             تصدير البيانات
           </Text>
         </PressableScale>
@@ -95,19 +95,19 @@ export function AffectedTeethTable({ patient, onPick }: { patient: Patient; onPi
                 <View className="flex-row flex-wrap items-center gap-1.5 mt-1">
                   {meta ? (
                     <View style={{ backgroundColor: meta.soft, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 }}>
-                      <Text w="semi" style={{ fontSize: 11.5, color: meta.hex }}>
+                      <Text w="semi" style={{ fontSize: 12, color: meta.hex }}>
                         {meta.label}
                       </Text>
                     </View>
                   ) : null}
                   {r.marks.map((m) => (
                     <View key={m} style={{ backgroundColor: Clr.tint("#F3F4F6"), borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 }}>
-                      <Text style={{ fontSize: 11.5, color: TOOTH_MARKS[m as keyof typeof TOOTH_MARKS].hex }}>{TOOTH_MARKS[m as keyof typeof TOOTH_MARKS].label}</Text>
+                      <Text style={{ fontSize: 12, color: TOOTH_MARKS[m as keyof typeof TOOTH_MARKS].hex }}>{TOOTH_MARKS[m as keyof typeof TOOTH_MARKS].label}</Text>
                     </View>
                   ))}
                   {r.bridge ? (
                     <View style={{ backgroundColor: "rgba(124,58,237,0.12)", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 }}>
-                      <Text w="semi" style={{ fontSize: 11.5, color: BRIDGE_COLOR }}>
+                      <Text w="semi" style={{ fontSize: 12, color: BRIDGE_COLOR }}>
                         جسر {r.bridge}
                       </Text>
                     </View>

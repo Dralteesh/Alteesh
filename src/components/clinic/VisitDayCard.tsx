@@ -39,7 +39,7 @@ export function VisitDayToggle({ session, sessions, first }: { session: ClinicSe
         style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36 }}
       >
         <Ionicons name={open ? "chevron-up" : "chevron-down"} size={16} color={Clr.mute} />
-        <Text w="semi" style={{ fontSize: 13, color: Clr.infoInk }}>
+        <Text w="semi" style={{ fontSize: 14, color: Clr.infoInk }}>
           ما حدث اليوم
         </Text>
       </Pressable>
@@ -52,9 +52,9 @@ function Line({ icon, text, tag, go }: { icon: keyof typeof Ionicons.glyphMap; t
   const row = (
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, paddingVertical: 3 }}>
       <Ionicons name={icon} size={16} color={Clr.mute} style={{ marginTop: 2 }} />
-      <Text style={{ flex: 1, fontSize: 13, lineHeight: 20 }}>
+      <Text style={{ flex: 1, fontSize: 14, lineHeight: 20 }}>
         {text}
-        {tag ? <Text style={{ fontSize: 11, color: Clr.mute }}>{`  ${tag}`}</Text> : null}
+        {tag ? <Text style={{ fontSize: 12, color: Clr.mute }}>{`  ${tag}`}</Text> : null}
       </Text>
       {go ? <Ionicons name="chevron-back" size={14} color={Clr.mute} style={{ marginTop: 3 }} /> : null}
     </View>
@@ -181,7 +181,7 @@ export function VisitDayContent({ vref }: { vref: VisitRef }) {
       {v.stock.map((m) => (
         <Line key={m.id} icon="cube-outline" text={`مخزون: ${itemName(m.itemId)} ${m.kind === "in" ? "+" : m.kind === "out" ? "−" : "="}${m.quantity}`} go={() => router.push("/clinic/inventory" as never)} />
       ))}
-      {v.approxCount ? <Text style={{ fontSize: 11, color: Clr.mute, marginTop: 2 }}>«تقريبي»: سجل قديم نُسب لهذه الزيارة لأنه لنفس المريض ونفس اليوم.</Text> : null}
+      {v.approxCount ? <Text style={{ fontSize: 12, color: Clr.mute, marginTop: 2 }}>«تقريبي»: سجل قديم نُسب لهذه الزيارة لأنه لنفس المريض ونفس اليوم.</Text> : null}
     </View>
   );
 }

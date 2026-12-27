@@ -21,7 +21,7 @@ import { useSettings } from "@/store/useSettings";
 /** سطر نصي صغير حين لا بيانات في القسم */
 function EmptyLine({ text }: { text: string }) {
   return (
-    <Text style={{ fontSize: 13, color: B.muted, textAlign: "center", paddingVertical: 16 }}>{text}</Text>
+    <Text style={{ fontSize: 14, color: B.muted, textAlign: "center", paddingVertical: 16 }}>{text}</Text>
   );
 }
 
@@ -140,7 +140,7 @@ export function ProfitBento() {
       {/* التنقل بين الأشهر */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: BS.gap }}>
         <BBtn icon="chevron-forward" variant="soft" flex={false} onPress={() => setMonth(shiftMonth(month, -1))} accessibilityLabel="الشهر السابق" />
-        <Text w="bold" numberOfLines={1} style={{ flex: 1, textAlign: "center", fontSize: 15, color: B.ink }}>
+        <Text w="bold" numberOfLines={1} style={{ flex: 1, textAlign: "center", fontSize: 16, color: B.ink }}>
           {monthLabel(month)}
         </Text>
         <BBtn icon="chevron-back" variant="soft" flex={false} disabled={month >= nowMonth} onPress={() => setMonth(shiftMonth(month, 1))} accessibilityLabel="الشهر التالي" />

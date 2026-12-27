@@ -98,7 +98,7 @@ export function PatientsPane({ selectedId, onSelect }: Props) {
             <Text w="bold" style={{ fontSize: 22, color: Clr.ink, textAlign: "right" }}>
               المرضى
             </Text>
-            <Text style={{ fontSize: 12.5, color: Clr.mute, textAlign: "right" }}>{`${filtered.length} من ${patients.length}`}</Text>
+            <Text style={{ fontSize: 12, color: Clr.mute, textAlign: "right" }}>{`${filtered.length} من ${patients.length}`}</Text>
           </View>
           {selectedId && canOpenViewer() ? <IconButton icon="open-outline" label="فتح الملف في نافذة منفصلة (Ctrl+Shift+O)" onPress={() => void openPatientViewer(selectedId)} /> : null}
           {rwPat ? <BBtn label="مريض جديد" icon="add" flex={false} onPress={() => router.push("/clinic/patient-form")} /> : null}
@@ -123,7 +123,7 @@ export function PatientsPane({ selectedId, onSelect }: Props) {
             onSubmitEditing={() => {
               if (cur < 0 && filtered[0]) onSelect(filtered[0].id);
             }}
-            style={[{ flex: 1, fontFamily: "Cairo_400Regular", fontSize: 15, paddingVertical: 11, textAlign: inputAlign(), color: Clr.ink }, { outlineWidth: 0 } as object]}
+            style={[{ flex: 1, fontFamily: "Cairo_400Regular", fontSize: 16, paddingVertical: 11, textAlign: inputAlign(), color: Clr.ink }, { outlineWidth: 0 } as object]}
           />
           {query ? (
             <Pressable accessibilityLabel="مسح البحث" onPress={() => setQuery("")} hitSlop={8}>
@@ -186,7 +186,7 @@ export function PatientsPane({ selectedId, onSelect }: Props) {
               >
                 <View>
                   <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: on ? B.navy : B.blue }}>
-                    <Text w="bold" style={{ fontSize: 17, color: on ? B.onNavy : B.ink }}>
+                    <Text w="bold" style={{ fontSize: 16, color: on ? B.onNavy : B.ink }}>
                       {initial(p.name)}
                     </Text>
                   </View>
@@ -194,7 +194,7 @@ export function PatientsPane({ selectedId, onSelect }: Props) {
                 </View>
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    <Text w="bold" numberOfLines={1} style={{ flexShrink: 1, fontSize: 15, color: B.ink, textAlign: "right" }}>
+                    <Text w="bold" numberOfLines={1} style={{ flexShrink: 1, fontSize: 16, color: B.ink, textAlign: "right" }}>
                       {p.name}
                     </Text>
                                       </View>
@@ -211,7 +211,7 @@ export function PatientsPane({ selectedId, onSelect }: Props) {
         </ScrollView>
       )}
       <View style={{ paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: 1, borderTopColor: Clr.line }}>
-        <Text style={{ fontSize: 11.5, color: Clr.mute, textAlign: "right" }}>↑ ↓ للتنقّل بين المرضى، و/ للبحث، وCtrl+E لتعديل المحدَّد</Text>
+        <Text style={{ fontSize: 12, color: Clr.mute, textAlign: "right" }}>↑ ↓ للتنقّل بين المرضى، و/ للبحث، وCtrl+E لتعديل المحدَّد</Text>
       </View>
     </View>
   );

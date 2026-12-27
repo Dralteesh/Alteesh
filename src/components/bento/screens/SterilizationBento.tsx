@@ -234,10 +234,10 @@ export function SterilizationBento() {
         ListHeaderComponent={header}
         ListEmptyComponent={
           <View style={{ alignItems: "center", gap: 6, paddingVertical: 16 }}>
-            <Text w="bold" style={{ fontSize: 15, color: B.ink }}>
+            <Text w="bold" style={{ fontSize: 16, color: B.ink }}>
               لا سجلات
             </Text>
-            <Text style={{ fontSize: 13, color: B.muted }}>سجّل أول دورة تعقيم</Text>
+            <Text style={{ fontSize: 14, color: B.muted }}>سجّل أول دورة تعقيم</Text>
             {rw ? <BBtn label="تسجيل دورة" onPress={openNew} flex={false} /> : null}
           </View>
         }
@@ -254,10 +254,10 @@ export function SterilizationBento() {
                   <View key={c.id} style={{ paddingVertical: 8, gap: 2, borderBottomWidth: k === rows.length - 1 ? 0 : 1, borderBottomColor: B.line2 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: BS.touch }}>
                       <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text w="bold" numberOfLines={1} style={{ fontSize: 15, color: B.ink, lineHeight: 22 }}>
+                        <Text w="bold" numberOfLines={1} style={{ fontSize: 16, color: B.ink, lineHeight: 22 }}>
                           {c.kind === "spore" ? "اختبار بيولوجي" : c.load || "دورة تعقيم"} • {c.time}{c.sessionId ? " • مرتبطة بجلسة" : ""}
                         </Text>
-                        <Text numberOfLines={2} style={{ fontSize: 13, color: B.muted, lineHeight: 20 }}>
+                        <Text numberOfLines={2} style={{ fontSize: 14, color: B.muted, lineHeight: 20 }}>
                           {c.device}
                           {c.tempC ? ` • ${c.tempC}°م` : ""}
                           {c.minutes ? ` / ${c.minutes} د` : ""}
@@ -276,7 +276,7 @@ export function SterilizationBento() {
                       ) : null}
                     </View>
                     {c.notes ? (
-                      <Text style={{ fontSize: 13, color: B.muted }}>{c.notes}</Text>
+                      <Text style={{ fontSize: 14, color: B.muted }}>{c.notes}</Text>
                     ) : null}
                   </View>
                 );

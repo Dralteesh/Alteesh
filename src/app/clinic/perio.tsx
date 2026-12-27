@@ -176,7 +176,7 @@ function PerioScreen() {
               </BChipRow>
             </BTile>
           ) : (
-            <Text style={{ fontSize: 13, color: B.muted, textAlign: "center", marginTop: 8 }}>اضغط سنًا من المخطط لإدخال قياساته.</Text>
+            <Text style={{ fontSize: 14, color: B.muted, textAlign: "center", marginTop: 8 }}>اضغط سنًا من المخطط لإدخال قياساته.</Text>
           )}
           <BBtn label="رجوع بدون حفظ" variant="soft" flex={false} onPress={leave} />
         </Screen>

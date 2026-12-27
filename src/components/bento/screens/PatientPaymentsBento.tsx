@@ -68,11 +68,11 @@ export function PatientPaymentsBento({ patient, money, currency, payments, onPay
                 style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingVertical: 8, borderBottomWidth: i === payments.length - 1 ? 0 : 1, borderBottomColor: B.line2 }}
               >
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text w="bold" numberOfLines={1} style={{ fontSize: 15, color: refund ? B.badInk : B.goodInk, lineHeight: 22 }}>
+                  <Text w="bold" numberOfLines={1} style={{ fontSize: 16, color: refund ? B.badInk : B.goodInk, lineHeight: 22 }}>
                     {refund ? "−" : "+"}
                     {fmtMoney(Math.abs(p.amount), currency)}
                   </Text>
-                  <Text numberOfLines={2} style={{ fontSize: 13, color: B.muted, lineHeight: 20 }}>
+                  <Text numberOfLines={2} style={{ fontSize: 14, color: B.muted, lineHeight: 20 }}>
                     {sub}
                   </Text>
                   <PaymentExtra payment={p} />

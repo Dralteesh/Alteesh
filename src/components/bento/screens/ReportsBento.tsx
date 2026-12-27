@@ -24,7 +24,7 @@ const PERIODS: { value: Period; label: string; revenue: string }[] = [
 
 /** سطر نصي صغير حين لا بيانات في القسم */
 function EmptyLine({ text }: { text: string }) {
-  return <Text style={{ fontSize: 13, color: B.muted, textAlign: "center", paddingVertical: 16 }}>{text}</Text>;
+  return <Text style={{ fontSize: 14, color: B.muted, textAlign: "center", paddingVertical: 16 }}>{text}</Text>;
 }
 
 /** تقارير العيادة بشكل bento: ترويسة (مرضى جدد/عدم حضور)، بطاقات الإيراد، المقبوض لكل يوم، الإجراءات، المواعيد، أكبر الذمم */
@@ -180,10 +180,10 @@ export function ReportsBento() {
             {report.byProcedure.map((p, i) => (
               <View key={p.name} style={{ gap: 4 }}>
                 <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
-                  <Text w="bold" numberOfLines={1} style={{ flex: 1, fontSize: 13, color: B.ink }}>
+                  <Text w="bold" numberOfLines={1} style={{ flex: 1, fontSize: 14, color: B.ink }}>
                     {p.name} ({p.count})
                   </Text>
-                  <Text w="bold" numberOfLines={1} style={{ fontSize: 13, color: B.ink }}>
+                  <Text w="bold" numberOfLines={1} style={{ fontSize: 14, color: B.ink }}>
                     {fmtMoney(p.total, currency)}
                   </Text>
                 </View>

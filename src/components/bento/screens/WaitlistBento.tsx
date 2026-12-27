@@ -153,10 +153,10 @@ export function WaitlistBento() {
               accessibilityLabel={r.patient.name}
               style={{ flex: 1, minWidth: 0, minHeight: BS.touch, justifyContent: "center" }}
             >
-              <Text w="bold" numberOfLines={1} style={{ fontSize: 15, color: B.ink, lineHeight: 22 }}>
+              <Text w="bold" numberOfLines={1} style={{ fontSize: 16, color: B.ink, lineHeight: 22 }}>
                 {r.patient.name}
               </Text>
-              <Text numberOfLines={2} style={{ fontSize: 13, color: B.muted, lineHeight: 20 }}>
+              <Text numberOfLines={2} style={{ fontSize: 14, color: B.muted, lineHeight: 20 }}>
                 {r.procedure}
                 {r.teeth.length ? ` • سن ${r.teeth.join("،")}` : ""}
               </Text>
@@ -194,17 +194,17 @@ export function WaitlistBento() {
         <View style={{ paddingVertical: 8, gap: 4, borderBottomWidth: index === closed.length - 1 ? 0 : 1, borderBottomColor: B.line2 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text w="bold" numberOfLines={1} style={{ fontSize: 15, color: B.ink, lineHeight: 22 }}>
+              <Text w="bold" numberOfLines={1} style={{ fontSize: 16, color: B.ink, lineHeight: 22 }}>
                 {p?.name ?? "مريض محذوف"}
               </Text>
-              <Text numberOfLines={2} style={{ fontSize: 13, color: B.muted, lineHeight: 20 }}>
+              <Text numberOfLines={2} style={{ fontSize: 14, color: B.muted, lineHeight: 20 }}>
                 {sub}
               </Text>
             </View>
             <BPill label={STATUS_LABEL[w.status]} tone={STATUS_TONE[w.status]} />
           </View>
           {w.notes ? (
-            <Text numberOfLines={3} style={{ fontSize: 13, color: B.ink }}>
+            <Text numberOfLines={3} style={{ fontSize: 14, color: B.ink }}>
               {w.notes}
             </Text>
           ) : null}

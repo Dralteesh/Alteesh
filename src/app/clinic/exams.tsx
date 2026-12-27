@@ -73,7 +73,7 @@ function ExamsScreen() {
           {diffs && pair ? (
             <BListCard title={`التغيّر بين ${fmtDateShort(pair[0].date)} و${fmtDateShort(pair[1].date)}`}>
               {diffs.length === 0 ? (
-                <Text style={{ fontSize: 13, color: B.muted, paddingVertical: 12 }}>لا فرق في حالة الأسنان.</Text>
+                <Text style={{ fontSize: 14, color: B.muted, paddingVertical: 12 }}>لا فرق في حالة الأسنان.</Text>
               ) : (
                 diffs.map((d, i) => <BListRow key={d.tooth} title={`سن ${d.tooth}`} sub={`${label(d.from)} ← ${label(d.to)}`} last={i === diffs.length - 1} />)
               )}

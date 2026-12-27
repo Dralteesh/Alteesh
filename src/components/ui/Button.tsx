@@ -72,7 +72,7 @@ export function Button({
         }}
       >
         {loading ? <ActivityIndicator size="small" color={c.fg} /> : icon ? <Ionicons name={icon} size={large ? 24 : small ? 16 : 18} color={c.fg} /> : null}
-        <Text w="semi" style={{ fontSize: large ? 18 : small ? 13 : 14, color: c.fg }}>
+        <Text w="semi" style={{ fontSize: large ? 16 : 14, color: c.fg }}>
           {label}
         </Text>
       </PressableScale>

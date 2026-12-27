@@ -67,7 +67,7 @@ function StatChip({ s }: { s: BStat }) {
       <Text w="semi" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 12, color: B.onNavy, lineHeight: 18 }}>
         {s.label}
       </Text>
-      <Text w="bold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontSize: 17, color: B.onNavy, lineHeight: 24 }}>
+      <Text w="bold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontSize: 16, color: B.onNavy, lineHeight: 24 }}>
         {s.value}
       </Text>
     </>
@@ -143,7 +143,7 @@ export function BScreen({
                   accessibilityLabel="رجوع"
                   style={{ minHeight: BS.touch, paddingHorizontal: 12, borderRadius: BS.r.ctl, justifyContent: "center" }}
                 >
-                  <Text w="semi" style={{ fontSize: 13, color: B.onNavy }}>
+                  <Text w="semi" style={{ fontSize: 14, color: B.onNavy }}>
                     رجوع
                   </Text>
                 </Pressable>
@@ -152,7 +152,7 @@ export function BScreen({
               <View style={{ flex: 1 }} />
               {topEnd ??
                 (subtitle ? (
-                  <Text w="semi" numberOfLines={2} onPress={onSubtitlePress} accessibilityRole={onSubtitlePress ? "link" : undefined} style={{ fontSize: 13, color: B.onNavySoft, flexShrink: 1, textDecorationLine: onSubtitlePress ? "underline" : "none" }}>
+                  <Text w="semi" numberOfLines={2} onPress={onSubtitlePress} accessibilityRole={onSubtitlePress ? "link" : undefined} style={{ fontSize: 14, color: B.onNavySoft, flexShrink: 1, textDecorationLine: onSubtitlePress ? "underline" : "none" }}>
                     {subtitle}
                   </Text>
                 ) : null)}
@@ -319,7 +319,7 @@ export function BBig({ children, size = 20, tone = "light", numberOfLines = 1 }:
 }
 
 /** سطر ثانوي في البطاقة */
-export function BSub({ children, tone = "light", numberOfLines = 2, size = 13 }: { children: ReactNode; tone?: BTone; numberOfLines?: number; size?: number }) {
+export function BSub({ children, tone = "light", numberOfLines = 2, size = 14 }: { children: ReactNode; tone?: BTone; numberOfLines?: number; size?: number }) {
   const t = toneStyle(tone);
   return (
     <Text w="semi" numberOfLines={numberOfLines} style={{ fontSize: size, color: t.sub, lineHeight: Math.round(size * 1.5) }}>
@@ -451,7 +451,7 @@ export function BChip({ label, selected, onPress, style }: { label: string; sele
       accessibilityState={{ selected: !!selected }}
       style={[{ minHeight: BS.touch - 4, paddingHorizontal: 14, paddingVertical: 8, borderRadius: BS.r.pill, backgroundColor: selected ? B.navy : B.light, justifyContent: "center" }, style]}
     >
-      <Text w="semi" style={{ fontSize: 13, color: selected ? B.onNavy : B.ink }}>
+      <Text w="semi" style={{ fontSize: 14, color: selected ? B.onNavy : B.ink }}>
         {label}
       </Text>
     </Pressable>
@@ -468,12 +468,12 @@ export function BChipRow({ children }: { children: ReactNode }) {
 export function BSectionTitle({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 6 }}>
-      <Text w="bold" accessibilityRole="header" style={{ fontSize: 15, color: B.ink }}>
+      <Text w="bold" accessibilityRole="header" style={{ fontSize: 16, color: B.ink }}>
         {title}
       </Text>
       {action ? (
         <Pressable onPress={onAction} accessibilityLabel={action} style={{ minHeight: BS.touch, justifyContent: "center", paddingHorizontal: 4 }}>
-          <Text w="semi" style={{ fontSize: 13, color: B.accent }}>
+          <Text w="semi" style={{ fontSize: 14, color: B.accent }}>
             {action}
           </Text>
         </Pressable>
@@ -489,7 +489,7 @@ export function BListCard({ children, tone = "light", title, onTitlePress }: { c
     <View style={{ backgroundColor: t.bg, borderRadius: BS.r.tile, paddingHorizontal: 14, paddingVertical: 6 }}>
       {title ? (
         <PatientNameLink name={title} onPress={onTitlePress}>
-          <Text w="bold" style={{ fontSize: 15, color: t.fg, paddingTop: 8, paddingBottom: 4, textDecorationLine: onTitlePress ? "underline" : "none" }}>
+          <Text w="bold" style={{ fontSize: 16, color: t.fg, paddingTop: 8, paddingBottom: 4, textDecorationLine: onTitlePress ? "underline" : "none" }}>
             {title}
           </Text>
         </PatientNameLink>
@@ -542,12 +542,12 @@ export function BListRow({
       {leading}
       <View style={{ flex: 1, minWidth: 0 }}>
         <PatientNameLink name={title} onPress={onTitlePress}>
-          <Text w="bold" numberOfLines={1} style={{ fontSize: 15, color: B.ink, lineHeight: 22, textDecorationLine: onTitlePress ? "underline" : "none" }}>
+          <Text w="bold" numberOfLines={1} style={{ fontSize: 16, color: B.ink, lineHeight: 22, textDecorationLine: onTitlePress ? "underline" : "none" }}>
             {title}
           </Text>
         </PatientNameLink>
         {sub ? (
-          <Text numberOfLines={1} style={{ fontSize: 13, color: B.muted, lineHeight: 20 }}>
+          <Text numberOfLines={1} style={{ fontSize: 14, color: B.muted, lineHeight: 20 }}>
             {sub}
           </Text>
         ) : null}
@@ -582,7 +582,7 @@ export function BListRow({
 /** عنوان حقل */
 export function BLabel({ children }: { children: ReactNode }) {
   return (
-    <Text w="bold" style={{ fontSize: 13, color: B.ink, marginBottom: 4 }}>
+    <Text w="bold" style={{ fontSize: 14, color: B.ink, marginBottom: 4 }}>
       {children}
     </Text>
   );
@@ -689,10 +689,10 @@ export function BEmpty({ title, hint, icon = "tooth", actionLabel, onAction }: {
   return (
     <View style={{ alignItems: "center", paddingVertical: 24, paddingHorizontal: 16, gap: 6, backgroundColor: B.light, borderRadius: BS.r.tile }}>
       <BIcon name={icon} size={BS.icon.lg} />
-      <Text w="bold" style={{ fontSize: 15, color: B.ink, textAlign: "center" }}>
+      <Text w="bold" style={{ fontSize: 16, color: B.ink, textAlign: "center" }}>
         {title}
       </Text>
-      {hint ? <Text style={{ fontSize: 13, color: B.muted, textAlign: "center" }}>{hint}</Text> : null}
+      {hint ? <Text style={{ fontSize: 14, color: B.muted, textAlign: "center" }}>{hint}</Text> : null}
       {actionLabel && onAction ? (
         <View style={{ marginTop: 8, alignSelf: "stretch" }}>
           <BBtn label={actionLabel} onPress={onAction} flex={false} />
@@ -725,7 +725,7 @@ export function BAlert({ text, tone = "warn", onPress }: { text: string; tone?: 
 export function BHeadLink({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityLabel={label} style={{ minHeight: BS.touch, paddingHorizontal: 12, borderRadius: BS.r.ctl, justifyContent: "center" }}>
-      <Text w="semi" style={{ fontSize: 13, color: B.onNavy }}>
+      <Text w="semi" style={{ fontSize: 14, color: B.onNavy }}>
         {label}
       </Text>
     </Pressable>

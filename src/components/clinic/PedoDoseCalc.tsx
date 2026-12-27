@@ -117,7 +117,7 @@ export function PedoDoseCalc({ patient, visible, onClose, onAdd }: Props) {
         <View className="mt-2 mb-3" style={{ gap: 4 }}>
           {res.ok ? (
             <>
-              <Text w="bold" style={{ fontSize: 18 }}>
+              <Text w="bold" style={{ fontSize: 16 }}>
                 {doseLine(res)}
               </Text>
               <Text className="text-xs text-muted">المجموع اليومي {res.dailyMg} ملغ</Text>

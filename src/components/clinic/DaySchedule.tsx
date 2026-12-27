@@ -147,7 +147,7 @@ export function DaySchedule({ date, onDate, today, appts, patients, input, dotDa
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
         <Text w="bold" style={{ fontSize: 16 }}>{fromISO(date).toLocaleDateString("ar", { month: "long", year: "numeric" })}</Text>
         <Pressable onPress={() => onDate(today)} style={{ backgroundColor: date === today ? DS.glassStrong : DS.accent, borderRadius: DS.rPill, paddingHorizontal: 14, paddingVertical: 6, opacity: date === today ? 0.4 : 1 }} disabled={date === today}>
-          <Text w="bold" style={{ color: Clr.white, fontSize: 13 }}>اليوم</Text>
+          <Text w="bold" style={{ color: Clr.white, fontSize: 14 }}>اليوم</Text>
         </Pressable>
       </View>
       <View style={{ direction: "ltr" }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
@@ -169,7 +169,7 @@ export function DaySchedule({ date, onDate, today, appts, patients, input, dotDa
             return (
               <Pressable key={iso} onPress={() => (sel ? undefined : (goto(i), onDate(iso)))} onLongPress={rw ? () => { goto(i); if (!sel) onDate(iso); setEditOpen(true); } : undefined} delayLongPress={350} accessibilityHint="ضغط مطوّل لتعديل مواعيد اليوم" style={{ width: ITEM_W, alignItems: "center" }}>
                 <View style={{ width: sel ? 66 : 56, height: sel ? 84 : 72, marginTop: sel ? 0 : 6, borderRadius: 22, backgroundColor: sel ? COL.hex : Clr.surface, borderWidth: sel ? 0 : 1, borderColor: Clr.line, alignItems: "center", justifyContent: "center", opacity: sel || near ? 1 : 0.6 }}>
-                  <Text style={{ fontSize: 11, color: sel ? COL.onSolid : Clr.mute2 }}>{DAYS_SHORT[weekdayOf(iso)]}</Text>
+                  <Text style={{ fontSize: 12, color: sel ? COL.onSolid : Clr.mute2 }}>{DAYS_SHORT[weekdayOf(iso)]}</Text>
                   <Text w="bold" style={{ fontSize: sel ? 26 : 20, lineHeight: sel ? 34 : 28, color: sel ? COL.onSolid : Clr.ink, fontVariant: ["tabular-nums"] }}>{fromISO(iso).getDate()}</Text>
                   <View style={{ flexDirection: "row", height: 6, gap: 2 }}>
                     {Array.from({ length: Math.min(3, n) }, (_, k) => (
@@ -186,7 +186,7 @@ export function DaySchedule({ date, onDate, today, appts, patients, input, dotDa
 
       {rw ? (
         <Pressable onPress={() => setEditOpen(true)} style={{ alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: 16 }}>
-          <Text w="semi" style={{ color: DS.accent, fontSize: 13 }}>تعديل أوقات المواعيد</Text>
+          <Text w="semi" style={{ color: DS.accent, fontSize: 14 }}>تعديل أوقات المواعيد</Text>
         </Pressable>
       ) : null}
 
@@ -195,7 +195,7 @@ export function DaySchedule({ date, onDate, today, appts, patients, input, dotDa
         <View style={{ flexDirection: "row", height }}>
           <View style={{ width: 40 }}>
             {hours.map((m) => (
-              <Text key={m} style={{ position: "absolute", top: yOf(m) - 7, fontSize: 11, color: Clr.mute2, fontVariant: ["tabular-nums"] }}>{String((m / 60) % 24).padStart(2, "0")}:00</Text>
+              <Text key={m} style={{ position: "absolute", top: yOf(m) - 7, fontSize: 12, color: Clr.mute2, fontVariant: ["tabular-nums"] }}>{String((m / 60) % 24).padStart(2, "0")}:00</Text>
             ))}
           </View>
           <View style={{ flex: 1 }}>
@@ -210,7 +210,7 @@ export function DaySchedule({ date, onDate, today, appts, patients, input, dotDa
               const m = TYPE_META[it.type];
               return (
                 <View key={it.key} pointerEvents="none" style={{ position: "absolute", start: 0, end: 0, top: yOf(s), height: yOf(e) - yOf(s), backgroundColor: m.soft, opacity: 0.85, borderRadius: 12, borderStartWidth: 4, borderStartColor: m.hex, paddingHorizontal: 8, paddingTop: 4 }}>
-                  <Text w="semi" style={{ fontSize: 11, color: m.inkHex }} numberOfLines={1}>{it.title}</Text>
+                  <Text w="semi" style={{ fontSize: 12, color: m.inkHex }} numberOfLines={1}>{it.title}</Text>
                 </View>
               );
             })}
@@ -310,7 +310,7 @@ function ApptCard({ row, a, patient, typeColor, yOf, clash, onDrop, onOpen, onMe
           <Ionicons name="reorder-three" size={22} color={COL.onSolid} />
         </View>
         <Pressable onPress={onOpen} onLongPress={onMenu} delayLongPress={400} accessibilityHint={onMenu ? "اضغط مطوّلًا لإجراءات الموعد" : undefined} style={{ flex: 1, paddingHorizontal: 10, paddingVertical: 6, justifyContent: "center" }}>
-          <Text w="bold" style={{ color: COL.onSolid, fontSize: 15 }} numberOfLines={1}>{patient?.name ?? "مريض"}</Text>
+          <Text w="bold" style={{ color: COL.onSolid, fontSize: 16 }} numberOfLines={1}>{patient?.name ?? "مريض"}</Text>
           <Text style={{ color: COL.onSolid, opacity: 0.92, fontSize: 12 }} numberOfLines={1}>
             {fmtTime(minutesToTime(shown))} – {fmtTime(minutesToTime(Math.min(1439, shown + a.durationMin)))} • {a.procedure}
           </Text>
@@ -323,7 +323,7 @@ function ApptCard({ row, a, patient, typeColor, yOf, clash, onDrop, onOpen, onMe
           ) : null}
           <View style={{ backgroundColor: st.soft, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2, flexDirection: "row", alignItems: "center", gap: 3 }}>
             <Ionicons name={st.icon as any} size={12} color={st.hex} />
-            <Text w="semi" style={{ fontSize: 11, color: st.hex }}>{st.label}</Text>
+            <Text w="semi" style={{ fontSize: 12, color: st.hex }}>{st.label}</Text>
           </View>
         </View>
         {onMenu ? (

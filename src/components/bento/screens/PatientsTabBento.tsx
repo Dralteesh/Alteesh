@@ -71,10 +71,10 @@ export function PatientsTabBento({ list, balanceById, rwPat, currency }: Props) 
                   style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 72, paddingHorizontal: BS.tilePadH, paddingVertical: BS.tilePadV, borderRadius: BS.r.tile, backgroundColor: B.light }}
                 >
                   <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: B.blue }}>
-                    <Text w="bold" style={{ fontSize: 17, color: B.ink }}>{initial(p.name)}</Text>
+                    <Text w="bold" style={{ fontSize: 16, color: B.ink }}>{initial(p.name)}</Text>
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text w="bold" numberOfLines={1} style={{ fontSize: 15, lineHeight: 22, color: B.ink }}>{p.name}</Text>
+                    <Text w="bold" numberOfLines={1} style={{ fontSize: 16, lineHeight: 22, color: B.ink }}>{p.name}</Text>
                     <BSub size={12} numberOfLines={1}>{sub}</BSub>
                   </View>
                   {alert ? <Ionicons name="warning" size={16} color={Clr.bad} accessibilityLabel="تنبيه طبي" /> : null}

@@ -133,7 +133,7 @@ export function DayColumns({ strip, date, onDate, today, dayAppts, byId, clashes
               >
                 <Text w="bold" style={{ width: 84, fontSize: 14, color: Clr.ink }}>{fmtTime(a.startTime)}</Text>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text w="bold" numberOfLines={1} style={{ fontSize: 15, color: Clr.ink }}>{byId.get(a.patientId)?.name ?? "مريض محذوف"}</Text>
+                  <Text w="bold" numberOfLines={1} style={{ fontSize: 16, color: Clr.ink }}>{byId.get(a.patientId)?.name ?? "مريض محذوف"}</Text>
                   <Text numberOfLines={1} style={{ fontSize: 12, color: Clr.mute }}>{a.procedure}</Text>
                 </View>
                 <BPill label={statusMetaOf(a).label} tone={isConfirmed(a) ? "good" : PILL[a.status]} />
@@ -149,7 +149,7 @@ export function DayColumns({ strip, date, onDate, today, dayAppts, byId, clashes
           <BTile>
             <BSub>{range(sel)}</BSub>
             <BBig size={24} numberOfLines={2}>{patient?.name ?? "مريض محذوف"}</BBig>
-            <BSub numberOfLines={4} size={15}>{sel.procedure}</BSub>
+            <BSub numberOfLines={4} size={16}>{sel.procedure}</BSub>
             {patient?.phone ? <BSub>{patient.phone}</BSub> : null}
             {balance > 0 ? <BPill label={`عليه ${fmtMoneyP(balance, currency)}`} tone="warn" /> : null}
             {patient && lateInstall.has(patient.id) ? <BPill label="عليه قسط متأخر" tone="bad" /> : null}

@@ -19,7 +19,7 @@ export function LabItemLink({ order }: { order: LabOrder }) {
       onPress={() => router.push({ pathname: "/clinic/plan", params: { patientId: order.patientId, itemId: item.id } } as never)}
       style={{ alignSelf: "flex-start" }}
     >
-      <Text w="semi" numberOfLines={1} style={{ fontSize: 13, color: Clr.accent, textDecorationLine: "underline" }}>
+      <Text w="semi" numberOfLines={1} style={{ fontSize: 14, color: Clr.accent, textDecorationLine: "underline" }}>
         {`بند الخطة: ${item.procedure} ‹`}
       </Text>
     </Pressable>

@@ -65,9 +65,9 @@ function LinkApptsScreen() {
                   {x.items.map((it) => (
                     <View key={it.id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                       <View style={{ flex: 1, minWidth: 0 }}>
-                        <BSub tone={tone} size={13} numberOfLines={1}>{`${it.procedure}${itemTeeth(it).length ? ` • سن ${teethLabel(itemTeeth(it))}` : ""}`}</BSub>
+                        <BSub tone={tone} size={14} numberOfLines={1}>{`${it.procedure}${itemTeeth(it).length ? ` • سن ${teethLabel(itemTeeth(it))}` : ""}`}</BSub>
                       </View>
-                      <BSub tone={tone} size={13} numberOfLines={1}>{fmtMoney(itemNet(it), currency)}</BSub>
+                      <BSub tone={tone} size={14} numberOfLines={1}>{fmtMoney(itemNet(it), currency)}</BSub>
                     </View>
                   ))}
                   {!isExact ? <BAlert tone="warn" text="الموعد بلا أسنان، وهذا البند الوحيد المفتوح بنفس الإجراء. تأكد قبل الربط." /> : null}
