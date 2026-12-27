@@ -35,17 +35,21 @@ export function buildClinicWeekly(now: Date, currency: string): Planned[] {
   }
   let count = 0;
   let total = 0;
+  let only = "";
   for (const [pid, b] of bal) {
     if (b <= 0) continue;
     const since = lastPay.get(pid) ?? firstSession.get(pid);
     if (since && (Date.parse(iso) - Date.parse(since)) / 86400000 > 30) {
       count++;
+      only = pid;
       total += b;
     }
   }
   if (count > 0) {
     out.push({
       id: "debt-weekly",
+      // مريض واحد: افتح ملفه؛ أكثر: افتح تبويب المالية
+      data: count === 1 ? { patientId: only } : { clinicTab: "money" },
       title: "ذمم متأخرة",
       body: `${count} ${count === 1 ? "مريض لم يدفع" : "مرضى لم يدفعوا"} منذ أكثر من 30 يومًا • المجموع ${fmtMoney(total, currency)}`,
       date: nextDow(6, "09:00"),

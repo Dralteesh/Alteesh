@@ -6,6 +6,8 @@ import { useRouter } from "expo-router";
 import Animated, { FadeIn, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { Card } from "@/components/ui/Card";
+import { BBtn, BChip } from "@/components/bento/kit";
+import { B } from "@/design/bento";
 import { Text } from "@/components/ui/Text";
 import { useBento } from "@/hooks/useBento";
 import { useDensity } from "@/hooks/useDensity";
@@ -82,18 +84,8 @@ import { toast } from "@/store/useToast";
 import { visitStamp } from "@/lib/visitStamp";
 const LAB_STEPS: { key: LabStatus; label: string }[] = LAB_FLOW.map((key) => ({ key, label: LAB_STEP_SHORT[key] }));
 
-function Pill({ label, hex, on, onPress }: { label: string; hex: string; on: boolean; onPress?: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      className="px-3 py-1 border"
-      style={{ borderRadius: UI.r.pill, backgroundColor: on ? hex + "22" : Clr.surface, borderColor: on ? hex : Clr.line3 }}
-    >
-      <Text w="semi" className="text-xs" style={{ color: on ? hex : Clr.mute }}>
-        {label}
-      </Text>
-    </Pressable>
-  );
+function Pill({ label, on, onPress }: { label: string; hex: string; on: boolean; onPress?: () => void }) {
+  return <BChip label={label} selected={on} onPress={onPress} />;
 }
 
 /** لون نص النمط: في الوضع الليلي يُفتَّح قليلًا ليبقى التباين واضحًا فوق السطح الداكن (ز2) */
@@ -222,15 +214,7 @@ function Line({ children }: { children: ReactNode }) {
 }
 
 function Action({ label, icon, onPress }: { label: string; icon: keyof typeof Ionicons.glyphMap; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} className="flex-row items-center gap-1.5 self-start px-3 py-1.5 mt-1"
-      style={{ borderRadius: UI.r.pill, backgroundColor: Clr.bgSoft }}>
-      <Ionicons name={icon} size={15} color={Clr.text2} />
-      <Text w="semi" className="text-xs">
-        {label}
-      </Text>
-    </Pressable>
-  );
+  return <BBtn label={label} icon={icon} variant="soft" flex={false} onPress={onPress} style={{ alignSelf: "flex-start", marginTop: 4 }} />;
 }
 
 /**
@@ -361,8 +345,8 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
           )}
           {dur ? (
             dur.late ? (
-              <View className="rounded-xl p-2 mb-1" style={{ backgroundColor: Clr.badBg }}>
-                <Text w="semi" className="text-xs" style={{ color: Clr.bad }}>
+              <View className="rounded-2xl p-3 mb-1" style={{ backgroundColor: B.badBg }}>
+                <Text w="semi" className="text-xs" style={{ color: B.badInk }}>
                   ⚠ {durationLine(dur)}
                 </Text>
               </View>
@@ -399,8 +383,8 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
       return (
         <>
           {late.map((l) => (
-            <View key={l.order.id} className="rounded-xl p-2 mb-2" style={{ backgroundColor: Clr.badBg }}>
-              <Text w="semi" className="text-xs" style={{ color: Clr.bad }}>
+            <View key={l.order.id} className="rounded-2xl p-3 mb-2" style={{ backgroundColor: B.badBg }}>
+              <Text w="semi" className="text-xs" style={{ color: B.badInk }}>
                 ⚠ تأخر «{l.order.work}» {l.daysLate} يوم عن موعده{l.order.labName ? ` (${l.order.labName})` : ""}
               </Text>
             </View>
@@ -475,8 +459,8 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
           {surgery ? (
             <View className="mb-2">
               {after !== undefined ? (
-                <View className="rounded-xl p-2 mb-1" style={{ backgroundColor: Clr.warnBg }}>
-                  <Text w="semi" className="text-xs" style={{ color: Clr.warnInk }}>
+                <View className="rounded-2xl p-3 mb-1" style={{ backgroundColor: B.warnBg }}>
+                  <Text w="semi" className="text-xs" style={{ color: B.warnInk }}>
                     الجراحة {after === 0 ? "اليوم" : after === 1 ? "أمس" : "قبل يومين"}: أرسل للمريض تعليمات ما بعد الجراحة وتذكير الدواء الموصوف.
                   </Text>
                 </View>
@@ -499,8 +483,8 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
                 مخبر الزرعة
               </Text>
               {lateLabs.map((l) => (
-                <View key={l.order.id} className="rounded-xl p-2 mb-2" style={{ backgroundColor: Clr.badBg }}>
-                  <Text w="semi" className="text-xs" style={{ color: Clr.bad }}>
+                <View key={l.order.id} className="rounded-2xl p-3 mb-2" style={{ backgroundColor: B.badBg }}>
+                  <Text w="semi" className="text-xs" style={{ color: B.badInk }}>
                     ⚠ تأخرت {PIECE_LABEL[l.piece]} «{l.order.work}» {l.daysLate} يوم عن موعدها{l.order.labName ? ` (${l.order.labName})` : ""}
                   </Text>
                 </View>
@@ -604,8 +588,8 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
       <>
         <Line>جلسات العصب المسجّلة: {e.count} • الخطوات {es.doneCount}/{es.steps.length}</Line>
         {stalled ? (
-          <View className="rounded-xl p-2 mb-2" style={{ backgroundColor: Clr.badBg }}>
-            <Text w="semi" className="text-xs" style={{ color: Clr.bad }}>
+          <View className="rounded-2xl p-3 mb-2" style={{ backgroundColor: B.badBg }}>
+            <Text w="semi" className="text-xs" style={{ color: B.badInk }}>
               ⚠ لم يكتمل العلاج: مضى {stalled.days} يومًا على آخر جلسة ({fmtDateShort(stalled.last)}){stalled.step ? ` وآخر خطوة «${stalled.step}»` : ""} ولا موعد قادم.
             </Text>
           </View>
@@ -617,7 +601,7 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
         </View>
         {es.next ? <Action label={`الخطوة التالية: ${es.next.label}`} icon="arrow-forward-circle-outline" onPress={onNext} /> : <Line>✓ اكتملت خطوات العصب</Line>}
         {crown ? (
-          <View className="rounded-xl p-2 mt-2 mb-1" style={{ backgroundColor: Clr.bgSoft }}>
+          <View className="rounded-2xl p-3 mt-2 mb-1" style={{ backgroundColor: B.page }}>
             <Text className="text-xs text-muted">
               تم الحشو النهائي في {fmtDateShort(crown.date)}{crown.tooth ? ` (سن ${crown.tooth})` : ""} ولا تاج ولا موعد له بعد.
             </Text>
@@ -747,10 +731,7 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
       {orthoSetUsed ? <OrthoPhotoSet visible={orthoSetOpen} onClose={() => setOrthoSetOpen(false)} patientId={patientId} patientName={patient.name} /> : null}
       {compareUsed ? <PhotoCompare pair={pair} all={patientPhotos} onClose={() => setPair(null)} onChange={setPair} /> : null}
 
-      <Pressable onPress={() => setEditing((v) => !v)} hitSlop={8} className="flex-row items-center gap-1 self-start px-1 py-2 mt-1">
-        <Ionicons name={editing ? "checkmark" : "options-outline"} size={14} color={Clr.mute} />
-        <Text className="text-xs text-muted">{editing ? "تم" : "تعديل الأقسام"}</Text>
-      </Pressable>
+      <BBtn label={editing ? "تم" : "تعديل الأقسام"} icon={editing ? "checkmark" : "options-outline"} variant="text" flex={false} onPress={() => setEditing((v) => !v)} style={{ alignSelf: "flex-start" }} />
     </View>
   );
 }

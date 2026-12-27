@@ -4,6 +4,8 @@ import { View } from "react-native";
 import { Pressable } from "@/components/ui/Press";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
+import { B, BS } from "@/design/bento";
+import { useBento } from "@/hooks/useBento";
 import { ALERT_META, patientFlags } from "@/lib/alerts";
 import type { Patient } from "@/types";
 
@@ -14,6 +16,7 @@ export function MedicalAlertBar({ patient, compact }: { patient: P; compact?: bo
   const flags = patientFlags(patient);
   const text = patient.medicalAlerts?.trim();
   const [showAll, setShowAll] = useState(false);
+  const bento = useBento();
   if (!flags.length && !text) return null;
 
   // الخطيرة تظهر دائمًا؛ أما «للانتباه» فتُطوى خلف «+N» إن زادت عن اثنتين حتى لا يتكدّس الشريط
@@ -41,7 +44,7 @@ export function MedicalAlertBar({ patient, compact }: { patient: P; compact?: bo
   if (compact) return <View className="flex-row flex-wrap gap-1.5 mt-2">{chips}</View>;
 
   return (
-    <View className="bg-red-50 border border-red-200 rounded-2xl p-3 mb-3" accessibilityRole="alert">
+    <View className="bg-red-50 border border-red-200 rounded-2xl p-3 mb-3" style={bento ? { backgroundColor: B.badBg, borderColor: B.badBg, borderRadius: BS.r.tile } : undefined} accessibilityRole="alert">
       <View className="flex-row items-center gap-2 mb-1.5">
         <Ionicons name="warning" size={20} color={Clr.bad} />
         <Text w="bold" className="text-danger text-sm">

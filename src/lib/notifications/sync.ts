@@ -73,6 +73,7 @@ async function doSync({ agenda, tasks, settings }: SyncInput): Promise<void> {
         : 0;
       const debtText = debt > 0 ? ` • عليه ذمة ${fmtMoney(debt, settings.currency)}` : "";
       items.push({
+        ...(pid ? { data: { patientId: pid } } : {}),
         id: `appt-${it.refId}`,
         title: `موعد: ${it.title}`,
         body: `${it.subtitle ?? ""} • ${fmtTime(it.startTime)}${debtText}`,
@@ -81,6 +82,7 @@ async function doSync({ agenda, tasks, settings }: SyncInput): Promise<void> {
       });
       if (debt > 0) {
         items.push({
+          ...(pid ? { data: { patientId: pid } } : {}),
           id: `debt-${it.refId}`,
           title: `ذمة قبل الموعد: ${it.title}`,
           body: `موعده ${i === 1 ? "غدًا" : iso} الساعة ${fmtTime(it.startTime)} وعليه ${fmtMoney(debt, settings.currency)}`,

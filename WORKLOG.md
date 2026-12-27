@@ -12,6 +12,9 @@
 ## السجل
 | التاريخ | الأداة | الحالة | المهمة (مرحلة من `docs/PLAN.md`) | الملفات | ملاحظات / لم يُشغَّل |
 |---|---|---|---|---|---|
+| 2026-12-27 | Claude | تم (بانتظار البناء) | إصلاح فشل البناء: شاشات محذوفة بقيت في GitHub أُضيفت لخطوة حذف القديم | `.github/workflows/build-android.yml` | test-features نجح بمحاكاة محلية؛ لم يُشغَّل بناء GitHub |
+| 2026-12-27 | Claude | تم (بانتظار الجهاز) | شعارات المالك: التطبيق والعيادة و10 أيقونات علاج | `assets/`، `desktop/build/icon.png`، `web-pwa/icon-*` | صور فقط. أصل شعار التطبيق صغير (284 بكسل)؛ لم يُجرَّب على جهاز |
+| 2026-12-27 | Claude | تم (بانتظار الجهاز) | توحيد بطاقات «نظرة» وترويسة ملف المريض على Bento | `PatientStatusHeader`, `PatientView`, `OverviewSection`, `PatientSections`, `MiniTeethMap`, `MedicalAlertBar`, `NextStepBar` | لم يُشغَّل tsc ولا expo export ولا جهاز. ثم أُكملت `PatientTypePanel` و`ToothPanel`، وأزرار الدفعة والتذكير وحجز البنود داخل البطاقات |
 | 2026-12-22 | Claude | تم | B7 (الدفعة 2): طي مفاتيح useClinicBento في المكوّنات، وإرجاع «سجل التشخيصات» وفلتر الطبيب إلى Bento | `src/components/*`، `src/app/*`، `scripts/` | tsc و`npm test`؛ لم يُشغَّل expo export. شارة «آخر إجراء» في قائمة المرضى غير موجودة في Bento |
 | 2026-12-22 | Claude | تم | B7 (الدفعة 1): حذف الفرع الكلاسيكي من 13 شاشة | `src/app/clinic/*` (13)، اختبارات `scripts/`، `CHANGES-AR.md` | tsc و`npm test` خضراوان؛ لم يُشغَّل expo export. المتبقي: المكوّنات (الملحق د) |
 | 2026-12-22 | Claude | تم | العيادة Bento فقط (B1–B4) | `src/hooks/useBento.ts`, `src/store/useSettings.ts`, `src/app/clinic/settings.tsx`, `scripts/test-bento-only.ts` (جديد), `scripts/test-launch-hidden.ts`, `package.json`, `CHANGES-AR.md` | tsc و`npm test` خضراوان؛ لم يُشغَّل expo export. B5 (تجربة الجهاز) بيد المالك. ملاحظة: النسخة المرفوعة كان فيها المبدّل والافتراضي «classic» رغم أن السجل يقول إنهما تغيّرا |

@@ -1,6 +1,5 @@
 import { View } from "react-native";
 import { useRouter } from "expo-router";
-import { Pressable } from "@/components/ui/Press";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { PatientStatusHeader } from "@/components/clinic/PatientStatusHeader";
 import { MiniTeethMap } from "@/components/clinic/patient/MiniTeethMap";
@@ -20,7 +19,7 @@ import { copyText } from "@/lib/nativeExtras";
 import { useClinic } from "@/store/useClinic";
 import type { Appointment, Patient } from "@/types";
 import type { PatientMoney } from "./types";
-import { BBig, BBtn, BGrid, BSub, BTile, BTileHead } from "@/components/bento/kit";
+import { BBig, BGrid, BListCard, BListRow, BSub, BTile, BTileHead } from "@/components/bento/kit";
 
 type Props = {
   patient: Patient;
@@ -38,9 +37,11 @@ type Props = {
   onAddFile: () => void;
   onOpenTooth: (tooth: string) => void;
   onOpenPayments: () => void;
+  /** غيابه (بلا صلاحية) يُخفي زر «تسجيل دفعة» */
+  onPay?: () => void;
 };
 
-export function OverviewSection({ patient, money, currency, appts, rwPat, rwAppt, hasOrtho, hasPerio, hasLab, canAddFile, toothCount, onAddFile, onOpenTooth, onOpenPayments }: Props) {
+export function OverviewSection({ patient, money, currency, appts, rwPat, rwAppt, hasOrtho, hasPerio, hasLab, canAddFile, toothCount, onAddFile, onOpenTooth, onOpenPayments, onPay }: Props) {
   const router = useRouter();
   const allPlans = useClinic((s) => s.plans);
   const updatePatient = useClinic((s) => s.updatePatient);
@@ -68,11 +69,10 @@ export function OverviewSection({ patient, money, currency, appts, rwPat, rwAppt
     <View className="mt-4">
       {/* 1) الملخص: ما تحتاجه كل زيارة */}
       <MiniTeethMap patient={patient} onOpen={onOpenTooth} />
-      <PatientStatusHeader patientId={patient.id} onOpenPayments={onOpenPayments} />
+      <PatientStatusHeader patientId={patient.id} onOpenPayments={onOpenPayments} onPay={onPay} planAction={canBookPlan ? { label: "احجز للبنود", a11y: "احجز موعدًا لبنود الخطة", onPress: bookPlan } : undefined} />
       {rwAppt ? <NextStepBar patient={patient} onBookPlan={bookPlan} /> : null}
       {(
         <View style={{ marginTop: 8, gap: 8 }}>
-          {canBookPlan ? <BBtn label="احجز للبنود" variant="soft" flex={false} onPress={bookPlan} accessibilityLabel="احجز موعدًا لبنود الخطة" /> : null}
           <BGrid>
             {files.map((x) => (
               <BTile key={x.h} span={3} tone={x.h === "/clinic/lab" ? "lab" : "light"} onPress={() => router.push({ pathname: x.h as never, params: { patientId: patient.id } })} accessibilityLabel={x.l}>
@@ -109,28 +109,27 @@ export function OverviewSection({ patient, money, currency, appts, rwPat, rwAppt
             onAction={rwAppt ? () => router.push({ pathname: "/clinic/appointment-form", params: { patientId: patient.id } }) : undefined}
           />
         ) : (
-          appts.slice(0, 8).map((a) => {
-            const st = statusMetaOf(a);
-            return (
-              <Pressable
-                key={a.id}
-                onPress={rwAppt ? () => router.push({ pathname: "/clinic/appointment-form", params: { id: a.id } }) : undefined}
-                className="flex-row items-center justify-between bg-surface border border-line rounded-2xl px-4 py-3 mb-2"
-              >
-                <View>
-                  <Text w="semi">{a.procedure}</Text>
-                  <Text className="text-xs text-muted">
-                    {fmtDateShort(a.date)} • {fmtTime(a.startTime)}
-                  </Text>
-                </View>
-                <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: st.soft }}>
-                  <Text w="semi" className="text-xs" style={{ color: st.hex }}>
-                    {st.label}
-                  </Text>
-                </View>
-              </Pressable>
-            );
-          })
+          <BListCard>
+            {appts.slice(0, 8).map((a, i, list) => {
+              const st = statusMetaOf(a);
+              return (
+                <BListRow
+                  key={a.id}
+                  title={a.procedure}
+                  sub={`${fmtDateShort(a.date)} • ${fmtTime(a.startTime)}`}
+                  last={i === list.length - 1}
+                  onPress={rwAppt ? () => router.push({ pathname: "/clinic/appointment-form", params: { id: a.id } }) : undefined}
+                  trailing={
+                    <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: st.soft }}>
+                      <Text w="semi" className="text-xs" style={{ color: st.hex }}>
+                        {st.label}
+                      </Text>
+                    </View>
+                  }
+                />
+              );
+            })}
+          </BListCard>
         )}
       </CollapsibleSection>
 

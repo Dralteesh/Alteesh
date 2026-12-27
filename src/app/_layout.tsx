@@ -36,7 +36,7 @@ import { Text } from "@/components/ui/Text";
 import { ToastHost } from "@/components/ui/ToastHost";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { useIsDark } from "@/hooks/useIsDark";
-import { handlePrayerResponse } from "@/lib/notifications";
+import { clinicResponseRoute, handlePrayerResponse } from "@/lib/notifications";
 import { useHydrated } from "@/lib/hydration";
 import { useUiPrefs } from "@/store/useUiPrefs";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -152,6 +152,8 @@ export default function RootLayout() {
     if (!ready || isWidgetWindow()) return;
     const onResponse = async (r: Notifications.NotificationResponse) => {
       try {
+        const clinic = clinicResponseRoute(r);
+        if (clinic) return router.push(clinic);
         const isPrayer = await handlePrayerResponse(r);
         // الضغط العادي على إشعار صلاة يفتح شاشة الصلاة
         if (isPrayer && r.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) router.push("/prayer");

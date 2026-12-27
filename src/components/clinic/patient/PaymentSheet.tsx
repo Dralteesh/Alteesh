@@ -6,7 +6,8 @@ import { DateField } from "@/components/pickers";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { pickPhoto, savePhoto } from "@/lib/patientPhotos";
-import { View } from "react-native";
+import { Alert, View } from "react-native";
+import { shareReceipt } from "@/lib/receipt";
 import { Field } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
 import { toISO } from "@/lib/dates";
@@ -24,6 +25,7 @@ export function PaymentSheet({ patientId, visible, onClose, amount, note }: Prop
   const [pending, setPending] = useState(false);
   const [receipt, setReceipt] = useState<{ uri: string; width: number; height: number; temp: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [withReceipt, setWithReceipt] = useState(false);
 
   const askInstallment = useInstallmentAsk();
   // قادم من فاتورة: يُملأ المبلغ والملاحظة ويمكن تعديلهما
@@ -61,6 +63,11 @@ export function PaymentSheet({ patientId, visible, onClose, amount, note }: Prop
     }
     const commit = (planId?: string) => {
       addPayment({ patientId, date: pDate, amount: m.amount, foreign: m.foreign, note: pNote.trim() || undefined, status: pending ? "pending" : undefined, receiptId, planId });
+      if (withReceipt && !pending) {
+        const id = useClinic.getState().payments[0]?.id;
+        if (id) shareReceipt(id).then((err) => err && Alert.alert("PDF", err));
+      }
+      setWithReceipt(false);
       setPending(false);
       setReceipt(null);
       pMoney.reset();
@@ -83,6 +90,11 @@ export function PaymentSheet({ patientId, visible, onClose, amount, note }: Prop
         <Chip label={receipt ? "✓ إيصال" : "صوّر الإيصال"} selected={!!receipt} onPress={() => attach("camera")} />
         <Chip label="إيصال من المعرض" onPress={() => attach("library")} />
       </View>
+      {pending ? null : (
+        <View className="flex-row mb-3">
+          <Chip label="إرسال إيصال PDF بعد الحفظ" icon={withReceipt ? "checkmark" : "share-outline"} selected={withReceipt} onPress={() => setWithReceipt((v) => !v)} />
+        </View>
+      )}
       <Button label="حفظ الدفعة" icon="checkmark" type="private" onPress={savePayment} />
     </Sheet>
   );

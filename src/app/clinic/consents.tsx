@@ -1,3 +1,4 @@
+import { useOpenPatient } from "@/hooks/useOpenPatient";
 import { deleteWithUndo } from "@/lib/undoDelete";
 import { buildDocCtx } from "@/lib/docCtx";
 import { Pressable } from "@/components/ui/Press";
@@ -30,6 +31,7 @@ import { visitStamp } from "@/lib/visitStamp";
 function ConsentsScreen() {
   const { patientId, template } = useLocalSearchParams<{ patientId: string; template?: string }>();
   const patient = useClinic((s) => s.patients.find((p) => p.id === patientId));
+  const openPatient = useOpenPatient();
   const all = useExtras((s) => s.consents);
   const add = useExtras((s) => s.addConsent);
   const update = useExtras((s) => s.updateConsent);
@@ -78,6 +80,7 @@ function ConsentsScreen() {
     <Screen
       title="نماذج الموافقة"
       subtitle={patient.name}
+      onSubtitlePress={openPatient(patient)}
       back
       stats={[{ label: "النماذج", value: list.length }, { label: "بانتظار التوقيع", value: list.filter((c) => !c.signed).length }]}
       cta={{ label: "نموذج جديد", onPress: () => setPick(true), icon: "add" }}

@@ -9,6 +9,8 @@ import { PrivacyToggle } from "@/components/clinic/PrivacyToggle";
 import type { MoneyTarget } from "@/components/clinic/EditMoneySheet";
 import { BS } from "@/design/bento";
 import { usePlanDebts } from "@/hooks/usePlanDebts";
+import { useRole } from "@/hooks/useRole";
+import { PATH_TABLE } from "@/lib/permissions";
 import { fmtDateShort, toISO } from "@/lib/dates";
 import { whatsappLink } from "@/lib/phone";
 import { waPhone, waName } from "@/lib/guardian";
@@ -16,6 +18,13 @@ import { fmtMoneyP } from "@/lib/privacy";
 import { waText } from "@/lib/waText";
 import { useClinic } from "@/store/useClinic";
 import type { Patient } from "@/types";
+
+const SHORTCUTS = [
+  { label: "المصاريف", path: "/clinic/expenses" },
+  { label: "الأقساط", path: "/clinic/installments" },
+  { label: "الفواتير", path: "/clinic/invoices" },
+  { label: "التقارير", path: "/clinic/reports" },
+] as const;
 
 type Props = {
   byId: Map<string, Patient>;
@@ -30,6 +39,8 @@ type Props = {
 export function MoneyTabBento({ byId, balances, totalDebt, currency, onPay, onEditMoney }: Props) {
   const router = useRouter();
   const openPatient = useOpenPatient();
+  const { can } = useRole();
+  const shortcuts = SHORTCUTS.filter((x) => can(PATH_TABLE[x.path] as Parameters<typeof can>[0]));
   const sessions = useClinic((s) => s.sessions);
   const payments = useClinic((s) => s.payments);
   const planDebts = usePlanDebts();
@@ -43,6 +54,13 @@ export function MoneyTabBento({ byId, balances, totalDebt, currency, onPay, onEd
   const money = (n: number) => fmtMoneyP(n, currency);
   return (
     <View style={{ marginTop: BS.gapLg, gap: BS.gap }}>
+      {shortcuts.length ? (
+        <View style={{ flexDirection: "row", gap: 6 }}>
+          {shortcuts.map((x) => (
+            <BBtn key={x.path} label={x.label} onPress={() => router.push(x.path)} />
+          ))}
+        </View>
+      ) : null}
       <BGrid>
         <BTile span={6} tone="money">
           <BTileHead tone="money" icon="receipt" label="إجمالي الذمم المستحقة" />

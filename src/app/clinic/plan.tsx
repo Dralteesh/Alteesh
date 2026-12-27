@@ -1,3 +1,4 @@
+import { useOpenPatient } from "@/hooks/useOpenPatient";
 import { useState } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { Button } from "@/components/ui/Button";
@@ -38,6 +39,7 @@ function PlanScreen() {
   const { patientId, itemId } = useLocalSearchParams<{ patientId: string; itemId?: string }>();
   const currency = useSettings((s) => s.currency);
   const patient = useClinic((s) => s.patients.find((p) => p.id === patientId));
+  const openPatient = useOpenPatient();
   const allPlans = useClinic((s) => s.plans);
   // القادم من المخبر: خطة البند المطلوب أولًا
   const hasItem = (p: (typeof allPlans)[number]) => Number(p.items.some((i) => i.id === itemId));
@@ -77,6 +79,7 @@ function PlanScreen() {
     <Screen
       title="خطط العلاج"
       subtitle={patient.name}
+      onSubtitlePress={openPatient(patient)}
       back
       stats={[{ label: "الخطط", value: plans.length }, { label: "البنود المنجزة", value: `${plans.reduce((a, p) => a + p.items.filter((i) => i.done).length, 0)}/${plans.reduce((a, p) => a + p.items.length, 0)}` }]}
       cta={canPlan ? { label: "خطة جديدة", onPress: () => setNewOpen(true), icon: "add" } : undefined}

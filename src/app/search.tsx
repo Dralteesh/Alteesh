@@ -91,7 +91,7 @@ export default function SearchScreen() {
       }
     }
     if (can("clinic_payments")) {
-      for (const p of newest(payments, (x) => `${names.get(x.patientId) ?? ""} ${x.note ?? ""} ${x.date}`)) {
+      for (const p of newest(payments, (x) => `${names.get(x.patientId) ?? ""} ${x.note ?? ""} ${x.date} ${Math.abs(x.amount)}`)) {
         records.push({ key: `m:${p.id}`, title: names.get(p.patientId) ?? "", hint: `دفعة • ${p.date}`, icon: "cash", go: open(p.patientId) });
       }
     }

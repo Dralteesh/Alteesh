@@ -8,10 +8,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { ProcedureBadge } from "@/components/clinic/ProcedureIcon";
 import { Chip } from "@/components/ui/Chip";
 import { Card } from "@/components/ui/Card";
-import { PressableScale } from "@/components/ui/PressableScale";
+import { BBtn } from "@/components/bento/kit";
+import { B, BS } from "@/design/bento";
 import { Text } from "@/components/ui/Text";
-import { ODONTO_BG, TOOTH_MARKS, TOOTH_STATUS } from "@/constants/clinic";
-import { TYPE_META } from "@/constants/shiftTypes";
+import { TOOTH_MARKS, TOOTH_STATUS } from "@/constants/clinic";
 import { fmtDateShort } from "@/lib/dates";
 import { toothName } from "@/lib/odontogram";
 import { eruptRange, isPermanentCode, isPrimaryCode, isShed, predecessorOf, rangeText, shedRange, successorOf } from "@/lib/eruption";
@@ -34,14 +34,10 @@ type Props = {
   readOnly?: boolean;
 };
 
-const BLUE = ODONTO_BG;
-const PALE = "#E7F3FF";
-const LINE = "#D3E6F7";
-
 /** رسم السن المحدّد بشكله الحقيقي ولون حالته */
 function ToothArt({ code, status }: { code: string; status?: ToothStatus }) {
   const sh = placedShape(code, Number(code[0]) >= 5 ? "primary" : "permanent");
-  if (!sh) return <Ionicons name="medical" size={48} color={BLUE} />;
+  if (!sh) return <Ionicons name="medical" size={48} color={B.ink} />;
   const pad = 14;
   const size = Math.max(sh.w, sh.h) + pad * 2;
   const gone = status === "missing" || status === "extraction";
@@ -95,22 +91,22 @@ export function ToothPanel({ patient, tooth, sessions, onSetStatus, onToggleMark
       {/* بطاقة السن */}
       <Card className="mt-3">
         <View className="flex-row items-center gap-4">
-          <View style={{ width: 112, height: 112, borderRadius: 24, backgroundColor: PALE, alignItems: "center", justifyContent: "center" }}>
+          <View style={{ width: 112, height: 112, borderRadius: 24, backgroundColor: B.page, alignItems: "center", justifyContent: "center" }}>
             <ToothArt code={tooth} status={status} />
           </View>
           <View className="flex-1">
-            <Text w="bold" style={{ fontSize: 20, color: BLUE }}>
+            <Text w="bold" style={{ fontSize: 20, color: B.ink }}>
               السن {tooth}
             </Text>
             <Text className="text-xs text-muted" numberOfLines={2}>
               {toothName(tooth)}
             </Text>
-            <View className="mt-2 rounded-2xl p-3" style={{ backgroundColor: PALE, borderWidth: 1, borderColor: LINE }}>
+            <View className="mt-2 rounded-2xl p-3" style={{ backgroundColor: B.page }}>
               <Text className="text-xs text-muted">الحالة</Text>
               <Text w="bold" style={{ color: shed ? Clr.mute : meta ? meta.hex : Clr.good }}>
                 {shed ? "سقط (سنّ لبني)" : meta ? meta.label : "سليم"}
               </Text>
-              <View style={{ height: 1, backgroundColor: LINE, marginVertical: 6 }} />
+              <View style={{ height: 1, backgroundColor: B.line2, marginVertical: 6 }} />
               <Text className="text-xs text-muted">آخر علاج</Text>
               <Text w="semi" className="text-sm">
                 {last ? `${last.procedure} • ${fmtDateShort(last.date)}` : "لا علاج مسجّل"}
@@ -122,8 +118,8 @@ export function ToothPanel({ patient, tooth, sessions, onSetStatus, onToggleMark
 
       {/* د7: سقوط الأسنان اللبنية وبزوغ الدائمة */}
       {isPrimaryCode(tooth) || isPermanentCode(tooth) ? (
-        <View className="mt-3 rounded-2xl p-3" style={{ backgroundColor: PALE, borderWidth: 1, borderColor: LINE }}>
-          <Text w="bold" className="mb-1" style={{ color: BLUE }}>
+        <View className="mt-3 rounded-2xl p-3" style={{ backgroundColor: B.light, borderRadius: BS.r.tile }}>
+          <Text w="bold" className="mb-1" style={{ color: B.ink }}>
             بزوغ الأسنان
           </Text>
           {isPrimaryCode(tooth) ? (
@@ -132,11 +128,7 @@ export function ToothPanel({ patient, tooth, sessions, onSetStatus, onToggleMark
                 {shed ? `سقط في ${fmtDateShort(patient.eruption![tooth].on)}. يظهر فارغًا في مخطط اللبنية، ويُنتظر بزوغ السنّ ${successorOf(tooth)}.` : `يسقط عادةً في عمر ${rangeText(shedRange(tooth)!)} (متوسط تقريبي).`}
               </Text>
               {onEruption && !readOnly ? (
-                <Pressable onPress={() => onEruption(shed ? "undoShed" : "shed")} className="self-start mt-2 rounded-full px-4 py-2" style={{ backgroundColor: shed ? Clr.surface : BLUE, borderWidth: 1, borderColor: shed ? LINE : BLUE, minHeight: 40, justifyContent: "center" }}>
-                  <Text w="semi" className="text-sm" style={{ color: shed ? Clr.ink : Clr.white }}>
-                    {shed ? "تراجع: لم يسقط" : "سقط هذا السنّ"}
-                  </Text>
-                </Pressable>
+                <BBtn label={shed ? "تراجع: لم يسقط" : "سقط هذا السنّ"} variant={shed ? "outline" : "primary"} flex={false} onPress={() => onEruption(shed ? "undoShed" : "shed")} style={{ alignSelf: "flex-start", marginTop: 8 }} />
               ) : null}
             </>
           ) : (
@@ -146,11 +138,7 @@ export function ToothPanel({ patient, tooth, sessions, onSetStatus, onToggleMark
                 {predecessorOf(tooth) ? ` يخلف السنّ اللبني ${predecessorOf(tooth)}.` : " لا سنّ لبني قبله."}
               </Text>
               {onEruption && !readOnly ? (
-                <Pressable onPress={() => onEruption(eruptRec?.kind === "erupted" ? "undoErupted" : "erupted")} className="self-start mt-2 rounded-full px-4 py-2" style={{ backgroundColor: eruptRec?.kind === "erupted" ? Clr.surface : BLUE, borderWidth: 1, borderColor: eruptRec?.kind === "erupted" ? LINE : BLUE, minHeight: 40, justifyContent: "center" }}>
-                  <Text w="semi" className="text-sm" style={{ color: eruptRec?.kind === "erupted" ? Clr.ink : Clr.white }}>
-                    {eruptRec?.kind === "erupted" ? "تراجع: لم يبزغ" : "بزغ هذا السنّ"}
-                  </Text>
-                </Pressable>
+                <BBtn label={eruptRec?.kind === "erupted" ? "تراجع: لم يبزغ" : "بزغ هذا السنّ"} variant={eruptRec?.kind === "erupted" ? "outline" : "primary"} flex={false} onPress={() => onEruption(eruptRec?.kind === "erupted" ? "undoErupted" : "erupted")} style={{ alignSelf: "flex-start", marginTop: 8 }} />
               ) : null}
             </>
           )}
@@ -159,7 +147,7 @@ export function ToothPanel({ patient, tooth, sessions, onSetStatus, onToggleMark
 
       {!readOnly ? <>
       {/* تغيير الحالة */}
-      <Text w="bold" className="mt-4 mb-2" style={{ color: BLUE }}>
+      <Text w="bold" className="mt-4 mb-2" style={{ color: B.ink }}>
         حالة السن
       </Text>
       <View className="flex-row flex-wrap gap-2">
@@ -170,7 +158,7 @@ export function ToothPanel({ patient, tooth, sessions, onSetStatus, onToggleMark
       </View>
 
       {/* علامات الرسم */}
-      <Text w="bold" className="mt-5 mb-2" style={{ color: BLUE }}>
+      <Text w="bold" className="mt-5 mb-2" style={{ color: B.ink }}>
         علامات على السن
       </Text>
       <View className="flex-row flex-wrap gap-2">
@@ -181,12 +169,12 @@ export function ToothPanel({ patient, tooth, sessions, onSetStatus, onToggleMark
       </> : null}
 
       {/* سجل العلاج */}
-      <Text w="bold" className="mt-5 mb-2" style={{ color: BLUE }}>
+      <Text w="bold" className="mt-5 mb-2" style={{ color: B.ink }}>
         سجل العلاج
       </Text>
       {history.length === 0 ? (
-        <View className="rounded-2xl px-4 py-5 items-center" style={{ backgroundColor: PALE }}>
-          <Ionicons name="time-outline" size={26} color={BLUE} />
+        <View className="rounded-2xl px-4 py-5 items-center" style={{ backgroundColor: B.light, borderRadius: BS.r.tile }}>
+          <Ionicons name="time-outline" size={26} color={B.ink} />
           <Text className="text-sm text-muted mt-1">لا جلسات مسجّلة على هذا السن</Text>
         </View>
       ) : (
@@ -194,13 +182,13 @@ export function ToothPanel({ patient, tooth, sessions, onSetStatus, onToggleMark
           <View key={h.id} className="flex-row items-stretch mb-2">
             {/* خط زمني */}
             <View style={{ width: 18, alignItems: "center" }}>
-              <View style={{ width: 2, flex: 1, backgroundColor: i === 0 ? "transparent" : LINE }} />
-              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: BLUE }} />
-              <View style={{ width: 2, flex: 1, backgroundColor: i === history.length - 1 ? "transparent" : LINE }} />
+              <View style={{ width: 2, flex: 1, backgroundColor: i === 0 ? "transparent" : B.line2 }} />
+              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: B.ink }} />
+              <View style={{ width: 2, flex: 1, backgroundColor: i === history.length - 1 ? "transparent" : B.line2 }} />
             </View>
-            <View className="flex-1 flex-row items-center gap-3 bg-surface rounded-2xl px-3 py-2.5 ms-2" style={{ borderWidth: 1, borderColor: LINE }}>
-              <View className="w-11 h-11 rounded-2xl items-center justify-center" style={{ backgroundColor: PALE }}>
-                <ProcedureBadge name={h.procedure} size={30} color={BLUE} />
+            <View className="flex-1 flex-row items-center gap-3 px-3 py-2.5 ms-2" style={{ backgroundColor: B.light, borderRadius: BS.r.tile }}>
+              <View className="w-11 h-11 rounded-2xl items-center justify-center" style={{ backgroundColor: B.page }}>
+                <ProcedureBadge name={h.procedure} size={30} color={B.ink} />
               </View>
               <View className="flex-1">
                 <Text w="bold">{h.procedure}</Text>
@@ -216,33 +204,24 @@ export function ToothPanel({ patient, tooth, sessions, onSetStatus, onToggleMark
         ))
       )}
 
-      {!readOnly ? <PressableScale
-        className="mt-2 rounded-2xl py-3.5 flex-row items-center justify-center gap-2"
-        style={{ backgroundColor: BLUE }}
-        onPress={onAddSession}
-      >
-        <Ionicons name="add" size={22} color={Clr.white} />
-        <Text w="bold" style={{ color: Clr.white }}>
-          إضافة علاج لهذا السن
-        </Text>
-      </PressableScale> : null}
+      {!readOnly ? <BBtn label="إضافة علاج لهذا السن" icon="add" big flex={false} onPress={onAddSession} style={{ marginTop: 8 }} /> : null}
 
       {/* الملاحظة */}
       <View className="flex-row items-center justify-between mt-5 mb-2">
         <View className="flex-row items-center gap-2">
-          <Ionicons name="document-text-outline" size={20} color={BLUE} />
-          <Text w="bold" style={{ color: BLUE }}>
+          <Ionicons name="document-text-outline" size={20} color={B.ink} />
+          <Text w="bold" style={{ color: B.ink }}>
             ملاحظات
           </Text>
         </View>
         {!editing && !readOnly ? (
-          <Pressable hitSlop={10} onPress={() => setEditing(true)} accessibilityLabel="تعديل الملاحظة">
-            <Ionicons name={savedNote ? "pencil" : "add-circle-outline"} size={20} color={TYPE_META.private.hex} />
+          <Pressable style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }} onPress={() => setEditing(true)} accessibilityLabel="تعديل الملاحظة">
+            <Ionicons name={savedNote ? "pencil" : "add-circle-outline"} size={20} color={B.ink} />
           </Pressable>
         ) : null}
       </View>
       {editing ? (
-        <View className="rounded-2xl p-3" style={{ backgroundColor: PALE, borderWidth: 1, borderColor: LINE }}>
+        <View className="rounded-2xl p-3" style={{ backgroundColor: B.light, borderRadius: BS.r.tile }}>
           <View>
             <TextInput
               value={draft}
@@ -256,25 +235,19 @@ export function ToothPanel({ patient, tooth, sessions, onSetStatus, onToggleMark
             {dict.available ? <MicButton on={dict.on} onPress={dict.toggle} top={0} /> : null}
           </View>
           <View className="flex-row gap-2 mt-2">
-            <Pressable onPress={saveNote} className="flex-1 rounded-xl py-2.5 items-center" style={{ backgroundColor: BLUE }}>
-              <Text w="bold" style={{ color: Clr.white }}>
-                حفظ
-              </Text>
-            </Pressable>
-            <Pressable
+            <BBtn label="حفظ" onPress={saveNote} />
+            <BBtn
+              label="إلغاء"
+              variant="outline"
               onPress={() => {
                 setDraft(savedNote);
                 setEditing(false);
               }}
-              className="flex-1 rounded-xl py-2.5 items-center bg-surface"
-              style={{ borderWidth: 1, borderColor: LINE }}
-            >
-              <Text w="semi">إلغاء</Text>
-            </Pressable>
+            />
           </View>
         </View>
       ) : (
-        <View className="rounded-2xl px-4 py-3" style={{ backgroundColor: PALE }}>
+        <View className="rounded-2xl px-4 py-3" style={{ backgroundColor: B.light, borderRadius: BS.r.tile }}>
           <Text className={savedNote ? "text-sm" : "text-sm text-muted"}>{savedNote || "لا ملاحظات على هذا السن"}</Text>
         </View>
       )}

@@ -16,6 +16,8 @@ import { useDensity } from "@/hooks/useDensity";
 type Props = {
   title?: string;
   subtitle?: string;
+  /** يجعل السطر الفرعي (اسم المريض) رابطًا */
+  onSubtitlePress?: () => void;
   /** يعرض زر الرجوع */
   back?: boolean;
   /** عنصر يظهر في طرف الترويسة */
@@ -49,7 +51,7 @@ type Props = {
   cta?: BScreenProps["cta"];
 };
 
-export function Screen({ title, subtitle, back, right, children, scroll = true, overlay, logo, onPull, scrollEnabled = true, onTitleLongPress, stickyHeader, clinic, stats, topStart, topEnd, headExtra, cta }: Props) {
+export function Screen({ title, subtitle, onSubtitlePress, back, right, children, scroll = true, overlay, logo, onPull, scrollEnabled = true, onTitleLongPress, stickyHeader, clinic, stats, topStart, topEnd, headExtra, cta }: Props) {
   const router = useRouter();
   const bento = useBentoScope(clinic);
   const dn = useDensity();
@@ -72,6 +74,7 @@ export function Screen({ title, subtitle, back, right, children, scroll = true, 
       <BScreen
         title={title}
         subtitle={subtitle}
+        onSubtitlePress={onSubtitlePress}
         back={back}
         logo={logo}
         right={right}
@@ -114,7 +117,11 @@ export function Screen({ title, subtitle, back, right, children, scroll = true, 
                 {title}
               </Text>
             ) : null}
-            {subtitle ? <Text className="text-muted text-sm">{subtitle}</Text> : null}
+            {subtitle ? (
+              <Text className="text-muted text-sm" onPress={onSubtitlePress} accessibilityRole={onSubtitlePress ? "link" : undefined} style={onSubtitlePress ? { textDecorationLine: "underline" } : undefined}>
+                {subtitle}
+              </Text>
+            ) : null}
           </Pressable>
           {right}
         </View>

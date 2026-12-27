@@ -55,7 +55,7 @@ for (const [name, src] of Object.entries(screens)) {
   } else if (table) {
     check(true, `${route}: مغلّفة (${table})`);
   } else if (name in INLINE) {
-    check(/\bcan\(|canAccess\(/.test(src + bentoOf(src)), `${route}: مستثناة (${INLINE[name]}) وتفحص can() داخليًا`);
+    check(/\bcan\(|canAccess\(/.test(src + bentoOf(src) + (name === "search" ? readFileSync("src/app/search.tsx", "utf8") : "")), `${route}: مستثناة (${INLINE[name]}) وتفحص can() داخليًا`);
   } else if (name in NO_DATA) {
     check(true, `${route}: بلا بيانات عيادة (${NO_DATA[name]})`);
   } else {

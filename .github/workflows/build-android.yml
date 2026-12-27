@@ -59,7 +59,16 @@ jobs:
         run: |
           rm -rf src/components/focus src/components/forest3d src/components/nav \
             src/store/useFocus.ts src/lib/focusStats.ts \
-            "src/app/(tabs)/docs.tsx" MERGE-AR.md
+            "src/app/(tabs)/docs.tsx" MERGE-AR.md \
+            src/app/alarms.tsx src/app/countdowns.tsx src/app/knowledge-read.tsx src/app/knowledge.tsx \
+            src/app/notes.tsx src/app/places.tsx src/app/ringing.tsx src/app/sleep-report.tsx \
+            src/app/sleep-track.tsx src/app/sleep.tsx src/app/zim-read.tsx src/app/zim.tsx \
+            "src/app/(tabs)/alarms.tsx" "src/app/(tabs)/countdowns.tsx" "src/app/(tabs)/knowledge-read.tsx" "src/app/(tabs)/knowledge.tsx" \
+            "src/app/(tabs)/notes.tsx" "src/app/(tabs)/places.tsx" "src/app/(tabs)/ringing.tsx" "src/app/(tabs)/sleep-report.tsx" \
+            "src/app/(tabs)/sleep-track.tsx" "src/app/(tabs)/sleep.tsx" "src/app/(tabs)/zim-read.tsx" "src/app/(tabs)/zim.tsx" \
+            src/app/alarm src/app/note src/app/countdowns src/app/notes \
+            src/app/alarms src/app/knowledge src/app/places src/app/sleep \
+            src/app/zim
 
       # بيانات المصحف المولَّدة تُحفظ بين البناءات: نجاح توليد واحد يكفي ولا نعتمد على الشبكة كل مرة
       - name: Cache Quran data
@@ -285,7 +294,16 @@ jobs:
           git rm -r -q --ignore-unmatch dp-main \
             src/components/focus src/components/forest3d src/components/nav \
             src/store/useFocus.ts src/lib/focusStats.ts \
-            "src/app/(tabs)/docs.tsx" MERGE-AR.md
+            "src/app/(tabs)/docs.tsx" MERGE-AR.md \
+            src/app/alarms.tsx src/app/countdowns.tsx src/app/knowledge-read.tsx src/app/knowledge.tsx \
+            src/app/notes.tsx src/app/places.tsx src/app/ringing.tsx src/app/sleep-report.tsx \
+            src/app/sleep-track.tsx src/app/sleep.tsx src/app/zim-read.tsx src/app/zim.tsx \
+            "src/app/(tabs)/alarms.tsx" "src/app/(tabs)/countdowns.tsx" "src/app/(tabs)/knowledge-read.tsx" "src/app/(tabs)/knowledge.tsx" \
+            "src/app/(tabs)/notes.tsx" "src/app/(tabs)/places.tsx" "src/app/(tabs)/ringing.tsx" "src/app/(tabs)/sleep-report.tsx" \
+            "src/app/(tabs)/sleep-track.tsx" "src/app/(tabs)/sleep.tsx" "src/app/(tabs)/zim-read.tsx" "src/app/(tabs)/zim.tsx" \
+            src/app/alarm src/app/note src/app/countdowns src/app/notes \
+            src/app/alarms src/app/knowledge src/app/places src/app/sleep \
+            src/app/zim
           rm -rf dp-main
           if ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1 && [ -f package-lock.json ]; then
             git add package.json package-lock.json

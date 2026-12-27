@@ -249,3 +249,7 @@
 
 ## ربط المال (2026-12-24)
 `lib/linkMoney.ts` (نقية): `LabOrder.expenseId` لمصروف الأجرة، و`applyToInstallments/unpayInstallment` (دفعة واحدة قد تسدّد عدة أقساط). السؤال في `hooks/useInstallmentAsk.ts`. الاختبار: `scripts/test-link-money.ts`.
+
+- ملف المريض: `patient/PatientSections` فهرس الأقسام. بعد إنهاء الزيارة (بلا حجز مختار): `AfterVisitSheet`. `/clinic/search` يعيد تصدير `/search`.
+
+- 2026-12-27: بطاقات «نظرة» في ملف المريض بشكل bento (تشمل ملخص المريض في نموذج الموعد وشريط التنبيه الطبي في شاشات العيادة). لا تغيير في البيانات أو المنطق.

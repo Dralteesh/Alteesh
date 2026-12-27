@@ -33,6 +33,7 @@ export type BScreenProps = {
   title?: string;
   /** سطر صغير في طرف الترويسة (تاريخ/عدّاد) */
   subtitle?: string;
+  onSubtitlePress?: () => void;
   back?: boolean;
   onBack?: () => void;
   /** عناصر بجانب «رجوع» في الصف العلوي (أزرار نصية) */
@@ -85,6 +86,7 @@ function StatChip({ s }: { s: BStat }) {
 export function BScreen({
   title,
   subtitle,
+  onSubtitlePress,
   back,
   onBack,
   topStart,
@@ -150,7 +152,7 @@ export function BScreen({
               <View style={{ flex: 1 }} />
               {topEnd ??
                 (subtitle ? (
-                  <Text w="semi" numberOfLines={2} style={{ fontSize: 13, color: B.onNavySoft, flexShrink: 1 }}>
+                  <Text w="semi" numberOfLines={2} onPress={onSubtitlePress} accessibilityRole={onSubtitlePress ? "link" : undefined} style={{ fontSize: 13, color: B.onNavySoft, flexShrink: 1, textDecorationLine: onSubtitlePress ? "underline" : "none" }}>
                     {subtitle}
                   </Text>
                 ) : null)}

@@ -1,11 +1,12 @@
 import { Clr } from "@/design/ui";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
+import { Pressable } from "@/components/ui/Press";
 import { Linking, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Pressable } from "@/components/ui/Press";
 import { Ionicons } from "@expo/vector-icons";
-import { Card } from "@/components/ui/Card";
-import { Chip } from "@/components/ui/Chip";
+import { BBig, BBtn, BGrid, BSub, BTile, BTileHead } from "@/components/bento/kit";
+import type { BTone } from "@/design/bento";
+import type { BentoIconName } from "@/components/bento/icons";
 import { whatsappLink } from "@/lib/phone";
 import { guardianLine, waPhone, waName } from "@/lib/guardian";
 import { Text } from "@/components/ui/Text";
@@ -22,7 +23,16 @@ import { useRole } from "@/hooks/useRole";
 import { nextApptOf } from "@/lib/nextAppt";
 
 /** «الحالة الآن» لمريض (المكان الوحيد لهذه الأرقام في الملف): الموعد القادم، خطة العلاج، الرصيد، والأنواع الفعّالة — شريط واحد يربط الأقسام */
-export function PatientStatusHeader({ patientId, onOpenPayments }: { patientId: string; onOpenPayments?: () => void }) {
+type HeaderProps = {
+  patientId: string;
+  onOpenPayments?: () => void;
+  /** زر «تسجيل دفعة» داخل بطاقة المتبقي */
+  onPay?: () => void;
+  /** زر حجز بنود الخطة داخل بطاقة الخطة */
+  planAction?: { label: string; a11y: string; onPress: () => void };
+};
+
+export function PatientStatusHeader({ patientId, onOpenPayments, onPay, planAction }: HeaderProps) {
   const router = useRouter();
   const currency = useSettings((s) => s.currency);
   const appointments = useClinic((s) => s.appointments);
@@ -48,76 +58,68 @@ export function PatientStatusHeader({ patientId, onOpenPayments }: { patientId: 
   const openAppt = rwAppt ? () => router.push({ pathname: "/clinic/appointment-form", params: next ? { id: next.id } : { patientId } }) : undefined;
   const openPlan = seesPlan ? () => router.push({ pathname: "/clinic/plan", params: { patientId } }) : undefined;
 
-  const cell = (icon: "calendar-outline" | "clipboard-outline" | "wallet-outline", label: string, value: string, hex: string, sub?: string, onPress?: () => void) => (
-    <Pressable
-      className="flex-1 rounded-2xl p-2.5"
-      style={{ backgroundColor: hex + "18" }}
-      onPress={onPress}
-      disabled={!onPress}
-      accessibilityRole={onPress ? "button" : undefined}
-      accessibilityLabel={`${label}: ${value}`}
-    >
-      <View className="flex-row items-center gap-1">
-        <Ionicons name={icon} size={13} color={hex} />
-        <Text className="text-xs flex-1" style={{ color: hex }}>
-          {label}
-        </Text>
-        {onPress ? <Ionicons name="chevron-back" size={13} color={hex} /> : null}
-      </View>
-      <Text w="bold" className="text-sm mt-0.5" style={{ color: hex }} numberOfLines={2}>
-        {value}
-      </Text>
-      {sub ? (
-        <Text className="text-xs mt-0.5" style={{ color: hex }} numberOfLines={2}>
-          {sub}
-        </Text>
-      ) : null}
-    </Pressable>
+  // البطاقة ذات الأزرار: منطقة الأرقام وحدها تُضغط، والأزرار بجانبها (لا زرّ داخل زرّ)
+  const cell = (span: 3 | 6, tone: BTone, icon: BentoIconName, label: string, value: string, sub?: string, onPress?: () => void, actions?: ReactNode) => (
+    <BTile span={span} tone={tone}>
+      <Pressable onPress={onPress} disabled={!onPress} accessibilityLabel={`${label}: ${value}`} style={{ gap: 2 }}>
+        <BTileHead tone={tone} icon={icon} label={label} />
+        <BBig tone={tone} size={span === 6 ? 18 : 16} numberOfLines={2}>{value}</BBig>
+        {sub ? <BSub tone={tone} size={12}>{sub}</BSub> : null}
+      </Pressable>
+      {actions ? <View style={{ marginTop: "auto", paddingTop: 6, gap: 6 }}>{actions}</View> : null}
+    </BTile>
   );
+  const canRemind = seesMoney && bal.balance > 0 && !!waPhone(patient);
+  const moneyActions =
+    onPay || canRemind ? (
+      <>
+        {onPay ? <BBtn label="تسجيل دفعة" variant="inverse" flex={false} onPress={onPay} /> : null}
+        {canRemind ? (
+          <BBtn
+            label="تذكير بالمتبقي"
+            icon="logo-whatsapp"
+            variant="good"
+            flex={false}
+            accessibilityLabel="تذكير واتساب بالمتبقي"
+            onPress={() => Linking.openURL(whatsappLink(waPhone(patient)!, waText("balance", { name: waName(patient), amount: fmtMoney(bal.balance, currency), clinic: clinicName })))}
+          />
+        ) : null}
+      </>
+    ) : undefined;
 
   return (
-    <Card className="mt-3">
+    <View style={{ marginTop: 8, gap: 8 }}>
+      <BGrid>
+        {cell(
+          6,
+          next ? "navy" : "warn",
+          "tooth",
+          isToday ? (next?.status === "arrived" ? "موعد اليوم • وصل" : "موعد اليوم") : "الموعد القادم",
+          next ? `${isToday ? "" : `${fmtDateShort(next.date)} • `}${fmtTime(next.startTime)} • ${next.procedure}` : "لا يوجد",
+          undefined,
+          openAppt,
+        )}
+        {seesMoney
+          ? cell(
+              3,
+              bal.balance > 0 ? "bad" : "money",
+              "wallet",
+              "المتبقي",
+              bal.balance > 0 ? fmtMoney(bal.balance, currency) : bal.balance < 0 ? `له ${fmtMoney(-bal.balance, currency)}` : "مسدَّد",
+              `المستحق ${fmtMoney(bal.charged, currency)}\nالمدفوع ${fmtMoney(bal.paid, currency)}`,
+              onOpenPayments,
+              moneyActions,
+            )
+          : null}
+        {cell(seesMoney ? 3 : 6, "beige", "report", "خطة العلاج", items.length ? `${items.filter((i) => i.done).length} من ${items.length} منفّذ` : "لا بنود", sum.open && seesMoney ? `كلفة الباقي ${fmtMoney(sum.openCost, currency)}` : undefined, openPlan, planAction ? <BBtn label={planAction.label} accessibilityLabel={planAction.a11y} variant="soft" flex={false} onPress={planAction.onPress} /> : undefined)}
+      </BGrid>
+      <BTile>
       {patient && guardianLine(patient) ? (
-        <View className="flex-row items-center gap-1.5 mb-2">
+        <View className="flex-row items-center gap-1.5">
           <Ionicons name="people-outline" size={14} color={Clr.mute} />
           <Text className="text-xs text-muted flex-1" numberOfLines={1}>
             {guardianLine(patient)}
           </Text>
-        </View>
-      ) : null}
-      <View className="flex-row mb-2">
-        {cell(
-          "calendar-outline",
-          isToday ? (next?.status === "arrived" ? "موعد اليوم • وصل" : "موعد اليوم") : "الموعد القادم",
-          next ? `${isToday ? "" : `${fmtDateShort(next.date)} • `}${fmtTime(next.startTime)} • ${next.procedure}` : "لا يوجد",
-          next ? Clr.info : Clr.warn,
-          undefined,
-          openAppt,
-        )}
-      </View>
-      <View className="flex-row gap-2">
-        {cell("clipboard-outline", "خطة العلاج", items.length ? `${items.filter((i) => i.done).length} من ${items.length} منفّذ` : "لا بنود", Clr.teal, sum.open && seesMoney ? `كلفة الباقي ${fmtMoney(sum.openCost, currency)}` : undefined, openPlan)}
-        {seesMoney
-          ? cell(
-              "wallet-outline",
-              "المتبقي",
-              bal.balance > 0 ? fmtMoney(bal.balance, currency) : bal.balance < 0 ? `له ${fmtMoney(-bal.balance, currency)}` : "مسدَّد",
-              bal.balance > 0 ? Clr.bad : Clr.good,
-              `المستحق ${fmtMoney(bal.charged, currency)}\nالمدفوع ${fmtMoney(bal.paid, currency)}`,
-              onOpenPayments,
-            )
-          : null}
-      </View>
-      {seesMoney && bal.balance > 0 && waPhone(patient) ? (
-        <View className="flex-row mt-2">
-          <Chip
-            label="تذكير واتساب بالمتبقي"
-            icon="logo-whatsapp"
-            color={Clr.good}
-            onPress={() =>
-              Linking.openURL(whatsappLink(waPhone(patient)!, waText("balance", { name: waName(patient), amount: fmtMoney(bal.balance, currency), clinic: clinicName })))
-            }
-          />
         </View>
       ) : null}
       <PatientBrief patientId={patientId} />
@@ -132,6 +134,7 @@ export function PatientStatusHeader({ patientId, onOpenPayments }: { patientId: 
           ))}
         </View>
       ) : null}
-    </Card>
+      </BTile>
+    </View>
   );
 }

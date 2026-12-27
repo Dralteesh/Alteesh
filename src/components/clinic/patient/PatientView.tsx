@@ -1,5 +1,4 @@
 import { useTheme } from "@/hooks/useTheme";
-import { TYPE_META } from "@/constants/shiftTypes";
 import { useMemo, useState } from "react";
 import { Linking, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,7 +14,8 @@ import { Text } from "@/components/ui/Text";
 import { Skeleton, SkeletonList } from "@/components/ui/Skeleton";
 import { useAfterInteractions } from "@/hooks/useAfterInteractions";
 import { fmtMoney } from "@/lib/format";
-import { BHeadLink } from "@/components/bento/kit";
+import { BHeadLink, BPill } from "@/components/bento/kit";
+import { B, BS } from "@/design/bento";
 import { patientActions } from "@/lib/patientActions";
 import { telLink, whatsappLink } from "@/lib/phone";
 import { waPhone, waName } from "@/lib/guardian";
@@ -33,6 +33,7 @@ import { TeethSection } from "@/components/clinic/patient/TeethSection";
 import type { PatientSection as Section } from "@/components/clinic/patient/types";
 import { patientBalance, useClinic } from "@/store/useClinic";
 import { useRole } from "@/hooks/useRole";
+import { PatientSections } from "@/components/clinic/patient/PatientSections";
 import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
 import type { ClinicSession, Payment, Prescription } from "@/types";
@@ -176,13 +177,11 @@ export function PatientView({ id, embedded }: Props) {
       stickyHeader={
         <View>
           {null}
-          <View className="flex-row mb-2">
+          <View className="flex-row mb-2" style={{ gap: 6 }}>
             {quick.map((a) => (
-              <Pressable key={a.label} onPress={a.run} accessibilityRole="button" accessibilityLabel={a.label} className="flex-1 items-center" style={{ minHeight: 56, gap: 2 }}>
-                <View className="items-center justify-center rounded-full" style={{ width: 38, height: 38, backgroundColor: TYPE_META.private.soft }}>
-                  <Ionicons name={a.icon} size={20} color={TYPE_META.private.inkHex} />
-                </View>
-                <Text w="semi" className="text-xs" numberOfLines={1}>{a.label}</Text>
+              <Pressable key={a.label} onPress={a.run} accessibilityRole="button" accessibilityLabel={a.label} className="flex-1 items-center justify-center" style={{ minHeight: 56, gap: 2, borderRadius: BS.r.field, backgroundColor: B.light }}>
+                <Ionicons name={a.icon} size={20} color={B.ink} />
+                <Text w="semi" className="text-xs" numberOfLines={1} style={{ color: B.ink }}>{a.label}</Text>
               </Pressable>
             ))}
           </View>
@@ -202,20 +201,8 @@ export function PatientView({ id, embedded }: Props) {
 
       {patient.fileNumber || patient.birthYear ? (
         <View className="flex-row flex-wrap gap-2 mb-3">
-          {patient.fileNumber ? (
-            <View className="rounded-full px-3 py-1" style={{ backgroundColor: TYPE_META.private.soft }}>
-              <Text w="semi" className="text-xs" style={{ color: TYPE_META.private.inkHex }}>
-                ملف رقم {patient.fileNumber}
-              </Text>
-            </View>
-          ) : null}
-          {patient.birthYear ? (
-            <View className="rounded-full px-3 py-1 bg-slate-100">
-              <Text w="semi" className="text-xs">
-                مواليد {patient.birthYear}
-              </Text>
-            </View>
-          ) : null}
+          {patient.fileNumber ? <BPill tone="info" label={`ملف رقم ${patient.fileNumber}`} /> : null}
+          {patient.birthYear ? <BPill label={`مواليد ${patient.birthYear}`} /> : null}
         </View>
       ) : null}
 
@@ -229,6 +216,7 @@ export function PatientView({ id, embedded }: Props) {
         </View>
       ) : (
         <>
+        {section === "overview" && <PatientSections patientId={patient.id} />}
         {section === "overview" && (
           <OverviewSection
             patient={patient}
@@ -245,6 +233,7 @@ export function PatientView({ id, embedded }: Props) {
             onAddFile={() => setAddFile(true)}
             onOpenTooth={(t) => { setToothSel(t); setSection("teeth"); }}
             onOpenPayments={() => setSection("payments")}
+            onPay={can("clinic_payments", true) ? () => setPayOpen(true) : undefined}
           />
         )}
 

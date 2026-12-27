@@ -2,7 +2,8 @@ import { toast } from "@/store/useToast";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useEffect, useMemo, useState } from "react";
-import { View } from "react-native";
+import { Alert, View } from "react-native";
+import { shareReceipt } from "@/lib/receipt";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { MoneyField, useMoneyInput } from "@/components/MoneyField";
@@ -29,6 +30,7 @@ import { periodLabel } from "@/lib/periodic";
 import { crownLabDrafts, crownLabLine, visitNextSteps } from "@/lib/liveFinish";
 import { PATIENT_TYPES } from "@/lib/patientType";
 import { COOP_LEVELS, childVisitNumber, coopHint, isChild, rewardFor, setCoop, type Reward } from "@/lib/pedoCare";
+import { AfterVisitSheet, type AfterVisit } from "@/components/clinic/AfterVisitSheet";
 import { PedoReward } from "@/components/clinic/PedoReward";
 import { visitNoteHint, visitTypes } from "@/lib/typeVisit";
 import { dueOrthoInstallment, isOrthoVisit } from "@/lib/orthoCare";
@@ -73,6 +75,7 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
   const priceList = useExtras((s) => s.priceList);
   const usdRate = useSettings((s) => s.usdRate);
   const [payInst, setPayInst] = useState(false);
+  const [withReceipt, setWithReceipt] = useState(false);
   // د4: ربط أحدث دورة تعقيم صالحة بجلسة هذه الزيارة (معلَّم مسبقًا إن وُجدت دورة مناسبة)
   const cycles = useExtras((s) => s.sterilization);
   const [linkCycle, setLinkCycle] = useState(true);
@@ -86,6 +89,9 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
   // د3: تعاون الطفل في هذه الزيارة (1–4) • د5: مكافأة الطفل بعد الإنهاء
   const [coop, setCoopLevel] = useState<number | undefined>(undefined);
   const [reward, setReward] = useState<Reward | null>(null);
+  const [after, setAfter] = useState<AfterVisit | null>(null);
+  const closeReward = () => { setReward(null); if (!after) onSettled?.(); };
+  const afterSheet = <AfterVisitSheet visit={reward ? null : after} onClose={() => { setAfter(null); onSettled?.(); }} />;
   const { can } = useRole();
   const canPhotos = can("clinic_dental_exams", true);
   const allPhotos = usePatientPhotos((s) => s.photos);
@@ -122,6 +128,7 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
     // «الجلسة الجارية»: ما كُتب أثناء الجلسة يُملأ مسبقًا هنا فلا يضيع
     setNote(appt?.liveNote ?? "");
     setPayInst(false);
+    setWithReceipt(false);
     setLinkCycle(true);
     setMakeLab(true);
     setSkipSupply(new Set(appt?.liveSkipSupply ?? []));
@@ -157,7 +164,8 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
     return (
       <>
         <Sheet visible={false} onClose={onClose}>{null}</Sheet>
-        <PedoReward reward={reward} onClose={() => { setReward(null); onSettled?.(); }} />
+        <PedoReward reward={reward} onClose={closeReward} />
+        {afterSheet}
       </>
     );
 
@@ -236,8 +244,13 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
     }
     const visitNo = kid ? childVisitNumber(appointments, patient.id, appt.id) : 0;
     const sessionsBefore = new Set(useClinic.getState().sessions.map((x) => x.id));
+    const paysBefore = new Set(useClinic.getState().payments.map((x) => x.id));
     completeVisit(appt.id, { itemIds: [...checked], note, payment: pay, paymentPlanId: pay ? target?.plan.id : undefined, installment: instOn && dueInst ? { planId: dueInst.plan.id, itemId: dueInst.item.id } : undefined, accept: proposals.filter((p) => accepted.has(pKey(p))), labs: makeLab ? labDrafts : undefined });
     if (makeLab && labDrafts.length && useClinic.getState().appointments.find((a) => a.id === appt.id)?.visitDone) toast(`أُنشئ طلب مخبر (انطباع): ${labDrafts.map(crownLabLine).join("، ")}`, "success");
+    if (withReceipt && (pay || instOn)) {
+      const made = useClinic.getState().payments.find((x) => !paysBefore.has(x.id) && x.patientId === patient.id);
+      if (made) shareReceipt(made.id).then((err) => err && Alert.alert("PDF", err));
+    }
     // د4: الدورة تُربط بأول جلسة نشأت من الزيارة (زيارة بلا جلسة ← لا ربط)
     if (cycleSuggestion && linkCycle) {
       const st = useClinic.getState();
@@ -260,7 +273,8 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
       useClinic.getState().updateAppointment(appt.id, { extra: setCoop(cur?.extra ?? appt.extra, coop) });
     }
     onClose();
-    if (!kid || book) onSettled?.(); // قبل فتح الحجز التالي كي لا تُغلقه المغادرة
+    if (book) onSettled?.(); // قبل فتح الحجز التالي كي لا تُغلقه المغادرة
+    else setAfter({ patientId: patient.id, procedure: appt.procedure, paymentId: useClinic.getState().payments.find((x) => !paysBefore.has(x.id) && x.patientId === patient.id && x.status !== "pending")?.id });
     if (kid) setReward(rewardFor({ name: patient.name, visitNo, coop }));
     if (book) {
       router.push({
@@ -516,13 +530,19 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
         </View>
       ) : null}
       {target && money.text.trim() && !chair ? <Text className="text-xs text-muted mb-1">تُسجَّل الدفعة على الخطة: {target.plan.title}</Text> : null}
+      {canPayW && (money.text.trim() || instOn) ? (
+        <View className="flex-row mb-2">
+          <Chip label="إرسال إيصال PDF بعد الحفظ" icon={withReceipt ? "checkmark" : "share-outline"} selected={withReceipt} onPress={() => setWithReceipt((v) => !v)} />
+        </View>
+      ) : null}
       {!canPayW ? null : <Text className="text-xs text-muted mb-3">
         الرصيد الحالي {fmtMoney(bal.balance, currency)} • بعد الزيارة {fmtMoney(afterBalance, currency)}
       </Text>}
       <Button large={chair} label="إنهاء الزيارة" icon="checkmark-done" type="private" onPress={() => confirm()} />
       <PhotoCompare pair={pair} all={patientPhotos} onClose={() => setPair(null)} onChange={setPair} />
     </Sheet>
-    <PedoReward reward={reward} onClose={() => { setReward(null); onSettled?.(); }} />
+    <PedoReward reward={reward} onClose={closeReward} />
+    {afterSheet}
     </>
   );
 }

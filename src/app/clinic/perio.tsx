@@ -1,3 +1,4 @@
+import { useOpenPatient } from "@/hooks/useOpenPatient";
 import { toast } from "@/store/useToast";
 import { deleteWithUndo } from "@/lib/undoDelete";
 import { Clr } from "@/design/ui";
@@ -29,6 +30,7 @@ const SITES = ["وحشي", "وسط", "أنسي"];
 function PerioScreen() {
   const { patientId } = useLocalSearchParams<{ patientId: string }>();
   const patient = useClinic((s) => s.patients.find((p) => p.id === patientId));
+  const openPatient = useOpenPatient();
   const charts = useExtras((s) => s.perioCharts);
   const addPerio = useExtras((s) => s.addPerio);
   const updatePerio = useExtras((s) => s.updatePerio);
@@ -122,6 +124,7 @@ function PerioScreen() {
         <Screen
           title="قياسات اللثة"
           subtitle={patient.name}
+          onSubtitlePress={openPatient(patient)}
           back
           stats={[{ label: "أسنان مقاسة", value: st.teeth }, { label: "نزف", value: `${Math.round(st.bopPct * 100)}٪` }]}
           cta={{ label: "حفظ", onPress: saveEditing, icon: "checkmark" }}
@@ -184,6 +187,7 @@ function PerioScreen() {
     <Screen
       title="مخطط اللثة"
       subtitle={patient.name}
+      onSubtitlePress={openPatient(patient)}
       back
       stats={[{ label: "الفحوصات", value: mine.length }]}
       cta={{ label: "فحص لثة جديد", onPress: () => setEditing({ date: todayISO(), teeth: {} }), icon: "add" }}

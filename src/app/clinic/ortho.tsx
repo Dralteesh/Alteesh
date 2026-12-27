@@ -1,3 +1,4 @@
+import { useOpenPatient } from "@/hooks/useOpenPatient";
 import { toast } from "@/store/useToast";
 import { removeWithUndo } from "@/lib/undoDelete";
 import { restoreAt } from "@/lib/undoList";
@@ -31,6 +32,7 @@ const CLASSES: Array<NonNullable<OrthoCase["angleClass"]>> = ["I", "II-1", "II-2
 function OrthoScreen() {
   const { patientId } = useLocalSearchParams<{ patientId: string }>();
   const patient = useClinic((s) => s.patients.find((p) => p.id === patientId));
+  const openPatient = useOpenPatient();
   const cases = useExtras((s) => s.orthoCases);
   const save = useExtras((s) => s.saveOrtho);
   const cur = cases.find((o) => o.patientId === patientId);
@@ -123,6 +125,7 @@ function OrthoScreen() {
     <Screen
       title="ملف التقويم"
       subtitle={patient.name}
+      onSubtitlePress={openPatient(patient)}
       back
       stats={[{ label: "الزيارات", value: visits.length }, { label: "الصنف", value: f.angleClass ?? "—" }]}
       cta={{ label: "حفظ الملف", onPress: saveAll, icon: "checkmark" }}

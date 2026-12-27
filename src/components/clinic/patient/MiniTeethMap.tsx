@@ -3,6 +3,7 @@ import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { LOWER_PRIMARY, LOWER_TEETH, TOOTH_STATUS, UPPER_PRIMARY, UPPER_TEETH } from "@/constants/clinic";
 import { Clr } from "@/design/ui";
+import { B, BS } from "@/design/bento";
 import { itemTeeth, openItems } from "@/lib/clinicLink";
 import { isShed } from "@/lib/eruption";
 import { defaultDentition } from "@/lib/odontogram";
@@ -22,7 +23,7 @@ export function MiniTeethMap({ patient, onOpen }: { patient: Patient; onOpen: (t
   const used = (Object.keys(TOOTH_STATUS) as ToothStatus[]).filter((st) => rows.some((r) => r.some((c) => patient.teeth[c] === st && !isShed(patient, c))));
 
   return (
-    <View className="bg-surface border border-line rounded-2xl p-2 mb-2">
+    <View className="p-2 mb-2" style={{ backgroundColor: B.light, borderRadius: BS.r.tile }}>
       {/* ترتيب FDI ثابت: يمين المريض على يسار الشاشة حتى مع العربية */}
       <View style={{ direction: "ltr", gap: 3 }}>
         {rows.map((row) => (

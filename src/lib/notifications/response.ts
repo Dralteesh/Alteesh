@@ -39,3 +39,16 @@ export async function handlePrayerResponse(response: Notifications.NotificationR
   }
   return true;
 }
+
+/** الضغط على تنبيه عيادة: وجهة التنقّل (ملف المريض أو تبويب المالية)، أو null. */
+export function clinicResponseRoute(response: Notifications.NotificationResponse) {
+  if (response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return null;
+  const data = response.notification.request.content.data as { patientId?: string; clinicTab?: string } | undefined;
+  if (!data?.patientId && !data?.clinicTab) return null;
+  const stamp = `${response.notification.request.identifier}|${response.notification.date}`;
+  if (handledResponses.has(stamp)) return null;
+  handledResponses.add(stamp);
+  return data.patientId
+    ? { pathname: "/clinic/patient/[id]" as const, params: { id: data.patientId } }
+    : { pathname: "/clinic" as const, params: { tab: data.clinicTab! } };
+}

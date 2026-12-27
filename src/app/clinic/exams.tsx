@@ -1,3 +1,4 @@
+import { useOpenPatient } from "@/hooks/useOpenPatient";
 import { Clr } from "@/design/ui";
 import { deleteWithUndo } from "@/lib/undoDelete";
 import { Pressable } from "@/components/ui/Press";
@@ -30,6 +31,7 @@ const label = (s: string) => (s === "healthy" ? "سليم" : (TOOTH_STATUS as Re
 function ExamsScreen() {
   const { patientId } = useLocalSearchParams<{ patientId: string }>();
   const patient = useClinic((s) => s.patients.find((p) => p.id === patientId));
+  const openPatient = useOpenPatient();
   const exams = useExtras((s) => s.dentalExams);
   const addExam = useExtras((s) => s.addExam);
   const removeExam = useExtras((s) => s.removeExam);
@@ -60,6 +62,7 @@ function ExamsScreen() {
     <Screen
       title="الفحوصات والتشخيص"
       subtitle={patient.name}
+      onSubtitlePress={openPatient(patient)}
       back
       stats={[{ label: "الفحوصات", value: mine.length }, { label: "بتشخيص", value: mine.filter((e) => e.diagnoses.length > 0).length }]}
       cta={{ label: "فحص جديد (لقطة الآن)", onPress: newExam, icon: "add" }}

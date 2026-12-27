@@ -4,5 +4,5 @@ export { setupNotifications, ensureNotificationPermission } from "./setup";
 export { buildPrayerItems } from "./prayerItems";
 export { buildClinicWeekly } from "./clinicWeekly";
 export { syncNotifications, refreshPrayerSchedule } from "./sync";
-export { handlePrayerResponse } from "./response";
+export { clinicResponseRoute, handlePrayerResponse } from "./response";
 export { sendTestNotification, sendTestAdhan, sendTestDhikr, sendTestPrayerReminder } from "./testNotifications";
