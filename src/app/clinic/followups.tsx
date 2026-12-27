@@ -91,10 +91,13 @@ export default function FollowupsScreen() {
   );
   const pat = (id: string) => patients.find((p) => p.id === id);
 
-  const due = useMemo(
+  const dueAll = useMemo(
     () => dueFollowUps({ patients, sessions, appointments, today: todayISO(), windowDays: pWindow }),
     [patients, sessions, appointments, pWindow],
   );
+  // صف واحد لكل مريض: أول متابعة (الأهم) والباقي يُذكر نصًّا
+  const due = dueAll.filter((d, i) => dueAll.findIndex((x) => x.patient.id === d.patient.id) === i);
+  const moreDue = (id: string) => dueAll.filter((x) => x.patient.id === id).slice(1).map((x) => x.rule.label).join("، ");
   const allRules = useMemo(() => {
     const rows: { patient: Patient; rule: FollowUpRule }[] = [];
     for (const p of patients) for (const rule of p.followUps ?? []) rows.push({ patient: p, rule });
@@ -238,7 +241,7 @@ export default function FollowupsScreen() {
                   <BTile key={d.key} tone="appt">
                     <BTileHead tone="appt" icon="bell" label={`${d.rule.label} • ${periodLabel(d.rule.everyDays)}`} />
                     {nameLink(d.patient, <BBig tone="appt">{`${d.patient.name} ‹`}</BBig>)}
-                    <BSub tone="appt">{`آخر مرة ${d.last}${d.hasUpcoming ? " • لديه موعد قادم" : ""}`}</BSub>
+                    <BSub tone="appt">{`آخر مرة ${d.last}${d.hasUpcoming ? " • لديه موعد قادم" : ""}${moreDue(d.patient.id) ? ` • أيضًا: ${moreDue(d.patient.id)}` : ""}`}</BSub>
                     <BPill tone={d.daysLeft < 0 ? "bad" : "info"} label={d.daysLeft < 0 ? `متأخر ${-d.daysLeft} يومًا` : d.daysLeft === 0 ? "مستحق اليوم" : `بعد ${d.daysLeft} أيام`} />
                     <BActions>
                       {canBook && !d.hasUpcoming ? <BBtn label="احجز" onPress={() => router.push({ pathname: "/clinic/appointment-form", params: { patientId: d.patient.id, procedure: d.rule.label, date: d.due > todayISO() ? d.due : todayISO() } })} /> : null}

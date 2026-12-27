@@ -1,13 +1,8 @@
-import { Clr } from "@/design/ui";
+import { BEmpty } from "@/components/bento/kit";
+import { B } from "@/design/bento";
 import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
 import type { IconName } from "@/constants/shiftTypes";
-import { Button } from "@/components/ui/Button";
-import { Character } from "@/components/brand/Character";
-import { SHOW_MASCOTS } from "@/components/brand/mascotFlag";
-import { BIcon } from "@/components/bento/BIcon";
-import { B, BS } from "@/design/bento";
 import { useBento } from "@/hooks/useBento";
 
 export function EmptyState({
@@ -27,43 +22,7 @@ export function EmptyState({
   /** true: الأيقونة القديمة بدل الشخصية */
   plain?: boolean;
 }) {
-  const bento = useBento();
-  if (bento) {
-    return (
-      <View style={{ alignItems: "center", paddingVertical: 24, paddingHorizontal: 16, gap: 6, backgroundColor: B.light, borderRadius: BS.r.tile }}>
-        <BIcon name="tooth" size={BS.icon.lg} />
-        <Text w="bold" style={{ fontSize: 15, color: B.ink, textAlign: "center" }}>
-          {title}
-        </Text>
-        {hint ? <Text style={{ fontSize: 13, color: B.muted, textAlign: "center" }}>{hint}</Text> : null}
-        {actionLabel && onAction ? (
-          <View style={{ marginTop: 8 }}>
-            <Button label={actionLabel} onPress={onAction} small />
-          </View>
-        ) : null}
-      </View>
-    );
-  }
-  return (
-    <View className="items-center py-8 px-6 gap-2">
-      {plain || !SHOW_MASCOTS ? (
-        <View className="w-14 h-14 rounded-full bg-slate-100 items-center justify-center">
-          <Ionicons name={icon} size={26} color={Clr.faint} />
-        </View>
-      ) : (
-        <Character width={52} />
-      )}
-      <Text w="semi" className="text-slate-600 text-center">
-        {title}
-      </Text>
-      {hint ? <Text className="text-muted text-sm text-center">{hint}</Text> : null}
-      {actionLabel && onAction ? (
-        <View className="mt-3">
-          <Button label={actionLabel} onPress={onAction} small />
-        </View>
-      ) : null}
-    </View>
-  );
+  return <BEmpty title={title} hint={hint} actionLabel={actionLabel} onAction={onAction} />;
 }
 
 export function SectionHeader({

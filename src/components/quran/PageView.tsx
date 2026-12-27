@@ -1,6 +1,7 @@
+import { BLoading } from "@/components/bento/kit";
 import { ClrLight as Clr } from "@/design/ui";
 import { memo, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, ScrollView, Text as RNText, View } from "react-native";
+import { ScrollView, Text as RNText, View } from "react-native";
 import { Text } from "@/components/ui/Text";
 import { SURAHS, loadPage, type MushafPage, type PageAyah } from "@/lib/quran";
 
@@ -83,7 +84,7 @@ function PageViewBase({ page, width, fontSize, theme, tajweed, selected, marked,
 
   return (
     <View style={{ width, paddingHorizontal: 12 }}>
-      {!data && !err ? <ActivityIndicator style={{ marginTop: 80 }} color={theme.marker} /> : null}
+      {!data && !err ? <BLoading color={theme.marker} /> : null}
       {err ? (
         <View style={{ alignItems: "center", marginTop: 80, gap: 12 }}>
           <Text style={{ color: theme.soft, textAlign: "center" }}>تعذّر فتح هذه الصفحة.</Text>

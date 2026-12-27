@@ -1,6 +1,7 @@
+import { BLoading } from "@/components/bento/kit";
 import { toast } from "@/store/useToast";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Share, View } from "react-native";
+import { Alert, Share, View } from "react-native";
 import { Card } from "@/components/ui/Card";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
@@ -67,7 +68,7 @@ export default function ClinicMembersScreen() {
       <Screen title="العيادة والأعضاء" back>
         <Card>
           <Text className="text-muted">سجّل الدخول من «الحساب والمزامنة» أولًا.</Text>
-          {loading ? <ActivityIndicator className="mt-3" /> : null}
+          {loading ? <BLoading /> : null}
         </Card>
       </Screen>
     );

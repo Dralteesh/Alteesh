@@ -6,7 +6,7 @@ import { FlatList, Linking, ScrollView, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { DateField } from "@/components/pickers";
 import { PatientPick } from "@/components/clinic/PatientPick";
-import { BActions, BBig, BBtn, BChip, BChipRow, BEmpty, BPill, BScreen, BSub, BTile, type BPillTone } from "@/components/bento/kit";
+import { BActions, BBig, BBtn, BChip, BChipRow, BEmpty, BPill, BScreen, BSub, BTile, type BPillTone, BSearch, bMatch } from "@/components/bento/kit";
 import { LabTable } from "@/components/clinic/tables/LabTable";
 import { useWideTable } from "@/hooks/useWideTable";
 import { Button } from "@/components/ui/Button";
@@ -104,13 +104,15 @@ export function LabBento() {
   // آخر مخبر استُعمل يُقترح تلقائيًا
   const lastLab = orders.find((o) => o.labName);
 
-  const list = useMemo(
+  const [q, setQ] = useState("");
+  const listAll = useMemo(
     () =>
       orders
         .filter((o) => (!params.patientId || o.patientId === params.patientId) && (tab === "open" ? o.status !== "fitted" : o.status === "fitted") && (!lateOnly || (o.status === "sent" && !!o.dueOn && o.dueOn < today)))
         .sort((a, b) => (a.dueOn ?? "9999").localeCompare(b.dueOn ?? "9999")),
     [orders, tab, params.patientId, lateOnly, today],
   );
+  const list = listAll.filter((x) => bMatch(q, byId.get(x.patientId)?.name, x.work, x.labName, x.tooth));
   const counts = useMemo(() => {
     const scoped = orders.filter((o) => !params.patientId || o.patientId === params.patientId);
     return { sent: scoped.filter((o) => o.status === "sent").length, received: scoped.filter((o) => labHasPiece(o.status)).length };
@@ -196,9 +198,11 @@ export function LabBento() {
   return (
     <BScreen
       title="المخبر"
-      subtitle={unpaid > 0 ? `أجور غير مسددة: ${fmtMoney(unpaid, currency)}` : "طلبات مخبر الأسنان"}
+      subtitle="طلبات مخبر الأسنان"
+      hero={{ label: "أجور غير مسددة", value: fmtMoney(unpaid, currency) }}
       back
       scroll={false}
+      stickyHeader={<BSearch value={q} onChange={setQ} />}
       stats={[{ label: "أُرسلت", value: counts.sent }, { label: "جاهزة", value: counts.received }]}
       cta={rw ? { label: "+ طلب مخبر", onPress: openNew } : undefined}
       overlay={sheet}
@@ -216,7 +220,7 @@ export function LabBento() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 16, gap: BS.gapLg }}
         ListHeaderComponent={header}
-        ListEmptyComponent={
+        ListEmptyComponent={q ? <BEmpty title="لا نتائج" /> : 
           <BEmpty
             icon="tools"
             title={lateOnly ? "لا طلبات متأخرة" : "لا طلبات"}

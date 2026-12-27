@@ -3,7 +3,7 @@ import { FlatList, ScrollView, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { MoneyField, useMoneyInput } from "@/components/MoneyField";
 import { DateField } from "@/components/pickers";
-import { BBig, BChip, BChipRow, BEmpty, BGrid, BListRow, BScreen, BTile, BTileHead } from "@/components/bento/kit";
+import { BBig, BChip, BChipRow, BEmpty, BGrid, BListRow, BScreen, BTile, BTileHead, BSearch, bMatch } from "@/components/bento/kit";
 import type { BentoIconName } from "@/components/bento/icons";
 import { cardRowStyle } from "@/components/bento/screens/shared";
 import { ExpensesTable } from "@/components/clinic/tables/ExpensesTable";
@@ -62,18 +62,20 @@ export function ExpensesBento() {
   const [note, setNote] = useState("");
 
   const range = periodRange(period);
-  const list = useMemo(
+  const [q, setQ] = useState("");
+  const listAll = useMemo(
     () => expenses.filter((x) => x.date >= range.from && x.date <= range.to).sort((a, b) => (a.date < b.date ? 1 : -1)),
     [expenses, range.from, range.to],
   );
-  const total = useMemo(() => list.reduce((a, x) => a + x.amount, 0), [list]);
+  const list = listAll.filter((x) => bMatch(q, EXPENSE_CATEGORIES[x.category], x.note, x.date, x.amount));
+  const total = useMemo(() => listAll.reduce((a, x) => a + x.amount, 0), [listAll]);
 
   /** أعلى فئتين إنفاقًا في الفترة */
   const topCats = useMemo(() => {
     const m = new Map<ExpenseCategory, number>();
-    for (const x of list) m.set(x.category, (m.get(x.category) ?? 0) + x.amount);
+    for (const x of listAll) m.set(x.category, (m.get(x.category) ?? 0) + x.amount);
     return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2);
-  }, [list]);
+  }, [listAll]);
 
   const openNew = () => {
     setDate(todayISO());
@@ -144,8 +146,9 @@ export function ExpensesBento() {
       subtitle={`${range.from} → ${range.to}`}
       back
       scroll={false}
+      stickyHeader={<BSearch value={q} onChange={setQ} />}
+      hero={{ label: statLabel, value: fmtMoney(total, currency) }}
       stats={[
-        { label: statLabel, value: fmtMoney(total, currency) },
         { label: "عدد المصاريف", value: list.length },
       ]}
       cta={canWrite ? { label: "+ مصروف جديد", onPress: openNew } : undefined}
@@ -176,7 +179,7 @@ export function ExpensesBento() {
         keyExtractor={(x) => x.id}
         renderItem={renderItem}
         ListHeaderComponent={header}
-        ListEmptyComponent={<BEmpty icon="wallet" title="لا مصاريف" hint={canWrite ? "اضغط «+ مصروف جديد» لتسجيل مصروف" : undefined} />}
+        ListEmptyComponent={q ? <BEmpty title="لا نتائج" /> : <BEmpty icon="wallet" title="لا مصاريف" hint={canWrite ? "اضغط «+ مصروف جديد» لتسجيل مصروف" : undefined} />}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 16 }}

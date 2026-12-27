@@ -1,6 +1,7 @@
+import { BLoading } from "@/components/bento/kit";
 import { Pressable } from "@/components/ui/Press";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, BackHandler, ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { BackHandler, ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -156,7 +157,7 @@ function WeatherScreen() {
       {!w ? (
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12, paddingHorizontal: 30 }}>
           {loading ? (
-            <ActivityIndicator color={W} />
+            <BLoading color={W} />
           ) : (
             <>
               <Ionicons name="cloud-offline-outline" size={44} color={W} />

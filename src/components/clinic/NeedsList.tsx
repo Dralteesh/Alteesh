@@ -3,10 +3,8 @@ import { Pressable } from "@/components/ui/Press";
 import { Linking, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { Card } from "@/components/ui/Card";
-import { Chip } from "@/components/ui/Chip";
+import { BActions, BBtn, BTile } from "@/components/bento/kit";
 import { Text } from "@/components/ui/Text";
-import { TYPE_META } from "@/constants/shiftTypes";
 import { todayISO } from "@/lib/dates";
 import { initial } from "@/lib/format";
 import { absentLabel, type NeedRow } from "@/lib/needs";
@@ -43,21 +41,32 @@ export function needsWhatsapp(r: NeedRow, clinicName: string | undefined, setWai
   );
 }
 
+/** أول احتياج (الأهم) لكل مريض، والباقي يُذكر نصًّا */
+export function onePerPatient(rows: NeedRow[]): { row: NeedRow; more: string[] }[] {
+  const m = new Map<string, { row: NeedRow; more: string[] }>();
+  for (const r of rows) {
+    const g = m.get(r.patient.id);
+    if (g) g.more.push(r.procedure);
+    else m.set(r.patient.id, { row: r, more: [] });
+  }
+  return [...m.values()];
+}
+
 /** قائمة صفوف «يحتاجون موعدًا»: احجز / واتساب / (إسقاط للمُدخل يدويًا) */
 export function NeedsList({ rows, compact }: { rows: NeedRow[]; compact?: boolean }) {
   const router = useRouter();
   const clinicName = useSettings((s) => s.clinicName);
   const setWaitStatus = useExtras((s) => s.setWaitStatus);
-  const green = TYPE_META.private.hex;
 
   const whatsapp = (r: NeedRow) => needsWhatsapp(r, clinicName, setWaitStatus);
 
   return (
-    <View>
-      {rows.map((r) => {
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+      {onePerPatient(rows).map(({ row: r, more }) => {
         const k = KIND[r.kind];
         return (
-          <Card key={r.key} tone="appt" className="mb-3">
+          <View key={r.key} style={{ flexGrow: 1, flexBasis: 320, maxWidth: "100%" }}>
+          <BTile>
             <View className="flex-row items-center gap-3">
               <View className="w-10 h-10 rounded-full bg-private-soft items-center justify-center">
                 <Text w="bold" className="text-private-ink">
@@ -70,6 +79,7 @@ export function NeedsList({ rows, compact }: { rows: NeedRow[]; compact?: boolea
                   {r.procedure}
                   {r.teeth.length ? ` • سن ${r.teeth.join("،")}` : ""}
                 </Text>
+                {more.length ? <Text className="text-xs text-muted" numberOfLines={1}>{`أيضًا: ${more.join("، ")}`}</Text> : null}
               </Pressable>
               <View style={{ alignItems: "flex-end", gap: 4 }}>
                 <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: k.hex + "22" }}>
@@ -92,14 +102,15 @@ export function NeedsList({ rows, compact }: { rows: NeedRow[]; compact?: boolea
                 {r.reason}
               </Text>
             </View>
-            {compact ? null : (
-              <View className="flex-row flex-wrap gap-2 mt-3">
-                <Chip label="احجز" icon="calendar" color={green} selected onPress={() => router.push({ pathname: "/clinic/appointment-form", params: bookParams(r) })} />
-                {waPhone(r.patient) ? <Chip label="واتساب" icon="logo-whatsapp" color={Clr.good} onPress={() => whatsapp(r)} /> : null}
-                {r.waitId ? <Chip label="إسقاط" icon="close" onPress={() => setWaitStatus(r.waitId!, "dropped")} /> : null}
-              </View>
+            {(
+              <BActions>
+                <BBtn label="احجز" onPress={() => router.push({ pathname: "/clinic/appointment-form", params: bookParams(r) })} />
+                {waPhone(r.patient) ? <BBtn label="واتساب" variant="good" onPress={() => whatsapp(r)} /> : null}
+                {r.waitId && !compact ? <BBtn label="إسقاط" variant="soft" onPress={() => setWaitStatus(r.waitId!, "dropped")} /> : null}
+              </BActions>
             )}
-          </Card>
+          </BTile>
+          </View>
         );
       })}
     </View>

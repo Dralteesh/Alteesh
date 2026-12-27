@@ -7,7 +7,7 @@ import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { DateField } from "@/components/pickers";
 import { PatientPick } from "@/components/clinic/PatientPick";
-import { BBtn, BEmpty, BListRow, BScreen } from "@/components/bento/kit";
+import { BBtn, BEmpty, BListRow, BScreen, BSearch, bMatch } from "@/components/bento/kit";
 import { cardRowStyle } from "@/components/bento/screens/shared";
 import { InvoicesTable } from "@/components/clinic/tables/InvoicesTable";
 import { Button } from "@/components/ui/Button";
@@ -93,11 +93,13 @@ export function InvoicesBento() {
     setOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const list = useMemo(
+  const [q, setQ] = useState("");
+  const listAll = useMemo(
     () => invoices.filter((i) => !params.patientId || i.patientId === params.patientId).sort((a, b) => b.number - a.number),
     [invoices, params.patientId],
   );
-  const listTotal = useMemo(() => list.reduce((a, i) => a + sumOf(i.lines, i.discount), 0), [list]);
+  const list = listAll.filter((x) => bMatch(q, byId.get(x.patientId)?.name, x.number, x.date));
+  const listTotal = useMemo(() => listAll.reduce((a, i) => a + sumOf(i.lines, i.discount), 0), [listAll]);
 
   const draft = useMemo(() => invoiceDraft(free.filter((s) => picked.includes(s.id)), treatPlans), [free, picked, treatPlans]);
   const sessionLines: InvoiceLine[] = draft.lines;
@@ -233,7 +235,9 @@ export function InvoicesBento() {
       subtitle={`${invoices.length} فاتورة`}
       back
       scroll={false}
-      stats={list.length > 0 ? [{ label: "عدد الفواتير", value: list.length }, { label: "إجمالي قيمتها", value: fmtMoney(listTotal, currency) }] : undefined}
+      stickyHeader={<BSearch value={q} onChange={setQ} />}
+      stats={list.length > 0 ? [{ label: "عدد الفواتير", value: list.length }] : undefined}
+      hero={{ label: "إجمالي الفواتير", value: fmtMoney(listTotal, currency) }}
       cta={{ label: "+ فاتورة جديدة", onPress: openNew }}
       overlay={
         <>
@@ -253,7 +257,7 @@ export function InvoicesBento() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 16 }}
-        ListEmptyComponent={<BEmpty icon="receipt" title="لا فواتير" hint="أنشئ فاتورة من الجلسات أو ببنود يدوية" actionLabel="فاتورة جديدة" onAction={openNew} />}
+        ListEmptyComponent={q ? <BEmpty title="لا نتائج" /> : <BEmpty icon="receipt" title="لا فواتير" hint="أنشئ فاتورة من الجلسات أو ببنود يدوية" actionLabel="فاتورة جديدة" onAction={openNew} />}
         renderItem={({ item: i, index }) => {
           const p = byId.get(i.patientId);
           return (

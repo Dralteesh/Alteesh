@@ -1,3 +1,4 @@
+import { normAr } from "@/lib/smartParse/text";
 import { PatientNameLink } from "@/components/clinic/PatientNameLink";
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import {
@@ -46,6 +47,8 @@ export type BScreenProps = {
   right?: ReactNode;
   /** كبسولات الأرقام الزجاجية داخل الترويسة */
   stats?: BStat[];
+  /** الرقم الكبير في رأس الشاشة */
+  hero?: { label: string; value: string | number };
   /** محتوى إضافي داخل الترويسة تحت الأرقام (تنبيه…) */
   headExtra?: ReactNode;
   /** شريط ثابت تحت الترويسة (تبويبات) */
@@ -94,6 +97,7 @@ export function BScreen({
   logo,
   right,
   stats,
+  hero,
   headExtra,
   stickyHeader,
   children,
@@ -118,7 +122,7 @@ export function BScreen({
       onPull();
     }, 450);
   };
-  const hasHead = !!(title || back || topStart || topEnd || subtitle || stats?.length || right || logo);
+  const hasHead = !!(title || back || topStart || topEnd || subtitle || stats?.length || hero || right || logo);
   const goBack = () => (onBack ? onBack() : router.back());
 
   return (
@@ -171,6 +175,14 @@ export function BScreen({
                     {title}
                   </Text>
                 </Pressable>
+              </View>
+            ) : null}
+            {hero ? (
+              <View>
+                <Text style={{ fontSize: 14, color: B.onNavySoft }}>{hero.label}</Text>
+                <Text w="bold" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 34, lineHeight: 48, color: B.onNavy }}>
+                  {hero.value}
+                </Text>
               </View>
             ) : null}
             {stats && stats.length > 0 ? (
@@ -729,5 +741,26 @@ export function BHeadLink({ label, onPress }: { label: string; onPress: () => vo
         {label}
       </Text>
     </Pressable>
+  );
+}
+
+/** حقل البحث الموحّد لشاشات القوائم */
+export function BSearch({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return <BInput value={value} onChangeText={onChange} placeholder="بحث…" accessibilityLabel="بحث" returnKeyType="search" />;
+}
+
+/** يطابق نص البحث أيًّا من الحقول، مع توحيد الهمزات والتاء المربوطة */
+export function bMatch(q: string, ...fields: (string | number | undefined)[]): boolean {
+  const n = normAr(q.trim().toLowerCase());
+  return !n || normAr(fields.filter(Boolean).join(" ").toLowerCase()).includes(n);
+}
+
+/** حالة التحميل الموحّدة. color: للخلفيات الداكنة أو الملوّنة (بلا صندوق) */
+export function BLoading({ label = "جارٍ التحميل…", color }: { label?: string; color?: string }) {
+  return (
+    <View accessibilityRole="progressbar" accessibilityLabel={label} style={[{ alignItems: "center", paddingVertical: 24, paddingHorizontal: 16, gap: 8 }, color ? null : { backgroundColor: B.light, borderRadius: BS.r.tile }]}>
+      <ActivityIndicator color={color ?? B.accent} />
+      <Text style={{ fontSize: 14, color: color ?? B.muted }}>{label}</Text>
+    </View>
   );
 }

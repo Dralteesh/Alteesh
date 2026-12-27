@@ -1,6 +1,7 @@
+import { BLoading } from "@/components/bento/kit";
 import { Pressable } from "@/components/ui/Press";
 import { useState } from "react";
-import { ActivityIndicator, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -113,7 +114,7 @@ function WeatherMapScreen() {
         )}
         {loading && !failed ? (
           <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, alignItems: "center", justifyContent: "center" }}>
-            <ActivityIndicator color="#fff" />
+            <BLoading color="#fff" />
           </View>
         ) : null}
       </View>

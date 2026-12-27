@@ -2,7 +2,7 @@
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { bookParams, KIND, needsWhatsapp } from "@/components/clinic/NeedsList";
+import { bookParams, KIND, needsWhatsapp, onePerPatient } from "@/components/clinic/NeedsList";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
@@ -94,7 +94,7 @@ export function NeedsTable({ rows, canWrite }: { rows: NeedRow[]; canWrite: bool
 
   return (
     <DataTable
-      rows={rows}
+      rows={onePerPatient(rows).map((g) => g.row)}
       rowKey={(r) => r.key}
       columns={columns}
       onOpen={canWrite ? book : openPatient}

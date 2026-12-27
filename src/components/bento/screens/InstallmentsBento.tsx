@@ -1,3 +1,4 @@
+import { useWideTable } from "@/hooks/useWideTable";
 import { unpayInstallment } from "@/lib/linkMoney";
 import { useOpenPatient } from "@/hooks/useOpenPatient";
 import { useEffect, useMemo, useState } from "react";
@@ -6,7 +7,7 @@ import { Alert, FlatList, Linking, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { DateField } from "@/components/pickers";
 import { PatientPick } from "@/components/clinic/PatientPick";
-import { BBig, BBtn, BEmpty, BGrid, BListCard, BListRow, BPill, BScreen, BSub, BTile, BTileHead } from "@/components/bento/kit";
+import { BBig, BBtn, BEmpty, BGrid, BListCard, BListRow, BPill, BScreen, BSub, BTile, BTileHead, BSearch, bMatch } from "@/components/bento/kit";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
@@ -49,7 +50,10 @@ export function InstallmentsBento({ buildItems }: { buildItems: BuildItems }) {
   const [count, setCount] = useState("3");
   const [first, setFirst] = useState(addDays(today, 30));
 
-  const list = useMemo(() => installList(plans, today, params.patientId), [plans, params.patientId, today]);
+  const wide = useWideTable();
+  const [q, setQ] = useState("");
+  const listAll = useMemo(() => installList(plans, today, params.patientId), [plans, params.patientId, today]);
+  const list = listAll.filter((x) => bMatch(q, byId.get(x.p.patientId)?.name, x.p.title));
   // قادمٌ من «تقسيط المتبقي» في خطة علاج: نملأ الخطة الجديدة مسبقًا
   useEffect(() => {
     if (!params.planId) return;
@@ -59,7 +63,7 @@ export function InstallmentsBento({ buildItems }: { buildItems: BuildItems }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const sums = useMemo(() => installSums(list, today), [list, today]);
+  const sums = useMemo(() => installSums(listAll, today), [listAll, today]);
 
   const create = () => {
     const t = parseAmount(toWesternDigits(total));
@@ -102,10 +106,6 @@ export function InstallmentsBento({ buildItems }: { buildItems: BuildItems }) {
             {fmtMoney(sums.late, currency)}
           </BBig>
         </BTile>
-        <BTile tone="money" span={6}>
-          <BTileHead label="إجمالي المتبقي" icon="wallet" />
-          <BBig size={22}>{fmtMoney(sums.rest, currency)}</BBig>
-        </BTile>
       </BGrid>
     </View>
   );
@@ -127,22 +127,28 @@ export function InstallmentsBento({ buildItems }: { buildItems: BuildItems }) {
       subtitle={sums.late > 0 ? `متأخر: ${fmtMoney(sums.late, currency)}` : "لا متأخرات"}
       back
       scroll={false}
+      stickyHeader={<BSearch value={q} onChange={setQ} />}
       stats={list.length > 0 ? [{ label: "مستحقة", value: sums.soonCount }, { label: "متأخرة", value: sums.lateCount }] : undefined}
+      hero={{ label: "إجمالي المتبقي", value: fmtMoney(sums.rest, currency) }}
       cta={{ label: "+ خطة تقسيط جديدة", onPress: () => setOpen(true) }}
       overlay={sheet}
     >
       <FlatList
         data={list}
+        key={wide ? "wide" : "narrow"}
+        numColumns={wide ? 2 : 1}
+        columnWrapperStyle={wide ? { gap: BS.gapLg, alignItems: "flex-start" } : undefined}
         keyExtractor={(x) => x.p.id}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 16, gap: BS.gapLg }}
         ListHeaderComponent={list.length > 0 ? header : null}
-        ListEmptyComponent={<BEmpty icon="coins-calendar" title="لا خطط تقسيط" hint="أنشئ خطة تقسيط لمريض" actionLabel="خطة جديدة" onAction={() => setOpen(true)} />}
+        ListEmptyComponent={q ? <BEmpty title="لا نتائج" /> : <BEmpty icon="coins-calendar" title="لا خطط تقسيط" hint="أنشئ خطة تقسيط لمريض" actionLabel="خطة جديدة" onAction={() => setOpen(true)} />}
         renderItem={({ item: { p, rest, late } }) => {
           const pt = byId.get(p.patientId);
           const lateSum = late.reduce((a, i) => a + i.amount, 0);
           return (
+            <View style={{ flex: 1 }}>
             <BListCard title={pt?.name ?? "مريض محذوف"} onTitlePress={openPatient(pt)}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap", paddingBottom: 4 }}>
                 <BSub numberOfLines={2}>
@@ -202,6 +208,7 @@ export function InstallmentsBento({ buildItems }: { buildItems: BuildItems }) {
                 />
               </View>
             </BListCard>
+            </View>
           );
         }}
       />

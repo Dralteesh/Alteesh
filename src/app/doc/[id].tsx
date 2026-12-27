@@ -1,8 +1,9 @@
+import { BLoading } from "@/components/bento/kit";
 import { toast } from "@/store/useToast";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Image } from "expo-image";
 import { saveImageToGallery } from "@/lib/nativeExtras";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -132,7 +133,7 @@ export default function DocViewer() {
           <Button label="فتح بتطبيق آخر" icon="open-outline" onPress={openExternal} />
         </View>
       ) : loading ? (
-        <ActivityIndicator style={{ marginTop: 60 }} color={Clr.accent} />
+        <BLoading />
       ) : kind === "image" ? (
         <ScrollView keyboardShouldPersistTaps="handled" maximumZoomScale={5} minimumZoomScale={1} contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}>
           <Image source={{ uri: doc.uri }} style={{ width: "100%", height: 600 }} contentFit="contain" />

@@ -2,7 +2,7 @@ import { parseAmount, toWesternDigits } from "@/lib/format";
 import { todayISO } from "@/lib/dates";
 import { useMemo, useState } from "react";
 import { Alert, FlatList, ScrollView, View } from "react-native";
-import { BBig, BBtn, BChip, BChipRow, BEmpty, BGrid, BListCard, BListRow, BScreen, BSectionTitle, BTile, BTileHead, type BPillTone } from "@/components/bento/kit";
+import { BBig, BBtn, BChip, BChipRow, BEmpty, BGrid, BListCard, BListRow, BScreen, BSectionTitle, BTile, BTileHead, type BPillTone, BSearch, bMatch } from "@/components/bento/kit";
 import { cardRowStyle } from "@/components/bento/screens/shared";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
@@ -99,7 +99,8 @@ export function InventoryBento() {
   const [onlyLow, setOnlyLow] = useState(false);
   const low = useMemo(() => inventory.filter((i) => i.active && i.quantity <= i.minQuantity), [inventory]);
   // الأولوية: ما يحتاج تزويدًا أولًا ثم الاسم؛ والمعطَّل في الآخر
-  const shownItems = useMemo(
+  const [q, setQ] = useState("");
+  const shownItemsAll = useMemo(
     () =>
       [...inventory]
         .filter((i) => !onlyLow || (i.active && i.quantity <= i.minQuantity))
@@ -110,6 +111,7 @@ export function InventoryBento() {
         }),
     [inventory, onlyLow],
   );
+  const shownItems = shownItemsAll.filter((x) => bMatch(q, x.name, x.unit));
   const value = useMemo(() => inventory.reduce((a, i) => a + i.quantity * i.unitCost, 0), [inventory]);
   const todayMoves = useMemo(() => {
     const t = new Date().toDateString();
@@ -254,7 +256,9 @@ export function InventoryBento() {
       subtitle={`${inventory.length} صنفًا`}
       back
       scroll={false}
-      stats={[{ label: "ينقص", value: low.length }, { label: "أصناف", value: inventory.length }]}
+      stickyHeader={<BSearch value={q} onChange={setQ} />}
+      stats={[{ label: "أصناف", value: inventory.length }]}
+      hero={{ label: "مواد تنقص", value: low.length }}
       cta={rw ? { label: "+ مادة جديدة", onPress: () => openItem() } : undefined}
       overlay={sheets}
     >
@@ -285,7 +289,7 @@ export function InventoryBento() {
         contentContainerStyle={{ paddingBottom: 16 }}
         ListHeaderComponent={header}
         ListFooterComponent={footer}
-        ListEmptyComponent={
+        ListEmptyComponent={q ? <BEmpty title="لا نتائج" /> : 
           inventory.length === 0 ? (
             <BEmpty icon="basket" title="لا مواد" hint="أضف مادة (قفازات، حقن تخدير، حشوات...)" actionLabel={rw ? "إضافة مادة" : undefined} onAction={rw ? () => openItem() : undefined} />
           ) : (

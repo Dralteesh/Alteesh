@@ -1,8 +1,9 @@
+import { BLoading } from "@/components/bento/kit";
 import { toast } from "@/store/useToast";
 import { ClrLight as Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, TextInput, View } from "react-native";
+import { TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as FileSystem from "expo-file-system/legacy";
@@ -270,7 +271,7 @@ export function PdfReader({ doc }: { doc: DocItem }) {
             />
             {loading ? (
               <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, alignItems: "center", justifyContent: "center" }}>
-                <ActivityIndicator color={Clr.white} />
+                <BLoading color={Clr.white} />
               </View>
             ) : null}
           </>

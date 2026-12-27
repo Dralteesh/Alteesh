@@ -1,3 +1,4 @@
+import { BLoading } from "@/components/bento/kit";
 import { toast } from "@/store/useToast";
 import { setMaxBrightness } from "@/lib/nativeExtras";
 import { ClrLight as Clr } from "@/design/ui";
@@ -323,7 +324,7 @@ function AyahSheet({ ayah, onClose, tr, onTr, bookmarked, onBookmark }: { ayah: 
           {err ? (
             <Text style={{ color: DS.onNightSoft }}>يحتاج التفسير إنترنت.</Text>
           ) : tafsir == null ? (
-            <ActivityIndicator />
+            <BLoading color={DS.onNightSoft} />
           ) : (
             <Text style={{ color: "#fff", lineHeight: 26 }}>{tafsir}</Text>
           )}
