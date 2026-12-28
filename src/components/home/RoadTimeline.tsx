@@ -11,6 +11,7 @@ import { useClinic } from "@/store/useClinic";
 import { useToast } from "@/store/useToast";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
+import { ProcedureGlyph } from "@/components/clinic/ProcedureIcon";
 import { TimelinePrefsPanel } from "@/components/home/TimelinePrefsPanel";
 import { Sheet } from "@/components/ui/Sheet";
 import { DAYS_SHORT } from "@/constants/arabic";
@@ -183,7 +184,9 @@ export function RoadTimeline({ selected, onSelect, onOpenCalendar, onOpenItem, i
   const artFor = (it: AgendaItem, size: number) => {
     let source = ART[it.type === "maxillo" || it.type === "personal" ? it.type : "chair"];
     if (it.source === "appointment") {
-      const icon = roadIcon(it.procedure, procedures);
+      const colored = tl.roadArt === "color";
+      const icon = roadIcon(it.procedure, procedures, !colored);
+      if (colored && icon.kind === "asset") return <ProcedureGlyph icon={icon} size={size} />;
       // صورة اختارها المستخدم من المعرض تظهر بألوانها
       if (icon.kind === "image") return <Image source={{ uri: icon.uri }} style={{ width: size, height: size, borderRadius: size / 2 }} />;
       if (icon.kind === "ionicon") return <Ionicons name={icon.name as keyof typeof Ionicons.glyphMap} size={size} color="#FFFFFF" />;

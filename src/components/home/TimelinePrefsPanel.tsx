@@ -11,7 +11,7 @@ import { useActiveTypes } from "@/hooks/useActiveTypes";
 import { CAPSULE_SWATCHES, capsuleColors, type CapsuleKey } from "@/lib/roadStyle";
 import type { TimelinePrefs } from "@/types";
 
-type Row = { key: Exclude<keyof TimelinePrefs, "days" | "style" | "roadColors">; label: string; hint: string; min: number; max: number; step: number; unit: string };
+type Row = { key: Exclude<keyof TimelinePrefs, "days" | "style" | "roadColors" | "roadArt">; label: string; hint: string; min: number; max: number; step: number; unit: string };
 
 const ROWS: Row[] = [
   { key: "roadDepth", label: "عمق التعرّج", hint: "مدى انحناء الطريق جانبًا", min: 30, max: 110, step: 8, unit: "px" },
@@ -86,6 +86,14 @@ export function TimelinePrefsPanel() {
 
       {tl.style === "road" ? (
         <View className="pt-2" style={{ borderTopWidth: 1, borderTopColor: "#EFEDE5" }}>
+          <Text w="semi" className="mb-1.5">شعارات المواعيد</Text>
+          <View className="mb-3">
+            <Segmented
+              value={tl.roadArt ?? "line"}
+              options={[{ value: "line", label: "خطية" }, { value: "color", label: "ملوّنة" }]}
+              onChange={(roadArt) => set({ roadArt })}
+            />
+          </View>
           <Text w="semi" className="mb-1">ألوان الكبسولات</Text>
           <Text className="text-xs text-muted mb-2">الدائرة الأولى تعيد اللون التلقائي</Text>
           {capsules.map((c) => (
