@@ -206,15 +206,13 @@ function bundledPage(page: number): MushafPage | null {
 export async function loadPage(page: number): Promise<MushafPage> {
   const inApp = bundledPage(page);
   if (inApp) return inApp;
-  await ensureDir();
   const cache = `${DIR}page-${page}.json`;
-  const ci = await FileSystem.getInfoAsync(cache);
-  if (ci.exists) {
-    try {
-      return JSON.parse(await FileSystem.readAsStringAsync(cache));
-    } catch {
-      await FileSystem.deleteAsync(cache, { idempotent: true });
-    }
+  // التخزين المحلي غير متاح على الويب: فشله لا يمنع التحميل من الشبكة
+  try {
+    await ensureDir();
+    if ((await FileSystem.getInfoAsync(cache)).exists) return JSON.parse(await FileSystem.readAsStringAsync(cache));
+  } catch {
+    await FileSystem.deleteAsync(cache, { idempotent: true }).catch(() => undefined);
   }
   try {
     const j = await getJSON(`https://api.alquran.cloud/v1/page/${page}/editions/quran-uthmani,quran-tajweed`);
@@ -230,7 +228,7 @@ export async function loadPage(page: number): Promise<MushafPage> {
         tj: t?.[i] ? stripBasmala(t[i].text, x.surah.number, x.numberInSurah) : undefined,
       })),
     };
-    await FileSystem.writeAsStringAsync(cache, JSON.stringify(out));
+    await FileSystem.writeAsStringAsync(cache, JSON.stringify(out)).catch(() => undefined);
     return out;
   } catch {
     throw new Error("offline");
