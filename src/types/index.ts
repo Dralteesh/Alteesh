@@ -518,6 +518,8 @@ export type TimelinePrefs = {
   /** عمق تعرّج الطريق وعرضه (بكسل) */
   roadDepth: number;
   roadSpread: number;
+  /** ألوان كبسولات الطريق التي عدّلها المستخدم؛ الغائب = ألوان الشعار */
+  roadColors?: Record<string, string>;
   /** عدد الأيام (3 أو 5 أو 7) واليوم المحدّد في المنتصف */
   days: number;
   /** ارتفاع كل 15 دقيقة فيها مواعيد (بكسل) */

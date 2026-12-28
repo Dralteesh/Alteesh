@@ -6,7 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useProcedures } from "@/hooks/useProcedures";
 import { useRole } from "@/hooks/useRole";
 import { findClashes } from "@/lib/conflicts";
-import { procedureIcon } from "@/lib/procedures";
+import { capsuleColors, roadIcon } from "@/lib/roadStyle";
 import { useClinic } from "@/store/useClinic";
 import { useToast } from "@/store/useToast";
 import { Pressable } from "@/components/ui/Press";
@@ -20,7 +20,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { agendaFor, type AgendaInput, type AgendaItem } from "@/lib/agenda";
 import { addDays, fromISO, relativeDay, todayISO, toMinutes, weekdayOf } from "@/lib/dates";
 import { useQuickAdd } from "@/store/useQuickAdd";
-import { useSettings } from "@/store/useSettings";
+import { DEFAULT_TIMELINE, useSettings } from "@/store/useSettings";
 
 const ART: Record<string, number> = {
   exam: require("../../../assets/road/exam.png"),
@@ -34,7 +34,6 @@ const ART: Record<string, number> = {
   whitening: require("../../../assets/road/whitening.png"),
   followup: require("../../../assets/road/followup.png"),
   gap: require("../../../assets/road/gap.png"),
-  hospital: require("../../../assets/road/hospital.png"),
   maxillo: require("../../../assets/road/maxillo.png"),
   chair: require("../../../assets/road/chair.png"),
   personal: require("../../../assets/road/personal.png"),
@@ -109,7 +108,7 @@ function Station({ top, can, onPress, onDrop, onDrag, onLock, children }: { top:
     onPressOut: () => { setTimeout(() => { if (armed.current && !panning.current) end(); }, 60); },
   };
   return (
-    <View {...pan.panHandlers} pointerEvents="box-none" style={{ position: "absolute", top: top - 42, start: 0, end: 0, height: 84, zIndex: off ? 20 : 2, transform: [{ translateX: off?.x ?? 0 }, { translateY: off?.y ?? 0 }, { scale: off ? 1.04 : 1 }] }}>
+    <View {...pan.panHandlers} pointerEvents="box-none" style={{ position: "absolute", top: top - 42, start: 0, end: 0, height: 84, zIndex: off ? 20 : 2, transform: [{ translateX: off && Math.abs(off.y) >= Math.abs(off.x) ? off.x : 0 }, { translateY: off?.y ?? 0 }, { scale: off ? 1.04 : 1 }] }}>
       {children(press, off && Math.abs(off.y) >= Math.abs(off.x) ? off.y : 0)}
     </View>
   );
@@ -124,6 +123,7 @@ export function RoadTimeline({ selected, onSelect, onOpenCalendar, onOpenItem, i
   const [prefsOpen, setPrefsOpen] = useState(false);
   const tl = useSettings((s) => s.timeline);
   const procedures = useProcedures();
+  const typeColors = useSettings((s) => s.typeColors);
   const update = useClinic((s) => s.updateAppointment);
   const rw = useRole().can("clinic_appointments", true);
   const strip = useRef<View>(null);
@@ -179,10 +179,17 @@ export function RoadTimeline({ selected, onSelect, onOpenCalendar, onOpenItem, i
       else move(p, selected, shifted(p, dy));
     });
 
-  const artFor = (it: AgendaItem) => {
-    if (it.source !== "appointment") return ART[it.type === "hospital" || it.type === "maxillo" || it.type === "personal" ? it.type : "chair"];
-    const icon = procedureIcon(it.procedure, procedures);
-    return ART[icon.kind === "asset" ? icon.key : "exam"] ?? ART.exam;
+  /** شعار المحطة: المواعيد حسب الإجراء، وعيادة المشفى كرسي أسنان */
+  const artFor = (it: AgendaItem, size: number) => {
+    let source = ART[it.type === "maxillo" || it.type === "personal" ? it.type : "chair"];
+    if (it.source === "appointment") {
+      const icon = roadIcon(it.procedure, procedures);
+      // صورة اختارها المستخدم من المعرض تظهر بألوانها
+      if (icon.kind === "image") return <Image source={{ uri: icon.uri }} style={{ width: size, height: size, borderRadius: size / 2 }} />;
+      if (icon.kind === "ionicon") return <Ionicons name={icon.name as keyof typeof Ionicons.glyphMap} size={size} color="#FFFFFF" />;
+      source = ART[icon.key] ?? ART.exam;
+    }
+    return <Image source={source} style={{ width: size, height: size, tintColor: "#FFFFFF" }} />;
   };
 
   return (
@@ -220,15 +227,18 @@ export function RoadTimeline({ selected, onSelect, onOpenCalendar, onOpenItem, i
             {stops.map((p, i) => {
               const right = i % 2 === 0;
               const it = p.it;
-              const left = right ? cx - 28 : 6;
-              const cw = right ? w - 6 - left : cx + 22;
+              // الكبسولة ودائرتها تدخلان في التعرّج مع العمق (عند العمق الافتراضي 46 يبقى الشكل كما هو)
+              const deeper = (right ? -1 : 1) * (rx - DEFAULT_TIMELINE.roadDepth);
+              const left = (right ? cx - 28 : 6) + deeper;
+              const cw = w / 2 + 22;
               const live = !!it && selected === today && nowMin >= p.s && nowMin < p.e;
               const off = it?.status === "no_show";
               const past = selected < today || (selected === today && nowMin >= p.e);
-              const colors: [string, string] = it && it.source !== "appointment" ? [TYPE_META[it.type].hex, TYPE_META[it.type].hex] : ["#14709F", "#3A7F4F"];
+              const key = it && it.source !== "appointment" ? it.type : "appointment";
+              const colors = capsuleColors(key, tl.roadColors, typeColors, it ? TYPE_META[it.type].hex : undefined);
               // الرسم عند طرف الكبسولة البعيد عن الدائرة
-              const size = it ? 78 : 40;
-              const artX = it ? (right ? cw - 70 : -8) : right ? cw - 46 : 6;
+              const size = it ? 80 : 40;
+              const artX = it ? (right ? cw - 68 : -12) : right ? cw - 46 : 6;
               const outer = it ? 64 : 50;
               const padL = right ? 52 : outer;
               const padR = right ? outer : 52;
@@ -245,22 +255,19 @@ export function RoadTimeline({ selected, onSelect, onOpenCalendar, onOpenItem, i
                   {(press, dy) => (
                     <>
                       <RNPressable {...press} style={{ position: "absolute", top: 14, height: 56, ...at(left, cw), opacity: off ? 0.4 : past && !live ? 0.65 : 1 }}>
-                        {it ? (
-                          <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, borderRadius: 28 }} />
-                        ) : (
-                          <View style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, borderRadius: 28, borderWidth: 2, borderStyle: "dashed", borderColor: ROAD, backgroundColor: Clr.surface }} />
-                        )}
-                        {/* الرسم مائل بلون الخلفية ويتجاوز حافتي الكبسولة */}
-                        <Image
-                          source={it ? artFor(it) : ART.gap}
-                          style={{ position: "absolute", top: it ? -11 : 8, start: rtl ? cw - artX - size : artX, width: size, height: size, tintColor: it ? Clr.surface : ROAD, transform: [{ rotate: right ? "-18deg" : "18deg" }] }}
-                        />
+                        {/* الرسم داخل الكبسولة: يتمادى حتى حوافها ويُقصّ عندها ولا يظهر على الخلفية */}
+                        <View style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, borderRadius: 28, overflow: "hidden", ...(it ? null : { borderWidth: 2, borderStyle: "dashed", borderColor: ROAD, backgroundColor: Clr.surface }) }}>
+                          {it ? <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0 }} /> : null}
+                          <View style={{ position: "absolute", top: it ? -12 : 6, start: rtl ? cw - artX - size : artX, width: size, height: size, transform: [{ rotate: right ? "-18deg" : "18deg" }] }}>
+                            {it ? artFor(it, size) : <Image source={ART.gap} style={{ width: size, height: size, tintColor: ROAD }} />}
+                          </View>
+                        </View>
                         <View style={{ position: "absolute", top: 0, bottom: 0, start: rtl ? padR : padL, end: rtl ? padL : padR, justifyContent: "center" }}>
                           <Text w="bold" className="text-sm" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: it ? "#FFFFFF" : DEEP, textAlign: "center" }}>{it ? it.title : `فراغ ${dur(p.e - p.s)}`}</Text>
                           <Text className="text-[11px]" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: it ? "#FFFFFF" : DEEP, textAlign: "center" }}>{it ? it.subtitle || `حتى ${hhmm(p.e % 1440)}` : "اضغط لإضافة موعد"}</Text>
                         </View>
                       </RNPressable>
-                      <RNPressable {...press} style={{ position: "absolute", top: 19, height: 46, borderRadius: 23, ...at(cx - 23, 46), alignItems: "center", justifyContent: "center", backgroundColor: live ? DEEP : Clr.surface, borderWidth: live ? 3 : 0, borderColor: Clr.surface }}>
+                      <RNPressable {...press} style={{ position: "absolute", top: 19, height: 46, borderRadius: 23, ...at(cx - 23 + deeper, 46), alignItems: "center", justifyContent: "center", backgroundColor: live ? DEEP : Clr.surface, borderWidth: live ? 3 : 0, borderColor: Clr.surface }}>
                         <Text w="bold" className="text-[12px]" style={{ color: live ? "#FFFFFF" : DEEP }}>{it ? hhmm(dy ? shifted(p, dy) : p.s) : "+"}</Text>
                       </RNPressable>
                     </>

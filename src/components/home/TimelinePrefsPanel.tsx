@@ -6,9 +6,12 @@ import { Button } from "@/components/ui/Button";
 import { Chip, Segmented } from "@/components/ui/Chip";
 import { Text } from "@/components/ui/Text";
 import { DEFAULT_TIMELINE, useSettings } from "@/store/useSettings";
+import { TYPE_META } from "@/constants/shiftTypes";
+import { useActiveTypes } from "@/hooks/useActiveTypes";
+import { CAPSULE_SWATCHES, capsuleColors, type CapsuleKey } from "@/lib/roadStyle";
 import type { TimelinePrefs } from "@/types";
 
-type Row = { key: Exclude<keyof TimelinePrefs, "days" | "style">; label: string; hint: string; min: number; max: number; step: number; unit: string };
+type Row = { key: Exclude<keyof TimelinePrefs, "days" | "style" | "roadColors">; label: string; hint: string; min: number; max: number; step: number; unit: string };
 
 const ROWS: Row[] = [
   { key: "roadDepth", label: "عمق التعرّج", hint: "مدى انحناء الطريق جانبًا", min: 30, max: 110, step: 8, unit: "px" },
@@ -24,6 +27,15 @@ const ROWS: Row[] = [
 export function TimelinePrefsPanel() {
   const tl = useSettings((s) => s.timeline);
   const update = useSettings((s) => s.update);
+  const typeColors = useSettings((s) => s.typeColors);
+  const types = useActiveTypes();
+  const capsules: { key: CapsuleKey; label: string }[] = [{ key: "appointment", label: "مواعيد المرضى" }, ...types.map((t) => ({ key: t, label: TYPE_META[t].label }))];
+  const paint = (key: CapsuleKey, color?: string) => {
+    const next = { ...tl.roadColors };
+    if (color) next[key] = color;
+    else delete next[key];
+    set({ roadColors: next });
+  };
   const set = (patch: Partial<TimelinePrefs>) => update({ timeline: { ...tl, ...patch } });
   const clamp = (r: Row, v: number) => Math.max(r.min, Math.min(r.max, v));
 
@@ -71,6 +83,31 @@ export function TimelinePrefsPanel() {
           </View>
         </View>
       ))}
+
+      {tl.style === "road" ? (
+        <View className="pt-2" style={{ borderTopWidth: 1, borderTopColor: "#EFEDE5" }}>
+          <Text w="semi" className="mb-1">ألوان الكبسولات</Text>
+          <Text className="text-xs text-muted mb-2">الدائرة الأولى تعيد اللون التلقائي</Text>
+          {capsules.map((c) => (
+            <View key={c.key} className="mb-3">
+              <View className="flex-row items-center gap-2 mb-1.5">
+                <View style={{ width: 36, height: 14, borderRadius: 7, backgroundColor: capsuleColors(c.key, tl.roadColors, typeColors, c.key === "appointment" ? undefined : TYPE_META[c.key].hex)[0] }} />
+                <Text className="text-sm">{c.label}</Text>
+              </View>
+              <View className="flex-row flex-wrap gap-2">
+                <Pressable onPress={() => paint(c.key)} accessibilityLabel={`لون تلقائي: ${c.label}`} className="w-8 h-8 rounded-full bg-slate-100 items-center justify-center">
+                  <Ionicons name="refresh" size={16} color={Clr.ink} />
+                </Pressable>
+                {CAPSULE_SWATCHES.map((hex) => (
+                  <Pressable key={hex} onPress={() => paint(c.key, hex)} accessibilityLabel={`لون ${hex}`} className="w-8 h-8 rounded-full items-center justify-center" style={{ backgroundColor: hex }}>
+                    {tl.roadColors?.[c.key] === hex ? <Ionicons name="checkmark" size={18} color="#FFFFFF" /> : null}
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : null}
 
       <View className="mt-2">
         <Button label="استعادة الافتراضي" icon="refresh" variant="ghost" onPress={() => update({ timeline: { ...DEFAULT_TIMELINE, style: tl.style } })} />
