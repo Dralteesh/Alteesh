@@ -1,3 +1,4 @@
+import { useActivePlans } from "@/hooks/usePlansOn";
 import { useMemo } from "react";
 import { todayISO } from "@/lib/dates";
 import { computeNeeds, type NeedRow } from "@/lib/needs";
@@ -8,7 +9,7 @@ import { useExtras } from "@/store/useExtras";
 /** «يحتاجون موعدًا» خلال windowDays (الافتراضي 7) — انظر src/lib/needs.ts */
 export function useNeeds(windowDays = 7): NeedRow[] {
   const patients = useClinic((s) => s.patients);
-  const plans = useClinic((s) => s.plans);
+  const plans = useActivePlans();
   const appointments = useClinic((s) => s.appointments);
   const sessions = useClinic((s) => s.sessions);
   const labOrders = useExtras((s) => s.labOrders);

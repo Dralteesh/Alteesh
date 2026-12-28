@@ -1,3 +1,4 @@
+import { useActivePlans } from "@/hooks/usePlansOn";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { TYPE_META } from "@/constants/shiftTypes";
@@ -19,7 +20,7 @@ import { copyText } from "@/lib/nativeExtras";
 import { useClinic } from "@/store/useClinic";
 import type { Appointment, Patient } from "@/types";
 import type { PatientMoney } from "./types";
-import { BBig, BGrid, BListCard, BListRow, BSub, BTile, BTileHead } from "@/components/bento/kit";
+import { BListCard, BListRow, BSub, BTile } from "@/components/bento/kit";
 
 type Props = {
   patient: Patient;
@@ -28,22 +29,16 @@ type Props = {
   appts: Appointment[];
   rwPat: boolean;
   rwAppt: boolean;
-  hasOrtho: boolean;
-  hasPerio: boolean;
-  hasLab: boolean;
-  /** يوجد ملف مناسب لإجراءات المريض يمكن إضافته (وإلا يُخفى الزر) */
-  canAddFile: boolean;
   toothCount: number;
-  onAddFile: () => void;
   onOpenTooth: (tooth: string) => void;
   onOpenPayments: () => void;
   /** غيابه (بلا صلاحية) يُخفي زر «تسجيل دفعة» */
   onPay?: () => void;
 };
 
-export function OverviewSection({ patient, money, currency, appts, rwPat, rwAppt, hasOrtho, hasPerio, hasLab, canAddFile, toothCount, onAddFile, onOpenTooth, onOpenPayments, onPay }: Props) {
+export function OverviewSection({ patient, money, currency, appts, rwPat, rwAppt, toothCount, onOpenTooth, onOpenPayments, onPay }: Props) {
   const router = useRouter();
-  const allPlans = useClinic((s) => s.plans);
+  const allPlans = useActivePlans();
   const updatePatient = useClinic((s) => s.updatePatient);
 
   const age = patient.birthYear ? new Date().getFullYear() - patient.birthYear : null;
@@ -59,42 +54,20 @@ export function OverviewSection({ patient, money, currency, appts, rwPat, rwAppt
     });
   };
   const canBookPlan = rwAppt && openItems(allPlans, patient.id).length > 0;
-  const files = [
-    { l: "التقويم", h: "/clinic/ortho", on: hasOrtho },
-    { l: "اللثة", h: "/clinic/perio", on: hasPerio },
-    { l: "المخبر", h: "/clinic/lab", on: hasLab },
-  ].filter((x) => x.on);
-
   return (
     <View className="mt-4">
       {/* 1) الملخص: ما تحتاجه كل زيارة */}
       <MiniTeethMap patient={patient} onOpen={onOpenTooth} />
       <PatientStatusHeader patientId={patient.id} onOpenPayments={onOpenPayments} onPay={onPay} planAction={canBookPlan ? { label: "احجز للبنود", a11y: "احجز موعدًا لبنود الخطة", onPress: bookPlan } : undefined} />
       {rwAppt ? <NextStepBar patient={patient} onBookPlan={bookPlan} /> : null}
-      {(
-        <View style={{ marginTop: 8, gap: 8 }}>
-          <BGrid>
-            {files.map((x) => (
-              <BTile key={x.h} span={3} tone={x.h === "/clinic/lab" ? "lab" : "light"} onPress={() => router.push({ pathname: x.h as never, params: { patientId: patient.id } })} accessibilityLabel={x.l}>
-                <BTileHead icon="docs" label="ملف" />
-                <BBig size={16}>{x.l}</BBig>
-              </BTile>
-            ))}
-            {rwPat && canAddFile ? (
-              <BTile span={3} tone="light" onPress={onAddFile} accessibilityLabel="إضافة ملف">
-                <BTileHead icon="patient-plus" label="التقويم واللثة والمخبر" />
-                <BBig size={16}>إضافة ملف</BBig>
-              </BTile>
-            ) : null}
-          </BGrid>
-          {patient.notes ? (
-            <BTile tone="beige">
-              <BSub tone="beige" size={12}>ملاحظات</BSub>
-              <BSub tone="beige" numberOfLines={20}>{patient.notes}</BSub>
-            </BTile>
-          ) : null}
+      {patient.notes ? (
+        <View style={{ marginTop: 8 }}>
+          <BTile tone="beige">
+            <BSub tone="beige" size={12}>ملاحظات</BSub>
+            <BSub tone="beige" numberOfLines={20}>{patient.notes}</BSub>
+          </BTile>
         </View>
-      )}
+      ) : null}
 
       {/* 2) التفاصيل: أقسام تُطوى (لا شيء محذوف) */}
       {/* أقسام التقويم/الزرع/العصب/التيجان/الأطفال تظهر وحدها بحسب إجراءات المريض وعمره، بلا تبويب «نوع المريض» */}

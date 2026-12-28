@@ -2,6 +2,7 @@ import { View } from "react-native";
 import { Odontogram } from "@/components/Odontogram";
 import { AffectedTeethTable } from "@/components/clinic/AffectedTeethTable";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { ToothLinks } from "@/components/clinic/patient/PatientSections";
 import { ToothPanel } from "@/components/clinic/ToothPanel";
 import { SectionHeader } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
@@ -31,6 +32,7 @@ export function TeethSection({ patient, sessions, rwPat, tooth, onSelectTooth, o
 
   return (
     <View className="mt-4">
+      <ToothLinks patientId={patient.id} />
       <Odontogram
         teeth={patient.teeth}
         selected={tooth}

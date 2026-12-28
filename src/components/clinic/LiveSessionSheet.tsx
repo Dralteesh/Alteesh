@@ -1,3 +1,4 @@
+import { useActivePlans } from "@/hooks/usePlansOn";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -52,7 +53,7 @@ export function LiveSessionSheet({ apptId, onClose, onFinish }: Props) {
   const chair = useUiPrefs((s) => s.chairMode);
   const appt = useClinic((s) => s.appointments.find((a) => a.id === apptId));
   const patient = useClinic((s) => s.patients.find((p) => p.id === appt?.patientId));
-  const plans = useClinic((s) => s.plans);
+  const plans = useActivePlans();
   const appointments = useClinic((s) => s.appointments);
   const sessions = useClinic((s) => s.sessions);
   const labOrders = useExtras((s) => s.labOrders);

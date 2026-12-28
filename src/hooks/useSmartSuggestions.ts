@@ -1,3 +1,4 @@
+import { useActivePlans } from "@/hooks/usePlansOn";
 import { useMemo } from "react";
 import { buildSuggestions, daySummary, type Suggestion } from "@/lib/smart";
 import { toISO } from "@/lib/dates";
@@ -16,7 +17,7 @@ export function useSmartSuggestions(now: Date, includeDismissed = false): { list
   const sessions = useClinic((s) => s.sessions);
   const payments = useClinic((s) => s.payments);
   const inventory = useClinic((s) => s.inventory);
-  const plans = useClinic((s) => s.plans);
+  const plans = useActivePlans();
   const installPlans = useExtras((s) => s.installPlans);
   const labOrders = useExtras((s) => s.labOrders);
   const sterilization = useExtras((s) => s.sterilization);

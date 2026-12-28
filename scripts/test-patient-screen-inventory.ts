@@ -7,9 +7,10 @@ import { readFileSync } from "node:fs";
 const overview = readFileSync("src/components/clinic/patient/OverviewSection.tsx", "utf8");
 const screen = readFileSync("src/components/clinic/patient/PatientView.tsx", "utf8");
 
+const sections = readFileSync("src/components/clinic/patient/PatientSections.tsx", "utf8");
 const inOverview = [
   "PatientStatusHeader", "PatientTypePanel", "احجز موعدًا لبنود الخطة",
-  "التقويم", "اللثة", "المخبر", "إضافة ملف", "patient.notes", 
+  "patient.notes",
   "الهاتف", "العمر", "الجنس", "أسنان مسجّلة", "نسخ الرقم", "نسخ ملخص الرصيد",
   "قيد المعالجة — اضغط لإنهاء العلاج", "أنهى العلاج — اضغط لإعادة التفعيل", "appts.slice(0, 8)",
   "statusMetaOf",
@@ -30,6 +31,7 @@ const check = (name: string, src: string, items: string[]) => {
   console.log(`✓ ${name}: ${items.length} عنصرًا فُحص`);
 };
 check("نظرة", overview, inOverview);
+check("أقسام المريض", sections, ["التقويم", "اللثة", "المخبر", "إضافة ملف", "الموافقات", "المستندات", "خطة العلاج", "الفحوصات", "سجل التشخيصات"]);
 check("شاشة المريض", screen, inScreen);
 // الأرقام انتقلت إلى الملخص الواحد
 check("المزيد", screen, ["مستندات PDF"]);

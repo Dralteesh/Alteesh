@@ -21,7 +21,7 @@ import { telLink, whatsappLink } from "@/lib/phone";
 import { waPhone, waName } from "@/lib/guardian";
 import { EditMoneySheet, type MoneyTarget } from "@/components/clinic/EditMoneySheet";
 import { activeTypes } from "@/lib/patientType";
-import { addableFiles, suggestFiles } from "@/lib/fileSuggest";
+import { suggestFiles, visibleFiles } from "@/lib/fileSuggest";
 import { AddFileSheet } from "@/components/clinic/patient/AddFileSheet";
 import { OverviewSection } from "@/components/clinic/patient/OverviewSection";
 import { PaymentSheet } from "@/components/clinic/patient/PaymentSheet";
@@ -33,7 +33,7 @@ import { TeethSection } from "@/components/clinic/patient/TeethSection";
 import type { PatientSection as Section } from "@/components/clinic/patient/types";
 import { patientBalance, useClinic } from "@/store/useClinic";
 import { useRole } from "@/hooks/useRole";
-import { PatientSections } from "@/components/clinic/patient/PatientSections";
+import { PatientPapers, PatientSections } from "@/components/clinic/patient/PatientSections";
 import { useExtras } from "@/store/useExtras";
 import { useSettings } from "@/store/useSettings";
 import type { ClinicSession, Payment, Prescription } from "@/types";
@@ -88,17 +88,20 @@ export function PatientView({ id, embedded }: Props) {
   const hasPerio = perioCharts.some((o) => o.patientId === id);
   const hasLab = labOrders.some((o) => o.patientId === id);
   const allPlansForFiles = useClinic((s) => s.plans);
-  // زر «إضافة ملف» يظهر فقط لملف يناسب إجراءات هذا المريض (تقويم/تيجان/زرع/لثة) ولا يملكه بعد
-  const addable = useMemo(() => {
+  // «أقسام المريض»: التقويم واللثة والمخبر لمن له بيانات فيها أو إجراءات تناسبها؛ والباقي خلف «إضافة ملف»
+  const files = useMemo(() => {
+    const has = { ortho: hasOrtho, perio: hasPerio, lab: hasLab };
     const p = patients.find((x) => x.id === id);
-    if (!p) return { ortho: false, perio: false, lab: false };
-    const mySessions = allSessions.filter((x) => x.patientId === id);
-    const myAppts = appointments.filter((x) => x.patientId === id);
+    if (!p) return has;
     const types = activeTypes({ patient: p, plans: allPlansForFiles, sessions: allSessions, appointments, labOrders, orthoCases });
-    const procs = [...mySessions.map((x) => x.procedure), ...myAppts.map((x) => x.procedure)];
-    return addableFiles(suggestFiles(types, procs), { ortho: hasOrtho, perio: hasPerio, lab: hasLab });
+    const procs = [
+      ...allSessions.filter((x) => x.patientId === id).map((x) => x.procedure),
+      ...appointments.filter((x) => x.patientId === id && x.status !== "cancelled").map((x) => x.procedure),
+      ...allPlansForFiles.filter((x) => x.patientId === id).flatMap((x) => x.items.map((i) => i.procedure)),
+    ];
+    return visibleFiles(suggestFiles(types, procs), has);
   }, [patients, id, allSessions, appointments, allPlansForFiles, labOrders, orthoCases, hasOrtho, hasPerio, hasLab]);
-  const canAddFile = addable.ortho || addable.perio || addable.lab;
+  const canAddFile = (!files.ortho && can("clinic_ortho_cases", true)) || (!files.perio && can("clinic_perio_charts", true)) || !files.lab;
   const [tooth, setToothSel] = useState<string | undefined>();
 
   const [sessionOpen, setSessionOpen] = useState(false);
@@ -216,7 +219,7 @@ export function PatientView({ id, embedded }: Props) {
         </View>
       ) : (
         <>
-        {section === "overview" && <PatientSections patientId={patient.id} />}
+        {section === "overview" && <PatientSections patientId={patient.id} files={files} onAddFile={rwPat && canAddFile ? () => setAddFile(true) : undefined} />}
         {section === "overview" && (
           <OverviewSection
             patient={patient}
@@ -225,17 +228,13 @@ export function PatientView({ id, embedded }: Props) {
             appts={appts}
             rwPat={rwPat}
             rwAppt={rwAppt}
-            hasOrtho={hasOrtho}
-            hasPerio={hasPerio}
-            hasLab={hasLab}
-            canAddFile={canAddFile}
             toothCount={toothCount}
-            onAddFile={() => setAddFile(true)}
             onOpenTooth={(t) => { setToothSel(t); setSection("teeth"); }}
             onOpenPayments={() => setSection("payments")}
             onPay={can("clinic_payments", true) ? () => setPayOpen(true) : undefined}
           />
         )}
+        {section === "overview" && <PatientPapers patientId={patient.id} />}
 
         {section === "teeth" && (
           <TeethSection
@@ -292,7 +291,7 @@ export function PatientView({ id, embedded }: Props) {
         </View>
       </Sheet>
       <PaymentSheet patientId={patient.id} visible={payOpen} onClose={() => setPayOpen(false)} />
-      <AddFileSheet patientId={patient.id} visible={addFile} onClose={() => setAddFile(false)} hasOrtho={!addable.ortho} hasPerio={!addable.perio} hasLab={!addable.lab} can={can} />
+      <AddFileSheet patientId={patient.id} visible={addFile} onClose={() => setAddFile(false)} hasOrtho={files.ortho} hasPerio={files.perio} hasLab={files.lab} can={can} />
       <EditMoneySheet target={editMoney} onClose={() => setEditMoney(null)} />
     </Screen>
   );

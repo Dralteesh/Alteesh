@@ -1,3 +1,4 @@
+import { useActivePlans } from "@/hooks/usePlansOn";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
@@ -16,7 +17,7 @@ export function LinkApptsHint() {
   const router = useRouter();
   const canWrite = useRole().can("clinic_appointments", true);
   const appointments = useClinic((s) => s.appointments);
-  const plans = useClinic((s) => s.plans);
+  const plans = useActivePlans();
   const today = todayISO();
   const n = useMemo(() => (canWrite ? suggestApptLinks(appointments, plans, today).length : 0), [canWrite, appointments, plans, today]);
   if (!n) return null;

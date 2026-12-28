@@ -1,3 +1,4 @@
+import { useActivePlans, usePlansOn } from "@/hooks/usePlansOn";
 import { success, warn } from "@/lib/haptics";
 import { VisitSheet, visitNeedsSheet } from "@/components/clinic/VisitSheet";
 import { deleteWithUndo, showApptUndo } from "@/lib/undoDelete";
@@ -67,7 +68,8 @@ function AppointmentFormScreen() {
 
   const patients = useClinic((s) => s.patients);
   const appointments = useClinic((s) => s.appointments);
-  const plans = useClinic((s) => s.plans);
+  const plans = useActivePlans();
+  const plansOn = usePlansOn();
   const sessions = useClinic((s) => s.sessions);
   const addAppointment = useClinic((s) => s.addAppointment);
   const updateAppointment = useClinic((s) => s.updateAppointment);
@@ -137,10 +139,11 @@ function AppointmentFormScreen() {
     const st = useClinic.getState();
     const done = !!existing && (existing.status === "done" || !!existing.visitDone);
     const changed = !existing || existing.procedure !== proc || (existing.teeth ?? []).join() !== teeth.join();
-    const wizardNeeded = isEndoProcedure(proc) && !hasOpenEndoPlan(st.plans, patientId!, isEndoProcedure);
+    const wizardNeeded = plansOn && isEndoProcedure(proc) && !hasOpenEndoPlan(st.plans, patientId!, isEndoProcedure);
 
     // 1) بنود الخطة: ما اختاره المستخدم + بند لكل سن محدد لا بند مفتوحًا له (التكلفة المكتوبة وإلا من قائمة الأسعار)
-    const { ids, target } = resolvePlanItems({ proc, patientId: patientId!, teeth, linked, costs, planSel, isNew: !existing, done, changed, wizardNeeded, priceList, usdRate });
+    // الخطة مطفأة: لا تُنشأ بنود، وتبقى روابط الموعد القديمة كما هي
+    const { ids, target } = plansOn ? resolvePlanItems({ proc, patientId: patientId!, teeth, linked, costs, planSel, isNew: !existing, done, changed, wizardNeeded, priceList, usdRate }) : { ids: new Set<string>(linked), target: undefined };
 
     const payload = {
       patientId: patientId!,
@@ -173,7 +176,7 @@ function AppointmentFormScreen() {
     }
     // معالجة لبية بلا خطة مفتوحة: معالج الأسئلة يبني الخطة، ثم نربط الموعد بها ونرجع
     const leave = () => {
-      if (changed && endoPrompt.check(payload.patientId, proc, teeth[0], () => { linkEndoAfterWizard(apptId, payload.patientId); router.back(); })) return;
+      if (plansOn && changed && endoPrompt.check(payload.patientId, proc, teeth[0], () => { linkEndoAfterWizard(apptId, payload.patientId); router.back(); })) return;
       router.back();
     };
     if (existing && status === "done" && existing.status !== "done" && visitNeedsSheet({ ...payload, visitDone: existing.visitDone })) return setFinishing({ id: apptId, leave });
@@ -345,7 +348,7 @@ function AppointmentFormScreen() {
       ) : null}
 
       {/* تظهر الخطة حين يكون فيها ما يُعرض: أسنان محددة أو بنود مرتبطة أو مفتوحة */}
-      {patient && (teeth.length || linked.length || opens.length) ? (
+      {plansOn && patient && (teeth.length || linked.length || opens.length) ? (
         <ApptPlanSection
           procedure={procOf()}
           teeth={teeth}

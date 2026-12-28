@@ -7,7 +7,7 @@ import { Text } from "@/components/ui/Text";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { QuickSession } from "@/components/clinic/QuickSession";
 import { VisitDayToggle, useVisitGroups } from "@/components/clinic/VisitDayCard";
-import { BActions, BBig, BBtn, BChip, BChipRow, BEmpty, BListCard, BSectionTitle, BSub, BTile, BTileHead } from "@/components/bento/kit";
+import { BActions, BBig, BBtn, BEmpty, BListCard, BSectionTitle, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import { foreignLabel } from "@/lib/currency";
 import { fmtDateShort } from "@/lib/dates";
 import { fmtMoney, isMoneyHidden } from "@/lib/format";
@@ -25,7 +25,7 @@ type Props = {
   currency: string;
   sessions: ClinicSession[];
   prescriptions: Prescription[];
-  /** صلاحية الفحوصات والوصفات والموافقات */
+  /** صلاحية الوصفات */
   medical: boolean;
   onOpenSession: () => void;
   onEditMoney: (t: MoneyTarget) => void;
@@ -33,7 +33,7 @@ type Props = {
   onOpenPayments: () => void;
 };
 
-/** قسم «الجلسات» في ملف المريض بشكل bento — الجلسات، التسجيل السريع، الخطط والفحوصات والموافقات، الوصفات */
+/** قسم «الجلسات» في ملف المريض بشكل bento — الجلسات، التسجيل السريع، الوصفات */
 export function PatientSessionsBento({ patient, money, currency, sessions, prescriptions, medical, onOpenSession, onEditMoney, onShareRx, onOpenPayments }: Props) {
   const router = useRouter();
   const { can } = useRole();
@@ -106,15 +106,6 @@ export function PatientSessionsBento({ patient, money, currency, sessions, presc
           ))}
         </BListCard>
       )}
-
-      <CollapsibleSection title="الفحص والتخطيط" summary={medical ? "الخطط والفحوصات والتشخيصات والموافقات" : "خطط العلاج"}>
-      <BChipRow>
-        <BChip label="خطط العلاج" onPress={() => go("/clinic/plan")} />
-        {medical ? <BChip label="الفحوصات والتشخيص" onPress={() => go("/clinic/exams")} /> : null}
-        {medical ? <BChip label="سجل التشخيصات" onPress={() => go("/clinic/diagnosis")} /> : null}
-        {medical ? <BChip label="الموافقات" onPress={() => go("/clinic/consents")} /> : null}
-      </BChipRow>
-      </CollapsibleSection>
 
       {medical ? (
         <CollapsibleSection title="الوصفات" summary={prescriptions.length ? `${prescriptions.length} وصفة • آخرها ${fmtDateShort(prescriptions[0].date)}` : "لا وصفات • أضف وصفة جديدة"}>

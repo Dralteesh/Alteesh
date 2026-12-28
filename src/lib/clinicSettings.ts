@@ -28,6 +28,8 @@ export const CLINIC_SETTING_KEYS = [
   "closedThrough",
   "collectionGoal",
   "incomeSplit",
+  // خطة العلاج ببنود: تستعملها العيادة أو لا (0027)
+  "usePlans",
 ] as const satisfies readonly (keyof Settings)[];
 
 export type ClinicSettingKey = (typeof CLINIC_SETTING_KEYS)[number];

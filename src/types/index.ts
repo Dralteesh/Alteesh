@@ -609,6 +609,8 @@ export type Settings = {
   clinicLogo: string;
   /** منع تسجيل الدفعات على الخطة قبل موافقة المريض (لكل الخطط) */
   requirePlanConsent: boolean;
+  /** خطة العلاج ببنود (إعداد للعيادة كلها). false = تُخفى من الملف والحجز وإنهاء الزيارة دون حذف بيانات */
+  usePlans: boolean;
   /** هاتف العيادة (يظهر في ترويسة كل مستند PDF) */
   clinicPhone: string;
   /** عنوان العيادة */

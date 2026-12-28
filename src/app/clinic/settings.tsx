@@ -1,4 +1,4 @@
-import { Alert, View } from "react-native";
+import { Alert, Switch, View } from "react-native";
 import { ClinicDocsPanel, ClinicIdentityPanel, ClinicOnly, ProcedureLogos } from "@/components/settings/AppearanceParts";
 import { SettingsLink } from "@/components/settings/SettingsLink";
 import { Card } from "@/components/ui/Card";
@@ -42,6 +42,19 @@ export default function ClinicSettingsScreen() {
         </ClinicOnly>
       </Card>
 
+      <SectionHeader title="خطة العلاج" bento={true} />
+      <Card>
+        <ClinicOnly editable={canEdit}>
+          <View className="flex-row items-center gap-3">
+            <View className="flex-1">
+              <Text w="semi">تقسيم العلاج إلى بنود</Text>
+              <Text className="text-xs text-muted leading-5">أطفئه إن كانت عيادتك لا تعتمد خطة ببنود: تختفي من ملف المريض والحجز وإنهاء الزيارة، وتُكتب كلفة الزيارة مباشرة. لا يُحذف شيء.</Text>
+            </View>
+            <Switch accessibilityLabel="تقسيم العلاج إلى بنود" value={s.usePlans !== false} onValueChange={(v) => s.update({ usePlans: v })} />
+          </View>
+        </ClinicOnly>
+      </Card>
+
       <SectionHeader title="هوية العيادة" bento={true} />
       <Card>
         <ClinicIdentityPanel />
@@ -79,8 +92,8 @@ export default function ClinicSettingsScreen() {
 
       <SectionHeader title="صيانة البيانات" bento={true} />
       <Card>
-        {can("clinic_payments") ? <SettingsLink icon="git-merge-outline" title="ربط الدفعات بالخطط" hint="إصلاح دفعات غير مربوطة بخطة" href="/clinic/link-payments" /> : null}
-        {can("clinic_appointments") ? <SettingsLink icon="link-outline" title="ربط المواعيد بالخطة" hint="مواعيد قادمة قد تغطي بنودًا" href="/clinic/link-appts" /> : null}
+        {s.usePlans !== false && can("clinic_payments") ? <SettingsLink icon="git-merge-outline" title="ربط الدفعات بالخطط" hint="إصلاح دفعات غير مربوطة بخطة" href="/clinic/link-payments" /> : null}
+        {s.usePlans !== false && can("clinic_appointments") ? <SettingsLink icon="link-outline" title="ربط المواعيد بالخطة" hint="مواعيد قادمة قد تغطي بنودًا" href="/clinic/link-appts" /> : null}
         <SettingsLink icon="download-outline" title="استيراد ملف JSON" hint="من البرنامج السابق: معاينة ثم دمج دون حذف بياناتك" href="/clinic/import" last />
         <Text className="text-sm text-muted my-3">
           بيانات المرضى والمواعيد محفوظة على هذا الهاتف مشفّرة (مفتاحها في Keystore)، وتُزامَن مع حسابك عند تسجيل الدخول.

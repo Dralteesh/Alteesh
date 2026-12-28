@@ -1,3 +1,4 @@
+import { useActivePlans } from "@/hooks/usePlansOn";
 import { useState } from "react";
 import { Linking, View } from "react-native";
 import { Chip } from "@/components/ui/Chip";
@@ -16,7 +17,7 @@ import { useSettings } from "@/store/useSettings";
 export function PatientBrief({ patientId }: { patientId: string }) {
   const patient = useClinic((s) => s.patients.find((p) => p.id === patientId));
   const sessions = useClinic((s) => s.sessions);
-  const plans = useClinic((s) => s.plans);
+  const plans = useActivePlans();
   const clinicName = useSettings((s) => s.clinicName);
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<PostOpId>();

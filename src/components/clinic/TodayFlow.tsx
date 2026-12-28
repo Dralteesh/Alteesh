@@ -1,3 +1,4 @@
+import { useActivePlans } from "@/hooks/usePlansOn";
 import { useLateInstall } from "@/hooks/useLateInstall";
 import { Clr } from "@/design/ui";
 import { useMemo, useState } from "react";
@@ -54,7 +55,7 @@ import { consentToAsk } from "@/lib/visitLink";
 /** ملخص اليوم للترويسة: عدد المنتهي ومجموع المتوقع (نفس حساب التدفق) */
 export function useTodaySummary() {
   const appointments = useClinic((s) => s.appointments);
-  const plans = useClinic((s) => s.plans);
+  const plans = useActivePlans();
   const today = toISO(new Date());
   return useMemo(() => {
     const list = appointments.filter((a) => a.date === today && a.status !== "cancelled" && a.status !== "postponed");
@@ -78,7 +79,7 @@ export function TodayFlow() {
   const currency = useSettings((s) => s.currency);
   const patients = useClinic((s) => s.patients);
   const appointments = useClinic((s) => s.appointments);
-  const plans = useClinic((s) => s.plans);
+  const plans = useActivePlans();
   const sessions = useClinic((s) => s.sessions);
   const payments = useClinic((s) => s.payments);
   const setStatus = useClinic((s) => s.setAppointmentStatus);

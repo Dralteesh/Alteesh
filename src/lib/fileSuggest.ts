@@ -1,12 +1,13 @@
 /**
- * أي ملفات تُقترح «إضافتها» للمريض بحسب إجراءاته (بدل عرض الزر لكل المرضى):
+ * أي ملفات تظهر في «أقسام المريض» (بدل عرضها لكل المرضى): ما له بيانات، أو ما يناسب إجراءاته:
  * تقويم ← نوع تقويم • مخبر/تعويضات ← نوع تيجان أو زرع • لثة ← إجراء لثوي في جلساته أو مواعيده.
  */
 import type { PatientTypeKey } from "@/lib/patientType";
 
 export type FileSuggest = { ortho: boolean; perio: boolean; lab: boolean };
 
-const PERIO = /لثة|لثوي|لثو|تقليح|تجريف|تنظيف|جيب|perio|scaling|gingiv/i;
+// «تنظيف» وحدها لا تكفي: «تنظيف الأقنية» عصب، وتنظيف التسوس حشوة
+const PERIO = /لثة|لثوي|لثو|تقليح|تجريف|جير|قلح|جيب|جيوب|perio|scaling|gingiv/i;
 
 export function suggestFiles(types: PatientTypeKey[], procedures: string[]): FileSuggest {
   return {
@@ -16,7 +17,7 @@ export function suggestFiles(types: PatientTypeKey[], procedures: string[]): Fil
   };
 }
 
-/** ما يمكن إضافته فعلًا: مقترح وغير موجود بعد */
-export function addableFiles(s: FileSuggest, has: { ortho: boolean; perio: boolean; lab: boolean }): FileSuggest {
-  return { ortho: s.ortho && !has.ortho, perio: s.perio && !has.perio, lab: s.lab && !has.lab };
+/** ما يظهر فعلًا: له بيانات محفوظة أو مقترح من إجراءاته */
+export function visibleFiles(s: FileSuggest, has: FileSuggest): FileSuggest {
+  return { ortho: s.ortho || has.ortho, perio: s.perio || has.perio, lab: s.lab || has.lab };
 }

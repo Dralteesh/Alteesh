@@ -221,7 +221,7 @@
 - **البيانات**: `Patient.diagnoses?: DiagnosisRecord[]` داخل المريض نفسه، فيُزامَن ويُنسخ احتياطيًا ويخضع لصلاحية `clinic_patients` دون جدول جديد. السجل: `{id, date, defId, name (نسخة الاسم), teeth? (FDI)، option?, note?, planned?}`.
 - **الكتالوج**: `Settings.diagnosisCatalog` (null = الافتراضي في `constants/diagnosis.ts`)، كل بند `{id, name, scope: tooth|general, options?, procedure?}`. إعداد مستخدم يُزامَن مثل `procedures` (ليس من `CLINIC_SETTING_KEYS`). تعديله من `clinic/diagnosis-catalog` (زر في الإعدادات ← المظهر).
 - **المنطق النقي** `lib/diagnosis.ts`: `makeRecord` (بند السن يحتاج سنًّا، العام يتجاهل الأسنان، الخيار من خيارات البند فقط)، `planItemsFor` (بند لكل سن بالإجراء المقترح وسعر القائمة، ويتخطى البند المفتوح المطابق، والكشف/التنظيف لا ينشئ بندًا)، `sortRecords`, `recordLabel`, `parseOptions`.
-- **الواجهة** `clinic/diagnosis?patientId=`: مخطط الأسنان بتحديد متعدد (`highlight`) + اختيار التشخيص والدرجة + ملاحظة، وسجل بزر «إنشاء بنود خطة» (يعلّم السجل `planned`) وحذف. المدخل: شريحة «سجل التشخيصات» في قسم «الفحص والتخطيط» بملف المريض (لمن يرى الأقسام الطبية). لم تُضَف بعد لنسخة Bento. الشاشة الأقدم `clinic/exams` (فحص ICD-10) تبقى كما هي.
+- **الواجهة** `clinic/diagnosis?patientId=`: مخطط الأسنان بتحديد متعدد (`highlight`) + اختيار التشخيص والدرجة + ملاحظة، وسجل بزر «إنشاء بنود خطة» (يعلّم السجل `planned`) وحذف. المدخل: زر «سجل التشخيصات» أعلى تبويب «الأسنان» (لمن يرى الأقسام الطبية). الشاشة الأقدم `clinic/exams` (فحص ICD-10) تبقى كما هي.
 - الاختبار: `scripts/test-phase2.ts`.
 
 ## المرحلة 3: قوالب الخطط و«مؤكد»
@@ -250,6 +250,8 @@
 ## ربط المال (2026-12-24)
 `lib/linkMoney.ts` (نقية): `LabOrder.expenseId` لمصروف الأجرة، و`applyToInstallments/unpayInstallment` (دفعة واحدة قد تسدّد عدة أقساط). السؤال في `hooks/useInstallmentAsk.ts`. الاختبار: `scripts/test-link-money.ts`.
 
-- ملف المريض: `patient/PatientSections` فهرس الأقسام. بعد إنهاء الزيارة (بلا حجز مختار): `AfterVisitSheet`. `/clinic/search` يعيد تصدير `/search`.
+- ملف المريض (`patient/PatientSections`): «أقسام المريض» = التقويم/اللثة/المخبر لمن له بيانات أو إجراءات تناسبها (`lib/fileSuggest.visibleFiles`) + «إضافة ملف»؛ `ToothLinks` (الخطة والفحوصات والتشخيصات) أعلى «الأسنان»؛ `PatientPapers` (الموافقات والمستندات) أسفل «نظرة».
+- **خطة العلاج اختيارية** (`Settings.usePlans`، من إعدادات العيادة المشتركة، ترحيل 0027): الواجهة تقرأ الخطط عبر `hooks/usePlansOn.useActivePlans` فتكون فارغة عند الإطفاء، ولا يُنشئ الحجز أو التشخيص بنودًا، و`VisitSheet` يعرض «كلفة الزيارة» (`VisitOptions.charge` ← جلسة). أي قارئ خطط جديد للعرض يستعمل `useActivePlans`. البيانات القديمة لا تُمس.
+-  بعد إنهاء الزيارة (بلا حجز مختار): `AfterVisitSheet`. `/clinic/search` يعيد تصدير `/search`.
 
 - 2026-12-27: بطاقات «نظرة» في ملف المريض بشكل bento (تشمل ملخص المريض في نموذج الموعد وشريط التنبيه الطبي في شاشات العيادة). لا تغيير في البيانات أو المنطق.

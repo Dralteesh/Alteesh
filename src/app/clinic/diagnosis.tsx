@@ -1,3 +1,4 @@
+import { usePlansOn } from "@/hooks/usePlansOn";
 import { useState } from "react";
 import { Alert, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -32,6 +33,7 @@ function DiagnosisScreen() {
   const { patientId } = useLocalSearchParams<{ patientId?: string }>();
   const patient = useClinic((s) => s.patients.find((p) => p.id === patientId));
   const plans = useClinic((s) => s.plans);
+  const plansOn = usePlansOn();
   const updatePatient = useClinic((s) => s.updatePatient);
   const addPlanItems = useClinic((s) => s.addPlanItems);
   const priceList = useExtras((s) => s.priceList);
@@ -130,9 +132,9 @@ function DiagnosisScreen() {
           <View className="mt-2 self-start">
             {r.planned ? (
               <Text className="text-xs" style={{ color: Clr.good }}>✓ في الخطة</Text>
-            ) : (
+            ) : plansOn ? (
               <Button small variant="soft" type="private" label="إنشاء بنود خطة" icon="clipboard-outline" onPress={() => generate(r)} />
-            )}
+            ) : null}
           </View>
           {moreFor === r.id ? (
             <View className="mt-2 self-start">

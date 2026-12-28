@@ -1,3 +1,4 @@
+import { useActivePlans } from "@/hooks/usePlansOn";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
@@ -20,7 +21,7 @@ import type { Patient } from "@/types";
  */
 export function NextStepBar({ patient, onBookPlan }: { patient: Patient; onBookPlan: () => void }) {
   const router = useRouter();
-  const plans = useClinic((s) => s.plans);
+  const plans = useActivePlans();
   const sessions = useClinic((s) => s.sessions);
   const appointments = useClinic((s) => s.appointments);
   const labOrders = useExtras((s) => s.labOrders);

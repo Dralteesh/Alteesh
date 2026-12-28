@@ -1,3 +1,4 @@
+import { useActivePlans } from "@/hooks/usePlansOn";
 import { View } from "react-native";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
@@ -12,7 +13,7 @@ import type { Patient, ToothStatus } from "@/types";
 
 /** خريطة أسنان صغيرة أول ملف المريض: لون السن = حالته، والنقطة = له شغل باقٍ بالخطة. الضغط يفتح السن */
 export function MiniTeethMap({ patient, onOpen }: { patient: Patient; onOpen: (tooth: string) => void }) {
-  const plans = useClinic((s) => s.plans);
+  const plans = useActivePlans();
   const dentition = patient.dentition ?? defaultDentition(patient.teeth, patient.birthYear);
   const open = new Set(openItems(plans, patient.id).flatMap((x) => itemTeeth(x.item)));
   const rows = [

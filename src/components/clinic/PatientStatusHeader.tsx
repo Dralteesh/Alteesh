@@ -1,3 +1,4 @@
+import { useActivePlans, usePlansOn } from "@/hooks/usePlansOn";
 import { Clr } from "@/design/ui";
 import { useMemo, type ReactNode } from "react";
 import { Pressable } from "@/components/ui/Press";
@@ -36,7 +37,7 @@ export function PatientStatusHeader({ patientId, onOpenPayments, onPay, planActi
   const router = useRouter();
   const currency = useSettings((s) => s.currency);
   const appointments = useClinic((s) => s.appointments);
-  const plans = useClinic((s) => s.plans);
+  const plans = useActivePlans();
   const sessions = useClinic((s) => s.sessions);
   const payments = useClinic((s) => s.payments);
   const { types } = usePatientTypes(patientId);
@@ -45,6 +46,7 @@ export function PatientStatusHeader({ patientId, onOpenPayments, onPay, planActi
   const today = todayISO();
   const { can } = useRole();
   const seesMoney = can("clinic_payments");
+  const plansOn = usePlansOn();
   const seesPlan = can("clinic_treatment_plans");
   const rwAppt = can("clinic_appointments", true);
 
@@ -101,7 +103,7 @@ export function PatientStatusHeader({ patientId, onOpenPayments, onPay, planActi
         )}
         {seesMoney
           ? cell(
-              3,
+              plansOn ? 3 : 6,
               bal.balance > 0 ? "bad" : "money",
               "wallet",
               "المتبقي",
@@ -111,7 +113,7 @@ export function PatientStatusHeader({ patientId, onOpenPayments, onPay, planActi
               moneyActions,
             )
           : null}
-        {cell(seesMoney ? 3 : 6, "beige", "report", "خطة العلاج", items.length ? `${items.filter((i) => i.done).length} من ${items.length} منفّذ` : "لا بنود", sum.open && seesMoney ? `كلفة الباقي ${fmtMoney(sum.openCost, currency)}` : undefined, openPlan, planAction ? <BBtn label={planAction.label} accessibilityLabel={planAction.a11y} variant="soft" flex={false} onPress={planAction.onPress} /> : undefined)}
+        {!plansOn ? null : cell(seesMoney ? 3 : 6, "beige", "report", "خطة العلاج", items.length ? `${items.filter((i) => i.done).length} من ${items.length} منفّذ` : "لا بنود", sum.open && seesMoney ? `كلفة الباقي ${fmtMoney(sum.openCost, currency)}` : undefined, openPlan, planAction ? <BBtn label={planAction.label} accessibilityLabel={planAction.a11y} variant="soft" flex={false} onPress={planAction.onPress} /> : undefined)}
       </BGrid>
       <BTile>
       {patient && guardianLine(patient) ? (

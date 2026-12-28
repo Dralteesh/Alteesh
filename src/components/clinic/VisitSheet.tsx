@@ -1,3 +1,4 @@
+import { useActivePlans, usePlansOn } from "@/hooks/usePlansOn";
 import { toast } from "@/store/useToast";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
@@ -59,11 +60,14 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
   // وضع «أثناء الكرسي»: صفوف وأزرار أكبر ونص مساعد أقل
   const chair = useUiPrefs((s) => s.chairMode);
   const appt = useClinic((s) => s.appointments.find((a) => a.id === apptId));
-  const plans = useClinic((s) => s.plans);
+  const plans = useActivePlans();
   const sessions = useClinic((s) => s.sessions);
   const payments = useClinic((s) => s.payments);
   const patient = useClinic((s) => s.patients.find((p) => p.id === appt?.patientId));
   const money = useMoneyInput();
+  // عيادة بلا خطة ببنود: كلفة الزيارة تُكتب هنا مباشرة
+  const plansOn = usePlansOn();
+  const fee = useMoneyInput();
   const expenses = useClinic((s) => s.expenses);
   const appointments = useClinic((s) => s.appointments);
 
@@ -140,6 +144,7 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
     setCoopLevel(appt?.extra?.pedo?.coop);
     setPair(null);
     money.reset();
+    fee.reset();
     setShowOther(false);
     setShowExtras(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -180,7 +185,10 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
   const ink = { color: B.ink };
   const all = [...linkedOpen, ...otherOpen];
   const chargeNow = all.filter((x) => checked.has(x.id)).reduce((a, x) => a + x.cost, 0);
-  const afterBalance = bal.balance + chargeNow - (money.text.trim() ? money.value || 0 : 0);
+  const showFee = !plansOn && can("clinic_payments") && can("clinic_sessions", true);
+  const feeNow = showFee && fee.text.trim() ? fee.value || 0 : 0;
+  const visitCost = chargeNow + feeNow;
+  const afterBalance = bal.balance + visitCost - (money.text.trim() ? money.value || 0 : 0);
 
   // الخطة التي ستُسجَّل عليها الدفعة: خطة أول بند منجز في هذه الزيارة، وإلا الخطة ذات المتبقي الأكبر
   const fin = patientPlanFinance(plans, payments, expenses, patient.id);
@@ -250,10 +258,16 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
       if (!r) return toast(money.cur === "usd" ? "اكتب مبلغًا وسعر الدولار." : "اكتب مبلغًا أكبر من صفر.", "warn");
       pay = r;
     }
+    let charge: { amount: number; foreign?: import("@/types").ForeignAmount } | undefined;
+    if (showFee && fee.text.trim()) {
+      const r = fee.result();
+      if (!r) return toast(fee.cur === "usd" ? "اكتب الكلفة وسعر الدولار." : "اكتب كلفة أكبر من صفر.", "warn");
+      charge = r;
+    }
     const visitNo = kid ? childVisitNumber(appointments, patient.id, appt.id) : 0;
     const sessionsBefore = new Set(useClinic.getState().sessions.map((x) => x.id));
     const paysBefore = new Set(useClinic.getState().payments.map((x) => x.id));
-    completeVisit(appt.id, { itemIds: [...checked], note, payment: pay, paymentPlanId: pay ? target?.plan.id : undefined, installment: instOn && dueInst ? { planId: dueInst.plan.id, itemId: dueInst.item.id } : undefined, accept: proposals.filter((p) => accepted.has(pKey(p))), labs: makeLab ? labDrafts : undefined });
+    completeVisit(appt.id, { itemIds: [...checked], note, charge, payment: pay, paymentPlanId: pay ? target?.plan.id : undefined, installment: instOn && dueInst ? { planId: dueInst.plan.id, itemId: dueInst.item.id } : undefined, accept: proposals.filter((p) => accepted.has(pKey(p))), labs: makeLab ? labDrafts : undefined });
     if (makeLab && labDrafts.length && useClinic.getState().appointments.find((a) => a.id === appt.id)?.visitDone) toast(`أُنشئ طلب مخبر (انطباع): ${labDrafts.map(crownLabLine).join("، ")}`, "success");
     if (withReceipt && (pay || instOn)) {
       const made = useClinic.getState().payments.find((x) => !paysBefore.has(x.id) && x.patientId === patient.id);
@@ -368,10 +382,20 @@ export function VisitSheet({ apptId, onClose, onSettled }: { apptId: string | nu
           </View>
         </Pressable>
       ) : null}
+      {showFee ? (
+        <>
+          <MoneyField label="كلفة الزيارة (اختياري)" m={fee} />
+          {listSug && !fee.text.trim() ? (
+            <View className="flex-row mb-2">
+              <Chip label={`سعر القائمة ${fmtMoney(listSug.total, currency)}`} onPress={() => { fee.setCur("base"); fee.setText(String(Math.round(listSug.total))); }} />
+            </View>
+          ) : null}
+        </>
+      ) : null}
       <MoneyField label="المقبوض الآن (اختياري)" m={money} />
-      {chargeNow > 0 || listSug || planInst || (target && target.remaining > 0) ? (
+      {visitCost > 0 || listSug || planInst || (target && target.remaining > 0) ? (
         <View className="flex-row flex-wrap gap-2 mb-2">
-          {chargeNow > 0 ? <Chip label="كامل كلفة الزيارة" onPress={() => suggest(chargeNow)} /> : null}
+          {visitCost > 0 ? <Chip label="كامل كلفة الزيارة" onPress={() => suggest(visitCost)} /> : null}
           {listSug ? <Chip label={`سعر القائمة ${fmtMoney(listSug.total, currency)}${listSug.count > 1 ? ` (${listSug.count} أسنان)` : ""}`} onPress={() => suggest(listSug.total)} /> : null}
           {planInst ? <Chip label={`قسط الخطة ${fmtMoney(planInst.item.amount, currency)}${planInst.late ? " • متأخر" : ""}`} color={green} onPress={() => suggest(planInst.item.amount)} /> : null}
           {target && isImplantPlan(target.plan) && releasedDue(target, [...checked]) > 0 ? (

@@ -52,6 +52,7 @@ import { useExtras } from "@/store/useExtras";
 import type { LabStatus } from "@/types/extras";
 import { LabWarranty } from "@/components/clinic/LabWarranty";
 import { useLabAdvance } from "@/hooks/useLabAdvance";
+import { usePlansOn } from "@/hooks/usePlansOn";
 import { LAB_FLOW, LAB_STEP_SHORT, labSpecText, labStep } from "@/lib/labFlow";
 import { EndoCanalsSheet } from "@/components/clinic/EndoCanalsSheet";
 import { EndoXrayGallery } from "@/components/clinic/EndoXrayGallery";
@@ -238,6 +239,7 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
   const allPayments = useClinic((s) => s.payments);
   const allExpenses = useClinic((s) => s.expenses);
   const { can } = useRole();
+  const plansOn = usePlansOn();
   const [pdfBusy, setPdfBusy] = useState(false);
   const labOrders = useExtras((s) => s.labOrders);
   const orthoCases = useExtras((s) => s.orthoCases);
@@ -506,7 +508,7 @@ export function PatientTypePanel({ patientId }: { patientId: string }) {
               ))}
             </View>
           ) : null}
-          {can("clinic_payments") ? <ImplantPlanBlock patientId={patientId} tooth={tooth} hex={PATIENT_TYPES.implant.hex} /> : null}
+          {plansOn && can("clinic_payments") ? <ImplantPlanBlock patientId={patientId} tooth={tooth} hex={PATIENT_TYPES.implant.hex} /> : null}
           {after === undefined && surgery && waPhone(patient) ? (
             <Action label="إرسال تعليمات ما بعد الجراحة (واتساب)" icon="logo-whatsapp" onPress={() => Linking.openURL(whatsappLink(waPhone(patient)!, implantAftercareText({ name: waName(patient), clinic: clinicName, doctor: doctorName })))} />
           ) : null}

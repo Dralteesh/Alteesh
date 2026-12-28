@@ -95,6 +95,8 @@ export type VisitOptions = {
   /** الدفعة 7: طلبات مخبر تُنشأ عند الإنهاء (من لون/مادة التاج المكتوبين في الجلسة)؛ تنفّذها completeVisit لا planVisit */
   labs?: import("@/lib/liveFinish").CrownLabDraft[];
   date?: string;
+  /** كلفة الزيارة مباشرة (عيادة لا تستعمل خطة ببنود): تُسجَّل جلسةً إن لم يُنجَز بند */
+  charge?: { amount: number; foreign?: ForeignAmount };
 };
 
 export type VisitResult = { completed: number; payment: number; nextAdded: number };
@@ -116,7 +118,7 @@ export type VisitPlan = {
   /** زيارة تقويم تُضاف لملف الحالة (visits الكاملة بعد الإضافة) */
   ortho?: { patientId: string; visits: NonNullable<OrthoCase["visits"]> };
   /** جلسة بلا تكلفة عند غياب بنود وتوفر إعدادات نوع */
-  session?: { patientId: string; date: string; procedure: string; tooth?: string; notes: string; cost: number };
+  session?: { patientId: string; date: string; procedure: string; tooth?: string; notes: string; cost: number; foreign?: ForeignAmount };
   payment?: { patientId: string; date: string; amount: number; foreign?: ForeignAmount; note: string; planId?: string; apptId: string };
   /** القسط الذي يُعلَّم مسدَّدًا بعد تسجيل الدفعة (تُربط به لاحقًا للتراجع) */
   installment?: { planId: string; itemId: string; paidOn: string };
@@ -160,7 +162,8 @@ export function planVisit(state: VisitState, apptId: string, opt: VisitOptions, 
   let session: VisitPlan["session"];
   const hasExtra = !!(ex?.implant?.stage || ex?.endo?.stage || ex?.crowns?.stage || ex?.pedo?.work || orthoDone);
   // D6/D7: ما كُتب في البطاقات دون اختيار المرحلة يُسجَّل أيضًا
-  if (complete.length === 0 && (hasExtra || live) && isPlanProcedure(appt.procedure)) {
+  const charge = opt.charge && opt.charge.amount > 0 ? opt.charge : undefined;
+  if (complete.length === 0 && (charge || ((hasExtra || live) && isPlanProcedure(appt.procedure)))) {
     const detail = [ex?.implant?.stage, ex?.implant?.system, ex?.implant?.size, ex?.endo?.stage, ex?.crowns?.stage, ex?.pedo?.work].filter(Boolean).join(" • ");
     session = {
       patientId: appt.patientId,
@@ -168,7 +171,8 @@ export function planVisit(state: VisitState, apptId: string, opt: VisitOptions, 
       procedure: appt.procedure,
       tooth: appt.teeth?.length ? appt.teeth.join("،") : undefined,
       notes: appendNoteIf(appendNoteIf(detail ? `من الموعد: ${detail}` : "من الموعد", live), note),
-      cost: 0,
+      cost: charge?.amount ?? 0,
+      ...(charge?.foreign ? { foreign: charge.foreign } : {}),
     };
   }
 

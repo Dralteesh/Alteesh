@@ -1,5 +1,6 @@
 // «بند الخطة» في نموذج طلب المخبر (الشكلان): يقترح بنود التاج/الجسر المفتوحة للمريض، والبند الوحيد يُختار تلقائيًا.
 // اختيار البند يملأ السنّ إن كان فارغًا، ويُحفظ الربط مع الطلب (خطة الربط هـ1).
+import { useActivePlans } from "@/hooks/usePlansOn";
 import { useEffect, useMemo, useRef } from "react";
 import { View } from "react-native";
 import { Chip } from "@/components/ui/Chip";
@@ -16,7 +17,7 @@ type Props = {
 };
 
 export function LabPlanLink({ patientId, tooth, value, onChange }: Props) {
-  const plans = useClinic((s) => s.plans);
+  const plans = useActivePlans();
   const cands = useMemo(() => (patientId ? labPlanCandidates(plans, patientId, tooth) : []), [plans, patientId, tooth]);
   // إن أزال المستخدم الاختيار بنفسه فلا نعيد اختياره تلقائيًا
   const dismissed = useRef(false);
