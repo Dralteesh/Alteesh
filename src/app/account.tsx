@@ -1,3 +1,6 @@
+import { Chip } from "@/components/ui/Chip";
+import { DAYS_SHORT } from "@/constants/arabic";
+import { useDevice } from "@/store/useDevice";
 import { toast } from "@/store/useToast";
 import { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
@@ -246,6 +249,8 @@ export default function AccountScreen() {
           onPress={() => syncNow(session.user.id)}
         />
         <View className="h-2" />
+        <AutoSyncDay />
+        <View className="h-2" />
         <Button label="العيادة والأعضاء" icon="people" variant="outline" onPress={() => router.push("/clinic-members" as never)} />
         <View className="h-2" />
         <Button
@@ -261,5 +266,22 @@ export default function AccountScreen() {
       <AccountExtras />
       {due ? null : <DeleteAccountSection userId={session.user.id} email={session.user.email ?? ""} pending={pending} />}
     </Screen>
+  );
+}
+
+/** يوم المزامنة الأسبوعية التلقائية الذي يختاره الطبيب */
+function AutoSyncDay() {
+  const day = useDevice((s) => s.autoSyncDay);
+  const set = useDevice((s) => s.set);
+  return (
+    <View className="mb-1">
+      <Text w="semi" className="mb-1.5">يوم المزامنة التلقائية</Text>
+      <View className="flex-row flex-wrap gap-1.5">
+        <Chip label="بدون" selected={day === undefined} onPress={() => set({ autoSyncDay: undefined })} />
+        {DAYS_SHORT.map((label, i) => (
+          <Chip key={label} label={label} selected={day === i} onPress={() => set({ autoSyncDay: i, lastAutoSyncAt: undefined })} />
+        ))}
+      </View>
+    </View>
   );
 }

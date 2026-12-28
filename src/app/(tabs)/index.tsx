@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Image, Vibration, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter, useLocalSearchParams, usePathname } from "expo-router";
-import { BackupReminderCard } from "@/components/home/BackupReminderCard";
 import { Ionicons } from "@expo/vector-icons";
 import { Logo } from "@/components/Logo";
 import { PrayerCard } from "@/components/PrayerCard";
@@ -16,6 +15,7 @@ import { SmartCard } from "@/components/home/SmartCard";
 import { RecentDocs } from "@/components/home/RecentDocs";
 import { WeatherTile } from "@/components/home/WeatherTile";
 import { TimelineCard, remainingMinutes } from "@/components/home/TimelineRow";
+import { RoadTimeline } from "@/components/home/RoadTimeline";
 import { WeekTimeline } from "@/components/home/WeekTimeline";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SearchButton } from "@/components/ui/SearchButton";
@@ -97,6 +97,7 @@ export default function HomeScreen() {
   const madhab = useSettings((s) => s.madhab);
   const prayerAdjust = useSettings((s) => s.prayerAdjust);
   const showDocs = useSettings((s) => s.homeShowDocs);
+  const timeline = useSettings((s) => s.timeline);
   const showQuickAdd = useQuickAdd((s) => s.show);
   const docsCount = useDocs((s) => s.docs.length);
 
@@ -228,6 +229,17 @@ export default function HomeScreen() {
     ),
     weather: <WeatherTile fill />,
     week: (
+      timeline.style === "road" ? (
+        <RoadTimeline
+          onLock={(l) => setScrollOn(!l)}
+          selected={selected}
+          onSelect={setSelected}
+          onOpenCalendar={() => router.push("/calendar")}
+          onOpenItem={open}
+          input={input}
+          nowMin={nowMin}
+        />
+      ) : (
         <WeekTimeline
           selected={selected}
           onSelect={setSelected}
@@ -236,6 +248,7 @@ export default function HomeScreen() {
           input={input}
           nowMin={nowMin}
         />
+      )
     ),
     day: (
         <View className="bg-surface rounded-[28px] border border-line p-4">
@@ -314,7 +327,6 @@ export default function HomeScreen() {
       }
     >
       {editing ? null : <SetupLaterCard />}
-      {editing ? null : <BackupReminderCard />}
       {editing ? (
         <HomeEditor onDone={() => setEditing(false)} onLock={(l) => setScrollOn(!l)} />
       ) : (

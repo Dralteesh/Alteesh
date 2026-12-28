@@ -1,3 +1,4 @@
+import { BackupReminderCard } from "@/components/home/BackupReminderCard";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { Alert, Linking, View } from "react-native";
@@ -83,6 +84,7 @@ export default function SettingsScreen() {
         <SettingsLink icon="calendar-number-outline" title="جدولة الدوامات" hint="املأ الشهر بالدوامات والمناوبات بضغطة" href="/shifts-bulk" />
         <SettingsLink icon="briefcase-outline" title="أماكن العمل" hint="أنواع الدوام والمناوبة، الألوان، الأماكن الافتراضية" href="/workplaces" />
         <SettingsLink icon="color-palette-outline" title="المظهر" hint="الوضع الليلي، حجم الخط، الأنماط والكثافة، الرئيسية، ألوان الأنواع والشعارات" href="/appearance" />
+        <BackupReminderCard />
         <SettingsLink icon="cloud-outline" title="الحساب والمزامنة" hint="نسخ احتياطي سحابي ومزامنة بين الأجهزة" href="/account" />
         <SettingsLink icon="shield-checkmark-outline" title="الأمان والنسخ الاحتياطي" hint="قفل التطبيق، تصدير واستعادة بياناتك" href="/security" />
         <SettingsLink icon="bug-outline" title="أبلغ عن مشكلة" hint="اكتب ما حدث وأرسله بنفسك، لا يُرسل شيء تلقائيًا" href="/report-problem" />

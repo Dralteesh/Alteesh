@@ -33,7 +33,7 @@ export const DEFAULT_DHIKR: DhikrSettings = {
   texts: DEFAULT_DHIKR_TEXTS,
 };
 
-export const DEFAULT_TIMELINE = { days: 5, densePx: 15, basePx: 4, maxH: 420, minCardH: 30, longHours: 4 };
+export const DEFAULT_TIMELINE = { days: 5, densePx: 15, basePx: 4, maxH: 420, minCardH: 30, longHours: 4, roadDepth: 46, roadSpread: 46 };
 
 export const DEFAULT_SETTINGS: Settings = {
   doctorName: "",

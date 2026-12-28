@@ -6,6 +6,7 @@ import { useOrg } from "@/lib/clinicOrg";
 import { runSync } from "@/lib/syncRunner";
 import { isOnline, onNetworkBack } from "@/lib/nativeExtras";
 import { useAuth } from "@/store/useAuth";
+import { useDevice } from "@/store/useDevice";
 import { useClinic } from "@/store/useClinic";
 import { useExtras } from "@/store/useExtras";
 import { usePlanner } from "@/store/usePlanner";
@@ -46,7 +47,14 @@ export function CloudSync() {
       }
       setSync({ syncStatus: "syncing", syncError: null });
       try {
-        await runSync(userId);
+        // في اليوم المختار (أو أول فتح بعده) تُجرى مزامنة كاملة
+        const { autoSyncDay, lastAutoSyncAt = 0, set } = useDevice.getState();
+        const from = new Date();
+        from.setHours(0, 0, 0, 0);
+        if (autoSyncDay !== undefined) from.setDate(from.getDate() - ((from.getDay() - autoSyncDay + 7) % 7));
+        const due = autoSyncDay !== undefined && lastAutoSyncAt < from.getTime();
+        await runSync(userId, due);
+        if (due) set({ lastAutoSyncAt: Date.now() });
         if (!cancelled) setSync({ syncStatus: "ok", lastSyncAt: Date.now() });
       } catch (e: any) {
         if (!cancelled) setSync({ syncStatus: "error", syncError: e?.message ?? "تعذّرت المزامنة" });

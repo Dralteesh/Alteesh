@@ -3,14 +3,16 @@ import { Pressable } from "@/components/ui/Press";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Button } from "@/components/ui/Button";
-import { Chip } from "@/components/ui/Chip";
+import { Chip, Segmented } from "@/components/ui/Chip";
 import { Text } from "@/components/ui/Text";
 import { DEFAULT_TIMELINE, useSettings } from "@/store/useSettings";
 import type { TimelinePrefs } from "@/types";
 
-type Row = { key: Exclude<keyof TimelinePrefs, "days">; label: string; hint: string; min: number; max: number; step: number; unit: string };
+type Row = { key: Exclude<keyof TimelinePrefs, "days" | "style">; label: string; hint: string; min: number; max: number; step: number; unit: string };
 
 const ROWS: Row[] = [
+  { key: "roadDepth", label: "عمق التعرّج", hint: "مدى انحناء الطريق جانبًا", min: 30, max: 110, step: 8, unit: "px" },
+  { key: "roadSpread", label: "عرض التعرّج", hint: "المسافة بين محطة وأخرى", min: 38, max: 90, step: 6, unit: "px" },
   { key: "densePx", label: "ارتفاع الوقت الذي فيه مواعيد", hint: "لكل 15 دقيقة — كلما زاد اتّسعت المواعيد", min: 8, max: 32, step: 1, unit: "px" },
   { key: "basePx", label: "ارتفاع الوقت الفارغ", hint: "لكل 15 دقيقة — كلما قلّ انضغطت الفراغات", min: 1, max: 12, step: 1, unit: "px" },
   { key: "maxH", label: "أقصى ارتفاع للجدول", hint: "إن تجاوزه اليوم تُصغَّر الشرائح قليلًا", min: 240, max: 800, step: 20, unit: "px" },
@@ -27,6 +29,16 @@ export function TimelinePrefsPanel() {
 
   return (
     <View>
+      <Text w="semi" className="mb-1.5">شكل الخط الزمني</Text>
+      <View className="mb-3">
+        <Segmented
+          value={tl.style ?? "week"}
+          options={[{ value: "week", label: "أعمدة الأسبوع" }, { value: "road", label: "الطريق المتعرّج" }]}
+          onChange={(style) => set({ style })}
+        />
+      </View>
+      {tl.style === "road" ? null : (
+        <>
       <Text w="semi" className="mb-1.5">
         عدد الأيام (اليوم المحدّد في المنتصف)
       </Text>
@@ -35,8 +47,10 @@ export function TimelinePrefsPanel() {
           <Chip key={n} label={`${n} أيام`} selected={tl.days === n} onPress={() => set({ days: n })} />
         ))}
       </View>
+        </>
+      )}
 
-      {ROWS.map((r) => (
+      {ROWS.filter((r) => (tl.style === "road" ? r.key === "longHours" || r.key.startsWith("road") : !r.key.startsWith("road"))).map((r) => (
         <View key={r.key} className="flex-row items-center justify-between py-2" style={{ borderTopWidth: 1, borderTopColor: "#EFEDE5" }}>
           <View className="flex-1 pe-3">
             <Text w="semi" className="text-sm">
@@ -59,7 +73,7 @@ export function TimelinePrefsPanel() {
       ))}
 
       <View className="mt-2">
-        <Button label="استعادة الافتراضي" icon="refresh" variant="ghost" onPress={() => update({ timeline: { ...DEFAULT_TIMELINE } })} />
+        <Button label="استعادة الافتراضي" icon="refresh" variant="ghost" onPress={() => update({ timeline: { ...DEFAULT_TIMELINE, style: tl.style } })} />
       </View>
     </View>
   );
