@@ -143,7 +143,13 @@ export function RoadTimeline({ selected, onSelect, onOpenCalendar, onOpenItem, i
   const at = (left: number, width: number) => ({ start: rtl ? w - left - width : left, width });
 
   let path = `M ${cx + 30} 0 Q ${cx + 30} 20 ${cx} 20`;
-  stops.forEach((_, i) => { path += ` A ${rx} ${ry} 0 0 ${i % 2} ${cx} ${20 + 2 * ry * (i + 1)}`; });
+  // أقواس دائرية بنصف قطر ثابت، والزائد من العمق أو العرض خطوط مستقيمة: لا زوايا مهما تغيّرا
+  const r = Math.min(rx, ry);
+  stops.forEach((_, i) => {
+    const side = i % 2;
+    const dir = side ? 1 : -1;
+    path += ` h ${dir * (rx - r)} a ${r} ${r} 0 0 ${side} ${dir * r} ${r} v ${2 * (ry - r)} a ${r} ${r} 0 0 ${side} ${-dir * r} ${r} h ${-dir * (rx - r)}`;
+  });
   const tail = stops.length % 2 ? cx + 30 : cx - 30;
   path += ` Q ${tail} ${height - 20} ${tail} ${height}`;
 
