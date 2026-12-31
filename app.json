@@ -28,6 +28,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/withObfuscation",
       [
         "expo-location",
         {

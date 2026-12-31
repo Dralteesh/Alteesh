@@ -1,3 +1,4 @@
+import { fmtDateLong, toISO } from "@/lib/dates";
 import { ClrLight as Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useMemo, useState } from "react";
@@ -48,7 +49,7 @@ export function PurpleToday({ w, cityName, units, T, hours, sel, setSel, code, t
     <View style={{ height: "100%", paddingTop: topPad, paddingBottom: botPad, paddingHorizontal: 16, gap: 12, flexDirection: land ? "row" : "column" }}>
       <Glass colors={["#4F46E5", "#2A2780"]} radius={34} style={{ flex: 1, padding: land ? 14 : 20 }}>
         <Text w="bold" style={{ fontSize: 30, color: W }}>اليوم</Text>
-        <Text style={{ fontSize: 13, color: W, opacity: 0.7 }}>{now.toLocaleDateString("ar", { weekday: "long", day: "numeric", month: "long" })}</Text>
+        <Text style={{ fontSize: 13, color: W, opacity: 0.7 }}>{fmtDateLong(toISO(now))}</Text>
         <View style={{ flexDirection: "row", alignItems: "flex-start", direction: "ltr", alignSelf: "flex-start", marginTop: 8 }}>
           <Text style={{ fontSize: land ? 56 : 88, lineHeight: land ? 62 : 96, color: W, fontVariant: ["tabular-nums"] }}>{T(temp).replace("°", "")}</Text>
           <Text style={{ fontSize: 30, color: W, marginTop: 10 }}>°{units.temp === "f" ? "F" : "C"}</Text>

@@ -318,8 +318,6 @@ export function WaitlistBento() {
               icon="todo-hourglass"
               title="لا أحد يحتاج موعدًا"
               hint={`لا بنود مستحقة خلال ${windowDays} يومًا`}
-              actionLabel={rw ? "إضافة مريض" : undefined}
-              onAction={rw ? openNew : undefined}
             />
           }
           keyboardShouldPersistTaps="handled"

@@ -221,9 +221,7 @@ export default function FollowupsScreen() {
           {pView === "due" ? (
             <View>
               <View className="flex-row gap-2 mb-3">
-                {[7, 14, 30].map((d) => (
-                  <Chip key={d} label={`${d} يومًا`} selected={pWindow === d} color={green} onPress={() => setPWindow(d)} />
-                ))}
+                <FilterPick value={pWindow} options={[7, 14, 30].map((d) => ({ v: d, l: `خلال ${d} يومًا` }))} onChange={setPWindow} />
               </View>
               {due.length === 0 ? (
                 <EmptyState icon="checkmark-circle-outline" title="لا متابعات مستحقة" hint={`لا شيء خلال ${pWindow} يومًا. أضف قواعد من «كل القواعد».`} />
@@ -366,9 +364,7 @@ return (
         <View className="mt-4">
           <Text className="text-sm text-muted mb-2">مرضى لم يزوروا منذ:</Text>
           <View className="flex-row gap-2 mb-3">
-            {[3, 6, 12].map((m) => (
-              <Chip key={m} label={`${m} أشهر`} selected={months === m} color={green} onPress={() => setMonths(m)} />
-            ))}
+            <FilterPick value={months} options={[3, 6, 12].map((m) => ({ v: m, l: `منذ ${m} أشهر` }))} onChange={setMonths} />
           </View>
           <Text className="text-xs text-muted mb-3">
             يظهر من له رقم هاتف ولا موعد قادم له. من راسلته يختفي 30 يومًا حتى لا تكرر الرسالة.
@@ -430,5 +426,23 @@ return (
         ) : null}
       </Sheet>
     </Screen>
+  );
+}
+
+/** المدد في قائمة «فلتر» واحدة، حتى لا تُشبه التبويبات */
+function FilterPick({ value, options, onChange }: { value: number; options: { v: number; l: string }[]; onChange: (v: number) => void }) {
+  const green = TYPE_META.private.hex;
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Chip icon="filter" label={`فلتر: ${options.find((o) => o.v === value)?.l ?? ""}`} color={green} onPress={() => setOpen(true)} />
+      <Sheet visible={open} onClose={() => setOpen(false)} title="فلتر">
+        <View className="gap-2">
+          {options.map((o) => (
+            <Chip key={o.v} label={o.l} selected={o.v === value} color={green} onPress={() => { onChange(o.v); setOpen(false); }} />
+          ))}
+        </View>
+      </Sheet>
+    </>
   );
 }

@@ -6,7 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { PrayerCard } from "@/components/PrayerCard";
 import { Text } from "@/components/ui/Text";
 import { useNow } from "@/hooks/useNow";
-import { pad, toISO } from "@/lib/dates";
+import { pad, toISO, fmtDateLong } from "@/lib/dates";
 import { getLockedNow, onWidgetLocked, type WidgetKind } from "@/lib/desktopWindows";
 import { nextPrayer } from "@/lib/prayer";
 import { pickNextAppointments, WIDGET_APPT_LIMIT } from "@/lib/widgetAppts";
@@ -24,7 +24,7 @@ function Panel({ children }: { children: React.ReactNode }) {
 
 export function ClockWidget() {
   const now = useNow(1000);
-  const date = now.toLocaleDateString("ar", { weekday: "long", day: "numeric", month: "long" });
+  const date = fmtDateLong(toISO(now));
   return (
     <Panel>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>

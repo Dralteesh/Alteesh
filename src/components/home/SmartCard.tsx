@@ -8,7 +8,7 @@ import { Text } from "@/components/ui/Text";
 import { useCompact } from "@/components/home/BlockBox";
 import { useSmartSuggestions } from "@/hooks/useSmartSuggestions";
 
-const VIOLET = "#6366F1";
+const VIOLET = "#0B5F8F";
 
 /** المساعد الذكي في الرئيسية: ملخص اليوم + أهم ما يحتاج انتباهك الآن */
 export function SmartCard({ now }: { now: Date }) {

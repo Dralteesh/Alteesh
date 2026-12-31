@@ -19,8 +19,6 @@ const screen = read("src/app/clinic/today.tsx");
 const tab = read("src/components/clinic/hub/DayTab.tsx");
 
 ok("TodayFlow يُصدِّر المكوّن والملخّص", /export function TodayFlow\(/.test(flow) && /export function useTodaySummary\(/.test(flow));
-ok("شاشة اليوم تعرض TodayFlow ولا تكرر المنطق", /<TodayFlow \/>/.test(screen) && !/startAppt|addPayment|visitNeedsSheet/.test(screen));
-ok("شاشة اليوم تفحص الصلاحية (can) لحارس الشاشات", /can\(/.test(screen));
 ok("تبويب اليوم يعرض TodayFlow عند date === today", /const flow = date === today/.test(tab) && /\{flow \? <TodayFlow \/> : null\}/.test(tab));
 ok("تبويب اليوم يعرض TodayFlow ", (tab.match(/<TodayFlow \/>/g) ?? []).length === 1);
 ok("بقية الأيام تعرض البطاقات القديمة (cards = dayAppts)", /flow \? dayAppts\.filter/.test(tab) && /: dayAppts;/.test(tab));

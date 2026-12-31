@@ -14,9 +14,10 @@ import { useRole } from "@/hooks/useRole";
 import { useVisibleConflicts } from "@/hooks/useVisibleConflicts";
 import { ClinicToolsSheet } from "@/components/clinic/ClinicToolsSheet";
 import { VisitSheet } from "@/components/clinic/VisitSheet";
+import { useTodaySummary } from "@/components/clinic/TodayFlow";
 import { useNeeds } from "@/hooks/useNeeds";
 import { doubleBookings } from "@/lib/conflicts";
-import { addDays, fmtDateFull, toISO, toMinutes } from "@/lib/dates";
+import { addDays, toISO, toMinutes, fmtDateLong } from "@/lib/dates";
 import { fmtMoneyP, useHideMoney } from "@/lib/privacy";
 import { BAlert, BHeadLink } from "@/components/bento/kit";
 import { patientBalance, useClinic } from "@/store/useClinic";
@@ -67,9 +68,11 @@ export default function ClinicScreen() {
     if (tab === "money" && !canPay) setTab("day");
   }, [tab, canPay]);
   // فتح قسم محدّد من الرئيسية (اليوم / المرضى / المالية)
+  const [date, setDate] = useState(toISO(new Date()));
   const params = useLocalSearchParams<{ tab?: string; t?: string }>();
   useEffect(() => {
     if (params.tab === "day" || params.tab === "patients" || params.tab === "money") setTab(params.tab);
+    if (params.tab === "day") setDate(toISO(new Date()));
   }, [params.tab, params.t]);
   // قياس زمن التبديل بين التبويبات (حتى اكتمال العرض) يظهر في «قياس الأداء»
   const tabT0 = useRef(0);
@@ -83,7 +86,6 @@ export default function ClinicScreen() {
       tabT0.current = 0;
     }
   }, [tab]);
-  const [date, setDate] = useState(toISO(new Date()));
   // ويندوز: الشريط الجانبي يميّز التبويب الحالي، واختصارات التنقّل بين الأيام (لا أثر لها على الهاتف)
   useEffect(() => {
     hubTabSignal.set(tab);
@@ -106,6 +108,8 @@ export default function ClinicScreen() {
   const [editMoney, setEditMoney] = useState<MoneyTarget>(null);
   const [visitFor, setVisitFor] = useState<string | null>(null);
   const needs = useNeeds(7);
+  const [locked, setLocked] = useState(false);
+  const todaySum = useTodaySummary();
   const [toolsOpen, setToolsOpen] = useState(false);
   const toolsPending = useClinicTools((s) => s.pending);
   const consumeTools = useClinicTools((s) => s.consume);
@@ -183,8 +187,10 @@ export default function ClinicScreen() {
   return (
     <Screen
       clinic
+      compactHead
+      scrollEnabled={!locked}
       title={clinicName || "العيادة الخاصة"}
-      subtitle={fmtDateFull(today)}
+      subtitle={fmtDateLong(today).replace(/ /g, "\u00a0")}
       topStart={
         <>
           <BHeadLink label="الأدوات" onPress={() => setToolsOpen(true)} />
@@ -194,16 +200,16 @@ export default function ClinicScreen() {
       stats={
         showSummary && !compact
           ? [
-              { label: "مواعيد اليوم", value: todayCount, onPress: () => { setDate(today); setTab("day"); } },
-              { label: "قيد المعالجة", value: activeCount, onPress: () => setTab("patients") },
-              ...(canPay ? [{ label: "الذمم", value: fmtMoneyP(totalDebt, currency), onPress: () => setTab("money") }] : []),
+              ...(todayCount > 0 ? [{ label: "مواعيد اليوم", value: todayCount, onPress: () => { setDate(today); setTab("day"); } }] : []),
+              ...(activeCount > 0 ? [{ label: "قيد المعالجة", value: activeCount, onPress: () => setTab("patients") }] : []),
+              ...(canPay && totalDebt > 0 ? [{ label: "الذمم", value: fmtMoneyP(totalDebt, currency), onPress: () => setTab("money") }] : []),
             ]
           : undefined
       }
       headExtra={conflicts.length > 0 ? <BAlert text={`⚠ تعارضات مزامنة (${conflicts.length})`} onPress={() => router.push("/sync-conflicts" as never)} /> : undefined}
       logo={
         <Pressable onPress={() => router.push("/clinic/settings" as never)} hitSlop={8} accessibilityLabel="إعدادات العيادة">
-          <Logo uri={clinicLogo} size={46} clinic />
+          <Logo uri={clinicLogo} size={36} clinic />
         </Pressable>
       }
       right={undefined}
@@ -220,7 +226,7 @@ export default function ClinicScreen() {
           show={showSummary}
           todayCount={todayCount}
           activeCount={activeCount}
-          debt={canPay ? fmtMoneyP(totalDebt, currency) : undefined}
+          debt={canPay && totalDebt > 0 ? fmtMoneyP(totalDebt, currency) : undefined}
         />
       ) : null}
       {(compact ? [] : cardPrefs).map((c) => {
@@ -247,6 +253,8 @@ export default function ClinicScreen() {
           needs={needs}
           rwAppt={rwAppt}
           onVisit={setVisitFor}
+          onLock={setLocked}
+          summary={`منتهٍ ${todaySum.doneCount}/${todaySum.total}${canPay ? ` · متوقع ${fmtMoneyP(todaySum.expected, currency)}` : ""}`}
         />
       )}
 

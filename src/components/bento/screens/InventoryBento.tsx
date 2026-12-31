@@ -1,5 +1,5 @@
 import { parseAmount, toWesternDigits } from "@/lib/format";
-import { todayISO } from "@/lib/dates";
+import { todayISO, fmtDateShort, toISO } from "@/lib/dates";
 import { useMemo, useState } from "react";
 import { Alert, FlatList, ScrollView, View } from "react-native";
 import { BBig, BBtn, BChip, BChipRow, BEmpty, BGrid, BListCard, BListRow, BScreen, BSectionTitle, BTile, BTileHead, type BPillTone, BSearch, bMatch } from "@/components/bento/kit";
@@ -157,7 +157,7 @@ export function InventoryBento() {
             <BListRow
               key={m.id}
               title={nameOf(m.itemId)?.name ?? "مادة محذوفة"}
-              sub={`${new Date(m.createdAt).toLocaleDateString("ar-SY")}${m.note ? ` • ${m.note}` : ""}`}
+              sub={`${fmtDateShort(toISO(new Date(m.createdAt)))}${m.note ? ` • ${m.note}` : ""}`}
               value={`${KIND_LABEL[m.kind]} ${m.quantity} ← ${m.after}`}
               last={k === arr.length - 1}
             />

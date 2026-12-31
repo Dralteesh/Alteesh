@@ -41,6 +41,8 @@ type Props = {
   clinic?: boolean;
   /** (bento فقط، يُتجاهل في الكلاسيكي) كبسولات الأرقام داخل الترويسة */
   stats?: BStat[];
+  /** (bento فقط) ترويسة مصغّرة */
+  compactHead?: boolean;
   /** (bento فقط) عناصر بجانب «رجوع» في الصف العلوي */
   topStart?: ReactNode;
   /** (bento فقط) عنصر في طرف الصف العلوي بدل subtitle */
@@ -51,7 +53,7 @@ type Props = {
   cta?: BScreenProps["cta"];
 };
 
-export function Screen({ title, subtitle, onSubtitlePress, back, right, children, scroll = true, overlay, logo, onPull, scrollEnabled = true, onTitleLongPress, stickyHeader, clinic, stats, topStart, topEnd, headExtra, cta }: Props) {
+export function Screen({ title, subtitle, onSubtitlePress, back, right, children, scroll = true, overlay, logo, onPull, scrollEnabled = true, onTitleLongPress, stickyHeader, clinic, stats, topStart, topEnd, headExtra, cta, compactHead }: Props) {
   const router = useRouter();
   const bento = useBentoScope(clinic);
   const dn = useDensity();
@@ -85,6 +87,7 @@ export function Screen({ title, subtitle, onSubtitlePress, back, right, children
         scrollEnabled={scrollEnabled}
         onTitleLongPress={onTitleLongPress}
         stats={stats}
+        compactHead={compactHead}
         topStart={topStart}
         topEnd={topEnd}
         headExtra={headExtra}

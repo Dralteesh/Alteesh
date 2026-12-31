@@ -45,8 +45,6 @@ export function PatientsTabBento({ list, balanceById, rwPat, currency }: Props) 
             icon="people"
             title="لا يوجد مرضى"
             hint="أضف أول مريض لتبدأ"
-            actionLabel={rwPat ? "مريض جديد" : undefined}
-            onAction={rwPat ? () => router.push("/clinic/patient-form") : undefined}
           />
         )
       ) : (

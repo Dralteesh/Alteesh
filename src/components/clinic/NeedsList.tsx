@@ -15,7 +15,7 @@ import { useSettings } from "@/store/useSettings";
 
 export const KIND: Record<NeedRow["kind"], { label: string; hex: string }> = {
   plan: { label: "خطة علاج", get hex() { return Clr.teal; } },
-  ortho: { label: "تقويم", get hex() { return Clr.purple; } },
+  ortho: { label: "تقويم", get hex() { return "#0E7490"; } },
   lab: { label: "مخبر", get hex() { return Clr.warn; } },
   manual: { label: "انتظار", get hex() { return Clr.info; } },
 };

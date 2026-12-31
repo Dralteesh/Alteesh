@@ -15,9 +15,13 @@ import { STATUS_META } from "@/constants/clinic";
 import { statusMetaOf } from "@/lib/apptConfirm";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { DS } from "@/design/tokens";
-import { agendaFor, type AgendaInput } from "@/lib/agenda";
+import { RoadTimeline } from "@/components/home/RoadTimeline";
+import { WeekTimeline } from "@/components/home/WeekTimeline";
+import { useNow } from "@/hooks/useNow";
+import { useSettings } from "@/store/useSettings";
+import { agendaFor, type AgendaItem, type AgendaInput } from "@/lib/agenda";
 import { findClashes, itemInterval } from "@/lib/conflicts";
-import { addDays, fmtTime, fromISO, minutesToTime, toMinutes, weekdayOf } from "@/lib/dates";
+import { addDays, fmtTime, fromISO, minutesToTime, toMinutes, weekdayOf, fmtDateLong } from "@/lib/dates";
 import { setApptStatusWithUndo } from "@/lib/undoDelete";
 import { useClinic } from "@/store/useClinic";
 import { useTypeColors } from "@/hooks/useTypeColors";
@@ -40,6 +44,7 @@ type Props = {
   input: AgendaInput;
   dotDays: Map<string, number>;
   onOpenPatient: (id: string) => void;
+  onLock?: (locked: boolean) => void;
 };
 
 const diffDays = (a: string, b: string) => Math.round((fromISO(a).getTime() - fromISO(b).getTime()) / 86400000);
@@ -56,7 +61,16 @@ export function nearestFree(date: string, wantMin: number, dur: number, input: A
 }
 
 /** جدول العيادة: شريط أيام يُسحب أفقيًا (اليوم بالمنتصف) + بطاقات مواعيد تُسحب لتغيير وقتها */
-export function DaySchedule({ date, onDate, today, appts, patients, input, dotDays, onOpenPatient }: Props) {
+export function DaySchedule({ date, onDate, today, appts, patients, input, onOpenPatient, onLock }: Props) {
+  const roadStyle = useSettings((st) => st.timeline.style === "road");
+  const now = useNow();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const clinicInput = useMemo(() => ({ ...input, events: [] }), [input]);
+  const openCalendar = () => router.push("/calendar");
+  const openItem = (it: AgendaItem) => {
+    const a = input.appointments.find((x) => x.id === it.refId);
+    if (a) onOpenPatient(a.patientId);
+  };
   const router = useRouter();
   const update = useClinic((s) => s.updateAppointment);
   const setStatus = useClinic((s) => s.setAppointmentStatus);
@@ -143,46 +157,12 @@ export function DaySchedule({ date, onDate, today, appts, patients, input, dotDa
 
   return (
     <View style={{ marginBottom: 14 }}>
-      {/* شريط الأيام: اليوم بالمنتصف والأيام المجاورة على الجانبين */}
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-        <Text w="bold" style={{ fontSize: 16 }}>{fromISO(date).toLocaleDateString("ar", { month: "long", year: "numeric" })}</Text>
-        <Pressable onPress={() => onDate(today)} style={{ backgroundColor: date === today ? DS.glassStrong : DS.accent, borderRadius: DS.rPill, paddingHorizontal: 14, paddingVertical: 6, opacity: date === today ? 0.4 : 1 }} disabled={date === today}>
-          <Text w="bold" style={{ color: Clr.white, fontSize: 14 }}>اليوم</Text>
-        </Pressable>
-      </View>
-      <View style={{ direction: "ltr" }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-        <ScrollView keyboardShouldPersistTaps="handled"
-          ref={scroller}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          snapToInterval={ITEM_W}
-          decelerationRate="fast"
-          contentContainerStyle={{ paddingHorizontal: pad }}
-          onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.x)}
-          onScrollEndDrag={(e) => settle(e.nativeEvent.contentOffset.x)}
-          scrollEventThrottle={32}
-        >
-          {days.map((iso, i) => {
-            const sel = iso === date;
-            const n = dotDays.get(iso) ?? 0;
-            const near = Math.abs(i - idxOf(date, today)) === 1;
-            return (
-              <Pressable key={iso} onPress={() => (sel ? undefined : (goto(i), onDate(iso)))} onLongPress={rw ? () => { goto(i); if (!sel) onDate(iso); setEditOpen(true); } : undefined} delayLongPress={350} accessibilityHint="ضغط مطوّل لتعديل مواعيد اليوم" style={{ width: ITEM_W, alignItems: "center" }}>
-                <View style={{ width: sel ? 66 : 56, height: sel ? 84 : 72, marginTop: sel ? 0 : 6, borderRadius: 22, backgroundColor: sel ? COL.hex : Clr.surface, borderWidth: sel ? 0 : 1, borderColor: Clr.line, alignItems: "center", justifyContent: "center", opacity: sel || near ? 1 : 0.6 }}>
-                  <Text style={{ fontSize: 12, color: sel ? COL.onSolid : Clr.mute2 }}>{DAYS_SHORT[weekdayOf(iso)]}</Text>
-                  <Text w="bold" style={{ fontSize: sel ? 26 : 20, lineHeight: sel ? 34 : 28, color: sel ? COL.onSolid : Clr.ink, fontVariant: ["tabular-nums"] }}>{fromISO(iso).getDate()}</Text>
-                  <View style={{ flexDirection: "row", height: 6, gap: 2 }}>
-                    {Array.from({ length: Math.min(3, n) }, (_, k) => (
-                      <View key={k} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: sel ? COL.onSolid : COL.hex }} />
-                    ))}
-                  </View>
-                </View>
-                {iso === today ? <Text w="bold" style={{ fontSize: 10, color: DS.accent, marginTop: 2 }}>اليوم</Text> : <View style={{ height: 16 }} />}
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </View>
+      {/* خط الرئيسية نفسه، بمواعيد العيادة فقط */}
+      {roadStyle ? (
+        <RoadTimeline onLock={onLock} selected={date} onSelect={onDate} onOpenCalendar={openCalendar} onOpenItem={openItem} input={clinicInput} nowMin={nowMin} />
+      ) : (
+        <WeekTimeline selected={date} onSelect={onDate} onOpenCalendar={openCalendar} onOpenItem={openItem} input={clinicInput} nowMin={nowMin} />
+      )}
 
       {rw ? (
         <Pressable onPress={() => setEditOpen(true)} style={{ alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: 16 }}>
@@ -190,7 +170,7 @@ export function DaySchedule({ date, onDate, today, appts, patients, input, dotDa
         </Pressable>
       ) : null}
 
-      <Sheet visible={editOpen} onClose={() => setEditOpen(false)} title={fromISO(date).toLocaleDateString("ar", { weekday: "long", day: "numeric", month: "long" })}>
+      <Sheet visible={editOpen} onClose={() => setEditOpen(false)} title={fmtDateLong(date)}>
       <View style={{ backgroundColor: Clr.surface, borderRadius: DS.rCard, borderWidth: 1, borderColor: Clr.line, padding: 10, marginTop: 0 }}>
         <View style={{ flexDirection: "row", height }}>
           <View style={{ width: 40 }}>

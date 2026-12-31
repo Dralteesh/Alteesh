@@ -23,11 +23,10 @@ const INLINE: Record<string, string> = {
   "settings": "إعدادات العيادة: قراءة للجميع، تعديل بـ can",
   "prices": "قائمة الأسعار والباقات: قراءة، كتابة بـ can",
   "search": "بحث: يخفي المال عمّن لا يراه",
-  "today": "اليوم: يخفي المال عمّن لا يراه",
   "patient-docs": "يرشّح الوثائق بـ can لكل نوع",
 };
 /** شاشات بلا بيانات عيادة */
-const NO_DATA: Record<string, string> = { procedures: "ترتيب قائمة إجراءات محلية في الإعدادات" };
+const NO_DATA: Record<string, string> = { today: "تحويل إلى تبويب اليوم، لا بيانات فيه", procedures: "ترتيب قائمة إجراءات محلية في الإعدادات" };
 
 const root = "src/app/clinic";
 const screens: Record<string, string> = {};

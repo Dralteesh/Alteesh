@@ -19,7 +19,7 @@ export function CompactSummary({ next, show, todayCount, activeCount, debt }: Pr
   const router = useRouter();
   const box = { borderRadius: 14, borderWidth: 1, borderColor: Clr.line, backgroundColor: Clr.surface, paddingHorizontal: 14, paddingVertical: 8 } as const;
   const stats = show
-    ? [`مواعيد اليوم: ${todayCount}`, `قيد المعالجة: ${activeCount}`, ...(debt ? [`الذمم: ${debt}`] : [])]
+    ? [...(todayCount > 0 ? [`مواعيد اليوم: ${todayCount}`] : []), ...(activeCount > 0 ? [`قيد المعالجة: ${activeCount}`] : []), ...(debt ? [`الذمم: ${debt}`] : [])]
     : [];
   if (!next && !stats.length) return null;
   return (

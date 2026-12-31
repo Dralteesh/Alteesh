@@ -34,6 +34,9 @@ type Props = {
   needs: NeedRow[];
   rwAppt: boolean;
   onVisit: (apptId: string) => void;
+  onLock?: (locked: boolean) => void;
+  /** سطر ملخّص اليوم (منتهٍ / متوقع) */
+  summary?: string;
 };
 
 const actions: { status: AppointmentStatus; label: string }[] = [
@@ -65,7 +68,7 @@ export function DayTab(props: Props) {
   );
 }
 
-function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs, rwAppt, onVisit, columns }: Props & { columns: boolean }) {
+function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs, rwAppt, onVisit, onLock, summary, columns }: Props & { columns: boolean }) {
   const router = useRouter();
   const setStatus = useClinic((s) => s.setAppointmentStatus);
   const agendaInput = useAgendaInput();
@@ -108,6 +111,7 @@ function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs
             input={agendaInput}
             dotDays={apptDays}
             onOpenPatient={(id) => router.push({ pathname: "/clinic/patient/[id]", params: { id } })}
+          onLock={onLock}
           />
         }
         date={date}
@@ -150,7 +154,9 @@ function DayBody({ date, onDate, today, dayAppts, byId, clashes, apptDays, needs
           input={agendaInput}
           dotDays={apptDays}
           onOpenPatient={(id) => router.push({ pathname: "/clinic/patient/[id]", params: { id } })}
+          onLock={onLock}
         />
+        {flow && summary ? <BSub>{summary}</BSub> : null}
         {flow ? <TodayFlow /> : null}
         {!flow && dayAppts.length === 0 ? (
           <BEmpty icon="calendar-clock" title="لا مواعيد في هذا اليوم" hint="اضغط + لحجز موعد" actionLabel={rwAppt ? "حجز موعد" : undefined} onAction={rwAppt ? () => router.push({ pathname: "/clinic/appointment-form", params: { date } }) : undefined} />

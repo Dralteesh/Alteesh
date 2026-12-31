@@ -40,4 +40,10 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return (upstream ?? context.resolveRequest)(context, moduleName, platform);
 };
 
+// تعمية JavaScript: أسماء مختصرة حتى للمستوى الأعلى (أندرويد وويندوز)
+config.transformer.minifierConfig = {
+  ...config.transformer.minifierConfig,
+  mangle: { ...config.transformer.minifierConfig?.mangle, toplevel: true },
+};
+
 module.exports = withNativeWind(config, { input: "./global.css" });

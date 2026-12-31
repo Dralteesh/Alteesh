@@ -47,6 +47,8 @@ export type BScreenProps = {
   right?: ReactNode;
   /** كبسولات الأرقام الزجاجية داخل الترويسة */
   stats?: BStat[];
+  /** ترويسة مصغّرة: حواف أقل وعنوان أصغر */
+  compactHead?: boolean;
   /** الرقم الكبير في رأس الشاشة */
   hero?: { label: string; value: string | number };
   /** محتوى إضافي داخل الترويسة تحت الأرقام (تنبيه…) */
@@ -97,6 +99,7 @@ export function BScreen({
   logo,
   right,
   stats,
+  compactHead,
   hero,
   headExtra,
   stickyHeader,
@@ -132,12 +135,12 @@ export function BScreen({
           <View
             style={{
               backgroundColor: B.head,
-              paddingTop: insets.top + 12,
+              paddingTop: insets.top + (compactHead ? 4 : 12),
               paddingHorizontal: BS.pad,
-              paddingBottom: BS.pad,
+              paddingBottom: compactHead ? 10 : BS.pad,
               borderBottomLeftRadius: BS.r.head,
               borderBottomRightRadius: BS.r.head,
-              gap: dn.gridGap,
+              gap: compactHead ? 4 : dn.gridGap,
             }}
           >
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: BS.touch }}>
@@ -171,7 +174,7 @@ export function BScreen({
                   delayLongPress={1500}
                   disabled={!onTitleLongPress}
                 >
-                  <Text w="bold" accessibilityRole="header" numberOfLines={2} style={{ fontSize: 26, lineHeight: 38, color: B.onNavy }}>
+                  <Text w="bold" accessibilityRole="header" numberOfLines={2} style={{ fontSize: compactHead ? 20 : 26, lineHeight: compactHead ? 30 : 38, color: B.onNavy }}>
                     {title}
                   </Text>
                 </Pressable>

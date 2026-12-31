@@ -257,7 +257,7 @@ export function InvoicesBento() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 16 }}
-        ListEmptyComponent={q ? <BEmpty title="لا نتائج" /> : <BEmpty icon="receipt" title="لا فواتير" hint="أنشئ فاتورة من الجلسات أو ببنود يدوية" actionLabel="فاتورة جديدة" onAction={openNew} />}
+        ListEmptyComponent={q ? <BEmpty title="لا نتائج" /> : <BEmpty icon="receipt" title="لا فواتير" hint="أنشئ فاتورة من الجلسات أو ببنود يدوية" />}
         renderItem={({ item: i, index }) => {
           const p = byId.get(i.patientId);
           return (
