@@ -68,7 +68,8 @@ jobs:
             "src/app/(tabs)/sleep-track.tsx" "src/app/(tabs)/sleep.tsx" "src/app/(tabs)/zim-read.tsx" "src/app/(tabs)/zim.tsx" \
             src/app/alarm src/app/note src/app/countdowns src/app/notes \
             src/app/alarms src/app/knowledge src/app/places src/app/sleep \
-            src/app/zim
+            src/app/zim \
+            src/app/planner src/components/planner src/components/ui/StickyBar.tsx src/components/clinic/hub/SummaryRow.tsx src/components/home/TaskStack.tsx src/components/weather/WeatherArt.tsx src/components/calendar/WeekSchedule.tsx src/lib/dailyClose.ts src/lib/geo.ts src/hooks/useDraft.ts
 
       # بيانات المصحف المولَّدة تُحفظ بين البناءات: نجاح توليد واحد يكفي ولا نعتمد على الشبكة كل مرة
       - name: Cache Quran data
@@ -303,7 +304,8 @@ jobs:
             "src/app/(tabs)/sleep-track.tsx" "src/app/(tabs)/sleep.tsx" "src/app/(tabs)/zim-read.tsx" "src/app/(tabs)/zim.tsx" \
             src/app/alarm src/app/note src/app/countdowns src/app/notes \
             src/app/alarms src/app/knowledge src/app/places src/app/sleep \
-            src/app/zim
+            src/app/zim \
+            src/app/planner src/components/planner src/components/ui/StickyBar.tsx src/components/clinic/hub/SummaryRow.tsx src/components/home/TaskStack.tsx src/components/weather/WeatherArt.tsx src/components/calendar/WeekSchedule.tsx src/lib/dailyClose.ts src/lib/geo.ts src/hooks/useDraft.ts
           rm -rf dp-main
           if ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1 && [ -f package-lock.json ]; then
             git add package.json package-lock.json

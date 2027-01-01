@@ -62,7 +62,7 @@ export function DesktopShell({ children }: { children: ReactNode }) {
 
   // شاشات بلا شريط: الإعداد الأول، رنين المنبّه، واجهة Planner القديمة (لها تنقّلها الخاص)
   // بعرض الهاتف (آيفون) لا شريط جانبي؛ نافذة ويندوز لا تنزل عن 640
-  const bare = viewer || win.width < 600 || pathname.startsWith("/onboarding") || pathname.startsWith("/planner");
+  const bare = viewer || win.width < 600 || pathname.startsWith("/onboarding");
   const collapsed = manualCollapsed || win.width < AUTO_COLLAPSE_BELOW;
 
   const items = useMemo(() => SIDEBAR.filter((n) => navAllowed(n, role)), [role]);

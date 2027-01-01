@@ -65,7 +65,6 @@ ok(!/Segmented|setUiMode|المنظّم/.test(ui), "UiStep: لا اختيار و
 ok(ui.includes("!isHiddenBlock(b.id)"), "UiStep: الكتل المخفية للإطلاق لا تُعرض");
 const ob = read("src/app/onboarding.tsx");
 ok(!/setUiMode|uiMode,|\{ uiMode \}/.test(ob), "onboarding: لا كتابة لوضع الواجهة");
-ok(ob.includes('effectiveUiMode(saved.uiMode) !== "planner"'), "onboarding: مستخدم Planner القديم يرى الكلاسيكية واختياره محفوظ");
 ok(/from "@\/lib\/onboardingFlow"/.test(ob), "onboarding يستعمل منطق onboardingFlow");
 
 // ── الحالات الفارغة: زر إجراء يوجّه للخطوة التالية ──

@@ -38,7 +38,6 @@ import { usePrayerLog, type FardKey } from "@/store/usePrayerLog";
 import { usePrayerTools } from "@/store/usePrayerTools";
 import { useQuickAdd } from "@/store/useQuickAdd";
 import { useShortcutMenu } from "@/store/useShortcutMenu";
-import { switchUi } from "@/lib/ui";
 import { useSettings } from "@/store/useSettings";
 import { SetupLaterCard } from "@/components/onboarding/SetupLaterCard";
 import { perfStartup, usePerfMount } from "@/lib/perf";
@@ -298,7 +297,6 @@ export default function HomeScreen() {
     <Screen
       title={doctorName ? `${greeting} د. ${doctorName}` : greeting}
       subtitle={appName || "Dentist Planner"}
-      onTitleLongPress={() => switchUi("planner")}
       right={
         <View style={{ flexDirection: "row", gap: 8 }}>
           <SearchButton />

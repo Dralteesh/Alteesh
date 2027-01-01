@@ -1,4 +1,3 @@
-import { effectiveUiMode } from "@/lib/launchHidden";
 import { toast } from "@/store/useToast";
 import { useEffect, useState } from "react";
 import { Alert, BackHandler } from "react-native";
@@ -82,8 +81,7 @@ export default function OnboardingScreen() {
   const [method, setMethod] = useState<PrayerMethodKey>(saved.prayerMethod);
   const [madhab, setMadhab] = useState<"shafi" | "hanafi">(saved.madhab as "shafi" | "hanafi");
 
-  // التطبيق: لا اختيار للواجهة (الكلاسيكية افتراضيًا؛ Planner مجمَّدة). مستخدم قديم على Planner لا نغيّر واجهته
-  const classicHome = effectiveUiMode(saved.uiMode) !== "planner";
+  const classicHome = true;
   // الرئيسية الكلاسيكية: ما يظهر (الباقي يُخفى ويمكن إظهاره لاحقًا من محرّر الرئيسية)
   const [shown, setShown] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(useHomeLayout.getState().items.map((i) => [i.id, !i.hidden])),
@@ -131,7 +129,7 @@ export default function OnboardingScreen() {
     const name = (extra?.clinicName ?? useSettings.getState().clinicName).trim();
     const active = useOrg.getState().active();
     if (name && active && active.role === "owner" && active.name !== name) renameClinic(active.id, name).catch(() => {});
-    router.replace((effectiveUiMode(useSettings.getState().uiMode) === "planner" ? "/planner/home" : "/") as never);
+    router.replace("/" as never);
   };
 
   // ── الحساب ──

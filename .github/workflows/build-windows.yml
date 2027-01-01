@@ -25,6 +25,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Remove obsolete files
+
+        shell: bash
+
+        run: rm -rf src/app/planner src/components/planner src/components/ui/StickyBar.tsx src/components/clinic/hub/SummaryRow.tsx src/components/home/TaskStack.tsx src/components/weather/WeatherArt.tsx src/components/calendar/WeekSchedule.tsx src/lib/dailyClose.ts src/lib/geo.ts src/hooks/useDraft.ts
+
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:

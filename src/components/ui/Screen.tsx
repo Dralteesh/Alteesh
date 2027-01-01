@@ -1,4 +1,3 @@
-import { effectiveUiMode } from "@/lib/launchHidden";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useRef, useState, type ReactNode } from "react";
@@ -7,8 +6,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
-import { PL } from "@/design/planner";
-import { useSettings } from "@/store/useSettings";
 import { BScreen, type BScreenProps, type BStat } from "@/components/bento/kit";
 import { useBentoScope } from "@/hooks/useBento";
 import { useDensity } from "@/hooks/useDensity";
@@ -57,7 +54,6 @@ export function Screen({ title, subtitle, onSubtitlePress, back, right, children
   const router = useRouter();
   const bento = useBentoScope(clinic);
   const dn = useDensity();
-  const pl = effectiveUiMode(useSettings((s) => s.uiMode)) === "planner";
   const [pulling, setPulling] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -99,7 +95,7 @@ export function Screen({ title, subtitle, onSubtitlePress, back, right, children
   }
 
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1, backgroundColor: pl ? PL.bg : Clr.page }}>
+    <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1, backgroundColor: Clr.page }}>
       {(title || back) && (
         <View className="flex-row items-center gap-3 px-4 pt-2 pb-3">
           {back && (
@@ -110,13 +106,13 @@ export function Screen({ title, subtitle, onSubtitlePress, back, right, children
               accessibilityLabel="رجوع"
               className="w-11 h-11 rounded-full bg-surface border border-line items-center justify-center"
             >
-              <Ionicons name={pl ? "chevron-forward" : "arrow-forward"} size={20} color={pl ? PL.navy : Clr.ink} />
+              <Ionicons name={"arrow-forward"} size={20} color={Clr.ink} />
             </Pressable>
           )}
           {logo}
           <Pressable className="flex-1" onLongPress={onTitleLongPress} delayLongPress={1500} disabled={!onTitleLongPress}>
             {title ? (
-              <Text w="bold" accessibilityRole="header" numberOfLines={2} className={pl ? "text-xl leading-8" : "text-2xl leading-8"} style={pl ? { color: PL.navy } : undefined}>
+              <Text w="bold" accessibilityRole="header" numberOfLines={2} className="text-2xl leading-8">
                 {title}
               </Text>
             ) : null}
@@ -131,7 +127,7 @@ export function Screen({ title, subtitle, onSubtitlePress, back, right, children
       )}
 
       {stickyHeader ? (
-        <View className="px-4 pb-2" style={{ backgroundColor: pl ? PL.bg : Clr.page }}>
+        <View className="px-4 pb-2" style={{ backgroundColor: Clr.page }}>
           {stickyHeader}
         </View>
       ) : null}
@@ -147,9 +143,9 @@ export function Screen({ title, subtitle, onSubtitlePress, back, right, children
               <RefreshControl
                 refreshing={pulling}
                 onRefresh={handlePull}
-                colors={[pl ? PL.blue : Clr.accent]}
-                tintColor={pl ? PL.blue : Clr.accent}
-                progressBackgroundColor={pl ? PL.white : Clr.white}
+                colors={[Clr.accent]}
+                tintColor={Clr.accent}
+                progressBackgroundColor={Clr.white}
               />
             ) : undefined
           }

@@ -21,8 +21,6 @@ for (const f of ["profit", "insights"]) ok(`${f}: الحارس على الشاش
 ok("بطاقة الخطة تخفي مصاريف الخطة وربحها", has("components/clinic/plan/PlanCard.tsx", 'f.expenses > 0 && can("@analytics")'));
 ok("«دخلي الشهري» لا يحسب صافي العيادة ولا يعرضه بلا صلاحية",
   has("app/income.tsx", 'useRole().can("@analytics")') && has("app/income.tsx", "payments: seesProfit ? payments : []") && has("app/income.tsx", "expenses: seesProfit ? expenses : []") && has("app/income.tsx", "{seesProfit ? ("));
-ok("مالية Planner: المصاريف والصافي والروابط حسب الصلاحية",
-  has("app/planner/money.tsx", 'can("@analytics")') && has("app/planner/money.tsx", "{seesProfit ? (") && has("app/planner/money.tsx", "items={links}") && has("app/planner/money.tsx", "LINKS.filter("));
 ok("البحث لا يعرض شاشة لا يملك الدور صلاحيتها", has("app/search.tsx", "const need = PATH_TABLE[d.href];") && has("app/search.tsx", "if (need && !can(need)) continue;"));
 ok("قائمة أدوات العيادة وشريط سطح المكتب يُفلتران بالصلاحية", has("components/clinic/ClinicToolsSheet.tsx", "can(PATH_TABLE[t.path])") && has("lib/desktopNav.ts", "export function navAllowed"));
 const nav = [...SIDEBAR, ...MORE_SCREENS].filter((n) => n.href === "/clinic/profit" || n.href === "/clinic/insights");
@@ -34,7 +32,7 @@ const MAINT = ["/clinic/link-payments", "/clinic/link-appts", "/clinic/import"];
 const cs = read("app/clinic/settings.tsx");
 ok("قسم «صيانة البيانات» في إعدادات العيادة يحوي الروابط الثلاثة", cs.includes('title="صيانة البيانات"') && MAINT.every((h) => cs.includes(`href="${h}"`)));
 ok("ربط الدفعات والمواعيد مشروطان بصلاحيتهما", cs.includes('can("clinic_payments") ? <SettingsLink') && cs.includes('can("clinic_appointments") ? <SettingsLink'));
-for (const f of ["app/settings.tsx", "components/clinic/ClinicToolsSheet.tsx", "app/planner/clinic.tsx", "app/planner/money.tsx"]) ok(`${f}: لا روابط صيانة`, MAINT.every((h) => !has(f, h)));
+for (const f of ["app/settings.tsx", "components/clinic/ClinicToolsSheet.tsx"]) ok(`${f}: لا روابط صيانة`, MAINT.every((h) => !has(f, h)));
 ok("desktopNav: لا «استيراد» في القوائم اليومية", ![...SIDEBAR, ...MORE_SCREENS].some((n) => n.href === "/clinic/import"));
 ok("المسارات القديمة باقية", MAINT.every((h) => existsSync(`${__dirname}/../src/app${h}.tsx`)));
 
@@ -46,7 +44,6 @@ ok("‎mosque‎ يحوّل إلى قسم المسجد", has("app/mosque.tsx", '
 ok("‎reminders-prayer‎ يحوّل إلى التذكيرات والأذكار", has("app/reminders-prayer.tsx", "/prayer-settings?s=dhikr") && has("app/reminders-prayer.tsx", "/prayer-settings?s=reminders"));
 ok("الأجسام المنقولة موجودة", ["PrayerLocationBody", "PrayerCalcBody", "MosqueBody", "PrayerRemindersBody"].every((c) => existsSync(`${__dirname}/../src/components/prayer/settings/${c}.tsx`)));
 ok("أدوات الصلاة تفتح الأقسام مباشرة", has("components/prayer/PrayerToolsSheet.tsx", 'params: { s: "mosque" }') && has("components/prayer/PrayerToolsSheet.tsx", 'params: { s: "dhikr" }'));
-ok("لا تنقّل مباشر لمسارات الصلاة القديمة", !/"\/(mosque|reminders-prayer)"/.test(["components/prayer/scenic/PrayerPanel.tsx", "components/prayer/scenic/ScenicHeader.tsx", "components/prayer/screens/PrayerScreenClassic.tsx", "components/prayer/PrayerToolsSheet.tsx", "app/planner/tools.tsx"].map(read).join("\n")));
 
 // ───── F7: صفحة المظهر الواحدة ─────
 const ap = read("app/appearance.tsx");
@@ -55,6 +52,7 @@ ok("الصفحة تعرض أجسام الأقسام", ["ModeFontBody", "UiPrefsB
 ok("‎ui-prefs‎ يحوّل إلى قسم الشكل", has("app/ui-prefs.tsx", 'href="/appearance?s=look"'));
 ok("الإعدادات: رابط مظهر واحد ولا بقايا للمظهر المتفرق", (read("app/settings.tsx").match(/href="\/appearance"/g) ?? []).length === 1 && !has("app/settings.tsx", "themeMode") && !has("app/settings.tsx", "fontScale"));
 ok("لا شاشة تشير إلى ‎/ui-prefs‎ غير التحويل", !has("lib/featureGuide.ts", "/ui-prefs") && !has("app/search.tsx", "/ui-prefs") && !has("app/settings.tsx", "/ui-prefs"));
+ok("لا تنقّل مباشر لمسارات الصلاة القديمة", !/"\/(mosque|reminders-prayer)"/.test(["components/prayer/scenic/PrayerPanel.tsx", "components/prayer/scenic/ScenicHeader.tsx", "components/prayer/screens/PrayerScreenClassic.tsx", "components/prayer/PrayerToolsSheet.tsx"].map(read).join("\n")));
 ok("خيار الواجهة غير موجود في المظهر (A3)", !/uiMode|uiFallback/.test(["app/appearance.tsx", "components/settings/appearance/UiPrefsBody.tsx"].map(read).join("\n")));
 
 if (failed) process.exit(1);
