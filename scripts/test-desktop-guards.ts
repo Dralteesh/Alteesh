@@ -1,5 +1,5 @@
 /**
- * حرّاس خطة ويندوز (DESKTOP-PLAN-AR.md): ألا يتأثر بناء الأندرويد، وأن تبقى اعتماديات Electron خارج الجذر ومثبّتة.
+ * حرّاس خطة ويندوز (docs/archive/DESKTOP-PLAN-AR.md): ألا يتأثر بناء الأندرويد، وأن تبقى اعتماديات Electron خارج الجذر ومثبّتة.
  * npx --yes tsx scripts/test-desktop-guards.ts
  */
 import { existsSync, readFileSync } from "node:fs";

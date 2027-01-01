@@ -1,6 +1,6 @@
 /**
  * ربط أقسام العيادة (دوال نقية، بلا React ولا مخازن).
- * الموعد ← أسنان ← بنود خطة ← جلسات ← دفعات. انظر ARCHITECTURE-CLINIC.md.
+ * الموعد ← أسنان ← بنود خطة ← جلسات ← دفعات. انظر docs/ARCHITECTURE-CLINIC.md.
  */
 import { priceInBase } from "@/lib/currency";
 import { itemNet } from "@/lib/planFinance";

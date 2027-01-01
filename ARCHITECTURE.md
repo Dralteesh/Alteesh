@@ -1,11 +1,11 @@
 # ARCHITECTURE — دليل الكود الشامل (للذكاء الاصطناعي وللمطوّرين)
 
 > **اقرأ هذا الملف أولًا** إن كنت أداة ذكاء اصطناعي أو مطوّرًا جديدًا. يشرح ماهية المشروع وهيكله وبياناته وقواعده.
-> تفاصيل قسم العيادة في **`ARCHITECTURE-CLINIC.md`**. التعليمات التشغيلية في `AGENTS.md` / `CLAUDE.md`.
+> تفاصيل قسم العيادة في **`docs/ARCHITECTURE-CLINIC.md`**. التعليمات التشغيلية في `AGENTS.md` / `CLAUDE.md`.
 > حدّث هذا الملف عند أي تغيير في الهيكل أو المخازن أو الجداول.
 
 ## 0) كيف تستعمل هذا الملف مع أداة ذكاء اصطناعي
-**ترتيب القراءة المقترح:** هذا الملف ← `ARCHITECTURE-CLINIC.md` (إن كانت المهمة في العيادة) ← `src/types/index.ts` (نموذج البيانات) ← المخزن والشاشة المعنيّان.
+**ترتيب القراءة المقترح:** هذا الملف ← `docs/ARCHITECTURE-CLINIC.md` (إن كانت المهمة في العيادة) ← `src/types/index.ts` (نموذج البيانات) ← المخزن والشاشة المعنيّان.
 **قالب طلب جاهز:**
 ```
 أرفقت مشروع Expo/React Native (DoctorPlanner). اقرأ ARCHITECTURE.md وAGENTS.md أولًا.
@@ -65,7 +65,7 @@ src/
 ## 5) الشاشات حسب الميزة
 **الرئيسية والتقويم:** `(tabs)/index` (بطاقات قابلة للترتيب `useHomeLayout`، خط زمني أسبوعي `WeekTimeline`، بطاقات الصلاة/الطقس/المنبّه/العيادة/المساعد/لحظاتي/المستندات)، `(tabs)/calendar` (شبكة شهر + أسبوع + مهام)، `event/[id]`, `note/[id]`, `notes`, `shifts-bulk` (إنشاء مناوبات متكررة، `lib/shiftPatterns`), `workplaces` (أماكن العمل والألوان), `search` (بحث شامل بكلمات مرادفة), الإضافة السريعة (`components/QuickAddSheet`, `components/quickadd/QuickAddEditor`, `store/useQuickAdd`).
 **الواجهة الجديدة (Alteesh Planner):** `app/planner/*` (home, schedule, patients, treatments, money, tools, settings, welcome, clinic, patient/[id]) بألوان `design/planner.ts` وغلاف `components/planner/kit.tsx`. التبديل `lib/ui.ts: switchUi()`. إن كانت مؤرشفة/غير مفعّلة فتحقق من `uiMode`.
-**العيادة:** `(tabs)/clinic` + `app/clinic/*` — انظر `ARCHITECTURE-CLINIC.md`.
+**العيادة:** `(tabs)/clinic` + `app/clinic/*` — انظر `docs/ARCHITECTURE-CLINIC.md`.
 **المنبّه:** `(tabs)/alarms`, `alarm/[id]`, `ringing` (شاشة الرنين الكاملة), `components/alarm/*` (منتقيات وقت، تحدّيات `ChallengeView`/`CameraChallenges`/`MissionCards`), `lib/alarm.ts` (alarmageddon + استعادة بعد إعادة التشغيل), `lib/alarmChallenge.ts`. مهام الإيقاف: حساب، مشي (خطوات)، باركود/QR، صورة، موقع. ربط بالطقس (تقديم الرنين).
 **النوم:** `sleep`, `sleep-track`, `sleep-report` (PDF أسبوعي), `store/useSleep`.
 **الصلاة:** `(tabs)/prayer` مفتاح تبديل بحسب `settings.prayerUi` (`classic` → `prayer/screens/PrayerScreenClassic` + `PrayerScene` + `prayerThemes` + `PrayerCardClassic`؛ `scenic` → `PrayerScreenScenic` + `PrayerScene2` + `prayerThemes2` + `PrayerCardScenic`)، والبطاقة `PrayerCard` مفتاح مثله، مع `WeatherSky`, `prayer-settings`, `prayer-stats`, `reminders-prayer` (تذكير قبل/عند الأذان/تكرار/صمت), `mosque` (إقامة المسجد), `qibla` (حساب محلي `lib/qibla`), `lib/prayer.ts` (adhan + المدينة الحالية `setCity`), `store/usePrayerLog` (سجل الصلوات), أذكار دورية في `useSettings.dhikr`.
@@ -106,7 +106,7 @@ src/
 
 **الفهرس الكامل (0001–0020)، والنسخ الاحتياطي قبل أي ترحيل، والتراجع، وإضافة ترحيل جديد: `supabase/README-AR.md`.** (`scripts/test-migrations.ts` يفشل إن نسيتَ توثيق ترحيل.)
 
-> **تعدد المستخدمين:** ترحيل `0013_clinics.sql` أضاف العيادات والأعضاء والأدوار (المرحلتان 1 و2: المفتاح `(clinic_id,id)`، `lib/clinicOrg.ts`، `lib/syncRunner.ts`، شاشة `clinic-members`). التفاصيل والمراحل في `MULTIUSER-AR.md`.
+> **تعدد المستخدمين:** ترحيل `0013_clinics.sql` أضاف العيادات والأعضاء والأدوار (المرحلتان 1 و2: المفتاح `(clinic_id,id)`، `lib/clinicOrg.ts`، `lib/syncRunner.ts`، شاشة `clinic-members`). التفاصيل والمراحل في `docs/archive/MULTIUSER-AR.md`.
 > **حذف الحساب (B16):** ترحيل `0024_delete_account.sql` (طلب بمهلة 120 يومًا، نقل العيادة لطبيب أو أرشفتها قراءة فقط، تراجع، حذف نهائي مجدول) وواجهته: `lib/accountDeletion.ts` (منطق نقي) و`components/settings/DeleteAccountCard.tsx` في `account.tsx`. بعد المسح المحلي تُنسى لقطة المزامنة (`forgetSyncState`) كي يعيد التراجع سحب البيانات.
 
 ## 9) الودجتات

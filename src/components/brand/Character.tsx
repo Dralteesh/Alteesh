@@ -9,7 +9,7 @@ import { CHARACTER_PARTS, type CharacterPartName } from "./CharacterArt";
  * - <CharacterPart name />   جزء واحد (head, torso, armUpperL, handR, shoeL, ...). crop=false يرسمه على اللوحة الكاملة
  *                            فتتراكب الأجزاء فوق بعضها بمواضعها الأصلية (للتركيب والتحريك).
  * - partBox(name)            إطار الجزء بإحداثيات اللوحة، لوضعه مطلقًا عند التحريك (كما في Skull.tsx).
- * أفكار التوسّع (أسنان العيادة، الأرجل، الصلاة): انظر CHARACTER-AR.md.
+ * أفكار التوسّع (أسنان العيادة، الأرجل، الصلاة): انظر docs/archive/CHARACTER-AR.md.
  */
 export const CHAR_CANVAS = { w: 51500, h: 72800 } as const;
 
