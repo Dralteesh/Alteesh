@@ -6,6 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useProcedures } from "@/hooks/clinic/useProcedures";
 import { useRole } from "@/hooks/clinic/useRole";
 import { findClashes } from "@/lib/schedule/conflicts";
+import { stopsFor, type Stop } from "@/lib/schedule/dayStops";
 import { capsuleColors, roadIcon } from "@/lib/theme/roadStyle";
 import { useClinic } from "@/store/clinic/useClinic";
 import { useToast } from "@/store/ui/useToast";
@@ -52,30 +53,8 @@ type Props = {
   /** يوقف تمرير الشاشة أثناء السحب */
   onLock?: (locked: boolean) => void;
 };
-type Stop = { it: AgendaItem; s: number; e: number } | { it: null; s: number; e: number };
-
 const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const dur = (m: number) => [m >= 60 ? `${Math.floor(m / 60)} س` : "", m % 60 ? `${m % 60} د` : ""].filter(Boolean).join(" ");
-
-/** محطات اليوم بالترتيب، مع محطة «فراغ» عند وجود ساعة فارغة أو أكثر (الدوام الطويل لا يُحسب) */
-function stopsFor(items: AgendaItem[], longMin: number): Stop[] {
-  const sorted = items
-    .map((it) => {
-      const s = it.continuation ? 0 : toMinutes(it.startTime);
-      const end = it.endsNextDay ? 1440 : toMinutes(it.endTime);
-      return { it, s, e: end > s ? end : Math.min(1440, s + 30) };
-    })
-    .sort((a, b) => a.s - b.s);
-  const out: Stop[] = [];
-  let busyTo = -1;
-  for (const p of sorted) {
-    const short = p.e - p.s < longMin;
-    if (short && busyTo >= 0 && p.s - busyTo >= 60) out.push({ it: null, s: busyTo, e: p.s });
-    if (short) busyTo = Math.max(busyTo, p.e);
-    out.push(p);
-  }
-  return out;
-}
 
 type Drop = (dx: number, dy: number, x: number, y: number) => void;
 
