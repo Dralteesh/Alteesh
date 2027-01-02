@@ -1,4 +1,4 @@
-// 0024 على Postgres وهمي (PGlite): npm i --no-save @electric-sql/pglite && node scripts/tests/security/test-delete-account.mjs
+// 0024 على Postgres وهمي (PGlite): npm i --no-save @electric-sql/pglite@0.6.3 && node scripts/tests/security/test-delete-account.mjs
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import { readFileSync, readdirSync } from "fs";
@@ -10,6 +10,10 @@ await db.exec(`
   create table auth.users(id uuid primary key, aud text, role text, email text, raw_user_meta_data jsonb default '{}');
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth, public, extensions to anon, authenticated;
+  create schema storage;
+  create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint);
+  create table storage.objects(bucket_id text, name text);
+  create function storage.foldername(name text) returns text[] language sql immutable as $$ select string_to_array(name, '/') $$;
   alter default privileges in schema public grant all on tables to authenticated;`);
 for (const f of readdirSync("supabase/migrations").sort()) {
   try { await db.exec(readFileSync(`supabase/migrations/${f}`, "utf8")); }

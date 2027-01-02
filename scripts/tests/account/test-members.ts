@@ -53,12 +53,18 @@ const AsyncStorage = {
 };
 const create = (init: (set: any, get: any) => any) => {
   let state: any;
-  const set = (p: any) => (state = { ...state, ...(typeof p === "function" ? p(state) : p) });
+  const subs = new Set<(s: any, prev: any) => void>();
+  const set = (p: any) => {
+    const prev = state;
+    state = { ...state, ...(typeof p === "function" ? p(state) : p) };
+    subs.forEach((f) => f(state, prev));
+  };
   const get = () => state;
   state = init(set, get);
   const hook: any = (sel?: (s: any) => any) => (sel ? sel(state) : state);
   hook.getState = get;
   hook.setState = set;
+  hook.subscribe = (f: (s: any, prev: any) => void) => (subs.add(f), () => subs.delete(f));
   return hook;
 };
 const M: any = Module;
@@ -119,8 +125,8 @@ const wr = (who: Who, area: string) => canAccess(who, T(area), true);
     eq("السكرتارية بلا: الوصفات والفحوص والموافقات والتعقيم والربح", none("secretary", ["rx", "medical", "consents", "sterilization"]) && !canAccess("secretary", "@analytics"), true);
 
     eq("الممرضة تعدّل: المرضى والجلسات والفحوص والتعقيم والمخزون", edit("nurse", ["patients", "sessions", "medical", "sterilization", "inventory"]), true);
-    eq("الممرضة ترى فقط: المواعيد والوصفات والموافقات والخطط والأسعار والمخبر", readOnly("nurse", ["appointments", "rx", "consents", "plans", "prices", "lab"]), true);
-    eq("الممرضة بلا: الدفعات والمصاريف والربح", none("nurse", ["payments", "expenses"]) && !canAccess("nurse", "@analytics"), true);
+    eq("الممرضة ترى فقط: المواعيد والوصفات والموافقات والمخبر", readOnly("nurse", ["appointments", "rx", "consents", "lab"]), true);
+    eq("الممرضة بلا: الدفعات والمصاريف والخطط والأسعار والربح (0025)", none("nurse", ["payments", "expenses", "plans", "prices"]) && !canAccess("nurse", "@analytics"), true);
 
     const aLevels = Object.values(effectiveLevels("assistant", null)) as number[];
     eq("المساعد لا يعدّل شيئًا أبدًا", aLevels.every((l) => l <= 1), true);

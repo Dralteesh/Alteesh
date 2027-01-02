@@ -12,6 +12,7 @@
 ## السجل
 | التاريخ | الأداة | الحالة | المهمة (مرحلة من `docs/PLAN.md`) | الملفات | ملاحظات / لم يُشغَّل |
 |---|---|---|---|---|---|
+| 2027-01-02 | Claude | تم | إصلاح فحصي الأعضاء وحذف الحساب وتسجيل خط أساس الفحوصات | `scripts/tests/account/test-members.ts`, `scripts/tests/security/test-delete-account.mjs`, `CLAUDE.md`, `AGENTS.md` | كل الفحوصات وفحص الأنواع خضراء. لا تغيير في كود التطبيق؛ لم يُشغَّل `expo export` |
 | 2027-01-02 | Claude | تم (بانتظار الجهاز) | ترتيب ملفات الكود في مجلدات حسب القسم (نقل ومسارات فقط) | `src/lib`, `src/components`, `src/hooks`, `src/store`, `scripts/tests`, workflows | tsc و`expo export` (android وweb) أخضران؛ الفحوصات كخط الأساس. لم يُشغَّل بناء GitHub ولا مثبّت ويندوز ولا جهاز |
 | 2026-12-31 | Claude | تم | تسجيل اقتراحات واجهات العيادة 18–23 وحذف بند منجز من الخارطة | `ROADMAP-AI.md` | وثائق فقط، لا كود |
 | 2026-12-27 | Claude | تم (بانتظار الجهاز) | المرحلة 2 البند 7: الأسنان والصور | `Odontogram`, `PhotosSection` | لم يُشغَّل tsc الكامل ولا expo export |
