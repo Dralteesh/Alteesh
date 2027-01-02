@@ -6,7 +6,7 @@ import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanima
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import type { PhotoCropRect } from "@/lib/photoModel";
+import type { PhotoCropRect } from "@/lib/patients/photoModel";
 
 const MIN = 48; // أصغر ضلع للمستطيل (بكسلات الشاشة)
 const HANDLE = 44;

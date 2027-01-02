@@ -4,8 +4,8 @@ import { Pressable } from "@/components/ui/Press";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { FoldRow } from "@/components/clinic/TodayHero";
-import { useProcedures } from "@/hooks/useProcedures";
+import { FoldRow } from "@/components/clinic/today/TodayHero";
+import { useProcedures } from "@/hooks/clinic/useProcedures";
 import { Text } from "@/components/ui/Text";
 import { ProcedureGrid } from "@/components/clinic/appt/ProcedureGrid";
 

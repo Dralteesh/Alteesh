@@ -1,22 +1,22 @@
 import { Clr } from "@/design/ui";
 import { useCompact } from "@/components/home/BlockBox";
 import { Pressable } from "@/components/ui/Press";
-import { useShortcutMenu } from "@/store/useShortcutMenu";
+import { useShortcutMenu } from "@/store/ui/useShortcutMenu";
 import { useMemo, useState } from "react";
 import { Image, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { PrivacyToggle } from "@/components/clinic/PrivacyToggle";
-import { GoalBar } from "@/components/clinic/GoalBar";
-import { ClinicToolsSheet, useClinicToolList } from "@/components/clinic/ClinicToolsSheet";
+import { PrivacyToggle } from "@/components/clinic/tools/PrivacyToggle";
+import { GoalBar } from "@/components/clinic/today/GoalBar";
+import { ClinicToolsSheet, useClinicToolList } from "@/components/clinic/tools/ClinicToolsSheet";
 import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { toISO } from "@/lib/dates";
-import { fmtMoneyP, useHideMoney } from "@/lib/privacy";
-import { overdueLabOrders } from "@/lib/patientType";
-import { useExtras } from "@/store/useExtras";
-import { patientBalance, useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
+import { toISO } from "@/lib/common/dates";
+import { fmtMoneyP, useHideMoney } from "@/lib/security/privacy";
+import { overdueLabOrders } from "@/lib/patients/patientType";
+import { useExtras } from "@/store/clinic/useExtras";
+import { patientBalance, useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
 
 const CLINIC_LOGO = require("../../../assets/clinic-logo.png");
 /** الصف الأفقي يعرض أول أدوات القائمة فقط (ترتيبها قابل للتعديل)، والباقي في «كل الأدوات» */

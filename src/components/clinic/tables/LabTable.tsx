@@ -1,7 +1,7 @@
 // جدول طلبات المخبر (ويندوز): يُستعمل في الشكلين الكلاسيكي وbento.
-import { LabItemLink } from "@/components/clinic/LabItemLink";
-import { PatientNameLink } from "@/components/clinic/PatientNameLink";
-import { useOpenPatient } from "@/hooks/useOpenPatient";
+import { LabItemLink } from "@/components/clinic/lab/LabItemLink";
+import { PatientNameLink } from "@/components/clinic/patient/PatientNameLink";
+import { useOpenPatient } from "@/hooks/clinic/useOpenPatient";
 import { Linking, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Chip } from "@/components/ui/Chip";
@@ -10,12 +10,12 @@ import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { Clr } from "@/design/ui";
-import { fmtDateShort } from "@/lib/dates";
-import { fmtMoney } from "@/lib/format";
-import { telLink, whatsappLink } from "@/lib/phone";
-import { useSettings } from "@/store/useSettings";
-import { warrantyInfo } from "@/lib/labFlow";
-import { LAB_NEXT_LABEL, LAB_STATUS_LABEL, labNext, labOrderMessage, labSpecText, labStep } from "@/lib/labFlow";
+import { fmtDateShort } from "@/lib/common/dates";
+import { fmtMoney } from "@/lib/common/format";
+import { telLink, whatsappLink } from "@/lib/messaging/phone";
+import { useSettings } from "@/store/settings/useSettings";
+import { warrantyInfo } from "@/lib/treatment/labFlow";
+import { LAB_NEXT_LABEL, LAB_STATUS_LABEL, labNext, labOrderMessage, labSpecText, labStep } from "@/lib/treatment/labFlow";
 import type { Patient } from "@/types";
 import type { LabOrder, LabStatus } from "@/types/extras";
 

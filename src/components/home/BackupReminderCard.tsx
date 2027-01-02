@@ -1,9 +1,9 @@
 import { useRouter } from "expo-router";
 import { Pressable } from "react-native";
 import { Text } from "@/components/ui/Text";
-import { useRole } from "@/hooks/useRole";
-import { useClinic } from "@/store/useClinic";
-import { useDevice } from "@/store/useDevice";
+import { useRole } from "@/hooks/clinic/useRole";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useDevice } from "@/store/settings/useDevice";
 
 const EVERY_DAYS = 7;
 

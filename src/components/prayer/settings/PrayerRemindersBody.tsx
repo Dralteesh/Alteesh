@@ -1,4 +1,4 @@
-import { toast } from "@/store/useToast";
+import { toast } from "@/store/ui/useToast";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useState } from "react";
@@ -10,7 +10,7 @@ import { Chip } from "@/components/ui/Chip";
 import { Field, FieldRow } from "@/components/ui/Field";
 import { SectionHeader } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
-import { TimeField } from "@/components/pickers";
+import { TimeField } from "@/components/ui/pickers";
 import {
   ensureNotificationPermission,
   refreshPrayerSchedule,
@@ -20,8 +20,8 @@ import {
   sendTestPrayerReminder,
   setupNotifications,
 } from "@/lib/notifications";
-import { DEFAULT_DHIKR_TEXTS, useSettings } from "@/store/useSettings";
-import { openAndroidSetting } from "@/lib/nativeExtras";
+import { DEFAULT_DHIKR_TEXTS, useSettings } from "@/store/settings/useSettings";
+import { openAndroidSetting } from "@/lib/platform/nativeExtras";
 
 const BEFORE_OPTIONS = [15, 20, 30, 45, 60];
 const REPEAT_OPTIONS = [5, 10, 15, 20];

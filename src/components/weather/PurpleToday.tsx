@@ -1,4 +1,4 @@
-import { fmtDateLong, toISO } from "@/lib/dates";
+import { fmtDateLong, toISO } from "@/lib/common/dates";
 import { ClrLight as Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useMemo, useState } from "react";
@@ -8,8 +8,8 @@ import { WeatherGlyph } from "@/components/weather/WeatherGlyph";
 import { Glass } from "@/components/ui/Glass";
 import { Text } from "@/components/ui/Text";
 import { DAYS } from "@/constants/arabic";
-import { kindOf, labelOf, timeOf, type HourPoint, type Weather } from "@/lib/weather";
-import type { Units } from "@/lib/weatherInsights";
+import { kindOf, labelOf, timeOf, type HourPoint, type Weather } from "@/lib/forecast/weather";
+import type { Units } from "@/lib/forecast/weatherInsights";
 
 const W = Clr.white;
 const INK = "#2A2780";

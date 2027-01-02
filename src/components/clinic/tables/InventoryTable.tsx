@@ -5,7 +5,7 @@ import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { fmtMoney } from "@/lib/format";
+import { fmtMoney } from "@/lib/common/format";
 import type { InventoryItem } from "@/types";
 
 type Props = {

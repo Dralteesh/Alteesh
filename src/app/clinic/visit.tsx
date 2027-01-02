@@ -3,11 +3,11 @@ import { useLocalSearchParams } from "expo-router";
 import { Card } from "@/components/ui/Card";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
-import { VisitDayContent } from "@/components/clinic/VisitDayCard";
-import { withAccess } from "@/hooks/useRole";
-import { fmtDateShort } from "@/lib/dates";
-import { visitRefById } from "@/lib/visitLink";
-import { useClinic } from "@/store/useClinic";
+import { VisitDayContent } from "@/components/clinic/visit/VisitDayCard";
+import { withAccess } from "@/hooks/clinic/useRole";
+import { fmtDateShort } from "@/lib/common/dates";
+import { visitRefById } from "@/lib/visit/visitLink";
+import { useClinic } from "@/store/clinic/useClinic";
 
 /** ز1: «الزيارة» كاملة (عرض فقط): كل ما سُجّل فيها، وكل سطر يفتح مصدره. تُفتح من بطاقات الوصفة والصورة والدفعة */
 function VisitScreen() {

@@ -4,8 +4,8 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
 import type { PrayerTheme2 } from "@/constants/prayerThemes2";
-import { fmtTimeDate } from "@/lib/dates";
-import { PRAYER_LABELS, PRAYER_ORDER } from "@/lib/prayer";
+import { fmtTimeDate } from "@/lib/common/dates";
+import { PRAYER_LABELS, PRAYER_ORDER } from "@/lib/islamic/prayer";
 import type { PrayerKey } from "@/types";
 import { ICON_OF_PRAYER, MUTED, ROW_H } from "./constants";
 

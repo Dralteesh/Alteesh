@@ -6,8 +6,8 @@ import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { FieldRow } from "@/components/ui/Field";
 import { Text } from "@/components/ui/Text";
-import { PRAYER_LABELS, PRAYER_METHODS, PRAYER_ORDER } from "@/lib/prayer";
-import { useSettings } from "@/store/useSettings";
+import { PRAYER_LABELS, PRAYER_METHODS, PRAYER_ORDER } from "@/lib/islamic/prayer";
+import { useSettings } from "@/store/settings/useSettings";
 import type { PrayerMethodKey } from "@/types";
 
 /** قسم «الحساب»: طريقة الحساب والمذهب والتعديل اليدوي بالدقائق */

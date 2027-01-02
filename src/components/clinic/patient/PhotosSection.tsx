@@ -10,12 +10,12 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PhotoFormSheet, type PendingPhoto } from "@/components/clinic/photos/PhotoFormSheet";
 import { PhotoThumb } from "@/components/clinic/photos/PhotoThumb";
 import { PhotoCompare, PhotoViewer } from "@/components/clinic/photos/PhotoViewer";
-import { fmtDateLong } from "@/lib/dates";
-import { deletePhoto, pickPhoto } from "@/lib/patientPhotos";
-import { PHOTO_KINDS, filterByKind, fmtBytes, groupByDate, pairBeforeAfter, photoBackupStale, photoStats, photosOf, suggestPartner, type PatientPhoto, type PhotoKind } from "@/lib/photoModel";
-import { toast } from "@/store/useToast";
-import { useDevice } from "@/store/useDevice";
-import { usePatientPhotos } from "@/store/usePatientPhotos";
+import { fmtDateLong } from "@/lib/common/dates";
+import { deletePhoto, pickPhoto } from "@/lib/patients/patientPhotos";
+import { PHOTO_KINDS, filterByKind, fmtBytes, groupByDate, pairBeforeAfter, photoBackupStale, photoStats, photosOf, suggestPartner, type PatientPhoto, type PhotoKind } from "@/lib/patients/photoModel";
+import { toast } from "@/store/ui/useToast";
+import { useDevice } from "@/store/settings/useDevice";
+import { usePatientPhotos } from "@/store/clinic/usePatientPhotos";
 import { BActions, BAlert, BBig, BBtn, BChip, BChipRow, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import type { ClinicSession, Patient } from "@/types";
 

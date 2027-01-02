@@ -4,11 +4,11 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
 import { TYPE_META, type IconName } from "@/constants/shiftTypes";
-import { useActiveTypes } from "@/hooks/useActiveTypes";
+import { useActiveTypes } from "@/hooks/schedule/useActiveTypes";
 import type { ShiftType } from "@/types";
-import { useTheme } from "@/hooks/useTheme";
+import { useTheme } from "@/hooks/ui/useTheme";
 import { B, BS } from "@/design/bento";
-import { useBento } from "@/hooks/useBento";
+import { useBento } from "@/hooks/ui/useBento";
 
 type ChipProps = {
   label: string;

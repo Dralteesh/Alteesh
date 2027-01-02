@@ -7,12 +7,12 @@ import { Field, FieldRow } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { useProcedures } from "@/hooks/useProcedures";
-import { ARCH_SCOPES, archItems, archLabel, itemsFromTemplate, sanitizePlanTemplates, templateSummary, type ArchScope } from "@/lib/planTemplates";
-import { useClinic } from "@/store/useClinic";
-import { useExtras } from "@/store/useExtras";
-import { useSettings } from "@/store/useSettings";
-import { toast } from "@/store/useToast";
+import { useProcedures } from "@/hooks/clinic/useProcedures";
+import { ARCH_SCOPES, archItems, archLabel, itemsFromTemplate, sanitizePlanTemplates, templateSummary, type ArchScope } from "@/lib/treatment/planTemplates";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useExtras } from "@/store/clinic/useExtras";
+import { useSettings } from "@/store/settings/useSettings";
+import { toast } from "@/store/ui/useToast";
 import type { Patient } from "@/types";
 import { notify } from "./notify";
 

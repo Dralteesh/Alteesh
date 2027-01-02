@@ -1,9 +1,9 @@
-import { usePlansOn } from "@/hooks/usePlansOn";
+import { usePlansOn } from "@/hooks/clinic/usePlansOn";
 import { useState } from "react";
 import { Alert, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { Odontogram } from "@/components/Odontogram";
+import { Odontogram } from "@/components/clinic/teeth/Odontogram";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
@@ -14,16 +14,16 @@ import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { Clr } from "@/design/ui";
-import { withAccess } from "@/hooks/useRole";
-import { useTheme } from "@/hooks/useTheme";
-import { openItems } from "@/lib/clinicLink";
-import { todayISO } from "@/lib/dates";
-import { diagnosisList, makeRecord, planItemsFor, recordLabel, sortRecords } from "@/lib/diagnosis";
-import { uid } from "@/lib/id";
-import { useClinic } from "@/store/useClinic";
-import { useExtras } from "@/store/useExtras";
-import { useSettings } from "@/store/useSettings";
-import { toast } from "@/store/useToast";
+import { withAccess } from "@/hooks/clinic/useRole";
+import { useTheme } from "@/hooks/ui/useTheme";
+import { openItems } from "@/lib/treatment/clinicLink";
+import { todayISO } from "@/lib/common/dates";
+import { diagnosisList, makeRecord, planItemsFor, recordLabel, sortRecords } from "@/lib/treatment/diagnosis";
+import { uid } from "@/lib/common/id";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useExtras } from "@/store/clinic/useExtras";
+import { useSettings } from "@/store/settings/useSettings";
+import { toast } from "@/store/ui/useToast";
 import type { DiagnosisRecord } from "@/types";
 
 /** سجل التشخيصات لمريض: نتائج لكل سن (تحديد عدة أسنان دفعة واحدة) أو عامة للفم، ثم توليد بنود خطة منها */

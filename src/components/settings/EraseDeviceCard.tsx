@@ -6,9 +6,9 @@ import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
-import { eraseAllDeviceData, reloadApp } from "@/lib/eraseAll";
-import { ERASE_WORD, backupNotice, eraseDeviceLines, isEraseWord } from "@/lib/eraseModel";
-import { useDevice } from "@/store/useDevice";
+import { eraseAllDeviceData, reloadApp } from "@/lib/data/eraseAll";
+import { ERASE_WORD, backupNotice, eraseDeviceLines, isEraseWord } from "@/lib/data/eraseModel";
+import { useDevice } from "@/store/settings/useDevice";
 
 /** تنبيه النسخة الاحتياطية قبل أي حذف: يحمرّ إن لم تُؤخذ نسخة أو مرّ عليها أسبوع */
 export function BackupNotice() {

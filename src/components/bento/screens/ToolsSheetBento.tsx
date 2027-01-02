@@ -8,7 +8,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import type { Tool } from "@/components/ui/ToolsSheet";
 import { Text } from "@/components/ui/Text";
 import { B, BS } from "@/design/bento";
-import { useRecents } from "@/store/useRecents";
+import { useRecents } from "@/store/clinic/useRecents";
 
 const ICONS: Record<string, BentoIconName> = {
   today: "chair", followups: "bell", waitlist: "calendar-plus", search: "search", dailyclose: "lock",

@@ -1,15 +1,15 @@
-import { peekSecure } from "@/lib/secureStore";
-import { agendaFor, type AgendaItem } from "@/lib/agenda";
-import { fmtDateLong, fmtTime, fmtTimeDate, relativeDay, toISO } from "@/lib/dates";
-import { CITY, PRAYER_LABELS, nextPrayer } from "@/lib/prayer";
-import { SURAHS, SURAH_START_PAGE } from "@/lib/quranMeta";
-import { fetchWeather, kindOf, labelOf, type City, type Kind, type Weather } from "@/lib/weather";
-import { DEFAULT_UNITS, fmtTemp, type Units } from "@/lib/weatherInsights";
+import { peekSecure } from "@/lib/data/secureStore";
+import { agendaFor, type AgendaItem } from "@/lib/schedule/agenda";
+import { fmtDateLong, fmtTime, fmtTimeDate, relativeDay, toISO } from "@/lib/common/dates";
+import { CITY, PRAYER_LABELS, nextPrayer } from "@/lib/islamic/prayer";
+import { SURAHS, SURAH_START_PAGE } from "@/lib/islamic/quranMeta";
+import { fetchWeather, kindOf, labelOf, type City, type Kind, type Weather } from "@/lib/forecast/weather";
+import { DEFAULT_UNITS, fmtTemp, type Units } from "@/lib/forecast/weatherInsights";
 import { applyTypeSettings } from "@/constants/shiftTypes";
-import { DEFAULT_SETTINGS } from "@/store/useSettings";
-import { STORAGE_KEYS } from "@/lib/storage";
-import { dayBoard, moneyBoard } from "@/lib/clinicBoard";
-import { fmtMoney } from "@/lib/format";
+import { DEFAULT_SETTINGS } from "@/store/settings/useSettings";
+import { STORAGE_KEYS } from "@/lib/data/storage";
+import { dayBoard, moneyBoard } from "@/lib/schedule/clinicBoard";
+import { fmtMoney } from "@/lib/common/format";
 import type { Appointment, ClinicSession, Patient, Payment, PlannerEvent, Settings, Task } from "@/types";
 
 export type WidgetData = {

@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { Clr } from "@/design/ui";
-import { Logo } from "@/components/Logo";
+import { Logo } from "@/components/app/Logo";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";

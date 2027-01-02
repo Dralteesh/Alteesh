@@ -1,4 +1,4 @@
-import { toast } from "@/store/useToast";
+import { toast } from "@/store/ui/useToast";
 import { Clr } from "@/design/ui";
 import { useEffect, useState } from "react";
 import { Linking, View } from "react-native";
@@ -11,7 +11,7 @@ import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
 import { ensureNotificationPermission, sendTestNotification } from "@/lib/notifications";
 import { refreshWidgets } from "@/widgets/updateWidgets";
-import { LAUNCH_HIDDEN } from "@/lib/launchHidden";
+import { LAUNCH_HIDDEN } from "@/lib/guide/launchHidden";
 
 function Step({ n, children }: { n: number; children: string }) {
   return (

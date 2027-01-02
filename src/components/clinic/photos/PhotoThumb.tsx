@@ -5,8 +5,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
-import { readPhotoUri } from "@/lib/patientPhotos";
-import { photoKindLabel, type PatientPhoto } from "@/lib/photoModel";
+import { readPhotoUri } from "@/lib/patients/patientPhotos";
+import { photoKindLabel, type PatientPhoto } from "@/lib/patients/photoModel";
 
 type Props = {
   photo: PatientPhoto;

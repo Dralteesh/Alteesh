@@ -2,10 +2,10 @@ import { Clr } from "@/design/ui";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { PressableScale } from "@/components/ui/PressableScale";
-import { fabSide } from "@/lib/rtl";
+import { fabSide } from "@/lib/platform/rtl";
 import type { IconName } from "@/constants/shiftTypes";
 import { B } from "@/design/bento";
-import { useBento } from "@/hooks/useBento";
+import { useBento } from "@/hooks/ui/useBento";
 
 type Props = {
   onPress: () => void;

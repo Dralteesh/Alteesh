@@ -3,10 +3,10 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
-import { uid } from "@/lib/id";
-import { sanitizePlanTemplates, templateFromPlan } from "@/lib/planTemplates";
-import { actWithUndo } from "@/lib/undoDelete";
-import { useSettings } from "@/store/useSettings";
+import { uid } from "@/lib/common/id";
+import { sanitizePlanTemplates, templateFromPlan } from "@/lib/treatment/planTemplates";
+import { actWithUndo } from "@/lib/common/undoDelete";
+import { useSettings } from "@/store/settings/useSettings";
 import type { TreatmentPlan } from "@/types";
 import { notify } from "./notify";
 

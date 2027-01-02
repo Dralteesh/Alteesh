@@ -1,31 +1,31 @@
 import { Clr } from "@/design/ui";
-import { useTheme } from "@/hooks/useTheme";
-import { withAccess } from "@/hooks/useRole";
+import { useTheme } from "@/hooks/ui/useTheme";
+import { withAccess } from "@/hooks/clinic/useRole";
 import { withDrawer } from "@/components/ui/DrawerFrame";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { useEffect, useRef, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Section } from "@/components/ui/Section";
-import { warn } from "@/lib/haptics";
-import { toast, useToast } from "@/store/useToast";
-import { usePatientDraft } from "@/store/usePatientDraft";
+import { warn } from "@/lib/platform/haptics";
+import { toast, useToast } from "@/store/ui/useToast";
+import { usePatientDraft } from "@/store/clinic/usePatientDraft";
 import { Alert, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { AlertFlagPicker } from "@/components/clinic/AlertFlagPicker";
-import { MedHistoryPicker } from "@/components/clinic/MedHistoryPicker";
-import { DictateField } from "@/components/DictateField";
+import { AlertFlagPicker } from "@/components/clinic/patient/AlertFlagPicker";
+import { MedHistoryPicker } from "@/components/clinic/patient/MedHistoryPicker";
+import { DictateField } from "@/components/ui/DictateField";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { Field, FieldRow } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
-import { toWesternDigits } from "@/lib/format";
-import { parseTags, tagColor } from "@/lib/tags";
+import { toWesternDigits } from "@/lib/common/format";
+import { parseTags, tagColor } from "@/lib/theme/tags";
 import type { AlertFlag } from "@/types";
-import { useClinic } from "@/store/useClinic";
-import { pickContact } from "@/lib/nativeExtras";
-import { RELATIONS, isChild } from "@/lib/guardian";
-import { DoctorPicker } from "@/components/clinic/DoctorPicker";
+import { useClinic } from "@/store/clinic/useClinic";
+import { pickContact } from "@/lib/platform/nativeExtras";
+import { RELATIONS, isChild } from "@/lib/patients/guardian";
+import { DoctorPicker } from "@/components/clinic/tools/DoctorPicker";
 
 
 function PatientFormScreen() {

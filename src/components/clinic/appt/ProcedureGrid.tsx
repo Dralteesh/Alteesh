@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { ProcedureGlyph } from "@/components/clinic/ProcedureIcon";
-import { ProcedureImageSheet } from "@/components/clinic/ProcedureImageSheet";
+import { ProcedureGlyph } from "@/components/clinic/tools/ProcedureIcon";
+import { ProcedureImageSheet } from "@/components/clinic/tools/ProcedureImageSheet";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { useProcedures } from "@/hooks/useProcedures";
+import { useProcedures } from "@/hooks/clinic/useProcedures";
 import type { ProcedureDef } from "@/types";
 
 /**

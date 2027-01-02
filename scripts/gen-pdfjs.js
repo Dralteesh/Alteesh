@@ -1,4 +1,4 @@
-// يولّد src/lib/pdfjsInline.ts من pdfjs-dist ليعمل قارئ PDF بدون إنترنت.
+// يولّد src/lib/documents/pdfjsInline.ts من pdfjs-dist ليعمل قارئ PDF بدون إنترنت.
 const fs = require("fs");
 const path = require("path");
 const root = path.join(__dirname, "..");
@@ -11,7 +11,7 @@ try {
     "// ملف مُولَّد تلقائيًا (scripts/gen-pdfjs.js) — لا تعدّله يدويًا\n" +
     "export const PDFJS_MAIN: string = " + safe(main) + ";\n" +
     "export const PDFJS_WORKER: string = " + safe(worker) + ";\n";
-  fs.writeFileSync(path.join(root, "src", "lib", "pdfjsInline.ts"), out);
+  fs.writeFileSync(path.join(root, "src", "lib", "documents", "pdfjsInline.ts"), out);
   console.log("pdfjs inline generated:", main.length, worker.length);
 } catch (e) {
   console.warn("pdfjs inline skipped:", e.message);

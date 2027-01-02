@@ -2,9 +2,9 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { fmtDateShort } from "@/lib/dates";
-import { crownLabLine, type CrownLabDraft, type NextLine } from "@/lib/liveFinish";
-import { useUiPrefs } from "@/store/useUiPrefs";
+import { fmtDateShort } from "@/lib/common/dates";
+import { crownLabLine, type CrownLabDraft, type NextLine } from "@/lib/visit/liveFinish";
+import { useUiPrefs } from "@/store/settings/useUiPrefs";
 
 /**
  * «الخطوة التالية» (الدفعة 7): معاينة ما سيُقترح عند «إنهاء الزيارة» — المرحلة التالية ومتابعة النمط والمتابعة الدورية وبند الخطة —

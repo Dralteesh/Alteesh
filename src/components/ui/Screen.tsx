@@ -7,8 +7,8 @@ import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
 import { BScreen, type BScreenProps, type BStat } from "@/components/bento/kit";
-import { useBentoScope } from "@/hooks/useBento";
-import { useDensity } from "@/hooks/useDensity";
+import { useBentoScope } from "@/hooks/ui/useBento";
+import { useDensity } from "@/hooks/ui/useDensity";
 
 type Props = {
   title?: string;

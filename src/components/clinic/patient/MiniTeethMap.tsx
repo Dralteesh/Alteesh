@@ -1,14 +1,14 @@
-import { useActivePlans } from "@/hooks/usePlansOn";
+import { useActivePlans } from "@/hooks/clinic/usePlansOn";
 import { View } from "react-native";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { LOWER_PRIMARY, LOWER_TEETH, TOOTH_STATUS, UPPER_PRIMARY, UPPER_TEETH } from "@/constants/clinic";
 import { Clr } from "@/design/ui";
 import { B, BS } from "@/design/bento";
-import { itemTeeth, openItems } from "@/lib/clinicLink";
-import { isShed } from "@/lib/eruption";
-import { defaultDentition } from "@/lib/odontogram";
-import { useClinic } from "@/store/useClinic";
+import { itemTeeth, openItems } from "@/lib/treatment/clinicLink";
+import { isShed } from "@/lib/dental/eruption";
+import { defaultDentition } from "@/lib/dental/odontogram";
+import { useClinic } from "@/store/clinic/useClinic";
 import type { Patient, ToothStatus } from "@/types";
 
 /** خريطة أسنان صغيرة أول ملف المريض: لون السن = حالته، والنقطة = له شغل باقٍ بالخطة. الضغط يفتح السن */

@@ -15,17 +15,17 @@ import { PrayerToolsSheet } from "@/components/prayer/PrayerToolsSheet";
 import { StarField } from "@/components/prayer/StarField";
 import { Text } from "@/components/ui/Text";
 import { PRAYER_THEMES, skyKey } from "@/constants/prayerThemes";
-import { useNow } from "@/hooks/useNow";
-import { addDays, combine, fmtCountdown, fmtDateFull, fmtTimeDate, todayISO } from "@/lib/dates";
-import { setWeatherReturn } from "@/lib/navReturn";
-import { dimOf, skyWeatherOf, tintSky } from "@/lib/skyWeather";
-import { ICON_OF, kindOf, labelOf } from "@/lib/weather";
-import { fmtTemp } from "@/lib/weatherInsights";
-import { CITY, PRAYER_LABELS, PRAYER_METHODS, PRAYER_ORDER, getPrayerTimes, nextPrayer } from "@/lib/prayer";
-import { usePrayerLog, type FardKey } from "@/store/usePrayerLog";
-import { usePrayerTools } from "@/store/usePrayerTools";
-import { useSettings } from "@/store/useSettings";
-import { useWeather } from "@/store/useWeather";
+import { useNow } from "@/hooks/schedule/useNow";
+import { addDays, combine, fmtCountdown, fmtDateFull, fmtTimeDate, todayISO } from "@/lib/common/dates";
+import { setWeatherReturn } from "@/lib/forecast/navReturn";
+import { dimOf, skyWeatherOf, tintSky } from "@/lib/forecast/skyWeather";
+import { ICON_OF, kindOf, labelOf } from "@/lib/forecast/weather";
+import { fmtTemp } from "@/lib/forecast/weatherInsights";
+import { CITY, PRAYER_LABELS, PRAYER_METHODS, PRAYER_ORDER, getPrayerTimes, nextPrayer } from "@/lib/islamic/prayer";
+import { usePrayerLog, type FardKey } from "@/store/prayer/usePrayerLog";
+import { usePrayerTools } from "@/store/prayer/usePrayerTools";
+import { useSettings } from "@/store/settings/useSettings";
+import { useWeather } from "@/store/personal/useWeather";
 
 type NextT = ReturnType<typeof nextPrayer>;
 

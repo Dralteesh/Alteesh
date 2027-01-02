@@ -1,10 +1,10 @@
 import { Share } from "react-native";
 import { useRouter } from "expo-router";
-import { useVisitGroups } from "@/components/clinic/VisitDayCard";
-import { useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
+import { useVisitGroups } from "@/components/clinic/visit/VisitDayCard";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
 import { PatientSessionsBento } from "@/components/bento/screens/PatientSessionsBento";
-import type { MoneyTarget } from "@/components/clinic/EditMoneySheet";
+import type { MoneyTarget } from "@/components/clinic/money/EditMoneySheet";
 import type { ClinicSession, Patient, Prescription } from "@/types";
 import type { PatientMoney } from "./types";
 type Props = {

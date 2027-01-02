@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, SectionHeader } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
-import { fmtDateShort, toISO } from "@/lib/dates";
-import { KIND_ICON, kindOf, useDocs } from "@/store/useDocs";
+import { fmtDateShort, toISO } from "@/lib/common/dates";
+import { KIND_ICON, kindOf, useDocs } from "@/store/personal/useDocs";
 
 const fmtSize = (b: number) => (b > 1_000_000 ? `${(b / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1000))} KB`);
 

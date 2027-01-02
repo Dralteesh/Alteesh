@@ -4,15 +4,15 @@ import { Ionicons } from "@expo/vector-icons";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { Text } from "@/components/ui/Text";
 import { STATUS_META } from "@/constants/clinic";
-import { ProcedureBadge } from "@/components/clinic/ProcedureIcon";
+import { ProcedureBadge } from "@/components/clinic/tools/ProcedureIcon";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { useDebts } from "@/hooks/useDebts";
-import { useTheme } from "@/hooks/useTheme";
-import { fmtMoneyP, useHideMoney } from "@/lib/privacy";
-import { useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
-import type { AgendaItem } from "@/lib/agenda";
-import { endDayWord, fmtTime, toMinutes } from "@/lib/dates";
+import { useDebts } from "@/hooks/money/useDebts";
+import { useTheme } from "@/hooks/ui/useTheme";
+import { fmtMoneyP, useHideMoney } from "@/lib/security/privacy";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
+import type { AgendaItem } from "@/lib/schedule/agenda";
+import { endDayWord, fmtTime, toMinutes } from "@/lib/common/dates";
 import type { AppointmentStatus } from "@/types";
 
 type Props = {

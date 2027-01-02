@@ -5,8 +5,8 @@ import { ActivityIndicator, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
-import { inputAlign } from "@/lib/rtl";
-import { searchCities, type City } from "@/lib/weather";
+import { inputAlign } from "@/lib/platform/rtl";
+import { searchCities, type City } from "@/lib/forecast/weather";
 
 /** نافذة المدن: بحث وإضافة، واختيار/حذف المدن المحفوظة */
 export function CitiesSheet({

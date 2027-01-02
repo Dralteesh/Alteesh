@@ -5,9 +5,9 @@ import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { EXPENSE_CATEGORIES } from "@/constants/clinic";
 import { Clr } from "@/design/ui";
-import { foreignLabel } from "@/lib/currency";
-import { fmtDateShort } from "@/lib/dates";
-import { fmtMoney } from "@/lib/format";
+import { foreignLabel } from "@/lib/money/currency";
+import { fmtDateShort } from "@/lib/common/dates";
+import { fmtMoney } from "@/lib/common/format";
 import type { Expense } from "@/types";
 
 type Props = { rows: Expense[]; currency: string; canWrite: boolean; onRemove: (x: Expense) => void };

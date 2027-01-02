@@ -6,10 +6,10 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { Text, keepSizes } from "@/components/ui/Text";
-import { ICON_OF, kindOf, labelOf } from "@/lib/weather";
-import { aqiInfo, fmtTemp, fmtWind, rainSoon, severeAlerts } from "@/lib/weatherInsights";
-import { useWeather } from "@/store/useWeather";
-import { screenBg } from "@/lib/ui";
+import { ICON_OF, kindOf, labelOf } from "@/lib/forecast/weather";
+import { aqiInfo, fmtTemp, fmtWind, rainSoon, severeAlerts } from "@/lib/forecast/weatherInsights";
+import { useWeather } from "@/store/personal/useWeather";
+import { screenBg } from "@/lib/theme/ui";
 
 /** مقارنة الطقس بين مدنك المحفوظة جنبًا إلى جنب */
 function WeatherCompareScreen() {

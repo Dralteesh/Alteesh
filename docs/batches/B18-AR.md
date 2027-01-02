@@ -7,7 +7,7 @@
 - **الهدف:** ميزات طبية بلا اختبار: `perio` و`diagnosis-catalog` و`link-appts`.
 - **المطلوب بالضبط:** اختبار منطق لكل منها (حفظ/قراءة، حالات حدّية، عدم فقد بيانات).
 - **الممنوع:** ميزات جديدة؛ حذف ملفات أو بيانات؛ حقول غير اختيارية؛ لمس ما لا يخصّ الدفعة.
-- **الملفات المتوقعة:** `scripts/test-perio.ts` `test-diagnosis-catalog.ts` `test-link-appts.ts`
+- **الملفات المتوقعة:** `scripts/tests/dental/test-perio.ts` `test-diagnosis-catalog.ts` `test-link-appts.ts`
 - **قرار مطلوب منك:** لا
 - **معيار الإنجاز:** ثلاثة اختبارات خضراء.
   - [x] اختبارات آلية (وتُضاف إلى `npm test`)

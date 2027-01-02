@@ -4,10 +4,10 @@ import { Screen } from "@/components/ui/Screen";
 import { Card } from "@/components/ui/Card";
 import { Text } from "@/components/ui/Text";
 import { SectionHeader } from "@/components/ui/EmptyState";
-import { addDays, todayISO } from "@/lib/dates";
-import { FARD, PRAYER_LABELS } from "@/lib/prayer";
-import { bestStreak, countDay, currentStreak, perPrayer, rangeStats } from "@/lib/prayerStats";
-import { usePrayerLog, type FardKey } from "@/store/usePrayerLog";
+import { addDays, todayISO } from "@/lib/common/dates";
+import { FARD, PRAYER_LABELS } from "@/lib/islamic/prayer";
+import { bestStreak, countDay, currentStreak, perPrayer, rangeStats } from "@/lib/islamic/prayerStats";
+import { usePrayerLog, type FardKey } from "@/store/prayer/usePrayerLog";
 
 const pct = (r: number) => `${Math.round(r * 100)}%`;
 

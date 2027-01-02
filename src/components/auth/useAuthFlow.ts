@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert, Keyboard, type TextInput } from "react-native";
-import { useReduceMotion } from "@/hooks/useReduceMotion";
-import { friendlyAuthError } from "@/lib/authErrors";
-import { success as hapticSuccess, warn as hapticWarn } from "@/lib/haptics";
-import { disableQuick, enableQuick, quickState, readQuick, setDeclined, wasDeclined, type QuickState } from "@/lib/quickLogin";
-import { supabase } from "@/lib/supabase";
+import { useReduceMotion } from "@/hooks/ui/useReduceMotion";
+import { friendlyAuthError } from "@/lib/account/authErrors";
+import { success as hapticSuccess, warn as hapticWarn } from "@/lib/platform/haptics";
+import { disableQuick, enableQuick, quickState, readQuick, setDeclined, wasDeclined, type QuickState } from "@/lib/security/quickLogin";
+import { supabase } from "@/lib/sync/supabase";
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 

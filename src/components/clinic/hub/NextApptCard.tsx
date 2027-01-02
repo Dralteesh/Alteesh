@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { fmtTime, relativeDay } from "@/lib/dates";
+import { fmtTime, relativeDay } from "@/lib/common/dates";
 import { type Appointment } from "@/types";
 import { BBig, BSub, BTile, BTileHead } from "@/components/bento/kit";
 

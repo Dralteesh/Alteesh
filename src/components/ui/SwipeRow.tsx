@@ -5,7 +5,7 @@ import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeabl
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { tap } from "@/lib/haptics";
+import { tap } from "@/lib/platform/haptics";
 
 export type SwipeAction = { label: string; icon: keyof typeof Ionicons.glyphMap; color: string; onPress: () => void };
 

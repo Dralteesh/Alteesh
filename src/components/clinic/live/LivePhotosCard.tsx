@@ -2,13 +2,13 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { todayISO } from "@/lib/dates";
-import { pickPhoto, savePhoto } from "@/lib/patientPhotos";
-import type { PhotoKind } from "@/lib/photoModel";
-import { visitTypes } from "@/lib/typeVisit";
-import { usePatientPhotos } from "@/store/usePatientPhotos";
-import { toast } from "@/store/useToast";
-import { useUiPrefs } from "@/store/useUiPrefs";
+import { todayISO } from "@/lib/common/dates";
+import { pickPhoto, savePhoto } from "@/lib/patients/patientPhotos";
+import type { PhotoKind } from "@/lib/patients/photoModel";
+import { visitTypes } from "@/lib/patients/typeVisit";
+import { usePatientPhotos } from "@/store/clinic/usePatientPhotos";
+import { toast } from "@/store/ui/useToast";
+import { useUiPrefs } from "@/store/settings/useUiPrefs";
 import type { Appointment } from "@/types";
 
 /** التقاط «قبل/بعد» أثناء الجلسة: مشفّرة فورًا ومربوطة بالموعد ونمطه وسنّه (إن كانت سنًّا واحدة)؛ المقارنة تبقى في ورقة الإنهاء */

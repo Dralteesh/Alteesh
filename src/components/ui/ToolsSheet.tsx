@@ -9,7 +9,7 @@ import { PressableScale } from "@/components/ui/PressableScale";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { useRecents } from "@/store/useRecents";
+import { useRecents } from "@/store/clinic/useRecents";
 
 export type Tool = { id: string; label: string; icon: string; path: string; params?: Record<string, string>; /** عنوان القسم في عرض الدرج (اختياري؛ بلا قسم = شبكة واحدة) */ group?: string };
 

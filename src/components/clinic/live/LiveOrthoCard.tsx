@@ -5,12 +5,12 @@ import { useExtraDraft, type LiveFlushReg } from "@/components/clinic/live/useEx
 import { Chip } from "@/components/ui/Chip";
 import { Field } from "@/components/ui/Field";
 import { Text } from "@/components/ui/Text";
-import { fillFromLast, nextWireAfter } from "@/lib/liveExtra";
-import { WIRE_SEQUENCE } from "@/lib/orthoCare";
-import { PATIENT_TYPES } from "@/lib/patientType";
-import { ORTHO_WORKS, remembered } from "@/lib/typeVisit";
-import { useClinic } from "@/store/useClinic";
-import { useUiPrefs } from "@/store/useUiPrefs";
+import { fillFromLast, nextWireAfter } from "@/lib/visit/liveExtra";
+import { WIRE_SEQUENCE } from "@/lib/dental/orthoCare";
+import { PATIENT_TYPES } from "@/lib/patients/patientType";
+import { ORTHO_WORKS, remembered } from "@/lib/patients/typeVisit";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useUiPrefs } from "@/store/settings/useUiPrefs";
 import type { Appointment } from "@/types";
 
 /**

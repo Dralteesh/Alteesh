@@ -2,8 +2,8 @@
 import { useEffect } from "react";
 import { View } from "react-native";
 import { WidgetBody } from "@/components/widgets/DesktopWidgets";
-import { widgetKind } from "@/lib/desktopWindows";
-import { startViewerSync } from "@/lib/viewerSync";
+import { widgetKind } from "@/lib/desktop/desktopWindows";
+import { startViewerSync } from "@/lib/sync/viewerSync";
 
 export default function WidgetScreen() {
   const kind = widgetKind();

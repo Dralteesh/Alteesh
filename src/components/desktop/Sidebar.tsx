@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Logo } from "@/components/Logo";
+import { Logo } from "@/components/app/Logo";
 import { Text } from "@/components/ui/Text";
-import type { NavItem } from "@/lib/desktopNav";
+import type { NavItem } from "@/lib/desktop/desktopNav";
 
 export const RAIL_W = 232;
 export const RAIL_W_COLLAPSED = 68;

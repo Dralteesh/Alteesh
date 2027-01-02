@@ -8,8 +8,8 @@ import { MosqueBody } from "@/components/prayer/settings/MosqueBody";
 import { PrayerCalcBody } from "@/components/prayer/settings/PrayerCalcBody";
 import { PrayerLocationBody } from "@/components/prayer/settings/PrayerLocationBody";
 import { PrayerRemindersBody } from "@/components/prayer/settings/PrayerRemindersBody";
-import { CITY } from "@/lib/prayer";
-import { useSettings } from "@/store/useSettings";
+import { CITY } from "@/lib/islamic/prayer";
+import { useSettings } from "@/store/settings/useSettings";
 
 /** أقسام الصفحة؛ المفتاح هو قيمة ‎?s=‎ في الرابط (dhikr: التذكيرات بالأذكار وحدها) */
 export const PRAYER_SECTIONS = [

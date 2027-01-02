@@ -4,7 +4,7 @@
  * لا إعدادات داخلها (settings فارغة) فلا تتغيّر عملتك ولا أي إعداد عند استعادتها.
  * تحذير: استعدها على هاتف/محاكي تجريبي بلا حساب مزامنة، وإلا ستنتشر البيانات التجريبية في سحابتك.
  */
-import { makeBackup, type Backup } from "../src/lib/backupFormat";
+import { makeBackup, type Backup } from "../src/lib/backups/backupFormat";
 
 function rng(seed: number) {
   let a = seed >>> 0;

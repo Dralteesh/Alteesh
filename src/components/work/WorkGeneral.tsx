@@ -6,8 +6,8 @@ import { Chip } from "@/components/ui/Chip";
 import { SectionHeader } from "@/components/ui/EmptyState";
 import { FieldRow } from "@/components/ui/Field";
 import { Text } from "@/components/ui/Text";
-import { usePlanner } from "@/store/usePlanner";
-import { useSettings } from "@/store/useSettings";
+import { usePlanner } from "@/store/personal/usePlanner";
+import { useSettings } from "@/store/settings/useSettings";
 
 const REMINDER_OPTIONS = [0, 15, 30, 60, 120];
 

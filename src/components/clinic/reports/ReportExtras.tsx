@@ -3,9 +3,9 @@ import { Card } from "@/components/ui/Card";
 import { SectionHeader } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { fmtUsd } from "@/lib/currency";
-import { fmtMoney } from "@/lib/format";
-import type { CurrencyRow, PlanStatusRow } from "@/lib/reportBreakdown";
+import { fmtUsd } from "@/lib/money/currency";
+import { fmtMoney } from "@/lib/common/format";
+import type { CurrencyRow, PlanStatusRow } from "@/lib/money/reportBreakdown";
 
 /** «بالدولار» يُعرض بالدولار، وغيره بعملة العيادة */
 export const curMoney = (cur: CurrencyRow["cur"], v: number, currency: string): string => (cur === "USD" ? fmtUsd(v) : fmtMoney(v, currency));

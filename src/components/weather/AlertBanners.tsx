@@ -3,8 +3,8 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
 import { DS } from "@/design/tokens";
-import type { Weather } from "@/lib/weather";
-import { rainSoon, severeAlerts, whenText } from "@/lib/weatherInsights";
+import type { Weather } from "@/lib/forecast/weather";
+import { rainSoon, severeAlerts, whenText } from "@/lib/forecast/weatherInsights";
 import { W } from "@/components/weather/weatherBits";
 
 /** شريط التنبيهات: أخطر تنبيه جوي + «مطر قريب». لا يرسم شيئًا إن لم يوجد ما يُعرض */

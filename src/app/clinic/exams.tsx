@@ -1,6 +1,6 @@
-import { useOpenPatient } from "@/hooks/useOpenPatient";
+import { useOpenPatient } from "@/hooks/clinic/useOpenPatient";
 import { Clr } from "@/design/ui";
-import { deleteWithUndo } from "@/lib/undoDelete";
+import { deleteWithUndo } from "@/lib/common/undoDelete";
 import { Pressable } from "@/components/ui/Press";
 import { useState } from "react";
 import { View } from "react-native";
@@ -8,23 +8,23 @@ import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
-import { DictateField } from "@/components/DictateField";
+import { DictateField } from "@/components/ui/DictateField";
 import { Screen } from "@/components/ui/Screen";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { TOOTH_STATUS } from "@/constants/clinic";
-import { fmtDateShort, todayISO } from "@/lib/dates";
-import { uid } from "@/lib/id";
-import { ICD_DENTAL, compareTeeth } from "@/lib/icd";
-import { useClinic } from "@/store/useClinic";
-import { useExtras } from "@/store/useExtras";
+import { fmtDateShort, todayISO } from "@/lib/common/dates";
+import { uid } from "@/lib/common/id";
+import { ICD_DENTAL, compareTeeth } from "@/lib/treatment/icd";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useExtras } from "@/store/clinic/useExtras";
 import type { ExamDiagnosis } from "@/types/extras";
-import { withAccess } from "@/hooks/useRole";
+import { withAccess } from "@/hooks/clinic/useRole";
 import { BChip, BEmpty, BListCard, BListRow, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import { B } from "@/design/bento";
 
-import { visitStamp } from "@/lib/visitStamp";
+import { visitStamp } from "@/lib/visit/visitStamp";
 const label = (s: string) => (s === "healthy" ? "سليم" : (TOOTH_STATUS as Record<string, { label: string }>)[s]?.label ?? s);
 
 /** الفحوصات: لقطة لحالة الأسنان مع تشخيصات ICD-10، ومقارنة فحصين */

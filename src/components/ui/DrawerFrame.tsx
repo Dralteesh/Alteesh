@@ -3,7 +3,7 @@ import { Platform, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { Pressable } from "@/components/ui/Press";
 import { Clr } from "@/design/ui";
-import { DRAWER_WIDTH, drawerMode } from "@/lib/drawerRoutes";
+import { DRAWER_WIDTH, drawerMode } from "@/lib/desktop/drawerRoutes";
 
 /**
  * ويندوز بنافذة عريضة: يضع النموذج في درج جانبي فوق الشاشة السابقة (التي تبقى ظاهرة ومعتمة).

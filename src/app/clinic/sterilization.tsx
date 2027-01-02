@@ -1,5 +1,5 @@
 import { SterilizationBento } from "@/components/bento/screens/SterilizationBento";
-import { withAccess } from "@/hooks/useRole";
+import { withAccess } from "@/hooks/clinic/useRole";
 
 function SterilizationScreen() {
   return <SterilizationBento />;

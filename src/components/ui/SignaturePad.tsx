@@ -4,7 +4,7 @@ import { type GestureResponderEvent, Modal, PanResponder, View } from "react-nat
 import Svg, { Path } from "react-native-svg";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import type { Signature } from "@/lib/signature";
+import type { Signature } from "@/lib/documents/signature";
 
 const H = 220;
 

@@ -5,9 +5,9 @@ import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
 import type { PrayerTheme2 } from "@/constants/prayerThemes2";
-import { fmtDateFull, fmtTimeDate, todayISO } from "@/lib/dates";
-import { CITY, PRAYER_LABELS, PRAYER_METHODS } from "@/lib/prayer";
-import { useSettings } from "@/store/useSettings";
+import { fmtDateFull, fmtTimeDate, todayISO } from "@/lib/common/dates";
+import { CITY, PRAYER_LABELS, PRAYER_METHODS } from "@/lib/islamic/prayer";
+import { useSettings } from "@/store/settings/useSettings";
 import { LiveBar, LiveCountdown, Toggle, type NextT } from "./LiveBits";
 
 type Props = {

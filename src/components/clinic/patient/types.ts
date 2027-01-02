@@ -1,5 +1,5 @@
-import type { patientBalance } from "@/store/useClinic";
-import type { useRole } from "@/hooks/useRole";
+import type { patientBalance } from "@/store/clinic/useClinic";
+import type { useRole } from "@/hooks/clinic/useRole";
 
 /** رصيد المريض: المستحق والمدفوع والمتبقي */
 export type PatientMoney = ReturnType<typeof patientBalance>;

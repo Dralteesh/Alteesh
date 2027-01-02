@@ -1,12 +1,12 @@
-import { useInputInk } from "@/hooks/useInputInk";
+import { useInputInk } from "@/hooks/ui/useInputInk";
 import { Clr } from "@/design/ui";
 import { useState, type ReactNode } from "react";
 import { TextInput, View, type TextInputProps } from "react-native";
 import { Text, useFontScale } from "@/components/ui/Text";
-import { inputAlign } from "@/lib/rtl";
+import { inputAlign } from "@/lib/platform/rtl";
 import { B, BS } from "@/design/bento";
-import { useBento } from "@/hooks/useBento";
-import { useDensity } from "@/hooks/useDensity";
+import { useBento } from "@/hooks/ui/useBento";
+import { useDensity } from "@/hooks/ui/useDensity";
 
 type Props = TextInputProps & {
   label?: string;

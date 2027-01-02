@@ -2,30 +2,30 @@
  * «اليوم» بثلاثة أعمدة (ويندوز، شاشة عريضة). من اليمين (RTL): التنبيهات ومن يحتاج موعدًا،
  * ثم جدول اليوم في الوسط، ثم تفاصيل الموعد المحدَّد. الهاتف لا يعرض هذا المكوّن (انظر DayTab).
  */
-import { useLateInstall } from "@/hooks/useLateInstall";
+import { useLateInstall } from "@/hooks/money/useLateInstall";
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
-import { FreeSlotBanner } from "@/components/clinic/FreeSlotBanner";
-import { MedicalAlertBar } from "@/components/clinic/MedicalAlertBar";
-import { NeedsList } from "@/components/clinic/NeedsList";
+import { FreeSlotBanner } from "@/components/clinic/today/FreeSlotBanner";
+import { MedicalAlertBar } from "@/components/clinic/patient/MedicalAlertBar";
+import { NeedsList } from "@/components/clinic/today/NeedsList";
 import { BActions, BBig, BBtn, BChip, BEmpty, BPill, BSectionTitle, BSub, BTile, type BPillTone } from "@/components/bento/kit";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { STATUS_META } from "@/constants/clinic";
-import { isConfirmed, statusMetaOf } from "@/lib/apptConfirm";
+import { isConfirmed, statusMetaOf } from "@/lib/schedule/apptConfirm";
 import { BS } from "@/design/bento";
 import { Clr } from "@/design/ui";
-import { useRole } from "@/hooks/useRole";
-import { useScreenShortcuts } from "@/hooks/useScreenShortcuts";
-import { fmtDateShort, fmtTime, minutesToTime, toMinutes } from "@/lib/dates";
-import { pickAppt } from "@/lib/daySelect";
-import { stepIndex } from "@/lib/listNav";
-import { fmtMoneyP } from "@/lib/privacy";
-import type { DoubleBooking } from "@/lib/conflicts";
-import type { NeedRow } from "@/lib/needs";
-import { patientBalance, useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
+import { useRole } from "@/hooks/clinic/useRole";
+import { useScreenShortcuts } from "@/hooks/ui/useScreenShortcuts";
+import { fmtDateShort, fmtTime, minutesToTime, toMinutes } from "@/lib/common/dates";
+import { pickAppt } from "@/lib/schedule/daySelect";
+import { stepIndex } from "@/lib/desktop/listNav";
+import { fmtMoneyP } from "@/lib/security/privacy";
+import type { DoubleBooking } from "@/lib/schedule/conflicts";
+import type { NeedRow } from "@/lib/patients/needs";
+import { patientBalance, useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
 import type { Appointment, AppointmentStatus, Patient } from "@/types";
 
 type Props = {

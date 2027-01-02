@@ -6,11 +6,11 @@ import { Button } from "@/components/ui/Button";
 import { Pressable } from "@/components/ui/Press";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
-import { todayISO } from "@/lib/dates";
-import { ORTHO_STAGES, ORTHO_VIEWS, orthoSetStatus, orthoStageKind, type OrthoStageId } from "@/lib/orthoPhotos";
-import { pickPhoto, savePhoto } from "@/lib/patientPhotos";
-import { toast } from "@/store/useToast";
-import { usePatientPhotos } from "@/store/usePatientPhotos";
+import { todayISO } from "@/lib/common/dates";
+import { ORTHO_STAGES, ORTHO_VIEWS, orthoSetStatus, orthoStageKind, type OrthoStageId } from "@/lib/dental/orthoPhotos";
+import { pickPhoto, savePhoto } from "@/lib/patients/patientPhotos";
+import { toast } from "@/store/ui/useToast";
+import { usePatientPhotos } from "@/store/clinic/usePatientPhotos";
 
 type Props = { visible: boolean; onClose: () => void; patientId: string; patientName: string; apptId?: string };
 

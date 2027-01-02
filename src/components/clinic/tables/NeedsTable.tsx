@@ -2,15 +2,15 @@
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { bookParams, KIND, needsWhatsapp, onePerPatient } from "@/components/clinic/NeedsList";
+import { bookParams, KIND, needsWhatsapp, onePerPatient } from "@/components/clinic/today/NeedsList";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { fmtDateShort } from "@/lib/dates";
-import { absentLabel, type NeedRow } from "@/lib/needs";
-import { useExtras } from "@/store/useExtras";
-import { useSettings } from "@/store/useSettings";
+import { fmtDateShort } from "@/lib/common/dates";
+import { absentLabel, type NeedRow } from "@/lib/patients/needs";
+import { useExtras } from "@/store/clinic/useExtras";
+import { useSettings } from "@/store/settings/useSettings";
 
 export function NeedsTable({ rows, canWrite }: { rows: NeedRow[]; canWrite: boolean }) {
   const router = useRouter();

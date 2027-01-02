@@ -1,6 +1,6 @@
 import { View } from "react-native";
-import type { DayPoint, HourPoint, Weather } from "@/lib/weather";
-import { rainSoon, severeAlerts, type Units } from "@/lib/weatherInsights";
+import type { DayPoint, HourPoint, Weather } from "@/lib/forecast/weather";
+import { rainSoon, severeAlerts, type Units } from "@/lib/forecast/weatherInsights";
 import { AlertBanners } from "@/components/weather/AlertBanners";
 import { HeroCard } from "@/components/weather/HeroCard";
 import { HourPanel, type HourTab } from "@/components/weather/HourPanel";

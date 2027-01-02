@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Text } from "@/components/ui/Text";
-import { photoSyncReady, setupPhotoSync, syncPhotos } from "@/lib/photoSync";
+import { photoSyncReady, setupPhotoSync, syncPhotos } from "@/lib/sync/photoSync";
 
 export function PhotoSyncCard({ userId }: { userId: string }) {
   const [ready, setReady] = useState(false);

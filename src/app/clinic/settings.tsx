@@ -7,11 +7,11 @@ import { Field, FieldRow } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { useRole } from "@/hooks/useRole";
-import { useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
+import { useRole } from "@/hooks/clinic/useRole";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
 import { BBtn, BSectionTitle } from "@/components/bento/kit";
-import { DesktopDiag } from "@/components/clinic/DesktopDiag";
+import { DesktopDiag } from "@/components/clinic/tools/DesktopDiag";
 
 /** عنوان قسم */
 function SectionHeader({ title, bento }: { title: string; bento: boolean }) {

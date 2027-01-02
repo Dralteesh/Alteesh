@@ -1,19 +1,19 @@
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
-import { useQuickAdd } from "@/store/useQuickAdd";
-import { useShortcutMenu } from "@/store/useShortcutMenu";
+import { useQuickAdd } from "@/store/ui/useQuickAdd";
+import { useShortcutMenu } from "@/store/ui/useShortcutMenu";
 import { useMemo, useState } from "react";
 import { View, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { ProcedureBadge } from "@/components/clinic/ProcedureIcon";
+import { ProcedureBadge } from "@/components/clinic/tools/ProcedureIcon";
 import { Text } from "@/components/ui/Text";
 import { DAYS_SHORT, MONTHS } from "@/constants/arabic";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { agendaFor, type AgendaInput, type AgendaItem } from "@/lib/agenda";
+import { agendaFor, type AgendaInput, type AgendaItem } from "@/lib/schedule/agenda";
 import { TimelinePrefsPanel } from "@/components/home/TimelinePrefsPanel";
 import { Sheet } from "@/components/ui/Sheet";
-import { useSettings } from "@/store/useSettings";
-import { addDays, fmtDateFull, fromISO, todayISO, toMinutes, weekdayOf } from "@/lib/dates";
+import { useSettings } from "@/store/settings/useSettings";
+import { addDays, fmtDateFull, fromISO, todayISO, toMinutes, weekdayOf } from "@/lib/common/dates";
 
 const BLUE = "#6366F1";
 const GAP_H = 22; // ارتفاع شريط الساعات الفارغة المطويّة

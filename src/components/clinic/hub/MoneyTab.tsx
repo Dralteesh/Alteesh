@@ -1,4 +1,4 @@
-import { type MoneyTarget } from "@/components/clinic/EditMoneySheet";
+import { type MoneyTarget } from "@/components/clinic/money/EditMoneySheet";
 import { type Patient } from "@/types";
 import { MoneyTabBento } from "@/components/bento/screens/MoneyTabBento";
 

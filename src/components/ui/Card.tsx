@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import { TYPE_META } from "@/constants/shiftTypes";
 import type { ShiftType } from "@/types";
-import { useTheme } from "@/hooks/useTheme";
+import { useTheme } from "@/hooks/ui/useTheme";
 import { UI } from "@/design/ui";
-import { useUiPrefs } from "@/store/useUiPrefs";
+import { useUiPrefs } from "@/store/settings/useUiPrefs";
 import { BS, toneStyle, type BTone } from "@/design/bento";
-import { useBento } from "@/hooks/useBento";
+import { useBento } from "@/hooks/ui/useBento";
 
 type Props = {
   children: ReactNode;

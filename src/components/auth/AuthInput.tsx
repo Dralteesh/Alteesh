@@ -2,7 +2,7 @@ import { useState, type ReactNode, type RefObject } from "react";
 import { TextInput, View, type TextInputProps } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Clr } from "@/design/ui";
-import { inputAlign } from "@/lib/rtl";
+import { inputAlign } from "@/lib/platform/rtl";
 
 type InputProps = Pick<
   TextInputProps,

@@ -4,8 +4,8 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
-import { select } from "@/lib/haptics";
-import { useDensity } from "@/hooks/useDensity";
+import { select } from "@/lib/platform/haptics";
+import { useDensity } from "@/hooks/ui/useDensity";
 
 /** قسم قابل للطي لتقصير النماذج الطويلة؛ `badge` يلخّص المحتوى وهو مطويّ، و`invalid` يبرز الناقص */
 export function Section({

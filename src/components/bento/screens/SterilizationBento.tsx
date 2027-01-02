@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { FlatList, ScrollView, Share, View } from "react-native";
-import { DateField, TimeField } from "@/components/pickers";
-import { SterilMascot } from "@/components/clinic/SterilMascot";
+import { DateField, TimeField } from "@/components/ui/pickers";
+import { SterilMascot } from "@/components/clinic/tools/SterilMascot";
 import { BBig, BBtn, BGrid, BListCard, BPill, BScreen, BSectionTitle, BSub, BTile, BTileHead, type BPillTone } from "@/components/bento/kit";
 import { Button } from "@/components/ui/Button";
 import { Chip, Segmented } from "@/components/ui/Chip";
@@ -9,16 +9,16 @@ import { Field, FieldRow } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
 import { B, BS } from "@/design/bento";
-import { useRole } from "@/hooks/useRole";
-import { useWideTable } from "@/hooks/useWideTable";
+import { useRole } from "@/hooks/clinic/useRole";
+import { useWideTable } from "@/hooks/ui/useWideTable";
 import { SterilTable } from "@/components/clinic/tables/SterilTable";
-import { useTheme } from "@/hooks/useTheme";
-import { addDays, fmtDateShort, pad, todayISO } from "@/lib/dates";
-import { parseAmount } from "@/lib/format";
-import { LOAD_PRESETS, SPORE_EVERY_DAYS, activeSterileLoads, cycleExpiry, cycleState, logText, sporeStatus } from "@/lib/sterilization";
-import { deleteWithUndo } from "@/lib/undoDelete";
-import { useExtras } from "@/store/useExtras";
-import { toast } from "@/store/useToast";
+import { useTheme } from "@/hooks/ui/useTheme";
+import { addDays, fmtDateShort, pad, todayISO } from "@/lib/common/dates";
+import { parseAmount } from "@/lib/common/format";
+import { LOAD_PRESETS, SPORE_EVERY_DAYS, activeSterileLoads, cycleExpiry, cycleState, logText, sporeStatus } from "@/lib/treatment/sterilization";
+import { deleteWithUndo } from "@/lib/common/undoDelete";
+import { useExtras } from "@/store/clinic/useExtras";
+import { toast } from "@/store/ui/useToast";
 
 type Cycle = ReturnType<typeof useExtras.getState>["sterilization"][number];
 

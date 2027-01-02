@@ -1,4 +1,4 @@
-import { patientBalance } from "@/lib/balances";
+import { patientBalance } from "@/lib/money/balances";
 import type { Appointment, ClinicSession, Payment } from "@/types";
 
 /** الإغلاق اليومي: المقبوض، المستحق الجديد، عدّاد المواعيد، ومن زارنا وبقي عليه رصيد. دالة نقية: لا تعدّل مدخلاتها. */

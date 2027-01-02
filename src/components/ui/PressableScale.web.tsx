@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { View, type AccessibilityActionEvent, type AccessibilityActionInfo, type StyleProp, type ViewStyle } from "react-native";
 import { Pressable } from "@/components/ui/Press";
-import { tap } from "@/lib/haptics";
+import { tap } from "@/lib/platform/haptics";
 
 type Props = {
   children: ReactNode;

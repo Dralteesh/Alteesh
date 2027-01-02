@@ -1,6 +1,6 @@
-import { mix } from "@/lib/color";
-import { isDark } from "@/lib/themeMode";
-import { themeColor, type ThemeKey } from "@/lib/themePalettes";
+import { mix } from "@/lib/theme/color";
+import { isDark } from "@/lib/theme/themeMode";
+import { themeColor, type ThemeKey } from "@/lib/theme/themePalettes";
 
 /**
  * قيم التصميم الموحّدة للواجهة (مصدر واحد للزوايا والمسافات والظلال والحركة).

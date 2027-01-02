@@ -2,8 +2,8 @@ import { View } from "react-native";
 import { Glass } from "@/components/ui/Glass";
 import { Text } from "@/components/ui/Text";
 import { WeatherGlyph } from "@/components/weather/WeatherGlyph";
-import { labelOf, timeOf, type DayPoint, type HourPoint, type Weather } from "@/lib/weather";
-import { fmtWind, type Units } from "@/lib/weatherInsights";
+import { labelOf, timeOf, type DayPoint, type HourPoint, type Weather } from "@/lib/forecast/weather";
+import { fmtWind, type Units } from "@/lib/forecast/weatherInsights";
 import { W, stat } from "@/components/weather/weatherBits";
 
 type Props = {

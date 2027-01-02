@@ -7,8 +7,8 @@ import { PressableScale } from "@/components/ui/PressableScale";
 import { Text } from "@/components/ui/Text";
 import { DAYS, MONTHS } from "@/constants/arabic";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { agendaFor, type AgendaInput, type AgendaItem } from "@/lib/agenda";
-import { addDays, endDayWord, fmtTime, fromISO, todayISO } from "@/lib/dates";
+import { agendaFor, type AgendaInput, type AgendaItem } from "@/lib/schedule/agenda";
+import { addDays, endDayWord, fmtTime, fromISO, todayISO } from "@/lib/common/dates";
 
 type Props = {
   start: string;

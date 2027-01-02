@@ -2,17 +2,50 @@
 
 | المكان | ما فيه |
 |---|---|
-| `src/app/` | الشاشات (المسار = اسم الملف): `(tabs)/` التبويبات، `clinic/` شاشات العيادة |
-| `src/components/` | قطع الواجهة؛ `clinic/` و`home/` و`bento/` (شكل العيادة) و`ui/` المشتركة |
-| `src/lib/` | المنطق بلا واجهة. ابحث بالاسم: `clinic*` و`*sync*` و`backup*` و`money*` و`prayer*` |
-| `src/store/` | البيانات المحفوظة (`useClinic` العيادة، `useSettings` الإعدادات) |
-| `src/hooks/` · `src/types/` · `src/design/` | خطافات، أنواع البيانات، الألوان |
+| `src/app/` | الشاشات (المسار = اسم الملف، لا تُغيّر الأسماء): `(tabs)/` التبويبات، `clinic/` شاشات العيادة |
+| `src/components/` | قطع الواجهة (التفصيل أدناه) |
+| `src/lib/` | المنطق بلا واجهة، مقسّم حسب القسم (أدناه) |
+| `src/store/` | البيانات المحفوظة: `clinic/` (`useClinic`) · `settings/` (`useSettings`) · `prayer/` · `account/` · `personal/` (المهام والمستندات والطقس) · `ui/` |
+| `src/hooks/` | `clinic/` · `money/` · `schedule/` · `ui/` |
+| `src/types/` · `src/design/` · `src/constants/` | أنواع البيانات، الألوان، الثوابت |
 | `src/web/` | بدائل نسخة ويندوز والمتصفح (يربطها `metro.config.js`) |
+| `src/widgets/` | ودجت أندرويد |
 | `src/vendor/` | كود خارجي؛ لا تعدّله إلا لضرورة |
 | `src/_dormant/` | أرشيف غير مستعمل |
 | `supabase/migrations/` | تحديثات قاعدة البيانات بالترتيب |
-| `scripts/` | الفحوصات (`npm test` و`scripts/check-types.sh`) |
+| `scripts/` | أدوات البناء والتوليد؛ الفحوصات في `scripts/tests/<القسم>/` (`npm test` و`scripts/check-types.sh`) |
 | `public-page/` · `desktop/` · `plugins/` | صفحة رابط المريض، ويندوز، إعدادات بناء أندرويد |
+
+## أقسام `src/lib/`
+| المجلد | ما فيه |
+|---|---|
+| `patients/` | ملف المريض، البحث، الأنواع، المتابعة، صور المرضى |
+| `schedule/` | المواعيد، التعارضات، الوقت الفارغ، الدوام |
+| `visit/` | الزيارة و«الجلسة الجارية» |
+| `treatment/` | خطط العلاج، التشخيص، الإجراءات، المخبر، التعقيم |
+| `dental/` | لبية، زرع، تقويم، أطفال، لثة، مخطط الأسنان |
+| `rx/` | الأدوية والوصفات |
+| `money/` | الدفعات، الأرصدة، التقارير، العملة |
+| `documents/` | PDF والإيصالات وExcel والتوقيع |
+| `messaging/` | واتساب والهاتف ورابط المريض |
+| `account/` | الحساب، العيادة والأعضاء، الصلاحيات، أول تشغيل، النصوص القانونية |
+| `data/` | التخزين المحلي (`storage` · `secureStore`) والترحيل والمسح |
+| `security/` | التشفير، القفل، الخصوصية |
+| `sync/` | المزامنة وSupabase |
+| `backups/` | النسخ الاحتياطي والاستيراد |
+| `islamic/` | الصلاة والقبلة والقرآن |
+| `forecast/` | الطقس |
+| `assistant/` · `smartParse/` | المساعد الذكي وفهم الجمل |
+| `notifications/` | الإشعارات |
+| `theme/` | الألوان، الثيم، حجم الخط، الشعار |
+| `platform/` | فروق الأجهزة: RTL، الاهتزاز، التحديث، تنبيهات الويب |
+| `desktop/` | منطق نسخة ويندوز |
+| `guide/` | دليل الميزات، التبليغ عن مشكلة |
+| `common/` | أدوات عامة: التواريخ، الأرقام، المعرّفات، التراجع |
+
+## مجلدات `src/components/`
+`app/` (غلاف التطبيق: القفل، المزامنة، شاشة العطل) · `clinic/` · `home/` · `bento/` (شكل العيادة) · `ui/` المشتركة · `calendar/` `tasks/` `prayer/` `quran/` وغيرها باسم قسمها.
+داخل `clinic/`: `patient/` `today/` `visit/` `live/` `appt/` `plan/` `money/` `reports/` `lab/` `teeth/` `photos/` `hub/` `tables/` `tools/`.
 
 ## ملفات الملاحظات
 - التعليمات: `CLAUDE.md` (و`AGENTS.md` و`GEMINI.md`). المتبقي: `ROADMAP-AI.md`. المنجز: `CHANGES-AR.md`. سجل العمل: `WORKLOG.md`.

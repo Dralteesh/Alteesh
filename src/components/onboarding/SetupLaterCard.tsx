@@ -3,8 +3,8 @@ import { router } from "expo-router";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Text } from "@/components/ui/Text";
-import { useDevice } from "@/store/useDevice";
-import { useSettings } from "@/store/useSettings";
+import { useDevice } from "@/store/settings/useDevice";
+import { useSettings } from "@/store/settings/useSettings";
 
 const LABELS: Record<string, string> = {
   work: "الدوام والمالية",

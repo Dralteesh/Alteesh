@@ -6,8 +6,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
 import { DAYS_SHORT } from "@/constants/arabic";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { agendaFor, type AgendaInput, type AgendaItem } from "@/lib/agenda";
-import { addDays, fmtTimeDate, fromISO, toMinutes, todayISO } from "@/lib/dates";
+import { agendaFor, type AgendaInput, type AgendaItem } from "@/lib/schedule/agenda";
+import { addDays, fmtTimeDate, fromISO, toMinutes, todayISO } from "@/lib/common/dates";
 
 const COLS = 3;
 const ROW = 52; // ارتفاع الساعة

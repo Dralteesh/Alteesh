@@ -1,5 +1,5 @@
 import { FlexWidget, SvgWidget, TextWidget } from "react-native-android-widget";
-import { illustrationSvg, kindGradient } from "@/lib/weatherSvg";
+import { illustrationSvg, kindGradient } from "@/lib/forecast/weatherSvg";
 import { DEFAULT_SIZE, fitText, type WSize } from "@/widgets/fit";
 import type { WeatherWidgetData } from "@/widgets/widgetData";
 

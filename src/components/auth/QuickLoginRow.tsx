@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { SectionHeader } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
-import { disableQuick, quickState } from "@/lib/quickLogin";
-import { toast } from "@/store/useToast";
+import { disableQuick, quickState } from "@/lib/security/quickLogin";
+import { toast } from "@/store/ui/useToast";
 
 /** يظهر فقط حين يكون الدخول بالبصمة مفعّلًا: إتاحة إيقافه وحذف كلمة المرور المحفوظة */
 export function QuickLoginRow() {

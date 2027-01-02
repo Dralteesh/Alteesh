@@ -7,9 +7,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { Text, keepSizes } from "@/components/ui/Text";
 import { GlassCard, NightShell } from "@/design/kit";
 import { DS } from "@/design/tokens";
-import { CITY } from "@/lib/prayer";
-import { angleDiff, qiblaBearing, tiltCompensatedHeading } from "@/lib/qibla";
-import { useSettings } from "@/store/useSettings";
+import { CITY } from "@/lib/islamic/prayer";
+import { angleDiff, qiblaBearing, tiltCompensatedHeading } from "@/lib/islamic/qibla";
+import { useSettings } from "@/store/settings/useSettings";
 
 const SIZE = 300;
 const C = SIZE / 2;

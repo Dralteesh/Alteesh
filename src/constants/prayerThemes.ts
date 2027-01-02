@@ -1,4 +1,4 @@
-import { getPrayerTimes, type PrayerSettings } from "@/lib/prayer";
+import { getPrayerTimes, type PrayerSettings } from "@/lib/islamic/prayer";
 import type { PrayerKey } from "@/types";
 
 export type PrayerTheme = {

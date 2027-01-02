@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { withExtra, type ExtraVal, type LiveExtraType } from "@/lib/liveExtra";
-import { useClinic } from "@/store/useClinic";
+import { withExtra, type ExtraVal, type LiveExtraType } from "@/lib/visit/liveExtra";
+import { useClinic } from "@/store/clinic/useClinic";
 import type { Appointment } from "@/types";
 
 /** تأخير حفظ الحقول النصية بعد آخر كتابة (ms) */

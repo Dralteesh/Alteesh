@@ -1,15 +1,15 @@
 import { useMemo, useState } from "react";
 import { FlatList, View } from "react-native";
 import { useRouter } from "expo-router";
-import { EditMoneySheet, type MoneyTarget } from "@/components/clinic/EditMoneySheet";
+import { EditMoneySheet, type MoneyTarget } from "@/components/clinic/money/EditMoneySheet";
 import { BEmpty, BInput, BListRow, BScreen, type BPillTone } from "@/components/bento/kit";
 import { cardRowStyle } from "@/components/bento/screens/shared";
-import { useRole } from "@/hooks/useRole";
-import { fmtDateShort, toISO } from "@/lib/dates";
-import { appointmentsByType, parseTypeQuery, typeQueryShort } from "@/lib/typeQuery";
-import { fmtMoney } from "@/lib/format";
-import { useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
+import { useRole } from "@/hooks/clinic/useRole";
+import { fmtDateShort, toISO } from "@/lib/common/dates";
+import { appointmentsByType, parseTypeQuery, typeQueryShort } from "@/lib/patients/typeQuery";
+import { fmtMoney } from "@/lib/common/format";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
 
 /** تطبيع الحروف العربية والأرقام (نفس تطبيع النسخة الكلاسيكية تمامًا) */
 const norm = (s: string) =>

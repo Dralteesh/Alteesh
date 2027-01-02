@@ -2,10 +2,10 @@ import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { Button } from "@/components/ui/Button";
 import { BSectionTitle } from "@/components/bento/kit";
-import { usePlansOn } from "@/hooks/usePlansOn";
-import { useRole } from "@/hooks/useRole";
-import type { FileSuggest } from "@/lib/fileSuggest";
-import { PATH_TABLE } from "@/lib/permissions";
+import { usePlansOn } from "@/hooks/clinic/usePlansOn";
+import { useRole } from "@/hooks/clinic/useRole";
+import type { FileSuggest } from "@/lib/patients/fileSuggest";
+import { PATH_TABLE } from "@/lib/account/permissions";
 
 type Item = readonly [label: string, icon: Parameters<typeof Button>[0]["icon"], path: string];
 

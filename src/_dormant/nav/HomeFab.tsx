@@ -5,10 +5,10 @@ import { Image, Keyboard, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { NAV_ICONS } from "@/constants/icons";
-import { useClinicTools } from "@/store/useClinicTools";
-import { useFabRequest } from "@/store/useFabRequest";
-import { usePrayerTools } from "@/store/usePrayerTools";
-import { useQuickAdd } from "@/store/useQuickAdd";
+import { useClinicTools } from "@/store/clinic/useClinicTools";
+import { useFabRequest } from "@/store/ui/useFabRequest";
+import { usePrayerTools } from "@/store/prayer/usePrayerTools";
+import { useQuickAdd } from "@/store/ui/useQuickAdd";
 
 type Route = { key: string; name: string; params?: object };
 type BarProps = {

@@ -5,10 +5,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { Button } from "@/components/ui/Button";
 import { Chip, Segmented } from "@/components/ui/Chip";
 import { Text } from "@/components/ui/Text";
-import { DEFAULT_TIMELINE, useSettings } from "@/store/useSettings";
+import { DEFAULT_TIMELINE, useSettings } from "@/store/settings/useSettings";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { useActiveTypes } from "@/hooks/useActiveTypes";
-import { CAPSULE_SWATCHES, capsuleColors, type CapsuleKey } from "@/lib/roadStyle";
+import { useActiveTypes } from "@/hooks/schedule/useActiveTypes";
+import { CAPSULE_SWATCHES, capsuleColors, type CapsuleKey } from "@/lib/theme/roadStyle";
 import type { TimelinePrefs } from "@/types";
 
 type Row = { key: Exclude<keyof TimelinePrefs, "days" | "style" | "roadColors" | "roadArt">; label: string; hint: string; min: number; max: number; step: number; unit: string };

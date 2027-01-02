@@ -3,25 +3,25 @@ import { Alert, I18nManager, Image, PanResponder, Platform, Pressable as RNPress
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
-import { useProcedures } from "@/hooks/useProcedures";
-import { useRole } from "@/hooks/useRole";
-import { findClashes } from "@/lib/conflicts";
-import { capsuleColors, roadIcon } from "@/lib/roadStyle";
-import { useClinic } from "@/store/useClinic";
-import { useToast } from "@/store/useToast";
+import { useProcedures } from "@/hooks/clinic/useProcedures";
+import { useRole } from "@/hooks/clinic/useRole";
+import { findClashes } from "@/lib/schedule/conflicts";
+import { capsuleColors, roadIcon } from "@/lib/theme/roadStyle";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useToast } from "@/store/ui/useToast";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
-import { ProcedureGlyph } from "@/components/clinic/ProcedureIcon";
+import { ProcedureGlyph } from "@/components/clinic/tools/ProcedureIcon";
 import { TimelinePrefsPanel } from "@/components/home/TimelinePrefsPanel";
 import { Sheet } from "@/components/ui/Sheet";
 import { DAYS_SHORT } from "@/constants/arabic";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { Clr } from "@/design/ui";
-import { useTheme } from "@/hooks/useTheme";
-import { agendaFor, type AgendaInput, type AgendaItem } from "@/lib/agenda";
-import { addDays, fromISO, relativeDay, todayISO, toMinutes, weekdayOf } from "@/lib/dates";
-import { useQuickAdd } from "@/store/useQuickAdd";
-import { DEFAULT_TIMELINE, useSettings } from "@/store/useSettings";
+import { useTheme } from "@/hooks/ui/useTheme";
+import { agendaFor, type AgendaInput, type AgendaItem } from "@/lib/schedule/agenda";
+import { addDays, fromISO, relativeDay, todayISO, toMinutes, weekdayOf } from "@/lib/common/dates";
+import { useQuickAdd } from "@/store/ui/useQuickAdd";
+import { DEFAULT_TIMELINE, useSettings } from "@/store/settings/useSettings";
 
 const ART: Record<string, number> = {
   exam: require("../../../assets/road/exam.png"),

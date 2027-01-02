@@ -5,7 +5,7 @@ import { Chip, Segmented } from "@/components/ui/Chip";
 import { FieldRow } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
-import { PRAYER_METHODS } from "@/lib/prayer";
+import { PRAYER_METHODS } from "@/lib/islamic/prayer";
 import type { PrayerMethodKey } from "@/types";
 import { Dots } from "./Dots";
 import { LaterButton } from "./OnboardingContext";

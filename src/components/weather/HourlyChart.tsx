@@ -3,8 +3,8 @@ import { useEffect, useRef } from "react";
 import { ScrollView, View } from "react-native";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 import { Text } from "@/components/ui/Text";
-import { hourOf, type HourPoint, type Theme } from "@/lib/weather";
-import { DEFAULT_UNITS, fmtHourLabel, fmtTemp, type Units } from "@/lib/weatherInsights";
+import { hourOf, type HourPoint, type Theme } from "@/lib/forecast/weather";
+import { DEFAULT_UNITS, fmtHourLabel, fmtTemp, type Units } from "@/lib/forecast/weatherInsights";
 
 const COL = 62;
 const CH = 120; // ارتفاع المنحنى

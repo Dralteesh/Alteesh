@@ -1,6 +1,6 @@
-import { useOpenPatient } from "@/hooks/useOpenPatient";
-import { deleteWithUndo } from "@/lib/undoDelete";
-import { buildDocCtx } from "@/lib/docCtx";
+import { useOpenPatient } from "@/hooks/clinic/useOpenPatient";
+import { deleteWithUndo } from "@/lib/common/undoDelete";
+import { buildDocCtx } from "@/lib/documents/docCtx";
 import { Pressable } from "@/components/ui/Press";
 import { useEffect, useRef, useState } from "react";
 import { Alert, View } from "react-native";
@@ -13,20 +13,20 @@ import { Sheet } from "@/components/ui/Sheet";
 import { SignaturePad } from "@/components/ui/SignaturePad";
 import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { CONSENT_TEMPLATES, fillConsent } from "@/lib/consents";
-import { consentSigner } from "@/lib/guardian";
-import { fmtDateShort, todayISO } from "@/lib/dates";
-import { sharePdf } from "@/lib/pdf";
-import { consentHtml, type DocCtx } from "@/lib/pdfHtml";
+import { CONSENT_TEMPLATES, fillConsent } from "@/lib/treatment/consents";
+import { consentSigner } from "@/lib/patients/guardian";
+import { fmtDateShort, todayISO } from "@/lib/common/dates";
+import { sharePdf } from "@/lib/documents/pdf";
+import { consentHtml, type DocCtx } from "@/lib/documents/pdfHtml";
 import type { ConsentRecord } from "@/types/extras";
-import { useClinic } from "@/store/useClinic";
-import { useExtras } from "@/store/useExtras";
-import { useSettings } from "@/store/useSettings";
-import { withAccess } from "@/hooks/useRole";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useExtras } from "@/store/clinic/useExtras";
+import { useSettings } from "@/store/settings/useSettings";
+import { withAccess } from "@/hooks/clinic/useRole";
 import { BChip, BChipRow, BEmpty, BPill, BTile, BTileHead } from "@/components/bento/kit";
 import { B } from "@/design/bento";
 
-import { visitStamp } from "@/lib/visitStamp";
+import { visitStamp } from "@/lib/visit/visitStamp";
 /** نماذج الموافقة المستنيرة: اختر نموذجًا، عدّل نصه، احفظه وصدّره PDF للتوقيع */
 function ConsentsScreen() {
   const { patientId, template } = useLocalSearchParams<{ patientId: string; template?: string }>();

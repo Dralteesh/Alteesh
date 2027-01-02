@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
-import type { Units } from "@/lib/weatherInsights";
+import type { Units } from "@/lib/forecast/weatherInsights";
 
 type Props = {
   visible: boolean;

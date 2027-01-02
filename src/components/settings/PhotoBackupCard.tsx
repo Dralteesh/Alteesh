@@ -5,11 +5,11 @@ import { Card } from "@/components/ui/Card";
 import { SectionHeader } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { Text } from "@/components/ui/Text";
-import { currentPhotoScope, deleteAllPhotoFiles, deletePhotos, exportPhotoBackup, importPhotoBackup } from "@/lib/patientPhotos";
-import { fmtBytes, orphanPhotos, photoBackupStale, photoStats } from "@/lib/photoModel";
-import { useClinic } from "@/store/useClinic";
-import { useDevice } from "@/store/useDevice";
-import { usePatientPhotos } from "@/store/usePatientPhotos";
+import { currentPhotoScope, deleteAllPhotoFiles, deletePhotos, exportPhotoBackup, importPhotoBackup } from "@/lib/patients/patientPhotos";
+import { fmtBytes, orphanPhotos, photoBackupStale, photoStats } from "@/lib/patients/photoModel";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useDevice } from "@/store/settings/useDevice";
+import { usePatientPhotos } from "@/store/clinic/usePatientPhotos";
 
 
 /** نسخة الصور المستقلة: أجزاء مشفّرة بكلمة مرور في مجلد تختاره، تُستعاد بالدمج. وإدارة التخزين (يتيمة/حذف الكل) */

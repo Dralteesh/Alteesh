@@ -1,14 +1,14 @@
 import { useState, useEffect } from "react";
 import { View } from "react-native";
-import { MoneyField, useMoneyInput } from "@/components/MoneyField";
+import { MoneyField, useMoneyInput } from "@/components/ui/MoneyField";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Field, FieldRow } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { toISO } from "@/lib/dates";
+import { toISO } from "@/lib/common/dates";
 import { EXPENSE_CATEGORIES } from "@/constants/clinic";
-import { useClinic } from "@/store/useClinic";
+import { useClinic } from "@/store/clinic/useClinic";
 import { type ExpenseCategory } from "@/types";
 import { notify } from "./notify";
 

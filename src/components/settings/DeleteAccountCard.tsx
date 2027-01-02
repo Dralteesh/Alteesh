@@ -1,4 +1,4 @@
-import { toast } from "@/store/useToast";
+import { toast } from "@/store/ui/useToast";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, View } from "react-native";
 import { Button } from "@/components/ui/Button";
@@ -7,11 +7,11 @@ import { Chip } from "@/components/ui/Chip";
 import { Field } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
-import { accountDeletionDue, cancelAccountDeletion, listMembers, orgError, requestAccountDeletion, useOrg } from "@/lib/clinicOrg";
+import { accountDeletionDue, cancelAccountDeletion, listMembers, orgError, requestAccountDeletion, useOrg } from "@/lib/account/clinicOrg";
 import { BackupNotice, finishErase } from "@/components/settings/EraseDeviceCard";
-import { eraseAllDeviceData } from "@/lib/eraseAll";
-import { CONFIRM_WORD, daysLeft, impactLines, isConfirmWord, transferCandidates, type Candidate } from "@/lib/accountDeletion";
-import { supabase } from "@/lib/supabase";
+import { eraseAllDeviceData } from "@/lib/data/eraseAll";
+import { CONFIRM_WORD, daysLeft, impactLines, isConfirmWord, transferCandidates, type Candidate } from "@/lib/account/accountDeletion";
+import { supabase } from "@/lib/sync/supabase";
 
 /** موعد الحذف النهائي لحسابي (null = الحساب غير مجدول للحذف). فشل الجلب = غير مجدول دون إزعاج */
 export function useDeletionDue(uid: string | undefined) {

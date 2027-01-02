@@ -1,11 +1,11 @@
-import { toast } from "@/store/useToast";
+import { toast } from "@/store/ui/useToast";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useState } from "react";
 import { Alert, Switch, TextInput, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { TimeField } from "@/components/pickers";
+import { TimeField } from "@/components/ui/pickers";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
@@ -14,11 +14,11 @@ import { Field, FieldRow } from "@/components/ui/Field";
 import { Text } from "@/components/ui/Text";
 import { DEFAULT_TYPE_COLORS, SWATCHES, resolveTypeColors } from "@/constants/palette";
 import { BUILTIN_TYPES, CUSTOM_SLOTS, TYPE_META, type IconName } from "@/constants/shiftTypes";
-import { useActiveTypes } from "@/hooks/useActiveTypes";
-import { useTheme } from "@/hooks/useTheme";
-import { normalizeHex } from "@/lib/color";
-import { inputAlign } from "@/lib/rtl";
-import { useSettings } from "@/store/useSettings";
+import { useActiveTypes } from "@/hooks/schedule/useActiveTypes";
+import { useTheme } from "@/hooks/ui/useTheme";
+import { normalizeHex } from "@/lib/theme/color";
+import { inputAlign } from "@/lib/platform/rtl";
+import { useSettings } from "@/store/settings/useSettings";
 import type { ShiftType, WorkplaceConfig } from "@/types";
 
 const ICONS: IconName[] = [

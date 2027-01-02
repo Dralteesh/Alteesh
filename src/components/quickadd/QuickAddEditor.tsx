@@ -1,4 +1,4 @@
-import { toast } from "@/store/useToast";
+import { toast } from "@/store/ui/useToast";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useState } from "react";
@@ -11,11 +11,11 @@ import { Field, FieldRow } from "@/components/ui/Field";
 import { Text } from "@/components/ui/Text";
 import { SWATCHES } from "@/constants/palette";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { useActiveTypes } from "@/hooks/useActiveTypes";
-import { normalizeHex } from "@/lib/color";
-import { uid } from "@/lib/id";
-import { ROUTE_PRESETS, itemLook } from "@/store/useQuickAdd";
-import { useSettings } from "@/store/useSettings";
+import { useActiveTypes } from "@/hooks/schedule/useActiveTypes";
+import { normalizeHex } from "@/lib/theme/color";
+import { uid } from "@/lib/common/id";
+import { ROUTE_PRESETS, itemLook } from "@/store/ui/useQuickAdd";
+import { useSettings } from "@/store/settings/useSettings";
 import type { QuickAddItem, ShiftType } from "@/types";
 
 const ROW_H = 64;

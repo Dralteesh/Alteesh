@@ -1,25 +1,25 @@
 import { useMemo, useState } from "react";
 import { Alert, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { DateField } from "@/components/pickers";
-import { WarningLines } from "@/components/clinic/MedicalAlertBar";
-import { RxAssist } from "@/components/clinic/RxAssist";
+import { DateField } from "@/components/ui/pickers";
+import { WarningLines } from "@/components/clinic/patient/MedicalAlertBar";
+import { RxAssist } from "@/components/clinic/tools/RxAssist";
 import { BBtn, BChip, BChipRow, BEmpty, BInput, BLabel, BScreen, BSub, BTile } from "@/components/bento/kit";
 import { Text } from "@/components/ui/Text";
 import { B } from "@/design/bento";
-import { useTheme } from "@/hooks/useTheme";
-import { drugAllergyConflicts, drugWarnings, patientFlags } from "@/lib/alerts";
-import { todayISO } from "@/lib/dates";
-import { dosageText } from "@/lib/dosage";
-import { uid } from "@/lib/id";
-import { applyRxTemplate, rxTemplateFrom, sanitizeRxTemplates } from "@/lib/templates";
-import { actWithUndo } from "@/lib/undoDelete";
-import { useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
-import { toast } from "@/store/useToast";
+import { useTheme } from "@/hooks/ui/useTheme";
+import { drugAllergyConflicts, drugWarnings, patientFlags } from "@/lib/patients/alerts";
+import { todayISO } from "@/lib/common/dates";
+import { dosageText } from "@/lib/rx/dosage";
+import { uid } from "@/lib/common/id";
+import { applyRxTemplate, rxTemplateFrom, sanitizeRxTemplates } from "@/lib/treatment/templates";
+import { actWithUndo } from "@/lib/common/undoDelete";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
+import { toast } from "@/store/ui/useToast";
 import type { PrescriptionLine } from "@/types";
 
-import { visitStamp } from "@/lib/visitStamp";
+import { visitStamp } from "@/lib/visit/visitStamp";
 /** وصفة جديدة بشكل bento: قوالب، دليل أدوية، أسطر دواء وجرعة، فحص الحساسية قبل الحفظ */
 export function RxBento() {
   useTheme();

@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
 import { DAYS_SHORT, MONTHS } from "@/constants/arabic";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { addDays, fromISO, todayISO, weekdayOf } from "@/lib/dates";
+import { addDays, fromISO, todayISO, weekdayOf } from "@/lib/common/dates";
 import type { ShiftType } from "@/types";
 
 

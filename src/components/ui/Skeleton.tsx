@@ -2,7 +2,7 @@ import { Clr } from "@/design/ui";
 import { useEffect } from "react";
 import { View, type DimensionValue } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
-import { useReduceMotion } from "@/hooks/useReduceMotion";
+import { useReduceMotion } from "@/hooks/ui/useReduceMotion";
 
 /** كتلة رمادية نابضة تحلّ محل المحتوى أثناء التحميل (تتوقف عند تفعيل «تقليل الحركة») */
 export function Skeleton({ w = "100%", h = 14, r = 8 }: { w?: DimensionValue; h?: number; r?: number }) {

@@ -7,7 +7,7 @@ import { Field } from "@/components/ui/Field";
 import { Section } from "@/components/ui/Section";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { useSettings } from "@/store/useSettings";
+import { useSettings } from "@/store/settings/useSettings";
 
 const THEME_LABEL = { light: "فاتح", dark: "ليلي", system: "حسب الجهاز" } as const;
 

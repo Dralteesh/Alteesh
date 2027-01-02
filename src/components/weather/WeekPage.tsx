@@ -4,8 +4,8 @@ import { Glass } from "@/components/ui/Glass";
 import { Text } from "@/components/ui/Text";
 import { WeatherGlyph } from "@/components/weather/WeatherGlyph";
 import { DS } from "@/design/tokens";
-import { kindOf, labelOf, type DayPoint, type Weather } from "@/lib/weather";
-import { fmtMm } from "@/lib/weatherInsights";
+import { kindOf, labelOf, type DayPoint, type Weather } from "@/lib/forecast/weather";
+import { fmtMm } from "@/lib/forecast/weatherInsights";
 import { W, stat } from "@/components/weather/weatherBits";
 import { dayName, skyOf } from "@/components/weather/weatherUtils";
 

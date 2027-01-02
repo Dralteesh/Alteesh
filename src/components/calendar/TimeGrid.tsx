@@ -1,4 +1,4 @@
-import { toast } from "@/store/useToast";
+import { toast } from "@/store/ui/useToast";
 import { Clr } from "@/design/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, View } from "react-native";
@@ -14,11 +14,11 @@ import {
 } from "@/vendor/calendar-kit";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { DAYS_SHORT } from "@/constants/arabic";
-import { agendaFor, type AgendaInput, type AgendaItem } from "@/lib/agenda";
-import { summarizeClashes, findClashes } from "@/lib/conflicts";
-import { addDays, minutesToTime, toMinutes, todayISO } from "@/lib/dates";
-import { useClinic } from "@/store/useClinic";
-import { usePlanner } from "@/store/usePlanner";
+import { agendaFor, type AgendaInput, type AgendaItem } from "@/lib/schedule/agenda";
+import { summarizeClashes, findClashes } from "@/lib/schedule/conflicts";
+import { addDays, minutesToTime, toMinutes, todayISO } from "@/lib/common/dates";
+import { useClinic } from "@/store/clinic/useClinic";
+import { usePlanner } from "@/store/personal/usePlanner";
 
 const WINDOW = 21; // أيام قبل/بعد مركز النافذة
 const ZONE = (() => {

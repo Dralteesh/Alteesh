@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
-import { useReduceMotion } from "@/hooks/useReduceMotion";
+import { useReduceMotion } from "@/hooks/ui/useReduceMotion";
 import { Skull, type SkullMood } from "./Skull";
 
 /** سبلاش متحرك: الجمجمة تظهر وتفتح فمها ثم تتلاشى بعد جاهزية التطبيق. تُركَّب مرة واحدة في الجذر. */

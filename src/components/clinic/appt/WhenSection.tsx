@@ -1,8 +1,8 @@
 import { BAlert, BChip, BChipRow, BLabel } from "@/components/bento/kit";
 import { View } from "react-native";
-import { DateField, TimeField } from "@/components/pickers";
+import { DateField, TimeField } from "@/components/ui/pickers";
 import { DURATIONS } from "@/constants/clinic";
-import { fmtTime } from "@/lib/dates";
+import { fmtTime } from "@/lib/common/dates";
 
 type Props = {
   existing: boolean;

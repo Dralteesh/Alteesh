@@ -1,7 +1,7 @@
 import { memo, useEffect } from "react";
 import { View } from "react-native";
 import Animated, { Easing, type SharedValue, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated";
-import { useReduceMotion } from "@/hooks/useReduceMotion";
+import { useReduceMotion } from "@/hooks/ui/useReduceMotion";
 import type { CharacterPartName } from "./CharacterArt";
 import { Body, Piece, VB } from "./CharacterWave";
 

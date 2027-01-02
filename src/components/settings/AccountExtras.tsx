@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { SectionHeader } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
-import { useSettings } from "@/store/useSettings";
+import { useSettings } from "@/store/settings/useSettings";
 
 /**
  * ما يرافق الحساب والمزامنة في الشاشة نفسها: الأمان والنسخ الاحتياطي (قفل التطبيق، تصدير واستعادة)

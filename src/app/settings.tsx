@@ -11,13 +11,13 @@ import { Field, FieldRow } from "@/components/ui/Field";
 import { Screen } from "@/components/ui/Screen";
 import { SectionHeader } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
-import { useRole } from "@/hooks/useRole";
-import { setCity } from "@/lib/prayer";
-import { CITY, PRAYER_LABELS, PRAYER_METHODS, PRAYER_ORDER } from "@/lib/prayer";
-import { useClinic } from "@/store/useClinic";
-import { usePlanner } from "@/store/usePlanner";
-import { useSettings } from "@/store/useSettings";
-import { LAUNCH_HIDDEN } from "@/lib/launchHidden";
+import { useRole } from "@/hooks/clinic/useRole";
+import { setCity } from "@/lib/islamic/prayer";
+import { CITY, PRAYER_LABELS, PRAYER_METHODS, PRAYER_ORDER } from "@/lib/islamic/prayer";
+import { useClinic } from "@/store/clinic/useClinic";
+import { usePlanner } from "@/store/personal/usePlanner";
+import { useSettings } from "@/store/settings/useSettings";
+import { LAUNCH_HIDDEN } from "@/lib/guide/launchHidden";
 
 const REMINDER_OPTIONS = [0, 15, 30, 60, 120];
 

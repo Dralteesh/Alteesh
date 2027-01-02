@@ -2,9 +2,9 @@ import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
-import { ICON_OF, kindOf, labelOf } from "@/lib/weather";
-import { fmtTemp } from "@/lib/weatherInsights";
-import type { useWeather } from "@/store/useWeather";
+import { ICON_OF, kindOf, labelOf } from "@/lib/forecast/weather";
+import { fmtTemp } from "@/lib/forecast/weatherInsights";
+import type { useWeather } from "@/store/personal/useWeather";
 
 type WeatherState = ReturnType<typeof useWeather.getState>;
 

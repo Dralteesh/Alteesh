@@ -12,14 +12,14 @@ import { AdhanDua, inAdhanWindow } from "@/components/prayer/AdhanDua";
 import { ScenicHeader } from "@/components/prayer/scenic/ScenicHeader";
 import { WeatherBadge } from "@/components/prayer/scenic/WeatherBadge";
 import { PRAYER_THEMES_2, skyKey2 } from "@/constants/prayerThemes2";
-import { useNow } from "@/hooks/useNow";
-import { combine, todayISO } from "@/lib/dates";
-import { setWeatherReturn } from "@/lib/navReturn";
-import { dimOf, skyWeatherOf, tintSky } from "@/lib/skyWeather";
-import { getPrayerTimes, nextPrayer } from "@/lib/prayer";
-import { usePrayerTools } from "@/store/usePrayerTools";
-import { useSettings } from "@/store/useSettings";
-import { useWeather } from "@/store/useWeather";
+import { useNow } from "@/hooks/schedule/useNow";
+import { combine, todayISO } from "@/lib/common/dates";
+import { setWeatherReturn } from "@/lib/forecast/navReturn";
+import { dimOf, skyWeatherOf, tintSky } from "@/lib/forecast/skyWeather";
+import { getPrayerTimes, nextPrayer } from "@/lib/islamic/prayer";
+import { usePrayerTools } from "@/store/prayer/usePrayerTools";
+import { useSettings } from "@/store/settings/useSettings";
+import { useWeather } from "@/store/personal/useWeather";
 
 export function PrayerScreenScenic() {
   const router = useRouter();

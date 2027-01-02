@@ -71,7 +71,89 @@ jobs:
             src/app/zim \
             BENTO-HANDOFF.md BUILD-PLAN-AR.md CHARACTER-AR.md DESKTOP-PLAN-AR.md DEVICE-TEST-AR.md MULTIUSER-AR.md OTA-AR.md ROADMAP-CLINIC-PLAN.md WORKPLAN-AR.md ARCHITECTURE-CLINIC.md \
             src/app/planner src/components/planner src/components/ui/StickyBar.tsx src/components/clinic/hub/SummaryRow.tsx src/components/home/TaskStack.tsx src/components/weather/WeatherArt.tsx src/components/calendar/WeekSchedule.tsx src/lib/dailyClose.ts src/lib/geo.ts src/hooks/useDraft.ts \
-            BENTO-HANDOFF.md BUILD-PLAN-AR.md CHARACTER-AR.md DESKTOP-PLAN-AR.md DEVICE-TEST-AR.md MULTIUSER-AR.md OTA-AR.md ROADMAP-CLINIC-PLAN.md WORKPLAN-AR.md ARCHITECTURE-CLINIC.md
+            BENTO-HANDOFF.md BUILD-PLAN-AR.md CHARACTER-AR.md DESKTOP-PLAN-AR.md DEVICE-TEST-AR.md MULTIUSER-AR.md OTA-AR.md ROADMAP-CLINIC-PLAN.md WORKPLAN-AR.md ARCHITECTURE-CLINIC.md \
+            scripts/test-access-depth.ts scripts/test-account-deletion.ts scripts/test-amounts.ts scripts/test-android-signing.ts scripts/test-appt-links.ts scripts/test-appt-undo.ts \
+            scripts/test-async-storage-web.ts scripts/test-backup-apply.ts scripts/test-backup-coverage.ts scripts/test-backup-roundtrip.ts scripts/test-bento-only.ts scripts/test-c3c4-rounds.ts \
+            scripts/test-c5c6-account-local.ts scripts/test-card-colors.ts scripts/test-chair-time.ts scripts/test-clinic-day.ts scripts/test-clinic.ts scripts/test-conflict-log.ts \
+            scripts/test-conflicts.ts scripts/test-crowns2-endo1.ts scripts/test-crypto-text.ts scripts/test-crypto.ts scripts/test-d13-actions.ts scripts/test-d4d5-flow.ts \
+            scripts/test-d6d7-flow.ts scripts/test-daily-close.ts scripts/test-day-prep.ts scripts/test-day-select.ts scripts/test-delete-account.mjs scripts/test-demo-data.ts \
+            scripts/test-desktop-builtin.ts scripts/test-desktop-d2c.ts scripts/test-desktop-guards.ts scripts/test-desktop-shortcuts.ts scripts/test-desktop-widgets.ts scripts/test-diagnosis-catalog.ts \
+            scripts/test-dormant-nav.ts scripts/test-drawer-routes.ts scripts/test-empty-skeleton.ts scripts/test-endo2.ts scripts/test-endo3-pedo1.ts scripts/test-eruption.ts \
+            scripts/test-f3f5.ts scripts/test-feature-guide.ts scripts/test-features.ts scripts/test-file-suggest.ts scripts/test-finance.ts scripts/test-finish-path.ts \
+            scripts/test-first-run.ts scripts/test-g1g2.ts scripts/test-hchacha.ts scripts/test-idb-store.js scripts/test-implant1.ts scripts/test-implant2.ts \
+            scripts/test-implant3.ts scripts/test-installments.ts scripts/test-lab-flow.ts scripts/test-last-procedure.ts scripts/test-launch-hidden.ts scripts/test-lazy-sections.ts \
+            scripts/test-legal.ts scripts/test-link-appts.ts scripts/test-link-money.ts scripts/test-link-payments.ts scripts/test-link1.ts scripts/test-link2.ts \
+            scripts/test-link3.ts scripts/test-link4.ts scripts/test-live-session1.ts scripts/test-live-session2.ts scripts/test-live-session3.ts scripts/test-live-session4.ts \
+            scripts/test-live-session5.ts scripts/test-live-session6.ts scripts/test-live-session7.ts scripts/test-local-only.ts scripts/test-lock-policy.ts scripts/test-members-ui.ts \
+            scripts/test-members.ts scripts/test-migrate-old.ts scripts/test-migrations.ts scripts/test-needs-absent.ts scripts/test-next-step.ts scripts/test-no-shadowed-modules.ts \
+            scripts/test-onboarding.ts scripts/test-ortho1.ts scripts/test-ortho2.ts scripts/test-ortho3.ts scripts/test-patient-brief.ts scripts/test-patient-link.ts \
+            scripts/test-patient-screen-inventory.ts scripts/test-patient-search.ts scripts/test-pdf.ts scripts/test-pedo-dose.ts scripts/test-pedo2.ts scripts/test-perf-equivalence.ts \
+            scripts/test-perio.ts scripts/test-permissions.ts scripts/test-phase1.ts scripts/test-phase2.ts scripts/test-phase3.ts scripts/test-phase4.ts \
+            scripts/test-phase5.ts scripts/test-phase6.ts scripts/test-photo-sync.ts scripts/test-photos.ts scripts/test-plan-size.ts scripts/test-problem-report.ts \
+            scripts/test-pull-pages.ts scripts/test-push-interrupt.ts scripts/test-pwa.js scripts/test-reconnect.ts scripts/test-reports-tabs.ts scripts/test-reports.ts \
+            scripts/test-rx-catalog.ts scripts/test-screen-guards.ts scripts/test-settings-entry.ts scripts/test-settings-migrate.ts scripts/test-shard-json.ts scripts/test-slot-closed.ts \
+            scripts/test-store-coverage.ts scripts/test-sync-backup.ts scripts/test-table-sort.ts scripts/test-templates.ts scripts/test-text-scale.ts scripts/test-today-flow.ts \
+            scripts/test-two-devices.ts scripts/test-type-detect.ts scripts/test-type-style.ts scripts/test-type-visit.ts scripts/test-ui-prefs.ts scripts/test-undo-list.ts \
+            scripts/test-vault-decode-equivalence.ts scripts/test-visit-stores.ts scripts/test-visit.ts scripts/test-wa-templates.ts scripts/test-wave3.ts scripts/test-wave5.ts \
+            scripts/test-web-alert.ts src/components/AddEventSheet.tsx src/components/AgendaRow.tsx src/components/AppSync.tsx src/components/CloudSync.tsx src/components/CrashScreen.tsx \
+            src/components/DictateField.tsx src/components/LegalScreen.tsx src/components/LockGate.tsx src/components/LockGate.web.tsx src/components/Logo.tsx src/components/MoneyField.tsx \
+            src/components/MonthGrid.tsx src/components/Odontogram.tsx src/components/PrayerCard.tsx src/components/QuickAddSheet.tsx src/components/ScreenGuard.tsx src/components/TaskItem.tsx \
+            src/components/TaskSheet.tsx src/components/ThemeRoot.tsx src/components/TypeRail.tsx src/components/WebSyncBadge.tsx src/components/WebSyncBadge.web.tsx src/components/clinic/AffectedTeethTable.tsx \
+            src/components/clinic/AfterVisitSheet.tsx src/components/clinic/AlertFlagPicker.tsx src/components/clinic/ApptPlanSection.tsx src/components/clinic/ApptTeethSection.tsx src/components/clinic/ApptTypeSettings.tsx src/components/clinic/ChairNow.tsx \
+            src/components/clinic/ClinicToolsSheet.tsx src/components/clinic/DayPrepInfo.tsx src/components/clinic/DaySchedule.tsx src/components/clinic/DesktopDiag.tsx src/components/clinic/DoctorFilterRow.tsx src/components/clinic/DoctorPicker.tsx \
+            src/components/clinic/EditMoneySheet.tsx src/components/clinic/EndoCanalsSheet.tsx src/components/clinic/EndoXrayGallery.tsx src/components/clinic/EruptionCard.tsx src/components/clinic/FreeSlotBanner.tsx src/components/clinic/GoalBar.tsx \
+            src/components/clinic/ImplantPlanBlock.tsx src/components/clinic/LabItemLink.tsx src/components/clinic/LabPlanLink.tsx src/components/clinic/LabSpecFields.tsx src/components/clinic/LabWarranty.tsx src/components/clinic/LastProcBadge.tsx \
+            src/components/clinic/LateLabCard.tsx src/components/clinic/LinkApptsHint.tsx src/components/clinic/LiveSessionSheet.tsx src/components/clinic/MedHistoryPicker.tsx src/components/clinic/MedicalAlertBar.tsx src/components/clinic/MemberPermsSheet.tsx \
+            src/components/clinic/MoneyAddSheet.tsx src/components/clinic/NeedsList.tsx src/components/clinic/NextStepBar.tsx src/components/clinic/OpenVisitLink.tsx src/components/clinic/PatientBrief.tsx src/components/clinic/PatientDocs.tsx \
+            src/components/clinic/PatientNameLink.tsx src/components/clinic/PatientPick.tsx src/components/clinic/PatientStatusHeader.tsx src/components/clinic/PatientTypePanel.tsx src/components/clinic/PaymentExtra.tsx src/components/clinic/PaymentReceipt.tsx \
+            src/components/clinic/PedoDoseCalc.tsx src/components/clinic/PedoReward.tsx src/components/clinic/PlanWizard.tsx src/components/clinic/PrivacyToggle.tsx src/components/clinic/ProcedureIcon.tsx src/components/clinic/ProcedureImageSheet.tsx \
+            src/components/clinic/QuickSession.tsx src/components/clinic/ReportExtras.tsx src/components/clinic/RxAssist.tsx src/components/clinic/SterilMascot.tsx src/components/clinic/TagPills.tsx src/components/clinic/TodayFlow.tsx \
+            src/components/clinic/TodayHero.tsx src/components/clinic/TodayMascot.tsx src/components/clinic/ToothPanel.tsx src/components/clinic/TypeBadge.tsx src/components/clinic/VisitDayCard.tsx src/components/clinic/VisitSheet.tsx \
+            src/components/pickers.tsx src/hooks/useActiveTypes.ts src/hooks/useAfterInteractions.ts src/hooks/useAgenda.ts src/hooks/useBento.ts src/hooks/useChairNow.ts \
+            src/hooks/useDebts.ts src/hooks/useDensity.ts src/hooks/useDoctors.ts src/hooks/useInputInk.ts src/hooks/useInstallmentAsk.ts src/hooks/useIsDark.ts \
+            src/hooks/useLabAdvance.ts src/hooks/useLateInstall.ts src/hooks/useLayout.ts src/hooks/useNeeds.ts src/hooks/useNow.ts src/hooks/useOpenAgendaItem.ts \
+            src/hooks/useOpenPatient.ts src/hooks/usePatientTypes.ts src/hooks/usePlanDebts.ts src/hooks/usePlansOn.ts src/hooks/useProcedures.ts src/hooks/useReduceMotion.ts \
+            src/hooks/useReportScope.ts src/hooks/useRole.tsx src/hooks/useScreenShortcuts.ts src/hooks/useSmartPatient.ts src/hooks/useSmartSuggestions.ts src/hooks/useTheme.ts \
+            src/hooks/useTicker.ts src/hooks/useTypeColors.ts src/hooks/useVisibleConflicts.ts src/hooks/useWideTable.ts src/lib/accountDeletion.ts src/lib/agenda.ts \
+            src/lib/alerts.ts src/lib/apptConfirm.ts src/lib/apptLinks.ts src/lib/authErrors.ts src/lib/autoSlot.ts src/lib/backup.ts \
+            src/lib/backupApply.ts src/lib/backupFormat.ts src/lib/balances.ts src/lib/branding.ts src/lib/cardColors.ts src/lib/chairTime.ts \
+            src/lib/clinicBoard.ts src/lib/clinicLink.ts src/lib/clinicOrg.ts src/lib/clinicSettings.ts src/lib/closedDays.ts src/lib/cloudSync.ts \
+            src/lib/color.ts src/lib/confirmAction.ts src/lib/conflicts.ts src/lib/consents.ts src/lib/cryptoText.ts src/lib/currency.ts \
+            src/lib/dates.ts src/lib/dayClose.ts src/lib/dayPrep.ts src/lib/daySelect.ts src/lib/desktopNav.ts src/lib/desktopSignals.ts \
+            src/lib/desktopWindows.ts src/lib/desktopWindows.web.ts src/lib/diagnosis.ts src/lib/dictation.ts src/lib/docCtx.ts src/lib/doctors.ts \
+            src/lib/dosage.ts src/lib/drawerRoutes.ts src/lib/endoCanals.ts src/lib/endoXray.ts src/lib/eraseAll.ts src/lib/eraseModel.ts \
+            src/lib/eruption.ts src/lib/exportXlsx.ts src/lib/featureGuide.ts src/lib/features.ts src/lib/fileSuggest.ts src/lib/finance.ts \
+            src/lib/flushTiming.ts src/lib/followups.ts src/lib/format.ts src/lib/guardian.ts src/lib/haptics.ts src/lib/hchacha.ts \
+            src/lib/healing.ts src/lib/hydration.ts src/lib/icd.ts src/lib/id.ts src/lib/implantCare.ts src/lib/implantPlan.ts \
+            src/lib/implantRecord.ts src/lib/income.ts src/lib/insights.ts src/lib/installments.ts src/lib/invoiceLink.ts src/lib/itemStatement.ts \
+            src/lib/kvdb.ts src/lib/kvdb.web.ts src/lib/labFlow.ts src/lib/labLink.ts src/lib/lastProcedure.ts src/lib/launchHidden.ts \
+            src/lib/lazyChildren.ts src/lib/legacyImport.ts src/lib/legal.ts src/lib/legalPage.ts src/lib/linkMoney.ts src/lib/linkPayments.ts \
+            src/lib/listNav.ts src/lib/listSlice.ts src/lib/liveDetail.ts src/lib/liveEndo.ts src/lib/liveExtra.ts src/lib/liveFinish.ts \
+            src/lib/liveRx.ts src/lib/liveSession.ts src/lib/lockPolicy.ts src/lib/logo.ts src/lib/medHistory.ts src/lib/migrateClinic.ts \
+            src/lib/nativeCrypto.ts src/lib/nativeExtras.ts src/lib/navReturn.ts src/lib/needs.ts src/lib/nextAppt.ts src/lib/nextStep.ts \
+            src/lib/odontogram.ts src/lib/onboardingActions.ts src/lib/onboardingFlow.ts src/lib/orthoCare.ts src/lib/orthoPhotos.ts src/lib/otaCheck.ts \
+            src/lib/ownerBrand.ts src/lib/patientActions.ts src/lib/patientBrief.ts src/lib/patientLink.ts src/lib/patientPhotos.ts src/lib/patientSearch.ts \
+            src/lib/patientType.ts src/lib/pdf.ts src/lib/pdfHtml.ts src/lib/pdfStamp.ts src/lib/pdfjsInline.ts src/lib/pedoCare.ts \
+            src/lib/pedoDose.ts src/lib/pedoDoseData.ts src/lib/perf.ts src/lib/perio.ts src/lib/periodic.ts src/lib/permissions.ts \
+            src/lib/phone.ts src/lib/photoBackup.ts src/lib/photoModel.ts src/lib/photoSync.ts src/lib/photoSyncPlan.ts src/lib/planApproval.ts \
+            src/lib/planConsent.ts src/lib/planFinance.ts src/lib/planStatus.ts src/lib/planTemplates.ts src/lib/planWizard.ts src/lib/plannerProc.ts \
+            src/lib/postOp.ts src/lib/prayer.ts src/lib/prayerStats.ts src/lib/privacy.ts src/lib/problemReport.ts src/lib/procedures.ts \
+            src/lib/profit.ts src/lib/pullPages.ts src/lib/qibla.ts src/lib/quickLogin.ts src/lib/quran.ts src/lib/quranMeta.ts \
+            src/lib/receipt.ts src/lib/reportBreakdown.ts src/lib/reportScope.ts src/lib/reports.ts src/lib/roadStyle.ts src/lib/rtl.ts \
+            src/lib/rtl.web.ts src/lib/rxCatalog.ts src/lib/rxSafety.ts src/lib/secureStore.ts src/lib/settingsMigrate.ts src/lib/shardJson.ts \
+            src/lib/shiftPatterns.ts src/lib/signature.ts src/lib/skyWeather.ts src/lib/smart.ts src/lib/smartActions.ts src/lib/smartRun.ts \
+            src/lib/sterilization.ts src/lib/storage.ts src/lib/supabase.ts src/lib/supabase.web.ts src/lib/supplies.ts src/lib/syncConflictLog.ts \
+            src/lib/syncMerge.ts src/lib/syncPlan.ts src/lib/syncRunner.ts src/lib/tableSort.ts src/lib/tags.ts src/lib/templates.ts \
+            src/lib/textInk.ts src/lib/textScale.ts src/lib/themeMode.ts src/lib/themePalettes.ts src/lib/toothmap.ts src/lib/typeColor.ts \
+            src/lib/typeQuery.ts src/lib/typeSummary.ts src/lib/typeVisit.ts src/lib/ui.ts src/lib/uiPrefs.ts src/lib/undoDelete.ts \
+            src/lib/undoList.ts src/lib/vault.ts src/lib/viewerSync.ts src/lib/viewerSync.web.ts src/lib/visitFlow.ts src/lib/visitLink.ts \
+            src/lib/visitPlan.ts src/lib/visitStamp.ts src/lib/waTemplates.ts src/lib/waText.ts src/lib/waitlist.ts src/lib/weather.ts \
+            src/lib/weatherAlerts.ts src/lib/weatherInsights.ts src/lib/weatherSvg.ts src/lib/webAlert.ts src/lib/webAlert.web.ts src/lib/webSeed.ts \
+            src/lib/webSeed.web.ts src/lib/widgetAppts.ts src/lib/workflows.ts src/store/useApptDraft.ts src/store/useApptLinks.ts src/store/useAuth.ts \
+            src/store/useClinic.ts src/store/useClinicTools.ts src/store/useDesktopPrefs.ts src/store/useDevice.ts src/store/useDocs.ts src/store/useExtras.ts \
+            src/store/useFabRequest.ts src/store/useHomeLayout.ts src/store/useLockUi.ts src/store/usePatientDraft.ts src/store/usePatientPhotos.ts src/store/usePlanner.ts \
+            src/store/usePrayerLog.ts src/store/usePrayerTools.ts src/store/useQuickAdd.ts src/store/useQuranPrefs.ts src/store/useRecents.ts src/store/useSettings.ts \
+            src/store/useShortcutMenu.ts src/store/useSmart.ts src/store/useSyncConflicts.ts src/store/useToast.ts src/store/useUiPrefs.ts src/store/useWeather.ts
             
 
       # بيانات المصحف المولَّدة تُحفظ بين البناءات: نجاح توليد واحد يكفي ولا نعتمد على الشبكة كل مرة
@@ -94,113 +176,113 @@ jobs:
 
       # اختبارات منطق المالية (توزيع الدفعات، الخصم، الاسترداد): أخطاؤها أرقام حقيقية
       - name: Finance tests
-        run: npx --yes tsx scripts/test-finance.ts
+        run: npx --yes tsx scripts/tests/money/test-finance.ts
 
       # قوالب مستندات PDF (HTML) وإعادة الترقيم/الهوامش: تُفشل البناء إن فسدت الترويسة أو الترقيم أو الهروب من HTML
       - name: PDF tests
-        run: npx --yes tsx scripts/test-pdf.ts
+        run: npx --yes tsx scripts/tests/documents/test-pdf.ts
 
       # منطق ربط العيادة (خطة ← موعد ← مرحلة تالية ← «يحتاجون موعدًا»): يمنع انحدار الربط
       - name: Clinic link tests
-        run: npx --yes tsx scripts/test-clinic.ts
+        run: npx --yes tsx scripts/tests/treatment/test-clinic.ts
 
       - name: Visit planning tests
-        run: npx --yes tsx scripts/test-visit.ts
+        run: npx --yes tsx scripts/tests/visit/test-visit.ts
 
       # دمج المزامنة (ثلاثي الاتجاه) وصيغة النسخ الاحتياطي ورسائل الدخول: خطؤها فقدان بيانات مرضى
       - name: Sync and backup tests
-        run: npx --yes tsx scripts/test-sync-backup.ts
+        run: npx --yes tsx scripts/tests/sync/test-sync-backup.ts
 
       # تعارض المواعيد والمناوبات (منتصف الليل، 48 ساعة، التوقيت الصيفي): خطؤها حجز مزدوج أو تحذير ناقص
       - name: Conflict tests
-        run: npx --yes tsx scripts/test-conflicts.ts
+        run: npx --yes tsx scripts/tests/schedule/test-conflicts.ts
 
       # الواجهة يجب أن تطابق private.clinic_can في الخادم (يقرأ ترحيل SQL ويقارن كل خلية دور × جدول)
       - name: Permissions matrix tests
-        run: npx --yes tsx scripts/test-permissions.ts
+        run: npx --yes tsx scripts/tests/account/test-permissions.ts
 
       # الحقول المحلية فقط (توقيع الموافقات) لا تُرفع ولا تضيع عند الدمج
       - name: Local-only fields tests
-        run: npx --yes tsx scripts/test-local-only.ts
+        run: npx --yes tsx scripts/tests/sync/test-local-only.ts
 
       # سيناريوهات جهازين (تعديل متزامن، حذف مقابل تعديل، نفس id): تقارب بلا فقد بيانات
       - name: Two-device sync tests
-        run: npx --yes tsx scripts/test-two-devices.ts
+        run: npx --yes tsx scripts/tests/sync/test-two-devices.ts
 
       # انقطاع الرفع في المنتصف وأخطاء RLS/الجدول المفقود: لا فقد ولا تقدّم كاذب للقطة
       - name: Push interruption tests
-        run: npx --yes tsx scripts/test-push-interrupt.ts
+        run: npx --yes tsx scripts/tests/sync/test-push-interrupt.ts
 
       # سجل تعارضات المزامنة: التسجيل والتقصير و«استعمل الأخرى» تتقارب
       - name: Conflict log tests
-        run: npx --yes tsx scripts/test-conflict-log.ts
+        run: npx --yes tsx scripts/tests/sync/test-conflict-log.ts
 
       # كل مجموعة تُزامَن يجب أن تكون في النسخة الاحتياطية (أو مستثناة عمدًا)
       - name: Backup coverage test
-        run: npx --yes tsx scripts/test-backup-coverage.ts
+        run: npx --yes tsx scripts/tests/backups/test-backup-coverage.ts
 
       # قوالب واتساب (النص الافتراضي مطابق للقديم) وتحذيرات الحساسية للأدوية
       - name: WhatsApp templates and allergy tests
-        run: npx --yes tsx scripts/test-wa-templates.ts
+        run: npx --yes tsx scripts/tests/ui/test-wa-templates.ts
 
       # كل شاشة عيادة محروسة بالدور (withAccess) أو مستثناة عمدًا
       - name: Screen guards test
-        run: npx --yes tsx scripts/test-screen-guards.ts
+        run: npx --yes tsx scripts/tests/account/test-screen-guards.ts
 
       # سياسة قفل التطبيق بعد الغياب (المهلة القابلة للضبط)
       - name: Lock policy test
-        run: npx --yes tsx scripts/test-lock-policy.ts
+        run: npx --yes tsx scripts/tests/security/test-lock-policy.ts
 
       # ترحيلات Supabase موثّقة ومتسلسلة، والخطرة معلَّمة
       - name: Migrations docs test
-        run: npx --yes tsx scripts/test-migrations.ts
+        run: npx --yes tsx scripts/tests/project/test-migrations.ts
 
       # تشفير/فك ذهابًا وإيابًا + نسخ مجمّدة قديمة: يفشل إن تغيّرت الصيغة فضاعت النسخ الاحتياطية
       - name: Crypto round-trip test
-        run: npx --yes tsx scripts/test-crypto.ts
+        run: npx --yes tsx scripts/tests/security/test-crypto.ts
 
       # أقرب وقت فارغ للمواعيد التلقائية + تأكيد الأيام المغلقة ماليًا
       - name: Auto-slot and closed-days test
-        run: npx --yes tsx scripts/test-slot-closed.ts
+        run: npx --yes tsx scripts/tests/schedule/test-slot-closed.ts
 
       # completeVisit على المتاجر الحقيقية (تخزين في الذاكرة): الرصيد والجلسات والدفعات والمراحل وعدم التكرار
       - name: Visit on real stores test
-        run: npx --yes tsx scripts/test-visit-stores.ts
+        run: npx --yes tsx scripts/tests/visit/test-visit-stores.ts
 
       # تشفير النسخ ذهابًا وإيابًا + متجه ذهبي: ملفات المستخدمين القديمة يجب أن تبقى تُفتح
       - name: Crypto text test
-        run: npx --yes tsx scripts/test-crypto-text.ts
+        run: npx --yes tsx scripts/tests/security/test-crypto-text.ts
 
       # ملف قديم بجانب مجلد جديد بنفس الاسم = التطبيق يستورد القديم (الرفع بالـzip لا يحذف)
       - name: Shadowed modules guard
-        run: npx --yes tsx scripts/test-no-shadowed-modules.ts
+        run: npx --yes tsx scripts/tests/project/test-no-shadowed-modules.ts
 
       # صور المرضى: النموذج والمقارنة ونسخة الصور المستقلة (تقسيم/تشفير/تحقق/دمج)
       - name: Photos test
-        run: npx --yes tsx scripts/test-photos.ts
+        run: npx --yes tsx scripts/tests/backups/test-photos.ts
 
       - name: Patient search test
-        run: npx --yes tsx scripts/test-patient-search.ts
+        run: npx --yes tsx scripts/tests/patients/test-patient-search.ts
 
       # تفضيلات الواجهة: الأنماط والكثافة وبطاقات العيادة
       - name: UI prefs test
-        run: npx --yes tsx scripts/test-ui-prefs.ts
+        run: npx --yes tsx scripts/tests/ui/test-ui-prefs.ts
 
       - name: Undo list test
-        run: npx --yes tsx scripts/test-undo-list.ts
+        run: npx --yes tsx scripts/tests/ui/test-undo-list.ts
 
       - name: Appointment links test
-        run: npx --yes tsx scripts/test-appt-links.ts
+        run: npx --yes tsx scripts/tests/schedule/test-appt-links.ts
 
       - name: Chair timer test
-        run: npx --yes tsx scripts/test-chair-time.ts
+        run: npx --yes tsx scripts/tests/schedule/test-chair-time.ts
 
       - name: Templates test
-        run: npx --yes tsx scripts/test-templates.ts
+        run: npx --yes tsx scripts/tests/treatment/test-templates.ts
 
       # دليل الميزات: محتواه سليم وروابطه لشاشات موجودة ويُركَّب في التطبيق
       - name: Feature guide
-        run: npx --yes tsx scripts/test-feature-guide.ts
+        run: npx --yes tsx scripts/tests/guide/test-feature-guide.ts
 
       # بيانات المرضى عبر التخزين المشفّر فقط: يفشل إن ظهر AsyncStorage مباشر في العيادة
       - name: Storage guard
@@ -310,7 +392,89 @@ jobs:
             src/app/zim \
             BENTO-HANDOFF.md BUILD-PLAN-AR.md CHARACTER-AR.md DESKTOP-PLAN-AR.md DEVICE-TEST-AR.md MULTIUSER-AR.md OTA-AR.md ROADMAP-CLINIC-PLAN.md WORKPLAN-AR.md ARCHITECTURE-CLINIC.md \
             src/app/planner src/components/planner src/components/ui/StickyBar.tsx src/components/clinic/hub/SummaryRow.tsx src/components/home/TaskStack.tsx src/components/weather/WeatherArt.tsx src/components/calendar/WeekSchedule.tsx src/lib/dailyClose.ts src/lib/geo.ts src/hooks/useDraft.ts \
-            BENTO-HANDOFF.md BUILD-PLAN-AR.md CHARACTER-AR.md DESKTOP-PLAN-AR.md DEVICE-TEST-AR.md MULTIUSER-AR.md OTA-AR.md ROADMAP-CLINIC-PLAN.md WORKPLAN-AR.md ARCHITECTURE-CLINIC.md
+            BENTO-HANDOFF.md BUILD-PLAN-AR.md CHARACTER-AR.md DESKTOP-PLAN-AR.md DEVICE-TEST-AR.md MULTIUSER-AR.md OTA-AR.md ROADMAP-CLINIC-PLAN.md WORKPLAN-AR.md ARCHITECTURE-CLINIC.md \
+            scripts/test-access-depth.ts scripts/test-account-deletion.ts scripts/test-amounts.ts scripts/test-android-signing.ts scripts/test-appt-links.ts scripts/test-appt-undo.ts \
+            scripts/test-async-storage-web.ts scripts/test-backup-apply.ts scripts/test-backup-coverage.ts scripts/test-backup-roundtrip.ts scripts/test-bento-only.ts scripts/test-c3c4-rounds.ts \
+            scripts/test-c5c6-account-local.ts scripts/test-card-colors.ts scripts/test-chair-time.ts scripts/test-clinic-day.ts scripts/test-clinic.ts scripts/test-conflict-log.ts \
+            scripts/test-conflicts.ts scripts/test-crowns2-endo1.ts scripts/test-crypto-text.ts scripts/test-crypto.ts scripts/test-d13-actions.ts scripts/test-d4d5-flow.ts \
+            scripts/test-d6d7-flow.ts scripts/test-daily-close.ts scripts/test-day-prep.ts scripts/test-day-select.ts scripts/test-delete-account.mjs scripts/test-demo-data.ts \
+            scripts/test-desktop-builtin.ts scripts/test-desktop-d2c.ts scripts/test-desktop-guards.ts scripts/test-desktop-shortcuts.ts scripts/test-desktop-widgets.ts scripts/test-diagnosis-catalog.ts \
+            scripts/test-dormant-nav.ts scripts/test-drawer-routes.ts scripts/test-empty-skeleton.ts scripts/test-endo2.ts scripts/test-endo3-pedo1.ts scripts/test-eruption.ts \
+            scripts/test-f3f5.ts scripts/test-feature-guide.ts scripts/test-features.ts scripts/test-file-suggest.ts scripts/test-finance.ts scripts/test-finish-path.ts \
+            scripts/test-first-run.ts scripts/test-g1g2.ts scripts/test-hchacha.ts scripts/test-idb-store.js scripts/test-implant1.ts scripts/test-implant2.ts \
+            scripts/test-implant3.ts scripts/test-installments.ts scripts/test-lab-flow.ts scripts/test-last-procedure.ts scripts/test-launch-hidden.ts scripts/test-lazy-sections.ts \
+            scripts/test-legal.ts scripts/test-link-appts.ts scripts/test-link-money.ts scripts/test-link-payments.ts scripts/test-link1.ts scripts/test-link2.ts \
+            scripts/test-link3.ts scripts/test-link4.ts scripts/test-live-session1.ts scripts/test-live-session2.ts scripts/test-live-session3.ts scripts/test-live-session4.ts \
+            scripts/test-live-session5.ts scripts/test-live-session6.ts scripts/test-live-session7.ts scripts/test-local-only.ts scripts/test-lock-policy.ts scripts/test-members-ui.ts \
+            scripts/test-members.ts scripts/test-migrate-old.ts scripts/test-migrations.ts scripts/test-needs-absent.ts scripts/test-next-step.ts scripts/test-no-shadowed-modules.ts \
+            scripts/test-onboarding.ts scripts/test-ortho1.ts scripts/test-ortho2.ts scripts/test-ortho3.ts scripts/test-patient-brief.ts scripts/test-patient-link.ts \
+            scripts/test-patient-screen-inventory.ts scripts/test-patient-search.ts scripts/test-pdf.ts scripts/test-pedo-dose.ts scripts/test-pedo2.ts scripts/test-perf-equivalence.ts \
+            scripts/test-perio.ts scripts/test-permissions.ts scripts/test-phase1.ts scripts/test-phase2.ts scripts/test-phase3.ts scripts/test-phase4.ts \
+            scripts/test-phase5.ts scripts/test-phase6.ts scripts/test-photo-sync.ts scripts/test-photos.ts scripts/test-plan-size.ts scripts/test-problem-report.ts \
+            scripts/test-pull-pages.ts scripts/test-push-interrupt.ts scripts/test-pwa.js scripts/test-reconnect.ts scripts/test-reports-tabs.ts scripts/test-reports.ts \
+            scripts/test-rx-catalog.ts scripts/test-screen-guards.ts scripts/test-settings-entry.ts scripts/test-settings-migrate.ts scripts/test-shard-json.ts scripts/test-slot-closed.ts \
+            scripts/test-store-coverage.ts scripts/test-sync-backup.ts scripts/test-table-sort.ts scripts/test-templates.ts scripts/test-text-scale.ts scripts/test-today-flow.ts \
+            scripts/test-two-devices.ts scripts/test-type-detect.ts scripts/test-type-style.ts scripts/test-type-visit.ts scripts/test-ui-prefs.ts scripts/test-undo-list.ts \
+            scripts/test-vault-decode-equivalence.ts scripts/test-visit-stores.ts scripts/test-visit.ts scripts/test-wa-templates.ts scripts/test-wave3.ts scripts/test-wave5.ts \
+            scripts/test-web-alert.ts src/components/AddEventSheet.tsx src/components/AgendaRow.tsx src/components/AppSync.tsx src/components/CloudSync.tsx src/components/CrashScreen.tsx \
+            src/components/DictateField.tsx src/components/LegalScreen.tsx src/components/LockGate.tsx src/components/LockGate.web.tsx src/components/Logo.tsx src/components/MoneyField.tsx \
+            src/components/MonthGrid.tsx src/components/Odontogram.tsx src/components/PrayerCard.tsx src/components/QuickAddSheet.tsx src/components/ScreenGuard.tsx src/components/TaskItem.tsx \
+            src/components/TaskSheet.tsx src/components/ThemeRoot.tsx src/components/TypeRail.tsx src/components/WebSyncBadge.tsx src/components/WebSyncBadge.web.tsx src/components/clinic/AffectedTeethTable.tsx \
+            src/components/clinic/AfterVisitSheet.tsx src/components/clinic/AlertFlagPicker.tsx src/components/clinic/ApptPlanSection.tsx src/components/clinic/ApptTeethSection.tsx src/components/clinic/ApptTypeSettings.tsx src/components/clinic/ChairNow.tsx \
+            src/components/clinic/ClinicToolsSheet.tsx src/components/clinic/DayPrepInfo.tsx src/components/clinic/DaySchedule.tsx src/components/clinic/DesktopDiag.tsx src/components/clinic/DoctorFilterRow.tsx src/components/clinic/DoctorPicker.tsx \
+            src/components/clinic/EditMoneySheet.tsx src/components/clinic/EndoCanalsSheet.tsx src/components/clinic/EndoXrayGallery.tsx src/components/clinic/EruptionCard.tsx src/components/clinic/FreeSlotBanner.tsx src/components/clinic/GoalBar.tsx \
+            src/components/clinic/ImplantPlanBlock.tsx src/components/clinic/LabItemLink.tsx src/components/clinic/LabPlanLink.tsx src/components/clinic/LabSpecFields.tsx src/components/clinic/LabWarranty.tsx src/components/clinic/LastProcBadge.tsx \
+            src/components/clinic/LateLabCard.tsx src/components/clinic/LinkApptsHint.tsx src/components/clinic/LiveSessionSheet.tsx src/components/clinic/MedHistoryPicker.tsx src/components/clinic/MedicalAlertBar.tsx src/components/clinic/MemberPermsSheet.tsx \
+            src/components/clinic/MoneyAddSheet.tsx src/components/clinic/NeedsList.tsx src/components/clinic/NextStepBar.tsx src/components/clinic/OpenVisitLink.tsx src/components/clinic/PatientBrief.tsx src/components/clinic/PatientDocs.tsx \
+            src/components/clinic/PatientNameLink.tsx src/components/clinic/PatientPick.tsx src/components/clinic/PatientStatusHeader.tsx src/components/clinic/PatientTypePanel.tsx src/components/clinic/PaymentExtra.tsx src/components/clinic/PaymentReceipt.tsx \
+            src/components/clinic/PedoDoseCalc.tsx src/components/clinic/PedoReward.tsx src/components/clinic/PlanWizard.tsx src/components/clinic/PrivacyToggle.tsx src/components/clinic/ProcedureIcon.tsx src/components/clinic/ProcedureImageSheet.tsx \
+            src/components/clinic/QuickSession.tsx src/components/clinic/ReportExtras.tsx src/components/clinic/RxAssist.tsx src/components/clinic/SterilMascot.tsx src/components/clinic/TagPills.tsx src/components/clinic/TodayFlow.tsx \
+            src/components/clinic/TodayHero.tsx src/components/clinic/TodayMascot.tsx src/components/clinic/ToothPanel.tsx src/components/clinic/TypeBadge.tsx src/components/clinic/VisitDayCard.tsx src/components/clinic/VisitSheet.tsx \
+            src/components/pickers.tsx src/hooks/useActiveTypes.ts src/hooks/useAfterInteractions.ts src/hooks/useAgenda.ts src/hooks/useBento.ts src/hooks/useChairNow.ts \
+            src/hooks/useDebts.ts src/hooks/useDensity.ts src/hooks/useDoctors.ts src/hooks/useInputInk.ts src/hooks/useInstallmentAsk.ts src/hooks/useIsDark.ts \
+            src/hooks/useLabAdvance.ts src/hooks/useLateInstall.ts src/hooks/useLayout.ts src/hooks/useNeeds.ts src/hooks/useNow.ts src/hooks/useOpenAgendaItem.ts \
+            src/hooks/useOpenPatient.ts src/hooks/usePatientTypes.ts src/hooks/usePlanDebts.ts src/hooks/usePlansOn.ts src/hooks/useProcedures.ts src/hooks/useReduceMotion.ts \
+            src/hooks/useReportScope.ts src/hooks/useRole.tsx src/hooks/useScreenShortcuts.ts src/hooks/useSmartPatient.ts src/hooks/useSmartSuggestions.ts src/hooks/useTheme.ts \
+            src/hooks/useTicker.ts src/hooks/useTypeColors.ts src/hooks/useVisibleConflicts.ts src/hooks/useWideTable.ts src/lib/accountDeletion.ts src/lib/agenda.ts \
+            src/lib/alerts.ts src/lib/apptConfirm.ts src/lib/apptLinks.ts src/lib/authErrors.ts src/lib/autoSlot.ts src/lib/backup.ts \
+            src/lib/backupApply.ts src/lib/backupFormat.ts src/lib/balances.ts src/lib/branding.ts src/lib/cardColors.ts src/lib/chairTime.ts \
+            src/lib/clinicBoard.ts src/lib/clinicLink.ts src/lib/clinicOrg.ts src/lib/clinicSettings.ts src/lib/closedDays.ts src/lib/cloudSync.ts \
+            src/lib/color.ts src/lib/confirmAction.ts src/lib/conflicts.ts src/lib/consents.ts src/lib/cryptoText.ts src/lib/currency.ts \
+            src/lib/dates.ts src/lib/dayClose.ts src/lib/dayPrep.ts src/lib/daySelect.ts src/lib/desktopNav.ts src/lib/desktopSignals.ts \
+            src/lib/desktopWindows.ts src/lib/desktopWindows.web.ts src/lib/diagnosis.ts src/lib/dictation.ts src/lib/docCtx.ts src/lib/doctors.ts \
+            src/lib/dosage.ts src/lib/drawerRoutes.ts src/lib/endoCanals.ts src/lib/endoXray.ts src/lib/eraseAll.ts src/lib/eraseModel.ts \
+            src/lib/eruption.ts src/lib/exportXlsx.ts src/lib/featureGuide.ts src/lib/features.ts src/lib/fileSuggest.ts src/lib/finance.ts \
+            src/lib/flushTiming.ts src/lib/followups.ts src/lib/format.ts src/lib/guardian.ts src/lib/haptics.ts src/lib/hchacha.ts \
+            src/lib/healing.ts src/lib/hydration.ts src/lib/icd.ts src/lib/id.ts src/lib/implantCare.ts src/lib/implantPlan.ts \
+            src/lib/implantRecord.ts src/lib/income.ts src/lib/insights.ts src/lib/installments.ts src/lib/invoiceLink.ts src/lib/itemStatement.ts \
+            src/lib/kvdb.ts src/lib/kvdb.web.ts src/lib/labFlow.ts src/lib/labLink.ts src/lib/lastProcedure.ts src/lib/launchHidden.ts \
+            src/lib/lazyChildren.ts src/lib/legacyImport.ts src/lib/legal.ts src/lib/legalPage.ts src/lib/linkMoney.ts src/lib/linkPayments.ts \
+            src/lib/listNav.ts src/lib/listSlice.ts src/lib/liveDetail.ts src/lib/liveEndo.ts src/lib/liveExtra.ts src/lib/liveFinish.ts \
+            src/lib/liveRx.ts src/lib/liveSession.ts src/lib/lockPolicy.ts src/lib/logo.ts src/lib/medHistory.ts src/lib/migrateClinic.ts \
+            src/lib/nativeCrypto.ts src/lib/nativeExtras.ts src/lib/navReturn.ts src/lib/needs.ts src/lib/nextAppt.ts src/lib/nextStep.ts \
+            src/lib/odontogram.ts src/lib/onboardingActions.ts src/lib/onboardingFlow.ts src/lib/orthoCare.ts src/lib/orthoPhotos.ts src/lib/otaCheck.ts \
+            src/lib/ownerBrand.ts src/lib/patientActions.ts src/lib/patientBrief.ts src/lib/patientLink.ts src/lib/patientPhotos.ts src/lib/patientSearch.ts \
+            src/lib/patientType.ts src/lib/pdf.ts src/lib/pdfHtml.ts src/lib/pdfStamp.ts src/lib/pdfjsInline.ts src/lib/pedoCare.ts \
+            src/lib/pedoDose.ts src/lib/pedoDoseData.ts src/lib/perf.ts src/lib/perio.ts src/lib/periodic.ts src/lib/permissions.ts \
+            src/lib/phone.ts src/lib/photoBackup.ts src/lib/photoModel.ts src/lib/photoSync.ts src/lib/photoSyncPlan.ts src/lib/planApproval.ts \
+            src/lib/planConsent.ts src/lib/planFinance.ts src/lib/planStatus.ts src/lib/planTemplates.ts src/lib/planWizard.ts src/lib/plannerProc.ts \
+            src/lib/postOp.ts src/lib/prayer.ts src/lib/prayerStats.ts src/lib/privacy.ts src/lib/problemReport.ts src/lib/procedures.ts \
+            src/lib/profit.ts src/lib/pullPages.ts src/lib/qibla.ts src/lib/quickLogin.ts src/lib/quran.ts src/lib/quranMeta.ts \
+            src/lib/receipt.ts src/lib/reportBreakdown.ts src/lib/reportScope.ts src/lib/reports.ts src/lib/roadStyle.ts src/lib/rtl.ts \
+            src/lib/rtl.web.ts src/lib/rxCatalog.ts src/lib/rxSafety.ts src/lib/secureStore.ts src/lib/settingsMigrate.ts src/lib/shardJson.ts \
+            src/lib/shiftPatterns.ts src/lib/signature.ts src/lib/skyWeather.ts src/lib/smart.ts src/lib/smartActions.ts src/lib/smartRun.ts \
+            src/lib/sterilization.ts src/lib/storage.ts src/lib/supabase.ts src/lib/supabase.web.ts src/lib/supplies.ts src/lib/syncConflictLog.ts \
+            src/lib/syncMerge.ts src/lib/syncPlan.ts src/lib/syncRunner.ts src/lib/tableSort.ts src/lib/tags.ts src/lib/templates.ts \
+            src/lib/textInk.ts src/lib/textScale.ts src/lib/themeMode.ts src/lib/themePalettes.ts src/lib/toothmap.ts src/lib/typeColor.ts \
+            src/lib/typeQuery.ts src/lib/typeSummary.ts src/lib/typeVisit.ts src/lib/ui.ts src/lib/uiPrefs.ts src/lib/undoDelete.ts \
+            src/lib/undoList.ts src/lib/vault.ts src/lib/viewerSync.ts src/lib/viewerSync.web.ts src/lib/visitFlow.ts src/lib/visitLink.ts \
+            src/lib/visitPlan.ts src/lib/visitStamp.ts src/lib/waTemplates.ts src/lib/waText.ts src/lib/waitlist.ts src/lib/weather.ts \
+            src/lib/weatherAlerts.ts src/lib/weatherInsights.ts src/lib/weatherSvg.ts src/lib/webAlert.ts src/lib/webAlert.web.ts src/lib/webSeed.ts \
+            src/lib/webSeed.web.ts src/lib/widgetAppts.ts src/lib/workflows.ts src/store/useApptDraft.ts src/store/useApptLinks.ts src/store/useAuth.ts \
+            src/store/useClinic.ts src/store/useClinicTools.ts src/store/useDesktopPrefs.ts src/store/useDevice.ts src/store/useDocs.ts src/store/useExtras.ts \
+            src/store/useFabRequest.ts src/store/useHomeLayout.ts src/store/useLockUi.ts src/store/usePatientDraft.ts src/store/usePatientPhotos.ts src/store/usePlanner.ts \
+            src/store/usePrayerLog.ts src/store/usePrayerTools.ts src/store/useQuickAdd.ts src/store/useQuranPrefs.ts src/store/useRecents.ts src/store/useSettings.ts \
+            src/store/useShortcutMenu.ts src/store/useSmart.ts src/store/useSyncConflicts.ts src/store/useToast.ts src/store/useUiPrefs.ts src/store/useWeather.ts
             
           rm -rf dp-main
           if ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1 && [ -f package-lock.json ]; then

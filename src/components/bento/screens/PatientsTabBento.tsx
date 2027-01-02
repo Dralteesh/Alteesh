@@ -5,15 +5,15 @@ import { BBtn, BChip, BChipRow, BEmpty, BInput, BPill, BSub } from "@/components
 import { SwipeRow } from "@/components/ui/SwipeRow";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
-import { patientFlags } from "@/lib/alerts";
-import { initial } from "@/lib/format";
+import { patientFlags } from "@/lib/patients/alerts";
+import { initial } from "@/lib/common/format";
 import { Clr } from "@/design/ui";
-import { DoctorFilterRow } from "@/components/clinic/DoctorFilterRow";
+import { DoctorFilterRow } from "@/components/clinic/tools/DoctorFilterRow";
 import type { PatientList, PFilter } from "@/components/clinic/hub/usePatientList";
 import { B, BS } from "@/design/bento";
-import { telLink, whatsappLink } from "@/lib/phone";
-import { waPhone } from "@/lib/guardian";
-import { fmtMoneyP } from "@/lib/privacy";
+import { telLink, whatsappLink } from "@/lib/messaging/phone";
+import { waPhone } from "@/lib/patients/guardian";
+import { fmtMoneyP } from "@/lib/security/privacy";
 
 const FILTERS: { value: PFilter; label: string }[] = [
   { value: "active", label: "قيد المعالجة" },

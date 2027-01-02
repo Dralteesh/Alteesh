@@ -1,15 +1,15 @@
 // جدول الذمم (تبويب المالية على ويندوز): Enter يفتح ملف المريض.
-import { PatientNameLink } from "@/components/clinic/PatientNameLink";
+import { PatientNameLink } from "@/components/clinic/patient/PatientNameLink";
 import { Linking, View } from "react-native";
 import { Chip } from "@/components/ui/Chip";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { Clr } from "@/design/ui";
-import { fmtMoneyP } from "@/lib/privacy";
-import { whatsappLink } from "@/lib/phone";
-import { waPhone, waName } from "@/lib/guardian";
-import { waText } from "@/lib/waText";
+import { fmtMoneyP } from "@/lib/security/privacy";
+import { whatsappLink } from "@/lib/messaging/phone";
+import { waPhone, waName } from "@/lib/patients/guardian";
+import { waText } from "@/lib/messaging/waText";
 import type { Patient } from "@/types";
 
 export type Debtor = { patient: Patient; balance: number };

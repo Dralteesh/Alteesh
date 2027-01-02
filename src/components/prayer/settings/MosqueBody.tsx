@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Text } from "@/components/ui/Text";
-import { FARD, PRAYER_LABELS } from "@/lib/prayer";
-import { useSettings } from "@/store/useSettings";
+import { FARD, PRAYER_LABELS } from "@/lib/islamic/prayer";
+import { useSettings } from "@/store/settings/useSettings";
 
 /** مسجدي: يدخل المستخدم أوقات الإقامة من لوحة المسجد (دقائق بعد الأذان) فتظهر بجانب كل صلاة */
 export function MosqueBody() {

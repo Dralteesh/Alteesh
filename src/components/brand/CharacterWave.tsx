@@ -9,7 +9,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
-import { useReduceMotion } from "@/hooks/useReduceMotion";
+import { useReduceMotion } from "@/hooks/ui/useReduceMotion";
 import { CHARACTER_PARTS, type CharacterPartName } from "./CharacterArt";
 
 /**

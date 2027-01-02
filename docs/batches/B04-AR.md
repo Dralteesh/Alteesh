@@ -7,7 +7,7 @@
 - **الهدف:** إغلاق اليوم وربط الدفعات بالخطط يمسّان المال ولا اختبار لهما.
 - **المطلوب بالضبط:** اختبارات لـ`daily-close` (مجاميع اليوم، الطرق، الخصومات، المسترجع) و`link-payments` (ربط، عدم التكرار، عكس الربط، عدم تجاوز المتبقي).
 - **الممنوع:** ميزات جديدة؛ حذف ملفات أو بيانات؛ حقول غير اختيارية؛ لمس ما لا يخصّ الدفعة.
-- **الملفات المتوقعة:** `clinic/daily-close.tsx` `clinic/link-payments.tsx` `scripts/test-daily-close.ts` `scripts/test-link-payments.ts`
+- **الملفات المتوقعة:** `clinic/daily-close.tsx` `clinic/link-payments.tsx` `scripts/tests/money/test-daily-close.ts` `scripts/tests/money/test-link-payments.ts`
 - **قرار مطلوب منك:** لا
 - **معيار الإنجاز:** اختباران أخضران؛ أي خطأ حساب يُصلَح قبل الدمج.
   - [x] اختبارات آلية (وتُضاف إلى `npm test`)

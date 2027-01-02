@@ -4,9 +4,9 @@ import { Pressable, ScrollView, TextInput, View, useWindowDimensions } from "rea
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { buildPalette, flattenPalette, type PaletteContext, type PaletteEntry } from "@/lib/desktopNav";
-import { useClinic } from "@/store/useClinic";
-import { useRecents } from "@/store/useRecents";
+import { buildPalette, flattenPalette, type PaletteContext, type PaletteEntry } from "@/lib/desktop/desktopNav";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useRecents } from "@/store/clinic/useRecents";
 
 const ROW_H = 52;
 const HEAD_H = 34;

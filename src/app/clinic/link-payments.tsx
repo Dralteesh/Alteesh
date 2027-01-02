@@ -1,16 +1,16 @@
-import { toast } from "@/store/useToast";
+import { toast } from "@/store/ui/useToast";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { Screen } from "@/components/ui/Screen";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { useTheme } from "@/hooks/useTheme";
-import { fmtDateShort } from "@/lib/dates";
-import { fmtMoney } from "@/lib/format";
-import { useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
+import { useTheme } from "@/hooks/ui/useTheme";
+import { fmtDateShort } from "@/lib/common/dates";
+import { fmtMoney } from "@/lib/common/format";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
 import type { Payment } from "@/types";
-import { loosePayments, suggestPlan } from "@/lib/linkPayments";
-import { withAccess } from "@/hooks/useRole";
+import { loosePayments, suggestPlan } from "@/lib/money/linkPayments";
+import { withAccess } from "@/hooks/clinic/useRole";
 import { BBig, BBtn, BChip, BChipRow, BEmpty, BSub, BTile } from "@/components/bento/kit";
 
 /** الدفعات القديمة بلا خطة: اقتراح خطة لكل دفعة وتطبيقها فرديًا أو دفعة واحدة */

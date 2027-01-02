@@ -5,10 +5,10 @@ import { Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { useScreenShortcuts } from "@/hooks/useScreenShortcuts";
-import type { ScreenShortcut } from "@/lib/desktopNav";
-import { stepIndex } from "@/lib/listNav";
-import { ariaSort, nextSort, sortRows, type SortDir, type SortState, type SortVal } from "@/lib/tableSort";
+import { useScreenShortcuts } from "@/hooks/ui/useScreenShortcuts";
+import type { ScreenShortcut } from "@/lib/desktop/desktopNav";
+import { stepIndex } from "@/lib/desktop/listNav";
+import { ariaSort, nextSort, sortRows, type SortDir, type SortState, type SortVal } from "@/lib/desktop/tableSort";
 
 export type Column<T> = {
   key: string;

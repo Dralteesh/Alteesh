@@ -5,11 +5,11 @@ import { Image, Keyboard, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/ui/Text";
 import { NAV_ICONS } from "@/constants/icons";
-import { useClinicTools } from "@/store/useClinicTools";
-import { useFabRequest } from "@/store/useFabRequest";
-import { usePrayerTools } from "@/store/usePrayerTools";
-import { useSettings } from "@/store/useSettings";
-import { useQuickAdd } from "@/store/useQuickAdd";
+import { useClinicTools } from "@/store/clinic/useClinicTools";
+import { useFabRequest } from "@/store/ui/useFabRequest";
+import { usePrayerTools } from "@/store/prayer/usePrayerTools";
+import { useSettings } from "@/store/settings/useSettings";
+import { useQuickAdd } from "@/store/ui/useQuickAdd";
 
 const CLINIC_LOGO = require("../../../assets/clinic-logo.png");
 const CLINIC_LOGO_OFF = require("../../../assets/clinic-logo-off.png");

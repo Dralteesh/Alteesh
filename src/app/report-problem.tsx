@@ -14,8 +14,8 @@ import {
   buildProblemReport,
   canSendProblem,
   type ProblemKind,
-} from "@/lib/problemReport";
-import { toast } from "@/store/useToast";
+} from "@/lib/guide/problemReport";
+import { toast } from "@/store/ui/useToast";
 
 function appVersion(): string | undefined {
   try {

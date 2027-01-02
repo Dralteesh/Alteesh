@@ -3,7 +3,7 @@ import { B } from "@/design/bento";
 import { View } from "react-native";
 import { Text } from "@/components/ui/Text";
 import type { IconName } from "@/constants/shiftTypes";
-import { useBento } from "@/hooks/useBento";
+import { useBento } from "@/hooks/ui/useBento";
 
 export function EmptyState({
   icon = "file-tray-outline",

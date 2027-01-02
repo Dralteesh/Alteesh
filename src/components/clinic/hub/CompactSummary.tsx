@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { fmtTime, relativeDay } from "@/lib/dates";
+import { fmtTime, relativeDay } from "@/lib/common/dates";
 import type { Appointment } from "@/types";
 
 type Props = {

@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
-import { DateField } from "@/components/pickers";
+import { DateField } from "@/components/ui/pickers";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
-import { toISO } from "@/lib/dates";
-import { useClinic } from "@/store/useClinic";
+import { toISO } from "@/lib/common/dates";
+import { useClinic } from "@/store/clinic/useClinic";
 
 export function DoneSheet({ target, onClose }: { target: { planId: string; itemId: string } | null; onClose: () => void }) {
   const completePlanItem = useClinic((s) => s.completePlanItem);

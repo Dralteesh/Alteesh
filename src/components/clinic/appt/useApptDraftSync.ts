@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Alert } from "react-native";
-import { useApptDraft } from "@/store/useApptDraft";
-import type { ApptDraft } from "@/store/useApptDraft";
+import { useApptDraft } from "@/store/clinic/useApptDraft";
+import type { ApptDraft } from "@/store/clinic/useApptDraft";
 
 type Snapshot = Omit<ApptDraft, "savedAt">;
 

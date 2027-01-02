@@ -1,9 +1,9 @@
 // مدخل الويب (ويندوز) — المرحلة 1: بلا أدوات أندرويد، ومع بيانات تجريبية تُحمَّل عند أول فتح.
 // تُحذف هذه البذرة في المرحلة 2 حين يصير الحفظ حقيقيًا على القرص.
 import "expo-router/entry";
-import { applyBackup } from "@/lib/backup";
-import { useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
+import { applyBackup } from "@/lib/backups/backup";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
 import { makeDemoBackup } from "./scripts/demo-data";
 
 const seed = () => {

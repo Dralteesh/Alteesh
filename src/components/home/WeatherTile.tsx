@@ -5,12 +5,12 @@ import { Illustration } from "@/components/weather/Illustration";
 import { SkyGradient } from "@/components/prayer/PrayerScene";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { Text, keepSizes } from "@/components/ui/Text";
-import { kindOf, labelOf } from "@/lib/weather";
-import { kindGradient } from "@/lib/weatherSvg";
-import { fmtTemp } from "@/lib/weatherInsights";
-import { useFabRequest } from "@/store/useFabRequest";
-import { useShortcutMenu } from "@/store/useShortcutMenu";
-import { useWeather } from "@/store/useWeather";
+import { kindOf, labelOf } from "@/lib/forecast/weather";
+import { kindGradient } from "@/lib/forecast/weatherSvg";
+import { fmtTemp } from "@/lib/forecast/weatherInsights";
+import { useFabRequest } from "@/store/ui/useFabRequest";
+import { useShortcutMenu } from "@/store/ui/useShortcutMenu";
+import { useWeather } from "@/store/personal/useWeather";
 
 /** مربع الطقس بجانب بطاقة الصلاة: سماء متدرّجة بلون الحالة + رسمة مجسّمة كبيرة (نفس لغة بطاقة الصلاة) */
 function WeatherTileBase({ fill }: { fill?: boolean }) {

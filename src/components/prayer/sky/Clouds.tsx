@@ -2,7 +2,7 @@ import { ClrLight as Clr } from "@/design/ui";
 import { useEffect, useId } from "react";
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Defs, G, LinearGradient, Rect, Stop } from "react-native-svg";
-import type { Kind } from "@/lib/weather";
+import type { Kind } from "@/lib/forecast/weather";
 import { SEED, WIND_F, cleanId, rng, type SkyLayerProps } from "./shared";
 
 export type Pal = { top: string; bot: string; op: number };

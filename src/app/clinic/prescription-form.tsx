@@ -1,5 +1,5 @@
 import { RxBento } from "@/components/bento/screens/RxBento";
-import { withAccess } from "@/hooks/useRole";
+import { withAccess } from "@/hooks/clinic/useRole";
 import { withDrawer } from "@/components/ui/DrawerFrame";
 
 function PrescriptionForm() {

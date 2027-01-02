@@ -1,20 +1,20 @@
-import { useOpenPatient } from "@/hooks/useOpenPatient";
-import { dayClose } from "@/lib/dayClose";
+import { useOpenPatient } from "@/hooks/clinic/useOpenPatient";
+import { dayClose } from "@/lib/money/dayClose";
 import { ReportsTabs } from "@/components/clinic/reports/ReportsTabs";
 import { useMemo, useState } from "react";
 import { Linking, Share, View } from "react-native";
 import { BBtn, BEmpty, BGrid, BListCard, BListRow, BPill, BScreen, BSectionTitle, BSub, BTile, BTileHead, BBig, type BPillTone } from "@/components/bento/kit";
-import { DateField } from "@/components/pickers";
+import { DateField } from "@/components/ui/pickers";
 import { STATUS_META } from "@/constants/clinic";
-import { useRole } from "@/hooks/useRole";
-import { useTheme } from "@/hooks/useTheme";
-import { addDays, toISO } from "@/lib/dates";
-import { fmtMoney } from "@/lib/format";
-import { whatsappLink } from "@/lib/phone";
-import { waPhone, waName } from "@/lib/guardian";
-import { waText } from "@/lib/waText";
-import { useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
+import { useRole } from "@/hooks/clinic/useRole";
+import { useTheme } from "@/hooks/ui/useTheme";
+import { addDays, toISO } from "@/lib/common/dates";
+import { fmtMoney } from "@/lib/common/format";
+import { whatsappLink } from "@/lib/messaging/phone";
+import { waPhone, waName } from "@/lib/patients/guardian";
+import { waText } from "@/lib/messaging/waText";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
 
 /** لون شارة حالة الموعد */
 const STATUS_TONE: Record<string, BPillTone> = {

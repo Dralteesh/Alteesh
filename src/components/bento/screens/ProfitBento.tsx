@@ -2,21 +2,21 @@ import { useMemo, useState } from "react";
 import { ReportsTabs } from "@/components/clinic/reports/ReportsTabs";
 import { Alert, View } from "react-native";
 import { BBar, BBig, BBtn, BGrid, BListCard, BListRow, BScreen, BSub, BTile, BTileHead } from "@/components/bento/kit";
-import { GoalBar } from "@/components/clinic/GoalBar";
+import { GoalBar } from "@/components/clinic/today/GoalBar";
 import { Text } from "@/components/ui/Text";
 import { EXPENSE_CATEGORIES } from "@/constants/clinic";
 import { B, BS } from "@/design/bento";
-import { useTheme } from "@/hooks/useTheme";
-import { toISO } from "@/lib/dates";
-import { buildDocCtx } from "@/lib/docCtx";
-import { shareXlsx, type SheetData } from "@/lib/exportXlsx";
-import { fmtMoney } from "@/lib/format";
-import { sharePdf } from "@/lib/pdf";
-import { profitHtml } from "@/lib/pdfHtml";
-import { patientPlanFinance } from "@/lib/planFinance";
-import { buildProfit, monthLabel, shiftMonth } from "@/lib/profit";
-import { patientBalance, useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
+import { useTheme } from "@/hooks/ui/useTheme";
+import { toISO } from "@/lib/common/dates";
+import { buildDocCtx } from "@/lib/documents/docCtx";
+import { shareXlsx, type SheetData } from "@/lib/documents/exportXlsx";
+import { fmtMoney } from "@/lib/common/format";
+import { sharePdf } from "@/lib/documents/pdf";
+import { profitHtml } from "@/lib/documents/pdfHtml";
+import { patientPlanFinance } from "@/lib/money/planFinance";
+import { buildProfit, monthLabel, shiftMonth } from "@/lib/money/profit";
+import { patientBalance, useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
 
 /** سطر نصي صغير حين لا بيانات في القسم */
 function EmptyLine({ text }: { text: string }) {

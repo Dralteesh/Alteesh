@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { Segmented } from "@/components/ui/Chip";
-import { BentoContext } from "@/hooks/useBento";
-import { headColor, logoPalette } from "@/lib/cardColors";
-import { toast } from "@/store/useToast";
+import { BentoContext } from "@/hooks/ui/useBento";
+import { headColor, logoPalette } from "@/lib/theme/cardColors";
+import { toast } from "@/store/ui/useToast";
 import { LogoPixels } from "./LogoPixels";
 import { Card } from "@/components/ui/Card";
 import { SectionHeader } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
-import { useSettings } from "@/store/useSettings";
+import { useSettings } from "@/store/settings/useSettings";
 
 /** قسم «الوضع والخط»: فاتح/ليلي وحجم الخط */
 export function ModeFontBody() {

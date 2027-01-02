@@ -2,7 +2,7 @@
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { GLOBAL_SHORTCUTS, getScreenShortcuts, type ShortcutGroup } from "@/lib/desktopNav";
+import { GLOBAL_SHORTCUTS, getScreenShortcuts, type ShortcutGroup } from "@/lib/desktop/desktopNav";
 
 const ORDER: ShortcutGroup[] = ["عام", "تنقّل", "إنشاء"];
 

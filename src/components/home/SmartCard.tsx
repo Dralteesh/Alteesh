@@ -6,7 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SuggestionRow } from "@/components/smart/SuggestionRow";
 import { Text } from "@/components/ui/Text";
 import { useCompact } from "@/components/home/BlockBox";
-import { useSmartSuggestions } from "@/hooks/useSmartSuggestions";
+import { useSmartSuggestions } from "@/hooks/ui/useSmartSuggestions";
 
 const VIOLET = "#0B5F8F";
 

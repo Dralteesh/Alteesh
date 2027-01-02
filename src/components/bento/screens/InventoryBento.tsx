@@ -1,5 +1,5 @@
-import { parseAmount, toWesternDigits } from "@/lib/format";
-import { todayISO, fmtDateShort, toISO } from "@/lib/dates";
+import { parseAmount, toWesternDigits } from "@/lib/common/format";
+import { todayISO, fmtDateShort, toISO } from "@/lib/common/dates";
 import { useMemo, useState } from "react";
 import { Alert, FlatList, ScrollView, View } from "react-native";
 import { BBig, BBtn, BChip, BChipRow, BEmpty, BGrid, BListCard, BListRow, BScreen, BSectionTitle, BTile, BTileHead, type BPillTone, BSearch, bMatch } from "@/components/bento/kit";
@@ -10,15 +10,15 @@ import { Field, FieldRow } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
 import { B } from "@/design/bento";
-import { useRole } from "@/hooks/useRole";
-import { useWideTable } from "@/hooks/useWideTable";
+import { useRole } from "@/hooks/clinic/useRole";
+import { useWideTable } from "@/hooks/ui/useWideTable";
 import { InventoryTable } from "@/components/clinic/tables/InventoryTable";
-import { useTheme } from "@/hooks/useTheme";
-import { parseNum } from "@/lib/dosage";
-import { fmtMoney } from "@/lib/format";
-import { useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
-import { toast } from "@/store/useToast";
+import { useTheme } from "@/hooks/ui/useTheme";
+import { parseNum } from "@/lib/rx/dosage";
+import { fmtMoney } from "@/lib/common/format";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
+import { toast } from "@/store/ui/useToast";
 import type { InventoryItem, StockMoveKind } from "@/types";
 
 const KINDS: { v: StockMoveKind; label: string }[] = [

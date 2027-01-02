@@ -5,12 +5,12 @@ import { Pressable, View, useWindowDimensions } from "react-native";
 import { usePathname, useRouter } from "expo-router";
 import { CommandPalette } from "@/components/desktop/CommandPalette";
 import { Text } from "@/components/ui/Text";
-import { closeViewerWindows, editInMainWindow, isViewerWindow, onMainNavigate } from "@/lib/desktopWindows";
-import { startViewerSync } from "@/lib/viewerSync";
+import { closeViewerWindows, editInMainWindow, isViewerWindow, onMainNavigate } from "@/lib/desktop/desktopWindows";
+import { startViewerSync } from "@/lib/sync/viewerSync";
 import { ShortcutsSheet } from "@/components/desktop/ShortcutsSheet";
 import { Sidebar } from "@/components/desktop/Sidebar";
-import { useRole } from "@/hooks/useRole";
-import { hubTabSignal, lockedSignal, requestLock } from "@/lib/desktopSignals";
+import { useRole } from "@/hooks/clinic/useRole";
+import { hubTabSignal, lockedSignal, requestLock } from "@/lib/desktop/desktopSignals";
 import {
   GLOBAL_SHORTCUTS,
   PINNED,
@@ -26,13 +26,13 @@ import {
   type ActionId,
   type NavItem,
   type PaletteEntry,
-} from "@/lib/desktopNav";
-import { toISO } from "@/lib/dates";
-import { canAccess } from "@/lib/permissions";
-import { useDesktopPrefs } from "@/store/useDesktopPrefs";
-import { useRecents } from "@/store/useRecents";
-import { useSettings } from "@/store/useSettings";
-import { useToast } from "@/store/useToast";
+} from "@/lib/desktop/desktopNav";
+import { toISO } from "@/lib/common/dates";
+import { canAccess } from "@/lib/account/permissions";
+import { useDesktopPrefs } from "@/store/settings/useDesktopPrefs";
+import { useRecents } from "@/store/clinic/useRecents";
+import { useSettings } from "@/store/settings/useSettings";
+import { useToast } from "@/store/ui/useToast";
 
 type Overlay = "palette" | "help" | null;
 /** أضيق من هذا يُطوى الشريط تلقائيًا ليبقى للمحتوى مساحة */

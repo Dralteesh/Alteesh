@@ -6,10 +6,10 @@ import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { GUIDE_VERSION, guideMode, promptItems } from "@/lib/featureGuide";
-import { useDevice } from "@/store/useDevice";
-import { useLockUi } from "@/store/useLockUi";
-import { useSettings } from "@/store/useSettings";
+import { GUIDE_VERSION, guideMode, promptItems } from "@/lib/guide/featureGuide";
+import { useDevice } from "@/store/settings/useDevice";
+import { useLockUi } from "@/store/settings/useLockUi";
+import { useSettings } from "@/store/settings/useSettings";
 
 type Icon = keyof typeof Ionicons.glyphMap;
 

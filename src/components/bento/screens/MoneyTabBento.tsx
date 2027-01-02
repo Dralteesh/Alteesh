@@ -1,22 +1,22 @@
-import { useOpenPatient } from "@/hooks/useOpenPatient";
+import { useOpenPatient } from "@/hooks/clinic/useOpenPatient";
 import { Linking, View } from "react-native";
 import { useRouter } from "expo-router";
 import { BBar, BBig, BBtn, BEmpty, BGrid, BListCard, BListRow, BSectionTitle, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import { DebtorsTable } from "@/components/clinic/tables/DebtorsTable";
-import { useWideTable } from "@/hooks/useWideTable";
-import { GoalBar } from "@/components/clinic/GoalBar";
-import { PrivacyToggle } from "@/components/clinic/PrivacyToggle";
-import type { MoneyTarget } from "@/components/clinic/EditMoneySheet";
+import { useWideTable } from "@/hooks/ui/useWideTable";
+import { GoalBar } from "@/components/clinic/today/GoalBar";
+import { PrivacyToggle } from "@/components/clinic/tools/PrivacyToggle";
+import type { MoneyTarget } from "@/components/clinic/money/EditMoneySheet";
 import { BS } from "@/design/bento";
-import { usePlanDebts } from "@/hooks/usePlanDebts";
-import { useRole } from "@/hooks/useRole";
-import { PATH_TABLE } from "@/lib/permissions";
-import { fmtDateShort, toISO } from "@/lib/dates";
-import { whatsappLink } from "@/lib/phone";
-import { waPhone, waName } from "@/lib/guardian";
-import { fmtMoneyP } from "@/lib/privacy";
-import { waText } from "@/lib/waText";
-import { useClinic } from "@/store/useClinic";
+import { usePlanDebts } from "@/hooks/money/usePlanDebts";
+import { useRole } from "@/hooks/clinic/useRole";
+import { PATH_TABLE } from "@/lib/account/permissions";
+import { fmtDateShort, toISO } from "@/lib/common/dates";
+import { whatsappLink } from "@/lib/messaging/phone";
+import { waPhone, waName } from "@/lib/patients/guardian";
+import { fmtMoneyP } from "@/lib/security/privacy";
+import { waText } from "@/lib/messaging/waText";
+import { useClinic } from "@/store/clinic/useClinic";
 import type { Patient } from "@/types";
 
 const SHORTCUTS = [

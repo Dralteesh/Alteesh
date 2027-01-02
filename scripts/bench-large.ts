@@ -2,11 +2,11 @@
  * B15: قياس مع 5000 مريض (أرقام حاسوب، للمقارنة قبل/بعد لا لزمن الهاتف). npx --yes tsx scripts/bench-large.ts
  */
 import { performance } from "perf_hooks";
-import { parseBackup } from "../src/lib/backupFormat";
-import { patientBalance } from "../src/lib/balances";
-import { lastVisitFrom, lastVisitIndex, recallCandidates } from "../src/lib/followups";
-import { patientMatches } from "../src/lib/patientSearch";
-import { shardPieces } from "../src/lib/shardJson";
+import { parseBackup } from "../src/lib/backups/backupFormat";
+import { patientBalance } from "../src/lib/money/balances";
+import { lastVisitFrom, lastVisitIndex, recallCandidates } from "../src/lib/patients/followups";
+import { patientMatches } from "../src/lib/patients/patientSearch";
+import { shardPieces } from "../src/lib/data/shardJson";
 import { makeDemoBackup } from "./demo-data";
 
 const backup = makeDemoBackup(5000, 7);

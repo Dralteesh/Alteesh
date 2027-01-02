@@ -17,11 +17,11 @@ import {
   START_LABEL,
   START_PAGES,
   presetById,
-} from "@/lib/uiPrefs";
-import { THEMES, THEME_HINT, THEME_IDS, THEME_LABEL } from "@/lib/themePalettes";
+} from "@/lib/theme/uiPrefs";
+import { THEMES, THEME_HINT, THEME_IDS, THEME_LABEL } from "@/lib/theme/themePalettes";
 import { CardColorsBody } from "./CardColorsBody";
-import { useUiPrefs } from "@/store/useUiPrefs";
-import { toast } from "@/store/useToast";
+import { useUiPrefs } from "@/store/settings/useUiPrefs";
+import { toast } from "@/store/ui/useToast";
 
 const opts = <T extends string>(all: readonly T[], label: Record<T, string>) => all.map((v) => ({ value: v, label: label[v] }));
 

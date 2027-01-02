@@ -15,9 +15,9 @@ import {
   templateText,
   unknownVars,
   type WaTemplateId,
-} from "@/lib/waTemplates";
-import { useSettings } from "@/store/useSettings";
-import { toast } from "@/store/useToast";
+} from "@/lib/messaging/waTemplates";
+import { useSettings } from "@/store/settings/useSettings";
+import { toast } from "@/store/ui/useToast";
 
 function TemplateCard({ id }: { id: WaTemplateId }) {
   const def = WA_TEMPLATES[id];

@@ -1,9 +1,9 @@
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
-import { parseAmount } from "@/lib/format";
-import { useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
+import { parseAmount } from "@/lib/common/format";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
 import type { Dispatch, SetStateAction } from "react";
 import type { CostEdit } from "./types";
 

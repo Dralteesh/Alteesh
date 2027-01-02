@@ -1,6 +1,6 @@
-import { headColor, tileColor } from "@/lib/cardColors";
-import { mix } from "@/lib/color";
-import { getCardColors, isDark } from "@/lib/themeMode";
+import { headColor, tileColor } from "@/lib/theme/cardColors";
+import { mix } from "@/lib/theme/color";
+import { getCardColors, isDark } from "@/lib/theme/themeMode";
 
 /**
  * نظام تصميم bento لقسم العيادة (الخيار الثاني «شكل العيادة»).

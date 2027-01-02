@@ -1,6 +1,6 @@
 import * as Notifications from "expo-notifications";
-import { FARD } from "@/lib/prayer";
-import { usePrayerLog, type FardKey } from "@/store/usePrayerLog";
+import { FARD } from "@/lib/islamic/prayer";
+import { usePrayerLog, type FardKey } from "@/store/prayer/usePrayerLog";
 import { ACTION_DONE, ACTION_SNOOZE, SNOOZE_MIN } from "./core";
 import { refreshPrayerSchedule } from "./sync";
 

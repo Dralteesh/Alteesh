@@ -1,7 +1,7 @@
 import { ClrLight as Clr } from "@/design/ui";
 import { DAYS } from "@/constants/arabic";
 import { DS } from "@/design/tokens";
-import type { DayPoint, Kind, Theme } from "@/lib/weather";
+import type { DayPoint, Kind, Theme } from "@/lib/forecast/weather";
 
 /** عدد الساعات المعروضة في الشاشة (من الساعة الحالية فصاعدًا) */
 export const HOURS_SHOWN = 48;

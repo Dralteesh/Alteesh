@@ -1,6 +1,6 @@
 import type { PatientList } from "./usePatientList";
 import { PatientsTabBento } from "@/components/bento/screens/PatientsTabBento";
-import { usePerfMount } from "@/lib/perf";
+import { usePerfMount } from "@/lib/common/perf";
 
 type Props = {
   list: PatientList;

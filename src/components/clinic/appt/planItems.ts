@@ -1,8 +1,8 @@
-import { costFor } from "@/components/clinic/ApptPlanSection";
-import { findOpenFor, isPlanProcedure, itemTeeth, itemsForTeeth, openItems, priceForProcedure } from "@/lib/clinicLink";
-import { todayISO } from "@/lib/dates";
-import { useClinic } from "@/store/useClinic";
-import type { MoneyInput } from "@/components/MoneyField";
+import { costFor } from "@/components/clinic/appt/ApptPlanSection";
+import { findOpenFor, isPlanProcedure, itemTeeth, itemsForTeeth, openItems, priceForProcedure } from "@/lib/treatment/clinicLink";
+import { todayISO } from "@/lib/common/dates";
+import { useClinic } from "@/store/clinic/useClinic";
+import type { MoneyInput } from "@/components/ui/MoneyField";
 
 type Args = {
   proc: string;

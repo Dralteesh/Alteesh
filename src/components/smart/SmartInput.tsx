@@ -4,14 +4,14 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { DictateField } from "@/components/DictateField";
+import { DictateField } from "@/components/ui/DictateField";
 import { Text } from "@/components/ui/Text";
-import { useAgendaInput } from "@/hooks/useAgenda";
-import { useProcedures } from "@/hooks/useProcedures";
-import { applyIntent, previewIntent } from "@/lib/smartActions";
+import { useAgendaInput } from "@/hooks/schedule/useAgenda";
+import { useProcedures } from "@/hooks/clinic/useProcedures";
+import { applyIntent, previewIntent } from "@/lib/assistant/smartActions";
 import { parseSmart, smartKindLabel, type SmartIntent, type SmartKind } from "@/lib/smartParse";
-import { useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
 
 const KINDS: SmartKind[] = ["task", "appointment", "event"];
 const KIND_ICON: Record<SmartKind, string> = {

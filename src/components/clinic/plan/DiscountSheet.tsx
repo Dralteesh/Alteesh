@@ -6,10 +6,10 @@ import { Field } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { parseAmount } from "@/lib/format";
-import { distributeDiscount } from "@/lib/planFinance";
-import { useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
+import { parseAmount } from "@/lib/common/format";
+import { distributeDiscount } from "@/lib/money/planFinance";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
 import { notify } from "./notify";
 
 export function DiscountSheet({ planId, onClose }: { planId: string | null; onClose: () => void }) {

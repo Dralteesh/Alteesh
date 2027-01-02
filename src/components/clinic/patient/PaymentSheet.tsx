@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
-import { useInstallmentAsk } from "@/hooks/useInstallmentAsk";
-import { toast } from "@/store/useToast";
-import { MoneyField, useMoneyInput } from "@/components/MoneyField";
-import { DateField } from "@/components/pickers";
+import { useInstallmentAsk } from "@/hooks/money/useInstallmentAsk";
+import { toast } from "@/store/ui/useToast";
+import { MoneyField, useMoneyInput } from "@/components/ui/MoneyField";
+import { DateField } from "@/components/ui/pickers";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
-import { pickPhoto, savePhoto } from "@/lib/patientPhotos";
+import { pickPhoto, savePhoto } from "@/lib/patients/patientPhotos";
 import { Alert, View } from "react-native";
-import { shareReceipt } from "@/lib/receipt";
+import { shareReceipt } from "@/lib/documents/receipt";
 import { Field } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
-import { toISO } from "@/lib/dates";
-import { useClinic } from "@/store/useClinic";
+import { toISO } from "@/lib/common/dates";
+import { useClinic } from "@/store/clinic/useClinic";
 
 type Props = { patientId: string; visible: boolean; onClose: () => void; amount?: number; note?: string };
 

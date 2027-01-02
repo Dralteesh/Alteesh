@@ -1,15 +1,15 @@
 import { Clr } from "@/design/ui";
 import { useMemo } from "react";
-import { useNow } from "@/hooks/useNow";
+import { useNow } from "@/hooks/schedule/useNow";
 import { View } from "react-native";
 import { PrayerScene, SkyGradient } from "@/components/prayer/PrayerScene";
 import { AdhanDua, inAdhanWindow } from "@/components/prayer/AdhanDua";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { Text } from "@/components/ui/Text";
 import { PRAYER_THEMES, skyKey } from "@/constants/prayerThemes";
-import { fmtCountdown, fmtTimeDate } from "@/lib/dates";
-import { CITY, PRAYER_LABELS } from "@/lib/prayer";
-import { useSettings } from "@/store/useSettings";
+import { fmtCountdown, fmtTimeDate } from "@/lib/common/dates";
+import { CITY, PRAYER_LABELS } from "@/lib/islamic/prayer";
+import { useSettings } from "@/store/settings/useSettings";
 import type { PrayerKey } from "@/types";
 
 type Props = {

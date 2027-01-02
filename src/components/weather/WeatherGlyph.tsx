@@ -1,7 +1,7 @@
 import { ClrLight as Clr } from "@/design/ui";
 import { useId } from "react";
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
-import { kindOf } from "@/lib/weather";
+import { kindOf } from "@/lib/forecast/weather";
 
 /** أيقونة طقس لامعة (سحابة بيضاء بتدرّج + شمس/قمر/مطر/برق/ثلج) بأسلوب ثلاثي الأبعاد مبسّط */
 export function WeatherGlyph({ code, isDay = true, size = 120 }: { code: number; isDay?: boolean; size?: number }) {

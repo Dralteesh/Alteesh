@@ -1,15 +1,15 @@
 import { Pressable } from "@/components/ui/Press";
 import { View } from "react-native";
-import { useExtras } from "@/store/useExtras";
+import { useExtras } from "@/store/clinic/useExtras";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { fmtMoneyP } from "@/lib/privacy";
-import { packageItems } from "@/lib/planFinance";
-import { priceForProcedure } from "@/lib/clinicLink";
+import { fmtMoneyP } from "@/lib/security/privacy";
+import { packageItems } from "@/lib/money/planFinance";
+import { priceForProcedure } from "@/lib/treatment/clinicLink";
 import { type TreatmentPackage } from "@/types/extras";
-import { useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
 
 export function PackageSheet({ planId, patientId, onClose }: { planId: string | null; patientId: string; onClose: () => void }) {
   const currency = useSettings((s) => s.currency);

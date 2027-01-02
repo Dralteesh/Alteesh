@@ -4,9 +4,9 @@ import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
-import { runSmartAction } from "@/lib/smartRun";
-import type { SmartLevel, Suggestion } from "@/lib/smart";
-import { useSmart } from "@/store/useSmart";
+import { runSmartAction } from "@/lib/assistant/smartRun";
+import type { SmartLevel, Suggestion } from "@/lib/assistant/smart";
+import { useSmart } from "@/store/ui/useSmart";
 
 export const LEVEL_LOOK: Record<SmartLevel, { hex: string; soft: string; label: string }> = {
   urgent: { get hex() { return Clr.bad; }, get soft() { return Clr.badBg; }, label: "عاجل" },

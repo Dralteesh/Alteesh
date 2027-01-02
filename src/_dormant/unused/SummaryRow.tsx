@@ -2,7 +2,7 @@ import { Clr } from "@/design/ui";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { View } from "react-native";
 import { Text } from "@/components/ui/Text";
-import { fmtMoneyP } from "@/lib/privacy";
+import { fmtMoneyP } from "@/lib/security/privacy";
 
 export function SummaryRow({ todayCount, activeCount, totalDebt, currency }: { todayCount: number; activeCount: number; totalDebt?: number; currency: string }) {
   return (

@@ -1,7 +1,7 @@
 import { Pressable } from "@/components/ui/Press";
 import type { ReactNode } from "react";
 import { type AccessibilityActionEvent, type AccessibilityActionInfo, type StyleProp, type ViewStyle } from "react-native";
-import { tap } from "@/lib/haptics";
+import { tap } from "@/lib/platform/haptics";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 
 type Props = {

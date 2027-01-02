@@ -4,10 +4,10 @@ import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { toggleSkipSupply } from "@/lib/liveSession";
-import type { SupplyLine } from "@/lib/supplies";
-import { useClinic } from "@/store/useClinic";
-import { useUiPrefs } from "@/store/useUiPrefs";
+import { toggleSkipSupply } from "@/lib/visit/liveSession";
+import type { SupplyLine } from "@/lib/treatment/supplies";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useUiPrefs } from "@/store/settings/useUiPrefs";
 import type { Appointment } from "@/types";
 
 /**

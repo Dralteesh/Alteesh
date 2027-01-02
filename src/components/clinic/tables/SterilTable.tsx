@@ -5,8 +5,8 @@ import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { fmtDateShort } from "@/lib/dates";
-import { cycleExpiry, cycleState } from "@/lib/sterilization";
+import { fmtDateShort } from "@/lib/common/dates";
+import { cycleExpiry, cycleState } from "@/lib/treatment/sterilization";
 import type { SterilCycle } from "@/types/extras";
 
 type Props = { rows: SterilCycle[]; today: string; canWrite: boolean; onRemove: (c: SterilCycle) => void };

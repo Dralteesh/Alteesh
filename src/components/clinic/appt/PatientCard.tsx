@@ -3,10 +3,10 @@ import { B, BS } from "@/design/bento";
 import { Pressable } from "@/components/ui/Press";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { MedicalAlertBar, WarningLines } from "@/components/clinic/MedicalAlertBar";
+import { MedicalAlertBar, WarningLines } from "@/components/clinic/patient/MedicalAlertBar";
 import { Text } from "@/components/ui/Text";
-import { patientFlags, procedureWarnings } from "@/lib/alerts";
-import { initial } from "@/lib/format";
+import { patientFlags, procedureWarnings } from "@/lib/patients/alerts";
+import { initial } from "@/lib/common/format";
 import type { Patient } from "@/types";
 
 export function PatientCard({ patient, patientId, tried, procedure, onPick }: { patient: Patient | undefined; patientId: string | undefined; tried: boolean; procedure: string; onPick: () => void }) {

@@ -1,15 +1,15 @@
-import { toast } from "@/store/useToast";
+import { toast } from "@/store/ui/useToast";
 import { useEffect, useState } from "react";
 import { Alert, BackHandler } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { ROLE_LABEL, joinClinic, orgError, renameClinic, useOrg, type ClinicRole } from "@/lib/clinicOrg";
-import { pickLogo } from "@/lib/logo";
+import { ROLE_LABEL, joinClinic, orgError, renameClinic, useOrg, type ClinicRole } from "@/lib/account/clinicOrg";
+import { pickLogo } from "@/lib/theme/logo";
 import { ensureNotificationPermission } from "@/lib/notifications";
-import { switchClinic } from "@/lib/syncRunner";
-import { useAuth } from "@/store/useAuth";
-import { useDevice } from "@/store/useDevice";
-import { useHomeLayout } from "@/store/useHomeLayout";
-import { useSettings } from "@/store/useSettings";
+import { switchClinic } from "@/lib/sync/syncRunner";
+import { useAuth } from "@/store/account/useAuth";
+import { useDevice } from "@/store/settings/useDevice";
+import { useHomeLayout } from "@/store/settings/useHomeLayout";
+import { useSettings } from "@/store/settings/useSettings";
 import type { PrayerMethodKey, Settings } from "@/types";
 import { AccountStep } from "@/components/onboarding/AccountStep";
 import { AppStep } from "@/components/onboarding/AppStep";
@@ -32,8 +32,8 @@ import {
   prevPending,
   prevStep,
   workDefaults,
-} from "@/lib/onboardingFlow";
-import { authenticate, claimDevice, confirmLocalData, enableDeviceLock, locateDevice } from "@/lib/onboardingActions";
+} from "@/lib/account/onboardingFlow";
+import { authenticate, claimDevice, confirmLocalData, enableDeviceLock, locateDevice } from "@/lib/account/onboardingActions";
 
 const pendingOf = (): Step[] => cleanPending(useDevice.getState().onboardLater);
 const firstPending = (): Step | null => firstOfPending(pendingOf());

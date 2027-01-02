@@ -1,4 +1,4 @@
-import { toast } from "@/store/useToast";
+import { toast } from "@/store/ui/useToast";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useMemo, useState } from "react";
@@ -11,10 +11,10 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Fab } from "@/components/ui/Fab";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
-import { fmtDateShort, toISO } from "@/lib/dates";
-import { inputAlign } from "@/lib/rtl";
-import { useOnFabRequest } from "@/store/useFabRequest";
-import { KIND_ICON, KIND_META, kindOf, mimeOf, useDocs, type DocItem, type DocKind } from "@/store/useDocs";
+import { fmtDateShort, toISO } from "@/lib/common/dates";
+import { inputAlign } from "@/lib/platform/rtl";
+import { useOnFabRequest } from "@/store/ui/useFabRequest";
+import { KIND_ICON, KIND_META, kindOf, mimeOf, useDocs, type DocItem, type DocKind } from "@/store/personal/useDocs";
 
 const fmtSize = (b: number) => (b > 1_000_000 ? `${(b / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1000))} KB`);
 const norm = (s: string) => s.replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase();

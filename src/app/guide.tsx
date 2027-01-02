@@ -9,9 +9,9 @@ import { Pressable } from "@/components/ui/Press";
 import { SectionHeader } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { GUIDE_VERSION, guideSections, isNewItem, type GuideItem } from "@/lib/featureGuide";
-import { inputAlign } from "@/lib/rtl";
-import { useDevice } from "@/store/useDevice";
+import { GUIDE_VERSION, guideSections, isNewItem, type GuideItem } from "@/lib/guide/featureGuide";
+import { inputAlign } from "@/lib/platform/rtl";
+import { useDevice } from "@/store/settings/useDevice";
 
 type Icon = keyof typeof Ionicons.glyphMap;
 

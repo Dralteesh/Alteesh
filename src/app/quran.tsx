@@ -1,6 +1,6 @@
 import { BLoading } from "@/components/bento/kit";
-import { toast } from "@/store/useToast";
-import { setMaxBrightness } from "@/lib/nativeExtras";
+import { toast } from "@/store/ui/useToast";
+import { setMaxBrightness } from "@/lib/platform/nativeExtras";
 import { ClrLight as Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -24,9 +24,9 @@ import {
   remoteAudio,
   type MushafPage,
   type PageAyah,
-} from "@/lib/quran";
-import { useQuranPrefs } from "@/store/useQuranPrefs";
-import { useSettings } from "@/store/useSettings";
+} from "@/lib/islamic/quran";
+import { useQuranPrefs } from "@/store/prayer/useQuranPrefs";
+import { useSettings } from "@/store/settings/useSettings";
 
 const TRANSLATIONS: Array<[string, string]> = [
   ["none", "بدون"],

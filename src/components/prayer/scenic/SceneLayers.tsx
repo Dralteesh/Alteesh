@@ -5,7 +5,7 @@ import { CrossSky, Fade } from "@/components/prayer/SkyFx";
 import { StarField } from "@/components/prayer/StarField";
 import { WeatherBehind, WeatherFront, type SkyLayerProps } from "@/components/prayer/WeatherSky";
 import type { PrayerTheme2 } from "@/constants/prayerThemes2";
-import type { SkyDim } from "@/lib/skyWeather";
+import type { SkyDim } from "@/lib/forecast/skyWeather";
 import type { PrayerKey } from "@/types";
 
 type Props = {

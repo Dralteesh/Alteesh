@@ -1,4 +1,4 @@
-import type { Kind } from "@/lib/weather";
+import type { Kind } from "@/lib/forecast/weather";
 import { FadeIn, FadeOut } from "react-native-reanimated";
 
 export type SkyLayerProps = {

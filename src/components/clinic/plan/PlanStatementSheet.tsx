@@ -2,10 +2,10 @@ import { View } from "react-native";
 import { Clr } from "@/design/ui";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
-import { fmtMoneyP } from "@/lib/privacy";
-import { planStatement, STATE_LABEL, type StatementState } from "@/lib/itemStatement";
-import type { PlanFin } from "@/lib/planFinance";
-import { useExtras } from "@/store/useExtras";
+import { fmtMoneyP } from "@/lib/security/privacy";
+import { planStatement, STATE_LABEL, type StatementState } from "@/lib/money/itemStatement";
+import type { PlanFin } from "@/lib/money/planFinance";
+import { useExtras } from "@/store/clinic/useExtras";
 
 const TONE: Record<StatementState, { fg: string; bg: string }> = {
   owed: { fg: Clr.badInk, bg: Clr.badBg },

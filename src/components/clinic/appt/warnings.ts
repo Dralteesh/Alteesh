@@ -1,8 +1,8 @@
-import { describeClash, findClashes } from "@/lib/conflicts";
-import { useExtras } from "@/store/useExtras";
-import { labHasPiece } from "@/lib/labFlow";
-import { fmtDateShort } from "@/lib/dates";
-import type { HealingWarning } from "@/lib/healing";
+import { describeClash, findClashes } from "@/lib/schedule/conflicts";
+import { useExtras } from "@/store/clinic/useExtras";
+import { labHasPiece } from "@/lib/treatment/labFlow";
+import { fmtDateShort } from "@/lib/common/dates";
+import type { HealingWarning } from "@/lib/treatment/healing";
 
 export type ApptWarning = { title: string; msg: string; ok: string };
 

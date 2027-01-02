@@ -5,7 +5,7 @@ import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { DRUG_FORMS, dosageText } from "@/lib/dosage";
+import { DRUG_FORMS, dosageText } from "@/lib/rx/dosage";
 import type { Drug } from "@/types";
 
 type Props = { rows: Drug[]; canWrite: boolean; onEdit: (d: Drug) => void; onRemove: (d: Drug) => void };

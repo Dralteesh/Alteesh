@@ -1,6 +1,6 @@
-import { addDays, combine, fmtTimeDate, toISO, toMinutes } from "@/lib/dates";
-import { CITY, FARD, PRAYER_LABELS, getPrayerTimes } from "@/lib/prayer";
-import { usePrayerLog, type FardKey } from "@/store/usePrayerLog";
+import { addDays, combine, fmtTimeDate, toISO, toMinutes } from "@/lib/common/dates";
+import { CITY, FARD, PRAYER_LABELS, getPrayerTimes } from "@/lib/islamic/prayer";
+import { usePrayerLog, type FardKey } from "@/store/prayer/usePrayerLog";
 import type { PrayerKey, Settings, Task } from "@/types";
 import { CHANNEL, PRAYER_CATEGORY, PRAYER_DAYS, REPEAT_DAYS, type Planned } from "./core";
 

@@ -1,7 +1,7 @@
 import { Chip } from "@/components/ui/Chip";
 import { DAYS_SHORT } from "@/constants/arabic";
-import { useDevice } from "@/store/useDevice";
-import { toast } from "@/store/useToast";
+import { useDevice } from "@/store/settings/useDevice";
+import { toast } from "@/store/ui/useToast";
 import { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
 import { Button } from "@/components/ui/Button";
@@ -17,14 +17,14 @@ import { Skull, type SkullMood } from "@/components/brand/Skull";
 import { SHOW_MASCOTS } from "@/components/brand/mascotFlag";
 import { Section } from "@/components/ui/Section";
 import { Text } from "@/components/ui/Text";
-import { countPending, getOwner, setOwner, wipeLocal } from "@/lib/cloudSync";
-import { clearLocalClinic, getLocalClinic, useOrg } from "@/lib/clinicOrg";
-import { runSync } from "@/lib/syncRunner";
+import { countPending, getOwner, setOwner, wipeLocal } from "@/lib/sync/cloudSync";
+import { clearLocalClinic, getLocalClinic, useOrg } from "@/lib/account/clinicOrg";
+import { runSync } from "@/lib/sync/syncRunner";
 import { PhotoSyncCard } from "@/components/settings/PhotoSyncCard";
 import { router } from "expo-router";
-import { supabase } from "@/lib/supabase";
-import { useAuth } from "@/store/useAuth";
-import { useVisibleConflicts } from "@/hooks/useVisibleConflicts";
+import { supabase } from "@/lib/sync/supabase";
+import { useAuth } from "@/store/account/useAuth";
+import { useVisibleConflicts } from "@/hooks/schedule/useVisibleConflicts";
 
 const STATUS_LABEL = {
   idle: "جاهز",

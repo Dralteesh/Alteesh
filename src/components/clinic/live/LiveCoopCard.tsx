@@ -1,10 +1,10 @@
 import { View } from "react-native";
 import { Chip } from "@/components/ui/Chip";
 import { Text } from "@/components/ui/Text";
-import { COOP_LEVELS, coopHint, setCoop } from "@/lib/pedoCare";
-import { PATIENT_TYPES } from "@/lib/patientType";
-import { useClinic } from "@/store/useClinic";
-import { useUiPrefs } from "@/store/useUiPrefs";
+import { COOP_LEVELS, coopHint, setCoop } from "@/lib/dental/pedoCare";
+import { PATIENT_TYPES } from "@/lib/patients/patientType";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useUiPrefs } from "@/store/settings/useUiPrefs";
 import type { Appointment } from "@/types";
 
 /** تعاون الطفل (1–4): يُحفظ فور الاختيار في إعدادات الموعد، ويظهر مختارًا في ورقة «إنهاء الزيارة». تلميح آخر تعاون يهيّئ الجلسة */

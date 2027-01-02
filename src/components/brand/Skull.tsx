@@ -11,8 +11,8 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Ellipse, G, Path } from "react-native-svg";
-import { useReduceMotion } from "@/hooks/useReduceMotion";
-import { tap } from "@/lib/haptics";
+import { useReduceMotion } from "@/hooks/ui/useReduceMotion";
+import { tap } from "@/lib/platform/haptics";
 import { SKULL, type Shape } from "./SkullArt";
 
 /**

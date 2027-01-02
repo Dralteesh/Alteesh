@@ -9,7 +9,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import { useReduceMotion } from "@/hooks/useReduceMotion";
+import { useReduceMotion } from "@/hooks/ui/useReduceMotion";
 import { CharacterPart } from "./Character";
 
 /** الشخصية نائمة (مستلقية) مع تنفّس خفيف وحروف Z تطفو فوق رأسها. size = الطول الأكبر بالبكسل. */

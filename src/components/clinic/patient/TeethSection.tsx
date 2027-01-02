@@ -1,17 +1,17 @@
 import { View } from "react-native";
-import { Odontogram } from "@/components/Odontogram";
-import { AffectedTeethTable } from "@/components/clinic/AffectedTeethTable";
+import { Odontogram } from "@/components/clinic/teeth/Odontogram";
+import { AffectedTeethTable } from "@/components/clinic/teeth/AffectedTeethTable";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { ToothLinks } from "@/components/clinic/patient/PatientSections";
-import { ToothPanel } from "@/components/clinic/ToothPanel";
+import { ToothPanel } from "@/components/clinic/teeth/ToothPanel";
 import { SectionHeader } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
 import { TOOTH_STATUS } from "@/constants/clinic";
-import { EruptionCard } from "@/components/clinic/EruptionCard";
-import { toISO } from "@/lib/dates";
-import { isShed, markErupted, markShed, showEruption, undoErupted, undoShed } from "@/lib/eruption";
-import { effectiveDentition } from "@/lib/patientType";
-import { useClinic } from "@/store/useClinic";
+import { EruptionCard } from "@/components/clinic/teeth/EruptionCard";
+import { toISO } from "@/lib/common/dates";
+import { isShed, markErupted, markShed, showEruption, undoErupted, undoShed } from "@/lib/dental/eruption";
+import { effectiveDentition } from "@/lib/patients/patientType";
+import { useClinic } from "@/store/clinic/useClinic";
 import { BBig, BGrid, BSectionTitle, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import type { ClinicSession, Patient, ToothStatus } from "@/types";
 

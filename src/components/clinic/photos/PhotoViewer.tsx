@@ -10,13 +10,13 @@ import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
 import { PhotoThumb } from "@/components/clinic/photos/PhotoThumb";
 import { ZoomView } from "@/components/clinic/photos/ZoomView";
-import { fmtDateLong } from "@/lib/dates";
-import { readPhotoUri, sharePhoto } from "@/lib/patientPhotos";
-import { photoKindLabel, type PatientPhoto } from "@/lib/photoModel";
-import { toast } from "@/store/useToast";
+import { fmtDateLong } from "@/lib/common/dates";
+import { readPhotoUri, sharePhoto } from "@/lib/patients/patientPhotos";
+import { photoKindLabel, type PatientPhoto } from "@/lib/patients/photoModel";
+import { toast } from "@/store/ui/useToast";
 import type { ClinicSession } from "@/types";
 
-import { OpenVisitLink } from "@/components/clinic/OpenVisitLink";
+import { OpenVisitLink } from "@/components/clinic/visit/OpenVisitLink";
 /** صورة كاملة مفكوكة التشفير: تُحمَّل عند الظهور */
 function FullImage({ photo, zoom }: { photo: PatientPhoto; zoom?: boolean }) {
   const [uri, setUri] = useState<string | null | undefined>(undefined);

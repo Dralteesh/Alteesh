@@ -1,5 +1,5 @@
-import { luminance, mix, normalizeHex } from "@/lib/color";
-import { isDark } from "@/lib/themeMode";
+import { luminance, mix, normalizeHex } from "@/lib/theme/color";
+import { isDark } from "@/lib/theme/themeMode";
 import type { ShiftType } from "@/types";
 
 /** الألوان الافتراضية للأنواع الأربعة: أزرق / أصفر / أخضر / بنفسجي */

@@ -5,15 +5,15 @@ import { Sheet } from "@/components/ui/Sheet";
 import { SignaturePad } from "@/components/ui/SignaturePad";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { buildDocCtx } from "@/lib/docCtx";
-import { todayISO } from "@/lib/dates";
-import { waPhone } from "@/lib/guardian";
-import { sharePdf } from "@/lib/pdf";
-import { consentHtml } from "@/lib/pdfHtml";
-import { whatsappLink } from "@/lib/phone";
-import { buildPlanConsent, CONSENT_STATE_LABEL, planConsentBody, planConsentState } from "@/lib/planConsent";
-import { useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
+import { buildDocCtx } from "@/lib/documents/docCtx";
+import { todayISO } from "@/lib/common/dates";
+import { waPhone } from "@/lib/patients/guardian";
+import { sharePdf } from "@/lib/documents/pdf";
+import { consentHtml } from "@/lib/documents/pdfHtml";
+import { whatsappLink } from "@/lib/messaging/phone";
+import { buildPlanConsent, CONSENT_STATE_LABEL, planConsentBody, planConsentState } from "@/lib/treatment/planConsent";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
 import type { Patient, TreatmentPlan } from "@/types";
 
 /** موافقة المريض على الخطة والأسعار: توقيع/اعتماد، نسخة PDF أو واتساب، وخيار منع الدفعات قبلها */

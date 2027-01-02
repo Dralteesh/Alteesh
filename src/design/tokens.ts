@@ -1,5 +1,5 @@
-import { isDark } from "@/lib/themeMode";
-import { themeColor } from "@/lib/themePalettes";
+import { isDark } from "@/lib/theme/themeMode";
+import { themeColor } from "@/lib/theme/themePalettes";
 /** نظام التصميم الموحّد (مستخرج من المنبّه + النوم + إعدادات الإيقاف/التكرار) */
 export const DS = {
   // الخلفيات

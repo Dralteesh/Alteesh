@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Modal, Platform, ScrollView, View, useWindowDimen
 import { Text } from "@/components/ui/Text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { B } from "@/design/bento";
-import { useBento } from "@/hooks/useBento";
+import { useBento } from "@/hooks/ui/useBento";
 
 type Props = {
   visible: boolean;

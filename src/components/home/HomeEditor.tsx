@@ -7,8 +7,8 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
-import { isHiddenBlock } from "@/lib/launchHidden";
-import { BLOCKS, SPAN_LABEL, SPAN_PCT, effectiveSpan, useHomeLayout, type BlockId, type HomeItem } from "@/store/useHomeLayout";
+import { isHiddenBlock } from "@/lib/guide/launchHidden";
+import { BLOCKS, SPAN_LABEL, SPAN_PCT, effectiveSpan, useHomeLayout, type BlockId, type HomeItem } from "@/store/settings/useHomeLayout";
 
 const ACCENT = "#6366F1";
 const TILE_H = 160;

@@ -17,11 +17,11 @@ import { W } from "@/components/weather/weatherBits";
 import { HOURS_SHOWN, isDayAt, skyOf } from "@/components/weather/weatherUtils";
 import { Text, keepSizes } from "@/components/ui/Text";
 import { DS } from "@/design/tokens";
-import { clearWeatherReturn, takeWeatherReturn } from "@/lib/navReturn";
-import { kindOf, type Weather } from "@/lib/weather";
-import { buildAdvice, fmtTemp, moonPhase, rainSoon, severeAlerts, weatherGear } from "@/lib/weatherInsights";
-import { useOnFabRequest } from "@/store/useFabRequest";
-import { useWeather } from "@/store/useWeather";
+import { clearWeatherReturn, takeWeatherReturn } from "@/lib/forecast/navReturn";
+import { kindOf, type Weather } from "@/lib/forecast/weather";
+import { buildAdvice, fmtTemp, moonPhase, rainSoon, severeAlerts, weatherGear } from "@/lib/forecast/weatherInsights";
+import { useOnFabRequest } from "@/store/ui/useFabRequest";
+import { useWeather } from "@/store/personal/useWeather";
 
 /**
  * شاشة الطقس: تحمل الحالة (المدينة، الساعة المختارة، الصفحة الحالية) وتوزّع العرض على مكوّنات `components/weather/`:

@@ -2,7 +2,7 @@ import { View } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Clr } from "@/design/ui";
-import { Logo } from "@/components/Logo";
+import { Logo } from "@/components/app/Logo";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Screen } from "@/components/ui/Screen";

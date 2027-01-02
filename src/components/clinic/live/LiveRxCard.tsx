@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { DictateField } from "@/components/DictateField";
-import { RxAssist } from "@/components/clinic/RxAssist";
-import { WarningLines } from "@/components/clinic/MedicalAlertBar";
+import { DictateField } from "@/components/ui/DictateField";
+import { RxAssist } from "@/components/clinic/tools/RxAssist";
+import { WarningLines } from "@/components/clinic/patient/MedicalAlertBar";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Field } from "@/components/ui/Field";
@@ -11,14 +11,14 @@ import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { Clr } from "@/design/ui";
-import { drugAllergyConflicts, drugWarnings, patientFlags } from "@/lib/alerts";
-import { clearRxDraft, getRxDraft, linesToSave, rxDrugsLine, rxSetsFor, rxStamp, setRxDraft, visitRx } from "@/lib/liveRx";
-import { buildSet } from "@/lib/rxSafety";
-import { applyRxTemplate } from "@/lib/templates";
-import { deleteWithUndo } from "@/lib/undoDelete";
-import { useClinic } from "@/store/useClinic";
-import { toast } from "@/store/useToast";
-import { useUiPrefs } from "@/store/useUiPrefs";
+import { drugAllergyConflicts, drugWarnings, patientFlags } from "@/lib/patients/alerts";
+import { clearRxDraft, getRxDraft, linesToSave, rxDrugsLine, rxSetsFor, rxStamp, setRxDraft, visitRx } from "@/lib/visit/liveRx";
+import { buildSet } from "@/lib/rx/rxSafety";
+import { applyRxTemplate } from "@/lib/treatment/templates";
+import { deleteWithUndo } from "@/lib/common/undoDelete";
+import { useClinic } from "@/store/clinic/useClinic";
+import { toast } from "@/store/ui/useToast";
+import { useUiPrefs } from "@/store/settings/useUiPrefs";
 import type { Appointment, Patient, PrescriptionLine } from "@/types";
 
 /**

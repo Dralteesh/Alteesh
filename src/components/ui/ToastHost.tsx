@@ -6,8 +6,8 @@ import { Skull } from "@/components/brand/Skull";
 import { SHOW_MASCOTS } from "@/components/brand/mascotFlag";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/store/useToast";
-import { select } from "@/lib/haptics";
+import { useToast } from "@/store/ui/useToast";
+import { select } from "@/lib/platform/haptics";
 import { UI, Clr } from "@/design/ui";
 
 const ICON = { info: "information-circle", success: "checkmark-circle", warn: "alert-circle" } as const;

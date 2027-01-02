@@ -1,4 +1,4 @@
-import { patientMatches } from "@/lib/patientSearch";
+import { patientMatches } from "@/lib/patients/patientSearch";
 import { Pressable } from "@/components/ui/Press";
 import { TYPE_META } from "@/constants/shiftTypes";
 import { useMemo, useState } from "react";
@@ -8,8 +8,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
-import { initial } from "@/lib/format";
-import { useClinic } from "@/store/useClinic";
+import { initial } from "@/lib/common/format";
+import { useClinic } from "@/store/clinic/useClinic";
 
 export function PatientPickSheet({ visible, onClose, patientId, onPick }: { visible: boolean; onClose: () => void; patientId: string | undefined; onPick: (id: string) => void }) {
   const patients = useClinic((s) => s.patients);

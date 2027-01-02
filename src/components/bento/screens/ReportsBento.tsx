@@ -5,15 +5,15 @@ import { useRouter } from "expo-router";
 import { BBig, BChip, BChipRow, BGrid, BListCard, BListRow, BScreen, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import { Text } from "@/components/ui/Text";
 import { B } from "@/design/bento";
-import { useRole } from "@/hooks/useRole";
-import { useTheme } from "@/hooks/useTheme";
-import { fmtUsd } from "@/lib/currency";
-import { shareXlsx, type SheetData } from "@/lib/exportXlsx";
-import { fmtMoney } from "@/lib/format";
-import { buildReport, periodRange, topDebtors, type Period } from "@/lib/reports";
-import { useReportScope } from "@/hooks/useReportScope";
-import { ReportExtras } from "@/components/clinic/ReportExtras";
-import { useSettings } from "@/store/useSettings";
+import { useRole } from "@/hooks/clinic/useRole";
+import { useTheme } from "@/hooks/ui/useTheme";
+import { fmtUsd } from "@/lib/money/currency";
+import { shareXlsx, type SheetData } from "@/lib/documents/exportXlsx";
+import { fmtMoney } from "@/lib/common/format";
+import { buildReport, periodRange, topDebtors, type Period } from "@/lib/money/reports";
+import { useReportScope } from "@/hooks/money/useReportScope";
+import { ReportExtras } from "@/components/clinic/money/ReportExtras";
+import { useSettings } from "@/store/settings/useSettings";
 
 const PERIODS: { value: Period; label: string; revenue: string }[] = [
   { value: "today", label: "اليوم", revenue: "إيراد اليوم" },

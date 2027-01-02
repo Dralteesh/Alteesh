@@ -5,9 +5,9 @@ import { SmartInput } from "@/components/smart/SmartInput";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
-import { useNow } from "@/hooks/useNow";
-import { useSmartSuggestions } from "@/hooks/useSmartSuggestions";
-import { useSmart } from "@/store/useSmart";
+import { useNow } from "@/hooks/schedule/useNow";
+import { useSmartSuggestions } from "@/hooks/ui/useSmartSuggestions";
+import { useSmart } from "@/store/ui/useSmart";
 
 /** شاشة المساعد الذكي: إضافة بجملة واحدة + كل الاقتراحات الحالية */
 export default function SmartScreen() {

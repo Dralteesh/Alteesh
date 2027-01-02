@@ -6,7 +6,7 @@ import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
 import { PRIORITY_META, TYPE_META } from "@/constants/shiftTypes";
-import { relativeDay, todayISO } from "@/lib/dates";
+import { relativeDay, todayISO } from "@/lib/common/dates";
 import type { Task } from "@/types";
 
 type Props = {

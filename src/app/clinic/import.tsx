@@ -1,15 +1,15 @@
-import { toast } from "@/store/useToast";
+import { toast } from "@/store/ui/useToast";
 import { useState } from "react";
-import { withAccess } from "@/hooks/useRole";
+import { withAccess } from "@/hooks/clinic/useRole";
 import { Alert } from "react-native";
 import { useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import { Screen } from "@/components/ui/Screen";
-import { uid } from "@/lib/id";
-import { buildLegacyPlan, isLegacyExport, type LegacyPlan } from "@/lib/legacyImport";
-import { useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
+import { uid } from "@/lib/common/id";
+import { buildLegacyPlan, isLegacyExport, type LegacyPlan } from "@/lib/backups/legacyImport";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
 import { BAlert, BBtn, BListCard, BListRow, BSectionTitle, BSub, BSwitchRow, BTile, BTileHead } from "@/components/bento/kit";
 
 

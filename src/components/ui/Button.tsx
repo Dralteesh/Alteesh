@@ -5,10 +5,10 @@ import { PressableScale } from "@/components/ui/PressableScale";
 import { Text } from "@/components/ui/Text";
 import { TYPE_META, type IconName } from "@/constants/shiftTypes";
 import type { ShiftType } from "@/types";
-import { useTheme } from "@/hooks/useTheme";
+import { useTheme } from "@/hooks/ui/useTheme";
 import { B, BS } from "@/design/bento";
-import { useBento } from "@/hooks/useBento";
-import { useDensity } from "@/hooks/useDensity";
+import { useBento } from "@/hooks/ui/useBento";
+import { useDensity } from "@/hooks/ui/useDensity";
 
 type Props = {
   label: string;

@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { SectionHeader } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
-import { nativeCryptoStatus, nativePbkdf2Available, nativePbkdf2Hex } from "@/lib/nativeCrypto";
-import { otaCheckAndFetch, otaInfo, otaReload, type OtaResult } from "@/lib/otaCheck";
-import { clearPerf, perfRecord, usePerfEntries } from "@/lib/perf";
-import { useClinic } from "@/store/useClinic";
+import { nativeCryptoStatus, nativePbkdf2Available, nativePbkdf2Hex } from "@/lib/security/nativeCrypto";
+import { otaCheckAndFetch, otaInfo, otaReload, type OtaResult } from "@/lib/platform/otaCheck";
+import { clearPerf, perfRecord, usePerfEntries } from "@/lib/common/perf";
+import { useClinic } from "@/store/clinic/useClinic";
 
 /** يقيس زمن PBKDF2-SHA256 (كما في تشفير النسخة الاحتياطية)، مسار JS (CryptoJS) أو الأصلي، ويسجّله. قياس فقط: لا يحفظ ولا يشفّر شيئًا */
 function benchKdf(iter: number, native: boolean) {

@@ -1,10 +1,10 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { StyleSheet, Text as RNText, type TextProps } from "react-native";
-import { scaledType } from "@/lib/textScale";
-import { useSettings } from "@/store/useSettings";
-import { useBento } from "@/hooks/useBento";
-import { useIsDark } from "@/hooks/useIsDark";
-import { swapInk } from "@/lib/textInk";
+import { scaledType } from "@/lib/theme/textScale";
+import { useSettings } from "@/store/settings/useSettings";
+import { useBento } from "@/hooks/ui/useBento";
+import { useIsDark } from "@/hooks/ui/useIsDark";
+import { swapInk } from "@/lib/theme/textInk";
 
 type Weight = "regular" | "semi" | "bold";
 
@@ -59,7 +59,7 @@ type Props = TextProps & { w?: Weight; className?: string; maxScale?: number };
 
 /**
  * نص التطبيق: خط Cairo ولون افتراضي. استخدمه بدل Text من react-native.
- * يطبّق مقياس «حجم الخط» من الإعدادات على حجم الصنف وعلى fontSize الصريح (انظر lib/textScale).
+ * يطبّق مقياس «حجم الخط» من الإعدادات على حجم الصنف وعلى fontSize الصريح (انظر lib/theme/textScale).
  * `maxScale`: سقف للتكبير حيث المساحة ثابتة (خريطة الأسنان مثلًا).
  */
 export function Text({ w = "regular", className = "", style, maxScale, ...rest }: Props) {

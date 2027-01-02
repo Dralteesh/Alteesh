@@ -5,7 +5,7 @@ import { Glass } from "@/components/ui/Glass";
 import { Text } from "@/components/ui/Text";
 import { WeatherGlyph } from "@/components/weather/WeatherGlyph";
 import { DS } from "@/design/tokens";
-import { timeOf, type HourPoint, type Weather } from "@/lib/weather";
+import { timeOf, type HourPoint, type Weather } from "@/lib/forecast/weather";
 import { W, } from "@/components/weather/weatherBits";
 import { isDayAt } from "@/components/weather/weatherUtils";
 

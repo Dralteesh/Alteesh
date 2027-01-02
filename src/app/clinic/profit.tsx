@@ -1,4 +1,4 @@
-import { withAccess } from "@/hooks/useRole";
+import { withAccess } from "@/hooks/clinic/useRole";
 import { ProfitBento } from "@/components/bento/screens/ProfitBento";
 
 function ProfitScreen() {

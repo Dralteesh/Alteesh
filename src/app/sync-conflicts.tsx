@@ -3,11 +3,11 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
-import { conflictCurrent, resolveConflict } from "@/lib/cloudSync";
-import { useVisibleConflicts } from "@/hooks/useVisibleConflicts";
-import { stable } from "@/lib/syncMerge";
-import { fieldLabel, valueText, type SyncConflict } from "@/lib/syncConflictLog";
-import { toast } from "@/store/useToast";
+import { conflictCurrent, resolveConflict } from "@/lib/sync/cloudSync";
+import { useVisibleConflicts } from "@/hooks/schedule/useVisibleConflicts";
+import { stable } from "@/lib/sync/syncMerge";
+import { fieldLabel, valueText, type SyncConflict } from "@/lib/sync/syncConflictLog";
+import { toast } from "@/store/ui/useToast";
 
 /** حذف مقابل تعديل: السجل كله لا حقل بعينه */
 function DeleteRow({ c }: { c: SyncConflict }) {

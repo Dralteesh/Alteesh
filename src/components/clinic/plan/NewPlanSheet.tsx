@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
-import { useClinic } from "@/store/useClinic";
+import { useClinic } from "@/store/clinic/useClinic";
 
 export function NewPlanSheet({ visible, patientId, onClose, onCreated }: { visible: boolean; patientId: string; onClose: () => void; onCreated: (planId: string) => void }) {
   const addPlan = useClinic((s) => s.addPlan);

@@ -5,11 +5,11 @@ import { useExtraDraft, type LiveFlushReg } from "@/components/clinic/live/useEx
 import { Chip } from "@/components/ui/Chip";
 import { Field } from "@/components/ui/Field";
 import { Text } from "@/components/ui/Text";
-import { TORQUES, fillFromLast } from "@/lib/liveExtra";
-import { PATIENT_TYPES } from "@/lib/patientType";
-import { IMPLANT_STAGES, remembered } from "@/lib/typeVisit";
-import { useClinic } from "@/store/useClinic";
-import { useUiPrefs } from "@/store/useUiPrefs";
+import { TORQUES, fillFromLast } from "@/lib/visit/liveExtra";
+import { PATIENT_TYPES } from "@/lib/patients/patientType";
+import { IMPLANT_STAGES, remembered } from "@/lib/patients/typeVisit";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useUiPrefs } from "@/store/settings/useUiPrefs";
 import type { Appointment } from "@/types";
 
 /**

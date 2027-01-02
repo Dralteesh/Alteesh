@@ -1,11 +1,11 @@
 import { BLoading } from "@/components/bento/kit";
-import { toast } from "@/store/useToast";
+import { toast } from "@/store/ui/useToast";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { Image } from "expo-image";
-import { saveImageToGallery } from "@/lib/nativeExtras";
+import { saveImageToGallery } from "@/lib/platform/nativeExtras";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as FileSystem from "expo-file-system/legacy";
@@ -15,8 +15,8 @@ import { WebView } from "react-native-webview";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { PdfReader } from "@/components/docs/PdfReader";
-import { kindOf, mimeOf, useDocs } from "@/store/useDocs";
-import { screenBg } from "@/lib/ui";
+import { kindOf, mimeOf, useDocs } from "@/store/personal/useDocs";
+import { screenBg } from "@/lib/theme/ui";
 
 const MAX_INLINE = 25_000_000; // أكبر من هذا يُفتح بتطبيق خارجي
 

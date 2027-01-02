@@ -1,4 +1,4 @@
-import { addToPhoneCalendar } from "@/lib/nativeExtras";
+import { addToPhoneCalendar } from "@/lib/platform/nativeExtras";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/ui/Text";

@@ -1,19 +1,19 @@
 import { View } from "react-native";
-import { PaymentExtra } from "@/components/clinic/PaymentExtra";
+import { PaymentExtra } from "@/components/clinic/money/PaymentExtra";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { B } from "@/design/bento";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { BBig, BBtn, BEmpty, BGrid, BListCard, BSectionTitle, BSub, BTile, BTileHead } from "@/components/bento/kit";
-import { foreignLabel } from "@/lib/currency";
-import { fmtDateShort } from "@/lib/dates";
-import { fmtMoney } from "@/lib/format";
-import type { MoneyTarget } from "@/components/clinic/EditMoneySheet";
+import { foreignLabel } from "@/lib/money/currency";
+import { fmtDateShort } from "@/lib/common/dates";
+import { fmtMoney } from "@/lib/common/format";
+import type { MoneyTarget } from "@/components/clinic/money/EditMoneySheet";
 import type { Patient, Payment } from "@/types";
 import type { PatientMoney } from "@/components/clinic/patient/types";
 
-import { OpenVisitLink } from "@/components/clinic/OpenVisitLink";
+import { OpenVisitLink } from "@/components/clinic/visit/OpenVisitLink";
 type Props = {
   patient: Patient;
   money: PatientMoney;

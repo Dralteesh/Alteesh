@@ -1,11 +1,11 @@
-import { toast } from "@/store/useToast";
+import { toast } from "@/store/ui/useToast";
 import { Clr } from "@/design/ui";
-import { deleteEventWithUndo } from "@/lib/undoDelete";
+import { deleteEventWithUndo } from "@/lib/common/undoDelete";
 import { Pressable } from "@/components/ui/Press";
 import { useState } from "react";
 import { Alert, Switch, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { DateField, TimeField } from "@/components/pickers";
+import { DateField, TimeField } from "@/components/ui/pickers";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip, TypeSelector } from "@/components/ui/Chip";
@@ -14,14 +14,14 @@ import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
 import { DAYS, WEEK_ORDER } from "@/constants/arabic";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { useAgendaInput } from "@/hooks/useAgenda";
-import { eventClashes, summarizeClashes } from "@/lib/conflicts";
-import { addDays, fmtDateFull, spanDaysOf, todayISO, weekdayOf } from "@/lib/dates";
-import { eventHours } from "@/lib/shiftPatterns";
-import { usePlanner } from "@/store/usePlanner";
-import { useSettings } from "@/store/useSettings";
+import { useAgendaInput } from "@/hooks/schedule/useAgenda";
+import { eventClashes, summarizeClashes } from "@/lib/schedule/conflicts";
+import { addDays, fmtDateFull, spanDaysOf, todayISO, weekdayOf } from "@/lib/common/dates";
+import { eventHours } from "@/lib/schedule/shiftPatterns";
+import { usePlanner } from "@/store/personal/usePlanner";
+import { useSettings } from "@/store/settings/useSettings";
 import type { PlannerEvent, ShiftType } from "@/types";
-import { useTheme } from "@/hooks/useTheme";
+import { useTheme } from "@/hooks/ui/useTheme";
 
 const REMINDERS: { value: number | null; label: string }[] = [
   { value: null, label: "بدون" },

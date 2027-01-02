@@ -12,15 +12,15 @@ import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
 import { MONTHS } from "@/constants/arabic";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { useActiveTypes } from "@/hooks/useActiveTypes";
-import { useTheme } from "@/hooks/useTheme";
-import { fmtUsd } from "@/lib/currency";
-import { fmtMoney, parseAmount } from "@/lib/format";
-import { incomeSeries, shiftMonth, type MonthIncome } from "@/lib/income";
-import { useRole } from "@/hooks/useRole";
-import { useClinic } from "@/store/useClinic";
-import { usePlanner } from "@/store/usePlanner";
-import { useSettings } from "@/store/useSettings";
+import { useActiveTypes } from "@/hooks/schedule/useActiveTypes";
+import { useTheme } from "@/hooks/ui/useTheme";
+import { fmtUsd } from "@/lib/money/currency";
+import { fmtMoney, parseAmount } from "@/lib/common/format";
+import { incomeSeries, shiftMonth, type MonthIncome } from "@/lib/money/income";
+import { useRole } from "@/hooks/clinic/useRole";
+import { useClinic } from "@/store/clinic/useClinic";
+import { usePlanner } from "@/store/personal/usePlanner";
+import { useSettings } from "@/store/settings/useSettings";
 
 /** دخلي الشهري من كل المصادر: راتب + دوامات + مناوبات + صافي العيادة */
 export default function IncomeScreen() {

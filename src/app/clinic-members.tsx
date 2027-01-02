@@ -1,15 +1,15 @@
 import { BLoading } from "@/components/bento/kit";
-import { toast } from "@/store/useToast";
+import { toast } from "@/store/ui/useToast";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Share, View } from "react-native";
 import { Card } from "@/components/ui/Card";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
-import { ACTION_LABEL, createInvite, joinClinic, listAudit, listMemberGrants, listMembers, orgError, removeMember, renameClinic, ROLE_LABEL, setMemberGrants, tableLabel, useOrg, type AuditRow, type ClinicRole, type Member } from "@/lib/clinicOrg";
-import { MemberPermsSheet } from "@/components/clinic/MemberPermsSheet";
-import type { Grants } from "@/lib/permissions";
-import { runSync, switchClinic } from "@/lib/syncRunner";
-import { useAuth } from "@/store/useAuth";
+import { ACTION_LABEL, createInvite, joinClinic, listAudit, listMemberGrants, listMembers, orgError, removeMember, renameClinic, ROLE_LABEL, setMemberGrants, tableLabel, useOrg, type AuditRow, type ClinicRole, type Member } from "@/lib/account/clinicOrg";
+import { MemberPermsSheet } from "@/components/clinic/tools/MemberPermsSheet";
+import type { Grants } from "@/lib/account/permissions";
+import { runSync, switchClinic } from "@/lib/sync/syncRunner";
+import { useAuth } from "@/store/account/useAuth";
 import { BBig, BBtn, BChip, BChipRow, BInput, BListCard, BListRow, BSectionTitle, BSub, BTile, BTileHead } from "@/components/bento/kit";
 import { B } from "@/design/bento";
 

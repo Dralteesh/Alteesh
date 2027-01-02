@@ -1,4 +1,4 @@
-import { toast } from "@/store/useToast";
+import { toast } from "@/store/ui/useToast";
 import { Clr } from "@/design/ui";
 import { View } from "react-native";
 import { Button } from "@/components/ui/Button";
@@ -6,8 +6,8 @@ import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { FieldRow } from "@/components/ui/Field";
 import { Text } from "@/components/ui/Text";
-import { setCity } from "@/lib/prayer";
-import { useSettings } from "@/store/useSettings";
+import { setCity } from "@/lib/islamic/prayer";
+import { useSettings } from "@/store/settings/useSettings";
 
 /** قسم «الموقع»: واجهة الصلاة وتحديد الموقع (للمواقيت والقبلة) */
 export function PrayerLocationBody() {

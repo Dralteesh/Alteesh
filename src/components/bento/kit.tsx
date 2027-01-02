@@ -1,5 +1,5 @@
 import { normAr } from "@/lib/smartParse/text";
-import { PatientNameLink } from "@/components/clinic/PatientNameLink";
+import { PatientNameLink } from "@/components/clinic/patient/PatientNameLink";
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
@@ -19,12 +19,12 @@ import { BIcon } from "@/components/bento/BIcon";
 import type { BentoIconName } from "@/components/bento/icons";
 import { Pressable } from "@/components/ui/Press";
 import { Text, useFontScale } from "@/components/ui/Text";
-import { useInputInk } from "@/hooks/useInputInk";
-import { MicButton, useDictate } from "@/components/DictateField";
+import { useInputInk } from "@/hooks/ui/useInputInk";
+import { MicButton, useDictate } from "@/components/ui/DictateField";
 import { B, BS, toneStyle, type BTone } from "@/design/bento";
-import { BentoContext } from "@/hooks/useBento";
-import { useDensity } from "@/hooks/useDensity";
-import { inputAlign } from "@/lib/rtl";
+import { BentoContext } from "@/hooks/ui/useBento";
+import { useDensity } from "@/hooks/ui/useDensity";
+import { inputAlign } from "@/lib/platform/rtl";
 
 /* ───────────────────────── الشاشة والترويسة ───────────────────────── */
 

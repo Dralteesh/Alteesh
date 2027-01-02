@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { BSectionTitle, BSub } from "@/components/bento/kit";
-import { MoneyField } from "@/components/MoneyField";
-import type { MoneyInput } from "@/components/MoneyField";
+import { MoneyField } from "@/components/ui/MoneyField";
+import type { MoneyInput } from "@/components/ui/MoneyField";
 
 export function AdvanceSection({ advance }: { advance: MoneyInput }) {
   return (

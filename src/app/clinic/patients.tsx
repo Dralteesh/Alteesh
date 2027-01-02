@@ -6,7 +6,7 @@ import { PatientsPane } from "@/components/clinic/hub/PatientsPane";
 import { PatientView } from "@/components/clinic/patient/PatientView";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { withAccess } from "@/hooks/useRole";
+import { withAccess } from "@/hooks/clinic/useRole";
 
 /** أقل عرض للمحتوى (دون الشريط الجانبي) لإظهار القائمة والتفاصيل معًا. أضيق من ذلك: قائمة فقط وفتح الملف شاشة كاملة */
 const SPLIT_MIN = 820;

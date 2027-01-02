@@ -5,8 +5,8 @@ import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
 import { B } from "@/design/bento";
-import { useBento } from "@/hooks/useBento";
-import { resolveLazy, type LazyChildren } from "@/lib/lazyChildren";
+import { useBento } from "@/hooks/ui/useBento";
+import { resolveLazy, type LazyChildren } from "@/lib/common/lazyChildren";
 
 type Props = {
   title: string;

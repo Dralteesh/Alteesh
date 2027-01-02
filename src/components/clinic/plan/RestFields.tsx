@@ -5,8 +5,8 @@ import { Field, FieldRow } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { REST_UNITS, parseRest, restLabel } from "@/lib/healing";
-import { useClinic } from "@/store/useClinic";
+import { REST_UNITS, parseRest, restLabel } from "@/lib/treatment/healing";
+import { useClinic } from "@/store/clinic/useClinic";
 import type { PlanRest, RestUnit } from "@/types";
 import { useEffect, useState } from "react";
 

@@ -156,7 +156,7 @@ export type Patient = {
   createdAt: number;
   /** آخر مرة أُرسلت له رسالة استدعاء (متابعة) */
   recalledAt?: number;
-  /** قواعد المتابعة الدورية (تقويم كل 5 أسابيع، تنظيف كل 6 أشهر...) — انظر src/lib/periodic.ts */
+  /** قواعد المتابعة الدورية (تقويم كل 5 أسابيع، تنظيف كل 6 أشهر...) — انظر src/lib/patients/periodic.ts */
   followUps?: FollowUpRule[];
   /** الطبيب المسؤول عن حالة المريض: معرّف عضو العيادة (clinic_members.user_id). اختياري؛ القديم بلا طبيب */
   doctorId?: string;
@@ -243,13 +243,13 @@ export type Appointment = {
    * تنشأ من الزيارة؛ فكل ما يُسجَّل أثناءها يحمله في `sessionId` حتى قبل أن توجد الجلسة نفسها.
    */
   sessionId?: string;
-  /** ملاحظة «الجلسة الجارية» تُحفظ أثناء الجلسة، وتُملأ منها ملاحظة ورقة «إنهاء الزيارة» (lib/liveSession.ts) */
+  /** ملاحظة «الجلسة الجارية» تُحفظ أثناء الجلسة، وتُملأ منها ملاحظة ورقة «إنهاء الزيارة» (lib/visit/liveSession.ts) */
   liveNote?: string;
   /** مواد استهلاك الإجراء التي أُلغي خصمها من «الجلسة الجارية» (معرّفات المخزون)؛ تملأ منها ورقة الإنهاء */
   liveSkipSupply?: string[];
   /**
    * المرحلة 3 — «مؤكد»: المريض أكّد حضوره. علامة فوق الحالة وليست حالة جديدة (44 موضعًا يقرأ `scheduled`)،
-   * فتبقى «يحتاجون موعدًا» والتعارضات كما هي. تُمسح تلقائيًا إن تغيّر التاريخ أو الوقت (lib/apptConfirm.ts)
+   * فتبقى «يحتاجون موعدًا» والتعارضات كما هي. تُمسح تلقائيًا إن تغيّر التاريخ أو الوقت (lib/schedule/apptConfirm.ts)
    */
   confirmedAt?: number;
   /** المرحلة 3: لحظة فتح رسالة التأكيد في واتساب (أُرسلت ولم يؤكّد المريض بعد) */
@@ -315,7 +315,7 @@ export type Expense = {
 
 /** وحدة فترة الراحة: يوم/أسبوع/شهر */
 export type RestUnit = "d" | "w" | "m";
-/** فترة راحة/شفاء بعد إنجاز البند قبل البند التالي في الخطة (lib/healing.ts) */
+/** فترة راحة/شفاء بعد إنجاز البند قبل البند التالي في الخطة (lib/treatment/healing.ts) */
 export type PlanRest = { n: number; unit: RestUnit };
 
 export type PlanItem = {
@@ -330,17 +330,17 @@ export type PlanItem = {
   teeth?: string[];
   /** التاريخ المستهدف لتنفيذ البند (يُحسب من مراحل العلاج) — يغذّي «يحتاجون موعدًا» */
   dueOn?: string;
-  /** المرحلة ضمن مسار علاج (انظر src/lib/workflows.ts) */
+  /** المرحلة ضمن مسار علاج (انظر src/lib/treatment/workflows.ts) */
   flow?: { id: string; step: number };
-  /** خصم على البند بعملة العيادة؛ الصافي = cost − discount (انظر src/lib/planFinance.ts) */
+  /** خصم على البند بعملة العيادة؛ الصافي = cost − discount (انظر src/lib/money/planFinance.ts) */
   discount?: number;
   /** سبب الخصم */
   discountNote?: string;
-  /** المرحلة 4: فترة الراحة بعد إنجاز هذا البند قبل البند التالي مباشرة في الخطة. تُحسب من تاريخ جلسة الإنجاز (lib/healing.ts) */
+  /** المرحلة 4: فترة الراحة بعد إنجاز هذا البند قبل البند التالي مباشرة في الخطة. تُحسب من تاريخ جلسة الإنجاز (lib/treatment/healing.ts) */
   rest?: PlanRest;
 };
 
-/** حالة الخطة. المخزَّن يدويًا: draft/approved/cancelled؛ أما active/done فتُحسب من البنود (src/lib/planStatus.ts) */
+/** حالة الخطة. المخزَّن يدويًا: draft/approved/cancelled؛ أما active/done فتُحسب من البنود (src/lib/treatment/planStatus.ts) */
 export type PlanStatus = "draft" | "approved" | "active" | "done" | "cancelled";
 
 /** خطة علاج: بنود مرتّبة بتكلفة تقديرية، وإنجاز البند ينشئ جلسة تلقائيًا */
@@ -352,9 +352,9 @@ export type TreatmentPlan = {
   createdAt: number;
   /** الحالة المحفوظة (اختيارية؛ الخطط القديمة بلا حالة = مسودة). اقرأها عبر planStatus() لا مباشرة */
   status?: PlanStatus;
-  /** المرحلة 5: نسخة ما وقّعه المريض (lib/planApproval.ts) */
+  /** المرحلة 5: نسخة ما وقّعه المريض (lib/treatment/planApproval.ts) */
   approval?: PlanApproval;
-  /** موافقة المريض على الخطة والأسعار (lib/planConsent.ts)؛ تُلغى حكمًا إن تغيّرت البصمة */
+  /** موافقة المريض على الخطة والأسعار (lib/treatment/planConsent.ts)؛ تُلغى حكمًا إن تغيّرت البصمة */
   consent?: PlanConsent;
 };
 
@@ -367,13 +367,13 @@ export type PlanConsent = {
   items: { procedure: string; teeth: string[]; net: number }[];
   total: number;
   currency: string;
-  signature?: import("@/lib/signature").Signature;
+  signature?: import("@/lib/documents/signature").Signature;
 };
 
 export type PlanApproval = {
   at: string;
   signer: string;
-  signature: import("@/lib/signature").Signature;
+  signature: import("@/lib/documents/signature").Signature;
   key: string;
   items: { procedure: string; teeth: string; net: number }[];
   total: number;
@@ -662,7 +662,7 @@ export type ProcedureDef = {
   icon: ProcedureIcon;
   /** كلمات تُطابق الأسماء الحرة (مثل: عصب، لبية، RCT) */
   keywords: string[];
-  /** نموذج الموافقة المستنيرة المطلوب قبل هذا الإجراء (معرّف قالب في lib/consents)، اختياري — خطة الربط د1 */
+  /** نموذج الموافقة المستنيرة المطلوب قبل هذا الإجراء (معرّف قالب في lib/treatment/consents)، اختياري — خطة الربط د1 */
   consentTemplateId?: string;
   /** المواد المستهلكة لوحدة العمل (سنّ واحد)، تُخصم من المخزون عند إنهاء الزيارة — خطة الربط د3 */
   supplies?: ProcedureSupply[];

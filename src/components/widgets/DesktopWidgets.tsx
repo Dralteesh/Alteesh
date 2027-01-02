@@ -3,15 +3,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { PrayerCard } from "@/components/PrayerCard";
+import { PrayerCard } from "@/components/prayer/PrayerCard";
 import { Text } from "@/components/ui/Text";
-import { useNow } from "@/hooks/useNow";
-import { pad, toISO, fmtDateLong } from "@/lib/dates";
-import { getLockedNow, onWidgetLocked, type WidgetKind } from "@/lib/desktopWindows";
-import { nextPrayer } from "@/lib/prayer";
-import { pickNextAppointments, WIDGET_APPT_LIMIT } from "@/lib/widgetAppts";
-import { useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
+import { useNow } from "@/hooks/schedule/useNow";
+import { pad, toISO, fmtDateLong } from "@/lib/common/dates";
+import { getLockedNow, onWidgetLocked, type WidgetKind } from "@/lib/desktop/desktopWindows";
+import { nextPrayer } from "@/lib/islamic/prayer";
+import { pickNextAppointments, WIDGET_APPT_LIMIT } from "@/lib/schedule/widgetAppts";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
 
 const NAVY = "rgba(15,27,61,.92)";
 const CREAM = "#F3EBDD";

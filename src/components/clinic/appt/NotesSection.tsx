@@ -1,6 +1,6 @@
 import { BChip, BChipRow, BLabel } from "@/components/bento/kit";
 import { View } from "react-native";
-import { DictateField } from "@/components/DictateField";
+import { DictateField } from "@/components/ui/DictateField";
 import { STATUS_META } from "@/constants/clinic";
 import { type AppointmentStatus } from "@/types";
 

@@ -1,9 +1,9 @@
 import { Share } from "react-native";
 import { useRouter } from "expo-router";
-import { fmtMoney } from "@/lib/format";
-import { useSettings } from "@/store/useSettings";
+import { fmtMoney } from "@/lib/common/format";
+import { useSettings } from "@/store/settings/useSettings";
 import { PatientPaymentsBento } from "@/components/bento/screens/PatientPaymentsBento";
-import type { MoneyTarget } from "@/components/clinic/EditMoneySheet";
+import type { MoneyTarget } from "@/components/clinic/money/EditMoneySheet";
 import type { ClinicSession, Patient, Payment } from "@/types";
 import type { PatientMoney } from "./types";
 type Props = {

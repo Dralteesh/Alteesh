@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { matchesDoctor, type DoctorFilter } from "@/lib/doctors";
-import { patientMatches } from "@/lib/patientSearch";
-import { perfTimed } from "@/lib/perf";
+import { matchesDoctor, type DoctorFilter } from "@/lib/patients/doctors";
+import { patientMatches } from "@/lib/patients/patientSearch";
+import { perfTimed } from "@/lib/common/perf";
 import type { Patient } from "@/types";
 
 export type PFilter = "active" | "finished" | "all";

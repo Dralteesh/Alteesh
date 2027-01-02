@@ -2,9 +2,9 @@ import { Clr } from "@/design/ui";
 import "../../global.css";
 
 import { useEffect, useRef } from "react";
-import { perfSince } from "@/lib/perf";
-import "@/lib/webSeed";
-import "@/lib/webAlert";
+import { perfSince } from "@/lib/common/perf";
+import "@/lib/platform/webSeed";
+import "@/lib/platform/webAlert";
 import { Platform, View, useWindowDimensions } from "react-native";
 import { Stack, usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -18,39 +18,39 @@ import {
   Cairo_700Bold,
   useFonts,
 } from "@expo-google-fonts/cairo";
-import { AppSync } from "@/components/AppSync";
-import { isViewerWindow, isWidgetWindow } from "@/lib/desktopWindows";
+import { AppSync } from "@/components/app/AppSync";
+import { isViewerWindow, isWidgetWindow } from "@/lib/desktop/desktopWindows";
 import { GuidePrompt } from "@/components/guide/GuidePrompt";
-import { ThemeRoot } from "@/components/ThemeRoot";
-import { LockGate } from "@/components/LockGate";
-import { WebSyncBadge } from "@/components/WebSyncBadge";
+import { ThemeRoot } from "@/components/app/ThemeRoot";
+import { LockGate } from "@/components/app/LockGate";
+import { WebSyncBadge } from "@/components/app/WebSyncBadge";
 import { DesktopShell } from "@/components/desktop/DesktopShell";
-import { ScreenGuard } from "@/components/ScreenGuard";
-import { CloudSync } from "@/components/CloudSync";
+import { ScreenGuard } from "@/components/app/ScreenGuard";
+import { CloudSync } from "@/components/app/CloudSync";
 import { SkullSplash } from "@/components/brand/SkullSplash";
 import { SHOW_MASCOTS } from "@/components/brand/mascotFlag";
-import { applySystemChrome } from "@/lib/nativeExtras";
-import { QuickAddSheet } from "@/components/QuickAddSheet";
+import { applySystemChrome } from "@/lib/platform/nativeExtras";
+import { QuickAddSheet } from "@/components/quickadd/QuickAddSheet";
 import { Text } from "@/components/ui/Text";
 import { ToastHost } from "@/components/ui/ToastHost";
-import { useReduceMotion } from "@/hooks/useReduceMotion";
-import { useIsDark } from "@/hooks/useIsDark";
+import { useReduceMotion } from "@/hooks/ui/useReduceMotion";
+import { useIsDark } from "@/hooks/ui/useIsDark";
 import { clinicResponseRoute, handlePrayerResponse } from "@/lib/notifications";
-import { useHydrated } from "@/lib/hydration";
-import { useUiPrefs } from "@/store/useUiPrefs";
+import { useHydrated } from "@/lib/data/hydration";
+import { useUiPrefs } from "@/store/settings/useUiPrefs";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { runClinicLinkMigration } from "@/lib/migrateClinic";
-import { setupRTL } from "@/lib/rtl";
-import { drawerMode } from "@/lib/drawerRoutes";
-import { useClinic } from "@/store/useClinic";
-import { useDevice } from "@/store/useDevice";
-import { useExtras } from "@/store/useExtras";
-import { usePrayerLog } from "@/store/usePrayerLog";
-import { usePlanner } from "@/store/usePlanner";
-import { useSettings } from "@/store/useSettings";
+import { runClinicLinkMigration } from "@/lib/data/migrateClinic";
+import { setupRTL } from "@/lib/platform/rtl";
+import { drawerMode } from "@/lib/desktop/drawerRoutes";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useDevice } from "@/store/settings/useDevice";
+import { useExtras } from "@/store/clinic/useExtras";
+import { usePrayerLog } from "@/store/prayer/usePrayerLog";
+import { usePlanner } from "@/store/personal/usePlanner";
+import { useSettings } from "@/store/settings/useSettings";
 
 // أي عطل في رسم شاشة يظهر معه زر «إعادة المحاولة»
-export { CrashScreen as ErrorBoundary } from "@/components/CrashScreen";
+export { CrashScreen as ErrorBoundary } from "@/components/app/CrashScreen";
 
 SplashScreen.preventAutoHideAsync();
 

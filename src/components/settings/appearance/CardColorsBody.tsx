@@ -7,11 +7,11 @@ import { SectionHeader } from "@/components/ui/EmptyState";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { CARD_SLOTS, fromBrand, headColor, hexToHsv, hsvToHex, logoPalette, tileColor, type CardColors, type CardSlot } from "@/lib/cardColors";
-import { normalizeHex } from "@/lib/color";
-import { useSettings } from "@/store/useSettings";
-import { useUiPrefs } from "@/store/useUiPrefs";
-import { toast } from "@/store/useToast";
+import { CARD_SLOTS, fromBrand, headColor, hexToHsv, hsvToHex, logoPalette, tileColor, type CardColors, type CardSlot } from "@/lib/theme/cardColors";
+import { normalizeHex } from "@/lib/theme/color";
+import { useSettings } from "@/store/settings/useSettings";
+import { useUiPrefs } from "@/store/settings/useUiPrefs";
+import { toast } from "@/store/ui/useToast";
 import { LogoPixels } from "./LogoPixels";
 
 const HUES = ["#FF0000", "#FFFF00", "#00FF00", "#00FFFF", "#0000FF", "#FF00FF", "#FF0000"] as const;

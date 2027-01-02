@@ -6,7 +6,7 @@ import { SectionHeader } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
 import { TimelinePrefsPanel } from "@/components/home/TimelinePrefsPanel";
 import { Clr } from "@/design/ui";
-import { useSettings } from "@/store/useSettings";
+import { useSettings } from "@/store/settings/useSettings";
 
 /** قسم «الرئيسية»: ما يظهر فيها، الجدول الأسبوعي، وفتح ترتيب الكتل */
 export function HomeLookBody() {

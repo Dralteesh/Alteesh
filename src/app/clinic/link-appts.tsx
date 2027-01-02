@@ -1,16 +1,16 @@
-import { actWithUndo } from "@/lib/undoDelete";
+import { actWithUndo } from "@/lib/common/undoDelete";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { Screen } from "@/components/ui/Screen";
-import { useTheme } from "@/hooks/useTheme";
-import { withAccess } from "@/hooks/useRole";
-import { suggestApptLinks, type LinkSuggestion } from "@/lib/apptLinks";
-import { itemTeeth, teethLabel } from "@/lib/clinicLink";
-import { fmtDateShort, todayISO } from "@/lib/dates";
-import { fmtMoney } from "@/lib/format";
-import { itemNet } from "@/lib/planFinance";
-import { useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
+import { useTheme } from "@/hooks/ui/useTheme";
+import { withAccess } from "@/hooks/clinic/useRole";
+import { suggestApptLinks, type LinkSuggestion } from "@/lib/schedule/apptLinks";
+import { itemTeeth, teethLabel } from "@/lib/treatment/clinicLink";
+import { fmtDateShort, todayISO } from "@/lib/common/dates";
+import { fmtMoney } from "@/lib/common/format";
+import { itemNet } from "@/lib/money/planFinance";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
 import { BAlert, BBig, BBtn, BEmpty, BPill, BSub, BTile } from "@/components/bento/kit";
 
 /**

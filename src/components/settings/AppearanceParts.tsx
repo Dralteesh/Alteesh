@@ -1,14 +1,14 @@
-import { toast } from "@/store/useToast";
+import { toast } from "@/store/ui/useToast";
 import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Logo } from "@/components/Logo";
-import { ProcedureGlyph } from "@/components/clinic/ProcedureIcon";
-import { ProcedureImageSheet } from "@/components/clinic/ProcedureImageSheet";
+import { Logo } from "@/components/app/Logo";
+import { ProcedureGlyph } from "@/components/clinic/tools/ProcedureIcon";
+import { ProcedureImageSheet } from "@/components/clinic/tools/ProcedureImageSheet";
 import { useRouter } from "expo-router";
-import { useProcedures } from "@/hooks/useProcedures";
+import { useProcedures } from "@/hooks/clinic/useProcedures";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Segmented } from "@/components/ui/Chip";
@@ -16,12 +16,12 @@ import { Field } from "@/components/ui/Field";
 import { Text } from "@/components/ui/Text";
 import { DEFAULT_TYPE_COLORS, PRESETS, SWATCHES, resolveTypeColors } from "@/constants/palette";
 import { BUILTIN_TYPES, TYPE_META } from "@/constants/shiftTypes";
-import { useActiveTypes } from "@/hooks/useActiveTypes";
-import { useRole } from "@/hooks/useRole";
-import { useTheme } from "@/hooks/useTheme";
-import { normalizeHex } from "@/lib/color";
-import { pickLogo } from "@/lib/logo";
-import { useSettings } from "@/store/useSettings";
+import { useActiveTypes } from "@/hooks/schedule/useActiveTypes";
+import { useRole } from "@/hooks/clinic/useRole";
+import { useTheme } from "@/hooks/ui/useTheme";
+import { normalizeHex } from "@/lib/theme/color";
+import { pickLogo } from "@/lib/theme/logo";
+import { useSettings } from "@/store/settings/useSettings";
 import type { ProcedureDef, ShiftType } from "@/types";
 
 

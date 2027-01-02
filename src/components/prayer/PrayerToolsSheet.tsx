@@ -1,5 +1,5 @@
 import { ToolsSheet, type Tool } from "@/components/ui/ToolsSheet";
-import { useSettings } from "@/store/useSettings";
+import { useSettings } from "@/store/settings/useSettings";
 
 /** كل ما يمكن وضعه في نافذة أدوات الصلاة */
 const PRAYER_TOOLS: Tool[] = [

@@ -2,9 +2,9 @@ import { Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { View } from "react-native";
 import { Text } from "@/components/ui/Text";
-import { useNow } from "@/hooks/useNow";
-import { fmtCountdown } from "@/lib/dates";
-import type { nextPrayer } from "@/lib/prayer";
+import { useNow } from "@/hooks/schedule/useNow";
+import { fmtCountdown } from "@/lib/common/dates";
+import type { nextPrayer } from "@/lib/islamic/prayer";
 
 export type NextT = ReturnType<typeof nextPrayer>;
 

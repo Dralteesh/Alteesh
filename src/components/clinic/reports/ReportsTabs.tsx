@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { Segmented } from "@/components/ui/Chip";
-import { useRole } from "@/hooks/useRole";
+import { useRole } from "@/hooks/clinic/useRole";
 
 /** D2: تبويبات المال. كل تبويب يبقى بمساره وحارسه، ويُخفى عمّن لا صلاحية له */
 const TABS = [

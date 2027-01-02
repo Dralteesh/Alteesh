@@ -4,12 +4,12 @@ import { View } from "react-native";
 import { BBar, BChip, BChipRow, BGrid, BInput, BListCard, BListRow, BScreen, BSub, BTile, BTileHead, BBig } from "@/components/bento/kit";
 import { Text } from "@/components/ui/Text";
 import { B } from "@/design/bento";
-import { useTheme } from "@/hooks/useTheme";
-import { fmtMoney, toWesternDigits } from "@/lib/format";
-import { ageBuckets, genderCounts, noShowRate, splitIncome, topProcedures, topTeeth, weekdayCounts } from "@/lib/insights";
-import { periodRange, type Period } from "@/lib/reports";
-import { useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
+import { useTheme } from "@/hooks/ui/useTheme";
+import { fmtMoney, toWesternDigits } from "@/lib/common/format";
+import { ageBuckets, genderCounts, noShowRate, splitIncome, topProcedures, topTeeth, weekdayCounts } from "@/lib/money/insights";
+import { periodRange, type Period } from "@/lib/money/reports";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
 
 const DAYS = ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
 const PERIODS: { value: Period | "all"; label: string }[] = [

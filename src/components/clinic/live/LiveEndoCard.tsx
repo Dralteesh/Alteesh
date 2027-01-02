@@ -5,12 +5,12 @@ import { Field } from "@/components/ui/Field";
 import { Pressable } from "@/components/ui/Press";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { toISO } from "@/lib/dates";
-import { CANAL_NAMES, setToothCanals, suggestCanalsText } from "@/lib/endoCanals";
-import { ENDO_MATERIALS, canalsChanged, cleanTooth, withEndoExtra } from "@/lib/liveEndo";
-import { PATIENT_TYPES } from "@/lib/patientType";
-import { useClinic } from "@/store/useClinic";
-import { useUiPrefs } from "@/store/useUiPrefs";
+import { toISO } from "@/lib/common/dates";
+import { CANAL_NAMES, setToothCanals, suggestCanalsText } from "@/lib/dental/endoCanals";
+import { ENDO_MATERIALS, canalsChanged, cleanTooth, withEndoExtra } from "@/lib/visit/liveEndo";
+import { PATIENT_TYPES } from "@/lib/patients/patientType";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useUiPrefs } from "@/store/settings/useUiPrefs";
 import type { Appointment, EndoCanal, Patient } from "@/types";
 
 const AUTOSAVE_MS = 700;

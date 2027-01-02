@@ -1,4 +1,4 @@
-import { toast } from "@/store/useToast";
+import { toast } from "@/store/ui/useToast";
 import { Clr } from "@/design/ui";
 import { useState } from "react";
 import { Alert, Switch, View } from "react-native";
@@ -7,16 +7,16 @@ import * as LocalAuthentication from "expo-local-authentication";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
-import { LOCK_DELAYS, normalizeLockDelay } from "@/lib/lockPolicy";
+import { LOCK_DELAYS, normalizeLockDelay } from "@/lib/security/lockPolicy";
 import { SectionHeader } from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
-import { applyBackup, decryptPicked, exportBackup, pickBackup, rotateBackupPassword } from "@/lib/backup";
+import { applyBackup, decryptPicked, exportBackup, pickBackup, rotateBackupPassword } from "@/lib/backups/backup";
 import { Field } from "@/components/ui/Field";
 import { PhotoBackupCard } from "@/components/settings/PhotoBackupCard";
 import { PerfCard } from "@/components/settings/PerfCard";
-import type { Backup } from "@/lib/backupFormat";
-import { backupCounts, formatReport, inspectBackupText } from "@/lib/backupFormat";
-import { useDevice } from "@/store/useDevice";
+import type { Backup } from "@/lib/backups/backupFormat";
+import { backupCounts, formatReport, inspectBackupText } from "@/lib/backups/backupFormat";
+import { useDevice } from "@/store/settings/useDevice";
 
 const DAY = 86_400_000;
 

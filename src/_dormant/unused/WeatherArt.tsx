@@ -1,5 +1,5 @@
 import Svg, { Circle, G, Path, Rect } from "react-native-svg";
-import { kindOf, type Theme } from "@/lib/weather";
+import { kindOf, type Theme } from "@/lib/forecast/weather";
 
 /** رسمة الحالة الكبيرة خلف الرقم (شمس/قمر/سحابة/مطر/ثلج/برق) بأشكال هندسية مسطّحة */
 export function WeatherArt({ code, isDay, theme, size = 300 }: { code: number; isDay: boolean; theme: Theme; size?: number }) {

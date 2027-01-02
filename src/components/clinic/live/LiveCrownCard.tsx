@@ -1,16 +1,16 @@
 import { useMemo } from "react";
 import { View } from "react-native";
-import { LabSpecFields } from "@/components/clinic/LabSpecFields";
+import { LabSpecFields } from "@/components/clinic/lab/LabSpecFields";
 import { useExtraDraft, type LiveFlushReg } from "@/components/clinic/live/useExtraDraft";
 import { Chip } from "@/components/ui/Chip";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { LAB_STATUS_LABEL } from "@/lib/labFlow";
-import { crownLabTarget, crownSpec, labLockedNote, labSyncPatch, labTargetLine } from "@/lib/liveExtra";
-import { PATIENT_TYPES } from "@/lib/patientType";
-import { CROWN_STAGES } from "@/lib/typeVisit";
-import { useExtras } from "@/store/useExtras";
-import { useUiPrefs } from "@/store/useUiPrefs";
+import { LAB_STATUS_LABEL } from "@/lib/treatment/labFlow";
+import { crownLabTarget, crownSpec, labLockedNote, labSyncPatch, labTargetLine } from "@/lib/visit/liveExtra";
+import { PATIENT_TYPES } from "@/lib/patients/patientType";
+import { CROWN_STAGES } from "@/lib/patients/typeVisit";
+import { useExtras } from "@/store/clinic/useExtras";
+import { useUiPrefs } from "@/store/settings/useUiPrefs";
 import type { Appointment } from "@/types";
 
 /**

@@ -2,9 +2,9 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
 import { Clr } from "@/design/ui";
-import { fmtDateShort, toISO } from "@/lib/dates";
-import { planTimeline, restLabel, type TLState } from "@/lib/healing";
-import { useClinic } from "@/store/useClinic";
+import { fmtDateShort, toISO } from "@/lib/common/dates";
+import { planTimeline, restLabel, type TLState } from "@/lib/treatment/healing";
+import { useClinic } from "@/store/clinic/useClinic";
 import type { TreatmentPlan } from "@/types";
 
 const META: Record<TLState, { icon: string; color: () => string; label: string }> = {

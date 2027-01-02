@@ -1,19 +1,19 @@
 import { useState, useEffect } from "react";
 import { View } from "react-native";
-import { Odontogram } from "@/components/Odontogram";
-import { itemsForTeeth } from "@/lib/clinicLink";
-import { useExtras } from "@/store/useExtras";
+import { Odontogram } from "@/components/clinic/teeth/Odontogram";
+import { itemsForTeeth } from "@/lib/treatment/clinicLink";
+import { useExtras } from "@/store/clinic/useExtras";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Field, FieldRow } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
 import { TYPE_META } from "@/constants/shiftTypes";
-import { parseAmount } from "@/lib/format";
-import { useClinic } from "@/store/useClinic";
-import { useSettings } from "@/store/useSettings";
-import { useProcedures } from "@/hooks/useProcedures";
-import { parseRest } from "@/lib/healing";
+import { parseAmount } from "@/lib/common/format";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useSettings } from "@/store/settings/useSettings";
+import { useProcedures } from "@/hooks/clinic/useProcedures";
+import { parseRest } from "@/lib/treatment/healing";
 import { notify } from "./notify";
 import { RestFields } from "./RestFields";
 import type { Patient, RestUnit } from "@/types";
@@ -45,7 +45,7 @@ export function ItemSheet({ planId, patient, onClose }: { planId: string | null;
     if (!proc.trim()) return notify("اكتب الإجراء");
     // بند لكل سن؛ التكلفة المكتوبة تُطبَّق على كل سن، وإن تُركت فارغة تُؤخذ من قائمة الأسعار
     const typed = parseAmount(cost);
-    // المرحلة 4: الراحة بعد «الجلسة» كلها فتُوضع على آخر بند من أسنانها (انظر lib/healing.ts)
+    // المرحلة 4: الراحة بعد «الجلسة» كلها فتُوضع على آخر بند من أسنانها (انظر lib/treatment/healing.ts)
     const rest = parseRest(restN, restUnit);
     if (restN.trim() && !rest) return notify("فترة الراحة: اكتب عددًا صحيحًا من 1 إلى 999");
     const list = itemsForTeeth(proc.trim(), teethSel, priceList, usdRate);

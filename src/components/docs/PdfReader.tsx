@@ -1,5 +1,5 @@
 import { BLoading } from "@/components/bento/kit";
-import { toast } from "@/store/useToast";
+import { toast } from "@/store/ui/useToast";
 import { ClrLight as Clr } from "@/design/ui";
 import { Pressable } from "@/components/ui/Press";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -13,9 +13,9 @@ import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { Text } from "@/components/ui/Text";
-import { inputAlign } from "@/lib/rtl";
-import { useDocs, type DocItem } from "@/store/useDocs";
-import { PDFJS_MAIN, PDFJS_WORKER } from "@/lib/pdfjsInline";
+import { inputAlign } from "@/lib/platform/rtl";
+import { useDocs, type DocItem } from "@/store/personal/useDocs";
+import { PDFJS_MAIN, PDFJS_WORKER } from "@/lib/documents/pdfjsInline";
 
 const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174";
 const MAX_PDF = 60_000_000;

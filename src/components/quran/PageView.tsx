@@ -3,7 +3,7 @@ import { ClrLight as Clr } from "@/design/ui";
 import { memo, useEffect, useMemo, useState } from "react";
 import { ScrollView, Text as RNText, View } from "react-native";
 import { Text } from "@/components/ui/Text";
-import { SURAHS, loadPage, type MushafPage, type PageAyah } from "@/lib/quran";
+import { SURAHS, loadPage, type MushafPage, type PageAyah } from "@/lib/islamic/quran";
 
 const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 export const arNum = (n: number) => String(n).replace(/\d/g, (d) => AR_DIGITS[Number(d)]);

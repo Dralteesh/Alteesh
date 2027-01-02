@@ -2,7 +2,7 @@ import { Pressable } from "@/components/ui/Press";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/Text";
-import type { City, Weather } from "@/lib/weather";
+import type { City, Weather } from "@/lib/forecast/weather";
 import { W, roundBtn } from "@/components/weather/weatherBits";
 
 type Props = {

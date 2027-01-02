@@ -1,9 +1,9 @@
 // B7: قياس المنطق النقي مع 3000 مريض و15000 موعد (بيانات تجريبية في الذاكرة فقط). لا يدخل npm test.
 // npx --yes tsx scripts/perf-large.ts [عدد المرضى] [عدد المواعيد]
 // الأرقام هنا لحاسوب التطوير؛ أرقام الهاتف (الإقلاع وتبويب العيادة) تُقاس على الجهاز من «قياس الأداء».
-import { agendaFor, type AgendaInput } from "../src/lib/agenda";
-import { patientMatches } from "../src/lib/patientSearch";
-import { addDays } from "../src/lib/dates";
+import { agendaFor, type AgendaInput } from "../src/lib/schedule/agenda";
+import { patientMatches } from "../src/lib/patients/patientSearch";
+import { addDays } from "../src/lib/common/dates";
 
 const N = Number(process.argv[2] ?? 3000), M = Number(process.argv[3] ?? 15000);
 const first = ["محمد", "أحمد", "سلمى", "رنا", "عمر", "ليلى", "يزن", "هبة", "خالد", "دانة"], last = ["العلي", "الحسن", "الخطيب", "داود", "سليمان", "الأحمد", "نجار", "ديب"];

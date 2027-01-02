@@ -1,7 +1,7 @@
-import { addDays, combine, toISO } from "@/lib/dates";
-import { useClinic } from "@/store/useClinic";
-import { useDevice } from "@/store/useDevice";
-import { fmtMoney } from "@/lib/format";
+import { addDays, combine, toISO } from "@/lib/common/dates";
+import { useClinic } from "@/store/clinic/useClinic";
+import { useDevice } from "@/store/settings/useDevice";
+import { fmtMoney } from "@/lib/common/format";
 import { CHANNEL, type Planned } from "./core";
 
 /**

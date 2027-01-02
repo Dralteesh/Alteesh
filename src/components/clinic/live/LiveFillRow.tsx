@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { Chip } from "@/components/ui/Chip";
 import { Text } from "@/components/ui/Text";
-import { fillPatch, type FillItem } from "@/lib/liveExtra";
+import { fillPatch, type FillItem } from "@/lib/visit/liveExtra";
 
 /** «املأ من آخر جلسة»: زر واحد يملأ الحقول الفارغة فقط بما استعمله الطبيب آخر مرة، مع بيان ما سيُملأ. لا يظهر إن لم يبق ما يُملأ */
 export function LiveFillRow({ items, hex, onFill }: { items: FillItem[]; hex: string; onFill: (patch: Record<string, string | number>) => void }) {
